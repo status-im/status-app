@@ -346,7 +346,9 @@ proc mainProc() =
   QCoreApplication.setOrganizationName("Status")
   QCoreApplication.setOrganizationDomain("status.app")
   QCoreApplication.setApplicationVersion(APP_VERSION)
-  QGuiApplication.setDesktopFileName("nim-status")
+  # The .desktop entry this window belongs to: Flatpak's app id, else the
+  # entry the AppImage installs.
+  QGuiApplication.setDesktopFileName(getEnv("FLATPAK_ID", "nim-status"))
 
   let app = newQGuiApplication()
   singletonInstance.setApplication(app)
