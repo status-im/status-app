@@ -84,29 +84,6 @@ PCSCD_PIDFILE="/tmp/pcscd/pcscd.pid"
 
 mkdir -p "$(dirname "$PCSCD_PIDFILE")"
 
-# Kill any orphan pcscd from previous runs using saved PID
-if [ -f "$PCSCD_PIDFILE" ]; then
-  OLD_PID=$(cat "$PCSCD_PIDFILE" 2>/dev/null)
-  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-    echo "Killing orphan pcscd process $OLD_PID"
-    kill -9 "$OLD_PID" 2>/dev/null || true
-    sleep 0.2
-  fi
-  rm -f "$PCSCD_PIDFILE"
-fi
-
-# kill any pcscd processes by name as fallback
-pkill -9 pcscd 2>/dev/null || true
-sleep 0.1
-
-rm -rf "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
-mkdir -p "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
-
-# pcscd usbdropdir is compile-time /tmp/pcscd/drivers; the AppImage mount path is random.
-if [ -d "${APPDIR}/usr/lib/pcsc/drivers" ]; then
-  cp -a "${APPDIR}/usr/lib/pcsc/drivers/." "${PCSCD_DRIVERS_DIR}/"
-fi
-
 cleanup_pcscd() {
   if [ -n "$PCSCD_PID" ] && kill -0 "$PCSCD_PID" 2>/dev/null; then
     echo "Killing pcscd process $PCSCD_PID"
@@ -115,8 +92,6 @@ cleanup_pcscd() {
   fi
   rm -f "$PCSCD_PIDFILE"
 }
-
-trap cleanup_pcscd EXIT TERM INT
 
 # Poll until the predicate succeeds or the timeout elapses; poll interval =
 # timeout/20. Timeout is non-fatal (callers tolerate it), hence WARN.
@@ -135,13 +110,56 @@ wait_for() {
   done
 }
 
-echo "starting pcscd with ${APPDIR}/usr/bin/pcscd --foreground --auto-exit &"
-"${APPDIR}/usr/bin/pcscd" --foreground --auto-exit &
-PCSCD_PID=$!
-echo "$PCSCD_PID" >"$PCSCD_PIDFILE"
+# A pcscd started for a Status that is still running is in use: a second
+# launch only hands its files and links to that Status and exits.
+pcscd_in_use() {
+  local pid ppid
+  pid=$(cat "$PCSCD_PIDFILE" 2>/dev/null)
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null || return 1
+  ppid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')
+  [[ -n "$ppid" && "$(ps -o comm= -p "$ppid" 2>/dev/null)" == nim_status_cli* ]]
+}
 
-wait_for "pcscd socket ${PCSCD_SOCKET}" 5 \
-  bash -c "[[ -S '${PCSCD_SOCKET}' ]]" || true
+start_pcscd() {
+  # Kill any orphan pcscd from previous runs using saved PID
+  if [ -f "$PCSCD_PIDFILE" ]; then
+    OLD_PID=$(cat "$PCSCD_PIDFILE" 2>/dev/null)
+    if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+      echo "Killing orphan pcscd process $OLD_PID"
+      kill -9 "$OLD_PID" 2>/dev/null || true
+      sleep 0.2
+    fi
+    rm -f "$PCSCD_PIDFILE"
+  fi
+
+  # kill any pcscd processes by name as fallback
+  pkill -9 pcscd 2>/dev/null || true
+  sleep 0.1
+
+  rm -rf "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
+  mkdir -p "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
+
+  # pcscd usbdropdir is compile-time /tmp/pcscd/drivers; the AppImage mount path is random.
+  if [ -d "${APPDIR}/usr/lib/pcsc/drivers" ]; then
+    cp -a "${APPDIR}/usr/lib/pcsc/drivers/." "${PCSCD_DRIVERS_DIR}/"
+  fi
+
+  trap cleanup_pcscd EXIT TERM INT
+
+  echo "starting pcscd with ${APPDIR}/usr/bin/pcscd --foreground --auto-exit &"
+  "${APPDIR}/usr/bin/pcscd" --foreground --auto-exit &
+  PCSCD_PID=$!
+  echo "$PCSCD_PID" >"$PCSCD_PIDFILE"
+
+  wait_for "pcscd socket ${PCSCD_SOCKET}" 5 \
+    bash -c "[[ -S '${PCSCD_SOCKET}' ]]" || true
+}
+
+if pcscd_in_use; then
+  echo "keeping pcscd $(cat "$PCSCD_PIDFILE") of the running Status"
+else
+  start_pcscd
+fi
 
 DEFAULT_LANG=en_US.UTF-8
 if [[ "$LANG" == "C.UTF-8" ]]; then
