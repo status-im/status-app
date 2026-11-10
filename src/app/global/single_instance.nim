@@ -1,17 +1,18 @@
 ## Single-instance IPC
 ##
 ## The first instance listens on a QLocalServer named after `uniqueName`; a later
-## ("second") instance connects and forwards `eventStr` (a deep-link URL) to the
-## first, which re-emits it via the `eventReceived` signal
+## ("second") instance connects and forwards its `events` (links and file URLs,
+## one per line) to the first, which re-emits each via the `eventReceived` signal
 
+import std/strutils
 import nimqml
 import chronicles
 from seaqt/qlocalserver import QLocalServer,
   QLocalServernewConnectionSlot, create, onNewConnection, close, isListening,
   listen, nextPendingConnection, removeServer
 from seaqt/qlocalsocket import QLocalSocket, create,
-  connectToServer, waitForConnected, waitForBytesWritten, waitForReadyRead,
-  canReadLine, close
+  connectToServer, disconnectFromServer, waitForConnected, waitForBytesWritten,
+  waitForReadyRead, canReadLine, close
 from seaqt/qiodevice import write, readLine
 
 const
@@ -28,14 +29,18 @@ QtObject:
   proc handleNewConnection(self: SingleInstance) =
     self.secondInstanceDetected()
     let sock = self.localServer.nextPendingConnection()
-    if sock.waitForReadyRead(ReadWriteTimeoutMs) and sock.canReadLine():
-      let raw = sock.readLine()
-      var line = newStringOfCap(raw.len)
-      for b in raw: line.add(char(b))
-      self.eventReceived(line)
+    # Lines until the second instance disconnects or goes quiet.
+    while sock.waitForReadyRead(ReadWriteTimeoutMs) or sock.canReadLine():
+      while sock.canReadLine():
+        let raw = sock.readLine()
+        var line = newStringOfCap(raw.len)
+        for b in raw: line.add(char(b))
+        line.stripLineEnd()
+        if line.len > 0:
+          self.eventReceived(line)
     sock.close()
 
-  proc newSingleInstance*(uniqueName, eventStr: string): SingleInstance =
+  proc newSingleInstance*(uniqueName: string, events: openArray[string] = []): SingleInstance =
     new(result)
     result.QObject.setup
     result.localServer = QLocalServer.create()
@@ -52,11 +57,15 @@ QtObject:
       discard QLocalServer.removeServer(socketName)
       if not result.localServer.listen(socketName):
         warn "SingleInstance: QLocalServer.listen failed", socketName
-    elif eventStr.len > 0:
-      # A server answered -> we are a second instance; forward the event.
-      let payload = eventStr & "\n"
-      discard probe.write(payload.cstring)
-      discard probe.waitForBytesWritten(ReadWriteTimeoutMs)
+    else:
+      # A server answered -> we are a second instance; forward the events.
+      var payload = ""
+      for event in events:
+        payload.add(event.multiReplace(("\r", ""), ("\n", "")) & "\n")
+      if payload.len > 0:
+        discard probe.write(payload.cstring)
+        discard probe.waitForBytesWritten(ReadWriteTimeoutMs)
+      probe.disconnectFromServer()
 
   proc delete*(self: SingleInstance) =
     if not self.localServer.h.isNil and self.localServer.isListening():
