@@ -143,7 +143,7 @@ QtObject:
     self.events = nil
 
   proc newUrlsManager*(events: EventEmitter, urlSchemeEvent: UrlSchemeEvent,
-      singleInstance: SingleInstance, protocolUriOnStart: string,
+      singleInstance: SingleInstance, launchUris: seq[string],
       intakeSlot: PendingIntakeSlot = nil,
       shareIntakeCacheDir: string = ""): UrlsManager =
     new(result)
@@ -185,9 +185,10 @@ QtObject:
       # image copies are unreferenced now and must not accumulate.
       releaseCachedShareFiles(imagePaths)
 
-    if protocolUriOnStart != "":
-      # Launched via URL: park it in the pending intake slot until appReady.
-      self.onUrlActivated(protocolUriOnStart)
+    # Launched with links or files: they wait in the pending intake slot
+    # until appReady.
+    for uri in launchUris:
+      self.onUrlActivated(uri)
 
   proc appReady*(self: UrlsManager) =
     self.intake.setReady()
