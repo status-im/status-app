@@ -7,3 +7,4 @@ Comment=Desktop client for the Status Network
 Categories=Network;InstantMessaging;Chat;
 StartupNotify=true
 StartupWMClass=Status
+MimeType=x-scheme-handler/status-app;
