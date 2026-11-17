@@ -5808,6 +5808,29 @@ Pošlete žádost o kontakt osobě, se kterou chcete chatovat, a budete s ní mo
     </message>
 </context>
 <context>
+    <name>DeepLinkErrorDialog</name>
+    <message>
+        <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation type="unfinished">Rozumím</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to open this link. Get access to view it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The content couldn&apos;t be retrieved or may have been deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>DefaultDAppExplorerView</name>
     <message>
         <source>None</source>
@@ -9502,6 +9525,14 @@ aplikace: %2</translation>
     </message>
     <message>
         <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source># no access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
