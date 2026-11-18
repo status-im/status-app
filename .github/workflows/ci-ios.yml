@@ -6,9 +6,13 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   # Runs on master save the caches that pull requests restore.
+  # A release/* branch or a tag builds the release variant, see ci/README.md.
   push:
     branches:
       - master
+      - release/**
+    tags:
+      - '*'
   workflow_dispatch:
 
 permissions:
@@ -36,15 +40,18 @@ jobs:
     if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.code != 'false' }}
     runs-on: macos-26
     timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+      attestations: write
     env:
       CMAKE_POLICY_VERSION_MINIMUM: 3.5
       IPHONE_SDK: iphoneos
-      BUILD_VARIANT: pr
       # Builds without a signature.
       QMAKE_EXTRA_CONFIG: fastlane
       # Goes into the build number.
       CHANGE_ID: ${{ github.event.pull_request.number }}
-      FLAG_BUY_ENABLED: 1
       CCACHE_KEY_FILES: >-
         mobile/wrapperApp/Status.pro mobile/scripts/buildApp.sh
         mobile/scripts/commonCmakeConfig.sh .github/actions/macos-toolchain/action.yml
@@ -75,9 +82,7 @@ jobs:
           make update
       - name: App
         env:
-          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
-          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
-          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+          FLAG_BUY_ENABLED: ${{ env.BUILD_VARIANT == 'release' && '0' || '1' }}
         run: |
           ccache --zero-stats
           make mobile-build
@@ -87,13 +92,15 @@ jobs:
       # The layout of an .ipa; it installs only after it is signed.
       - name: Package
         run: |
-          app=mobile/bin/ios/qt6/StatusPR.app
+          app=Status
+          if [[ "$BUILD_VARIANT" == pr ]]; then app=StatusPR; fi
           mkdir -p pkg/Payload
-          cp -R "$app" pkg/Payload/
-          (cd pkg && zip -qry StatusPR-unsigned.ipa Payload)
-          ls -l pkg/StatusPR-unsigned.ipa
+          cp -R "mobile/bin/ios/qt6/$app.app" pkg/Payload/
+          (cd pkg && zip -qry Status-unsigned.ipa Payload)
+          ls -l pkg/Status-unsigned.ipa
       - uses: ./.github/actions/build-artifact
         with:
           platform: ios-arm64-unsigned
-          file: pkg/StatusPR-unsigned.ipa
+          file: pkg/Status-unsigned.ipa
           suffix: .ipa
+          attest: ${{ env.BUILD_VARIANT == 'release' }}

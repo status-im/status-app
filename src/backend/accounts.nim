@@ -291,7 +291,6 @@ proc openedAccounts*(path: string): RpcResponse[JsonNode] =
       "dataDir": path,
       "mixpanelAppId": MIXPANEL_APP_ID,
       "mixpanelToken": MIXPANEL_TOKEN,
-      "sentryDSN": SENTRY_DSN_STATUS_GO,
       "logEnabled": true,
       "logDir": status_const.LOGDIR,
       "logLevel": status_const.getStatusGoLogLevel(),

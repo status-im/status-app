@@ -96,7 +96,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake ninja-build pkg-config extra-cmake-modules \
     autoconf automake libtool gcc-13 g++-13 ccache \
     # Dev tools
-    git git-lfs curl wget unzip file xz-utils jq rsync s3cmd fuse \
+    git git-lfs curl wget unzip zip file xz-utils jq rsync s3cmd fuse \
     gnupg2 openssh-client ca-certificates locales sudo \
     software-properties-common \
     # Python
