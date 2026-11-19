@@ -74,7 +74,8 @@ function buildTabDto(webView, savedTabs, determineRealURL, keepOpenedFiles = fal
     if (!webView || webView.offTheRecord)
         return null
 
-    const rawUrl = webView.url.toString()
+    // A url that turned into a Download is no page to come back to.
+    const rawUrl = (webView.sessionUrl ?? webView.url).toString()
     // A url value is truthy even when empty; an empty address is not a page to restore.
     const normalizedUrl = String(determineRealURL(rawUrl) ?? "")
     if (!normalizedUrl)
