@@ -232,12 +232,13 @@ AbstractWebView {
         onLoaded: {
             const file = d.pendingFile
             d.pendingFile = null
+            // A restore loads its own current entry; the url only backs it up.
             if (file)
                 root.loadFileUrl(file[0], file[1])
+            else if (d.pendingState && typeof loader.item.restoreState === "function")
+                loader.item.restoreState(d.pendingState, root.url)
             else if (root.url.toString())
                 loader.item.url = root.url
-            if (d.pendingState && typeof loader.item.restoreState === "function")
-                loader.item.restoreState(d.pendingState)
             d.pendingState = null
             root.syncFromAdapterItem()
         }
