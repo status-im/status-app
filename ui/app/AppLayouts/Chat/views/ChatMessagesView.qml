@@ -415,6 +415,7 @@ Item {
 
         property bool fetchPending: false
         property bool fetchForRequest: false
+        property bool fetchStartedAtNewest: false
         property bool fetchOwnsBatch: false
         property int countAtFetch: 0
 
@@ -461,6 +462,7 @@ Item {
         function fetchHistory(forRequest) {
             d.fetchPending = true
             d.fetchForRequest = forRequest
+            d.fetchStartedAtNewest = !messageWindow.moreAvailableStart
             d.countAtFetch = d.messagesCount()
 
             // may answer synchronously, when there is nothing left to fetch
@@ -473,15 +475,20 @@ Item {
 
             const added = d.messagesCount() - d.countAtFetch
             const forRequest = d.fetchForRequest
+            const followNewest = forRequest && d.fetchStartedAtNewest
+                    && messageWindow.moreAvailableStart && chatLogView.atBottom
+                    && !d.jumpKey && !d.pendingRestore
 
             d.fetchPending = false
             d.fetchForRequest = false
             d.historyMayHaveMore = added > 0
 
-            // The page went in at the model's end, past the window's. Admitted
-            // in the same turn, as the answer; the far end gives rows back at
-            // the reveal.
-            if (added > 0)
+            // A message arrived while the reader was above the bottom. If they
+            // have since reached the bottom band, reveal the newest rows there.
+            if (followNewest)
+                d.scrollToBottom()
+            else if (added > 0)
+                // Admit the older page in the same batch as the answer.
                 messageWindow.growEnd(added)
 
             if (forRequest)
@@ -844,6 +851,7 @@ Item {
         // reader is there, a message arriving is shown, and the oldest one the
         // window held falls off the top.
         followsStart: chatLogView.atBottom
+        keepStartWhileGrowing: true
     }
 
     // the attached chat's store swapped its model
@@ -1021,6 +1029,10 @@ Item {
         // stuck to the newest message - never to the bottom of a window slid
         // into history, which has newer messages beyond it
         stickToBottom: !messageWindow.moreAvailableStart
+
+        // Paging into loaded history here would trim back to the same window
+        // while the reader stays at the newest message.
+        autoRequest: !stickToBottom || !atBottom || !messageWindow.moreAvailableEnd
 
         placeholder: MessageRowsSkeleton {
             stackFromTop: chatLogView.placeholderBelowRows
