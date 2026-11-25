@@ -963,6 +963,9 @@ Item {
                             objectName: "newThreadParentMessage"
                             rootStore: root.rootStore
                             messageStore: infoMessageStore
+                            textAppearance: root.textAppearance
+                            previewAppearance: root.previewAppearance
+                            messageHeaderServices: root.messageHeaderServices
                             chatId: d.newThreadParentChatId
                             messageId: d.newThreadParentMessageId
                             unparsedText: threadParent.item?.unparsedText ?? ""
