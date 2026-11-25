@@ -965,6 +965,10 @@ Item {
             }
             const preview = findChild(panel, "newThreadParentMessage")
             compare(preview.messageId, parent.id)
+            verify(!!view.messageHeaderServices)
+            compare(preview.textAppearance, view.textAppearance)
+            compare(preview.previewAppearance, view.previewAppearance)
+            compare(preview.messageHeaderServices, view.messageHeaderServices)
             compare(preview.unparsedText, parent.unparsedText)
             compare(preview.senderColorId, parent.senderColorId ?? 0)
             const updatedText = "<b>Updated initiating message</b> & value"

@@ -39,14 +39,50 @@ ColumnLayout {
     }
 
     ScrollView {
+        id: scrollView
+        objectName: "newThreadParentScrollView"
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true
         contentWidth: availableWidth
+        contentHeight: parentContainer.height
 
-        Loader {
-            width: parent.width
-            sourceComponent: root.parentMessageContent
+        // Like the thread view, keep the parent message right above the input
+        // and show its end until the user scrolls away.
+        readonly property Flickable flickable: contentItem
+        property bool followEnd: true
+        property bool scrollingToEnd: false
+
+        function scrollToEnd() {
+            if (!followEnd)
+                return
+            scrollingToEnd = true
+            flickable.contentY = Math.max(0, flickable.contentHeight - flickable.height)
+            scrollingToEnd = false
+        }
+
+        Connections {
+            target: scrollView.flickable
+            function onContentYChanged() {
+                const f = scrollView.flickable
+                if (!scrollView.scrollingToEnd)
+                    scrollView.followEnd = f.contentY >= f.contentHeight - f.height - 1
+            }
+            function onContentHeightChanged() { scrollView.scrollToEnd() }
+            function onHeightChanged() { scrollView.scrollToEnd() }
+        }
+
+        Item {
+            id: parentContainer
+            width: scrollView.availableWidth
+            height: Math.max(scrollView.availableHeight, parentLoader.height)
+
+            Loader {
+                id: parentLoader
+                anchors.bottom: parent.bottom
+                width: parent.width
+                sourceComponent: root.parentMessageContent
+            }
         }
     }
 
