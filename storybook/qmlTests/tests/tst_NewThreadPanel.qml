@@ -7,6 +7,8 @@ Item {
     width: 500
     height: 700
 
+    property int parentHeight: 80
+
     Component {
         id: panelComponent
         NewThreadPanel {
@@ -15,7 +17,7 @@ Item {
             parentMessageText: "An existing message with more than fifty characters for the thread title"
             parentMessageContent: Rectangle {
                 objectName: "parentMessageContent"
-                height: 80
+                height: root.parentHeight
             }
         }
     }
@@ -24,6 +26,10 @@ Item {
     TestCase {
         name: "NewThreadPanel"
         when: windowShown
+
+        function init() {
+            root.parentHeight = 80
+        }
 
         function makePanel(properties = {}) {
             const panel = createTemporaryObject(panelComponent, root, properties)
@@ -120,6 +126,46 @@ Item {
             panel.chatInput.startNewThread = false
             panel.chatInput.tryFinalizeMessage()
             compare(Array.from(spy.signalArguments[0]), ["Normal message", "", false])
+        }
+
+        function parentBottom(panel) {
+            const content = findChild(panel, "parentMessageContent")
+            return content.mapToItem(panel, 0, content.height).y
+        }
+
+        function isRightAbove(panel, item) {
+            const top = item.mapToItem(panel, 0, 0).y
+            const bottom = parentBottom(panel)
+            return bottom <= top && top - bottom <= 16
+        }
+
+        function test_parentMessageSitsAboveInput() {
+            const panel = makePanel()
+            tryVerify(() => isRightAbove(panel, panel.chatInput))
+            verify(findChild(panel, "parentMessageContent").mapToItem(panel, 0, 0).y > root.height / 2)
+
+            panel.error = "Couldn't create thread. Try again."
+            tryVerify(() => isRightAbove(panel, findChild(panel, "newThreadError")))
+        }
+
+        function test_tallParentShowsItsEnd() {
+            root.parentHeight = 2000
+            const panel = makePanel()
+            tryVerify(() => isRightAbove(panel, panel.chatInput))
+
+            root.parentHeight = 2500
+            tryVerify(() => isRightAbove(panel, panel.chatInput))
+        }
+
+        function test_tallParentKeepsUserScrollPosition() {
+            root.parentHeight = 2000
+            const panel = makePanel()
+            const flickable = findChild(panel, "newThreadParentScrollView").contentItem
+            tryVerify(() => flickable.contentY > 0)
+            flickable.contentY = 0
+            root.parentHeight = 2500
+            wait(50)
+            compare(flickable.contentY, 0)
         }
     }
 }
