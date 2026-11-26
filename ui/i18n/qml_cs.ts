@@ -5225,14 +5225,17 @@ Pošlete žádost o kontakt osobě, se kterou chcete chatovat, a budete s ní mo
     </message>
 </context>
 <context>
+    <name>CreatePasswordForm</name>
+    <message>
+        <source>This password can’t be recovered</source>
+        <translation type="unfinished">Toto heslo nelze obnovit</translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordPage</name>
     <message>
         <source>Create profile password</source>
         <translation>Vytvořit heslo profilu</translation>
-    </message>
-    <message>
-        <source>This password can’t be recovered</source>
-        <translation>Toto heslo nelze obnovit</translation>
     </message>
     <message>
         <source>Confirm password</source>
@@ -5253,6 +5256,52 @@ Remember your password and don&apos;t share it with anyone.</source>
 Vaše klíče jsou vždy bezpečně uloženy ve vašem zařízení a chráněny heslem vašeho profilu Status. Status nezná vaše heslo a nemůže ho za vás obnovit. Pokud heslo zapomenete, můžete ztratit přístup ke svému profilu Status a prostředkům v peněžence.
 
 Pamatujte si své heslo a s nikým ho nesdílejte.</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopup</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">Vytvořit heslo profilu</translation>
+    </message>
+    <message>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password used for this profile can&apos;t be recovered,&lt;br/&gt;to adopt this profile you need to set a new password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Zrušit</translation>
+    </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopupHandler</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">Vytvořit heslo profilu</translation>
+    </message>
+    <message>
+        <source>Failed to save the password for automatic login</source>
+        <translation type="unfinished">Heslo pro automatické přihlášení se nepodařilo uložit</translation>
+    </message>
+    <message>
+        <source>Failed to remove the saved password</source>
+        <translation type="unfinished">Uložené heslo se nepodařilo odstranit</translation>
+    </message>
+    <message>
+        <source>Failed to enable biometric login and transaction authentication for this device</source>
+        <translation type="unfinished">Nepodařilo se povolit biometrické přihlášení a ověřování transakcí pro toto zařízení</translation>
+    </message>
+    <message>
+        <source>The password could not be set. Please try again.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8682,6 +8731,10 @@ Opravdu to chcete udělat?</translation>
     <message>
         <source>Push notifications enabled</source>
         <translation>Zapnutá funkce push notifikací</translation>
+    </message>
+    <message>
+        <source>Password set</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18649,6 +18702,25 @@ Tuto akci nelze vzít zpět.</translation>
     </message>
 </context>
 <context>
+    <name>TermsOfUseBanner</name>
+    <message>
+        <source>By using Status you accept the %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">Podmínky použití</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">Zásady ochrany osobních údajů</translation>
+    </message>
+    <message>
+        <source>Ok</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>TestnetModePopup</name>
     <message>
         <source>Turn off testnet mode</source>
@@ -19892,6 +19964,14 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
         <translation>Ukončit</translation>
     </message>
     <message>
+        <source>Set password for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new profile or Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Always online</source>
         <translation>Vždy online</translation>
     </message>
@@ -21096,6 +21176,21 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
     <message>
         <source>No trusted sites added yet</source>
         <translation>Žádné důvěryhodné stránky nepřidány</translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingBanner</name>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>or</source>
+        <translation type="unfinished">nebo</translation>
+    </message>
+    <message>
+        <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
