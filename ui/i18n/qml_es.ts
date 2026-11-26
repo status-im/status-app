@@ -14069,6 +14069,10 @@ al cargar</translation>
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation>No se puede mover el par de claves del perfil a Keycard: error al eliminar la contraseña guardada, inténtalo de nuevo</translation>
     </message>
