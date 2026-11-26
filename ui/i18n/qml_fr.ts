@@ -14065,6 +14065,10 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation>Impossible de transférer la paire de clés du profil vers la Keycard&#xa0;: échec de la suppression du mot de passe enregistré, veuillez réessayer</translation>
     </message>
