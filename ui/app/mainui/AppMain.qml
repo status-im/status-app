@@ -2818,7 +2818,8 @@ Item {
                         chatCommunityTokensStore: appMain.communityTokensStore,
                         openCreateChat: Qt.binding(() => createChatView.opened),
                         createChatPropertiesStore: appMain.createChatPropertiesStore,
-                        mutualContactsModel: Qt.binding(() => contactsModelAdaptor?.mutualContacts ?? null)
+                        mutualContactsModel: Qt.binding(() => contactsModelAdaptor?.mutualContacts ?? null),
+                        selfContact: Qt.binding(() => appMain.ownContactDetails)
                     })
 
                     Connections {

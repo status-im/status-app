@@ -3331,6 +3331,10 @@ Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
         <source>More</source>
         <translation>Více</translation>
     </message>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation>
@@ -5131,6 +5135,10 @@ Přihlaste se pomocí nového hesla.</translation>
     <message>
         <source>Contacts</source>
         <translation>Kontakty</translation>
+    </message>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>You can only send direct messages to your Contacts.
@@ -17134,6 +17142,13 @@ selhalo</translation>
     <message>
         <source>Reply in thread</source>
         <translation>Odpovědět ve vlákně</translation>
+    </message>
+</context>
+<context>
+    <name>StatusChatList</name>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
