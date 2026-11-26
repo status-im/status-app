@@ -129,6 +129,8 @@ QtObject {
     signal emojiSkinColorSelected(string skinColor)
     signal buyStickerPackRequested(string packId, string price)
     signal enableThirdpartyServicesRequested()
+    // The profile has no password yet: set one first, then onSuccess(password); onCancel otherwise
+    signal passwordRequired(string title, var onSuccess, var onCancel)
 
     onOwnershipDeclined: (communityId, communityName) => {
         const finalisePopup = finaliseOwnershipPopup.instance
@@ -302,6 +304,10 @@ QtObject {
     }
 
     function openBackUpSeedPopup() {
+        if (root.privacyStore?.zeroOnboarded) {
+            root.passwordRequired("", () => openPopup(backupSeedModalComponent), null)
+            return
+        }
         openPopup(backupSeedModalComponent)
     }
 
@@ -705,7 +711,7 @@ QtObject {
     }
 
     function openSignOutConfirmPopup() {
-        openPopup(signOutConfirmPopupComponent, { keyUid: root.privacyStore.keyUid })
+        openPopup(signOutConfirmPopupComponent, { keyUid: root.privacyStore?.keyUid ?? "" })
     }
 
     function openQRScannerPopup() {

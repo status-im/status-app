@@ -22,6 +22,8 @@ StatusIconTabButton {
     property string bio
 
     property bool loading: false
+    property bool signOutAvailable: true
+    property bool passwordSetupAvailable: false
     property var getLinkToProfileFn: function(pubKey) { console.error("IMPLEMENT ME"); return "" }
     property var getEmojiHashFn: function(pubKey) { console.error("IMPLEMENT ME"); return "" }
 
@@ -31,6 +33,8 @@ StatusIconTabButton {
     signal settingsRequested
     signal setCurrentUserStatusRequested(int status)
     signal signOutRequested
+    signal setPasswordRequested
+    signal createOrLoginRequested
     signal quitRequested
 
     name: root.name
@@ -105,6 +109,8 @@ StatusIconTabButton {
             headerIcon: Qt.binding(() => root.iconSource),
             usesDefaultName: Qt.binding(() => root.usesDefaultName),
             bio: Qt.binding(() => root.bio),
+            signOutAvailable: Qt.binding(() => root.signOutAvailable),
+            passwordSetupAvailable: Qt.binding(() => root.passwordSetupAvailable),
             currentUserStatus: Qt.binding(() => root.currentUserStatus)
         })
 
@@ -116,6 +122,8 @@ StatusIconTabButton {
             menu.copyLinkRequested.connect(() => ClipboardUtils.setText(root.getLinkToProfileFn(root.pubKey)))
             menu.setCurrentUserStatusRequested.connect(status => root.setCurrentUserStatusRequested(status))
             menu.signOutRequested.connect(() => root.signOutRequested())
+            menu.setPasswordRequested.connect(() => root.setPasswordRequested())
+            menu.createOrLoginRequested.connect(() => root.createOrLoginRequested())
             menu.quitRequested.connect(() => root.quitRequested())
         }
     }

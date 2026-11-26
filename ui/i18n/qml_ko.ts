@@ -5208,14 +5208,17 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
 </context>
 <context>
+    <name>CreatePasswordForm</name>
+    <message>
+        <source>This password can’t be recovered</source>
+        <translation type="unfinished">이 비밀번호는 복구할 수 없습니다</translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordPage</name>
     <message>
         <source>Create profile password</source>
         <translation>프로필 비밀번호 만들기</translation>
-    </message>
-    <message>
-        <source>This password can’t be recovered</source>
-        <translation>이 비밀번호는 복구할 수 없습니다</translation>
     </message>
     <message>
         <source>Confirm password</source>
@@ -5236,6 +5239,52 @@ Remember your password and don&apos;t share it with anyone.</source>
 키는 항상 내 기기에 안전하게 저장되며, Status 프로필 비밀번호로 보호됩니다. Status는 내 비밀번호를 알지 못하고, 대신 재설정해 줄 수도 없습니다. 비밀번호를 잊으면 Status 프로필과 지갑 자금에 접근하지 못할 수 있습니다.
 
 비밀번호를 꼭 기억하고, 누구와도 공유하지 마세요.</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopup</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">프로필 비밀번호 만들기</translation>
+    </message>
+    <message>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password used for this profile can&apos;t be recovered,&lt;br/&gt;to adopt this profile you need to set a new password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">취소</translation>
+    </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopupHandler</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">프로필 비밀번호 만들기</translation>
+    </message>
+    <message>
+        <source>Failed to save the password for automatic login</source>
+        <translation type="unfinished">자동 로그인용 비밀번호를 저장하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Failed to remove the saved password</source>
+        <translation type="unfinished">저장된 비밀번호를 삭제하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Failed to enable biometric login and transaction authentication for this device</source>
+        <translation type="unfinished">이 기기에서 생체 로그인 및 트랜잭션 인증을 활성화하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>The password could not be set. Please try again.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8643,6 +8692,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Push notifications enabled</source>
         <translation>푸시 알림이 활성화되었습니다</translation>
+    </message>
+    <message>
+        <source>Password set</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18514,6 +18567,25 @@ This action cannot be undone.</source>
     </message>
 </context>
 <context>
+    <name>TermsOfUseBanner</name>
+    <message>
+        <source>By using Status you accept the %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">이용 약관</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">개인 정보 보호 정책</translation>
+    </message>
+    <message>
+        <source>Ok</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>TestnetModePopup</name>
     <message>
         <source>Turn off testnet mode</source>
@@ -19755,6 +19827,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>종료</translation>
     </message>
     <message>
+        <source>Set password for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new profile or Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Always online</source>
         <translation>항상 온라인</translation>
     </message>
@@ -20946,6 +21026,21 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>No trusted sites added yet</source>
         <translation>아직 추가된 신뢰할 수 있는 사이트가 없습니다</translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingBanner</name>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>or</source>
+        <translation type="unfinished">또는</translation>
+    </message>
+    <message>
+        <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

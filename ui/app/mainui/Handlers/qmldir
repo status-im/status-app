@@ -1,3 +1,4 @@
+CreatePasswordPopupHandler 1.0 CreatePasswordPopupHandler.qml
 HandlersManager 1.0 HandlersManager.qml
 NavigationActionHandler 1.0 NavigationActionHandler.qml
 SendModalHandler 1.0 SendModalHandler.qml
