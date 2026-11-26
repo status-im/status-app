@@ -13971,6 +13971,10 @@ to load</source>
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation>프로필 키 페어를 Keycard로 옮길 수 없습니다: 저장된 비밀번호를 삭제하지 못했습니다. 다시 시도하세요</translation>
     </message>

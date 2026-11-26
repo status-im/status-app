@@ -14112,6 +14112,10 @@ to load</source>
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation>Не вдалося перенести пару ключів профілю на Keycard: не вдалося видалити збережений пароль, спробуйте ще раз</translation>
     </message>

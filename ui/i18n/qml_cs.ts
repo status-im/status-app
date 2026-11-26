@@ -14111,6 +14111,10 @@ selhalo</translation>
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation>Pár klíčů profilu nelze přesunout na Keycard: uložené heslo se nepodařilo odstranit, zkuste to prosím znovu</translation>
     </message>
