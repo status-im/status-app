@@ -5229,14 +5229,17 @@ Veuillez envoyer une demande de contact à la personne avec qui vous souhaitez d
     </message>
 </context>
 <context>
+    <name>CreatePasswordForm</name>
+    <message>
+        <source>This password can’t be recovered</source>
+        <translation type="unfinished">Ce mot de passe ne peut pas être récupéré</translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordPage</name>
     <message>
         <source>Create profile password</source>
         <translation>Créer un mot de passe pour votre profil</translation>
-    </message>
-    <message>
-        <source>This password can’t be recovered</source>
-        <translation>Ce mot de passe ne peut pas être récupéré</translation>
     </message>
     <message>
         <source>Confirm password</source>
@@ -5257,6 +5260,52 @@ Remember your password and don&apos;t share it with anyone.</source>
 Vos clés sont toujours stockées en toute sécurité sur votre appareil et protégées par le mot de passe de votre profil Status. Status ne connaît pas votre mot de passe et ne peut pas le réinitialiser pour vous. Si vous oubliez votre mot de passe, vous risquez de perdre l’accès à votre profil Status et aux fonds de votre portefeuille.
 
 N’oubliez pas votre mot de passe et ne le partagez avec personne.</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopup</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">Créer un mot de passe pour votre profil</translation>
+    </message>
+    <message>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password used for this profile can&apos;t be recovered,&lt;br/&gt;to adopt this profile you need to set a new password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
+    </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopupHandler</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">Créer un mot de passe pour votre profil</translation>
+    </message>
+    <message>
+        <source>Failed to save the password for automatic login</source>
+        <translation type="unfinished">Échec de l’enregistrement du mot de passe pour la connexion automatique</translation>
+    </message>
+    <message>
+        <source>Failed to remove the saved password</source>
+        <translation type="unfinished">Échec de la suppression du mot de passe enregistré</translation>
+    </message>
+    <message>
+        <source>Failed to enable biometric login and transaction authentication for this device</source>
+        <translation type="unfinished">Échec de l’activation de la connexion biométrique et de l’authentification des transactions pour cet appareil</translation>
+    </message>
+    <message>
+        <source>The password could not be set. Please try again.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8671,6 +8720,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Push notifications enabled</source>
         <translation>Notifications push activées</translation>
+    </message>
+    <message>
+        <source>Password set</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18594,6 +18647,25 @@ This action cannot be undone.</source>
     </message>
 </context>
 <context>
+    <name>TermsOfUseBanner</name>
+    <message>
+        <source>By using Status you accept the %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">Conditions d’utilisation</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">Politique de confidentialité</translation>
+    </message>
+    <message>
+        <source>Ok</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>TestnetModePopup</name>
     <message>
         <source>Turn off testnet mode</source>
@@ -19838,6 +19910,14 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
         <translation>Quitter</translation>
     </message>
     <message>
+        <source>Set password for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new profile or Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Always online</source>
         <translation>Toujours en ligne</translation>
     </message>
@@ -21035,6 +21115,21 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
     <message>
         <source>No trusted sites added yet</source>
         <translation>Aucun site de confiance ajouté pour le moment</translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingBanner</name>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>or</source>
+        <translation type="unfinished">ou</translation>
+    </message>
+    <message>
+        <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

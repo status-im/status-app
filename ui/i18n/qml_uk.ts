@@ -5253,14 +5253,17 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
 </context>
 <context>
+    <name>CreatePasswordForm</name>
+    <message>
+        <source>This password can’t be recovered</source>
+        <translation type="unfinished">Цей пароль неможливо відновити</translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordPage</name>
     <message>
         <source>Create profile password</source>
         <translation>Створіть пароль профілю</translation>
-    </message>
-    <message>
-        <source>This password can’t be recovered</source>
-        <translation>Цей пароль неможливо відновити</translation>
     </message>
     <message>
         <source>Confirm password</source>
@@ -5281,6 +5284,52 @@ Remember your password and don&apos;t share it with anyone.</source>
 Ваші ключі завжди надійно зберігаються на вашому пристрої та захищені паролем Профілю Status. Status не знає вашого пароля й не може скинути його для вас. Якщо ви забудете пароль, то можете втратити доступ до Status профілю і коштів у гаманці.
 
 Запам’ятайте пароль і нікому його не повідомляйте.</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopup</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">Створіть пароль профілю</translation>
+    </message>
+    <message>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password used for this profile can&apos;t be recovered,&lt;br/&gt;to adopt this profile you need to set a new password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Скасувати</translation>
+    </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopupHandler</name>
+    <message>
+        <source>Create profile password</source>
+        <translation type="unfinished">Створіть пароль профілю</translation>
+    </message>
+    <message>
+        <source>Failed to save the password for automatic login</source>
+        <translation type="unfinished">Не вдалося зберегти пароль для автоматичного входу</translation>
+    </message>
+    <message>
+        <source>Failed to remove the saved password</source>
+        <translation type="unfinished">Не вдалося видалити збережений пароль</translation>
+    </message>
+    <message>
+        <source>Failed to enable biometric login and transaction authentication for this device</source>
+        <translation type="unfinished">Не вдалося ввімкнути біометричний вхід і автентифікацію транзакцій на цьому пристрої</translation>
+    </message>
+    <message>
+        <source>The password could not be set. Please try again.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8710,6 +8759,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Push notifications enabled</source>
         <translation>Push-сповіщення увімкнено</translation>
+    </message>
+    <message>
+        <source>Password set</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18685,6 +18738,25 @@ This action cannot be undone.</source>
     </message>
 </context>
 <context>
+    <name>TermsOfUseBanner</name>
+    <message>
+        <source>By using Status you accept the %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">Умови використання</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">Політика приватності</translation>
+    </message>
+    <message>
+        <source>Ok</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>TestnetModePopup</name>
     <message>
         <source>Turn off testnet mode</source>
@@ -19932,6 +20004,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Вийти з програми</translation>
     </message>
     <message>
+        <source>Set password for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new profile or Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Always online</source>
         <translation>Завжди в мережі</translation>
     </message>
@@ -21135,6 +21215,21 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>No trusted sites added yet</source>
         <translation>Довірених сайтів ще немає</translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingBanner</name>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>or</source>
+        <translation type="unfinished">або</translation>
+    </message>
+    <message>
+        <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
