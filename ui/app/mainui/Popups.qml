@@ -732,6 +732,10 @@ QtObject {
         openPopup(termsOfUsePopupComponent)
     }
 
+    function openCreateOrLoginPopup() {
+        openPopup(createOrLoginPopupComponent)
+    }
+
     function openSignOutConfirmPopup() {
         openPopup(signOutConfirmPopupComponent, { keyUid: root.privacyStore?.keyUid ?? "" })
     }
@@ -1043,6 +1047,16 @@ QtObject {
                 privacyStore: root.privacyStore
             })
             onCreated: popup => popup.signOutRequested.connect(Global.signOutConfirmed)
+        },
+
+        SQUtils.DeferredComponent {
+            id: createOrLoginPopupComponent
+
+            module: "mainui"
+            typeName: "CreateOrLoginConfirmationPopup"
+            destroyOnClose: true
+            // Signs out without removing the stored credential: the next start reopens the profile
+            onCreated: popup => popup.continueRequested.connect(Global.signOutConfirmed)
         },
 
         SQUtils.DeferredComponent {

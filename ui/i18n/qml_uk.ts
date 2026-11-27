@@ -5225,6 +5225,21 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
 </context>
 <context>
+    <name>CreateOrLoginConfirmationPopup</name>
+    <message>
+        <source>Create or log in to another profile?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation type="unfinished">Продовжити</translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordForm</name>
     <message>
         <source>This password can’t be recovered</source>
@@ -21153,6 +21168,10 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>The open-source, decentralised wallet and messenger</source>
         <translation>Децентралізований гаманець і месенджер із відкритим кодом</translation>
+    </message>
+    <message>
+        <source>Your existing profile couldn&apos;t be opened on this device. Restart the app to try again. Creating a new profile or logging in will delete it.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Create profile</source>
