@@ -26,6 +26,8 @@ SimpleSendModal {
 
     required property SendModalHandler sendHandler
 
+    addressRevealNeedsPassword: sendHandler.addressRevealNeedsPassword
+
     recipientIsNewAccount: !!handler.recipientIsNewAccountAggregator.value
     accountsModel: handler.accountsSelectorAdaptor.processedWalletAccounts
     assetsModel: handler.assetsSelectorModel
@@ -470,6 +472,13 @@ SimpleSendModal {
         selectedRecipientAddress: simpleSendModal.selectedRecipientAddress
     }
 
+    ModelEntry {
+        id: recipientAccountEntry
+        sourceModel: sendHandler.walletAccountsModel
+        key: "address"
+        value: signSendAdaptor.recipientAddress.toLowerCase()
+    }
+
     Component {
         id: sendSignModalCmp
 
@@ -495,6 +504,8 @@ SimpleSendModal {
             accountColor: Utils.getColorForId(Theme.palette, signSendAdaptor.selectedAccount.colorId)
 
             recipientAddress: signSendAdaptor.recipientAddress
+            recipientRevealNeedsPassword: WalletUtils.revealNeedsPassword(recipientAccountEntry.item,
+                                                                          sendHandler.addressRevealNeedsPassword)
             recipientName: signSendAdaptor.recipientName
             recipientEns: signSendAdaptor.recipientEns
             recipientEmoji: signSendAdaptor.recipientEmoji

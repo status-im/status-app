@@ -686,6 +686,19 @@ Item {
             connectDAppSpy.clear()
         }
 
+        // A rejected SIWE connection (e.g. password setup canceled) must not be reported as connected
+        function test_siweFailureReachesApproveSessionResult() {
+            service.dappsModule.siweCompleted("topic", "key", "Rejected")
+            const result = service.onApproveSessionResultTriggers[service.onApproveSessionResultTriggers.length - 1]
+            compare(result.session, "key")
+            compare(result.error, "Rejected")
+
+            service.dappsModule.siweCompleted("topic", "key2", "")
+            const success = service.onApproveSessionResultTriggers[service.onApproveSessionResultTriggers.length - 1]
+            compare(success.session, "key2")
+            verify(!success.error)
+        }
+
         function testSetupPair(sessionProposalPayload) {
             let sdk = service.dappsModule.wcSdk
             let accountsModel = service.dappsModule.accountsModel
