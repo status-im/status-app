@@ -498,7 +498,7 @@ if(IOS OR ANDROID OR CMAKE_SYSTEM_NAME MATCHES "Darwin")
       MobileWebView
 
       GIT_REPOSITORY https://github.com/status-im/mobilewebview.git
-      GIT_TAG c05bf43f267df886bdd32a097b793624b04340db
+      GIT_TAG 6c5599dbd50de05c823fed1b880d537ce61dc651
       SOURCE_SUBDIR mobilewebview
     )
     FetchContent_MakeAvailable(MobileWebView)
