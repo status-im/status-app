@@ -1351,6 +1351,12 @@ Item {
         }
     }
 
+    ZeroOnboardingGate {
+        id: zeroOnboardingGate
+        zeroOnboarded: d.zeroOnboarded
+        onPasswordRequired: (title, onSuccess, onCancel) => popupRequestsHandler.requireProfilePassword(title, onSuccess, onCancel)
+    }
+
     PopupsLoader {
         id: popups
 
@@ -1599,6 +1605,7 @@ Item {
                                                          colorId: params.colorId ?? "",
                                                          emoji: params.emoji ?? ""
                                                      } : null,
+                fixedRevealNeedsPassword: params.revealNeedsPassword ?? false,
                 switchingAccounsEnabled: params.switchingAccounsEnabled ?? true,
                 hasFloatingButtons: params.hasFloatingButtons ?? true
             })
@@ -2535,6 +2542,7 @@ Item {
                         transactionStore: appMain.transactionStore
                         popupHandler: popupRequestsHandler
                         dappsServiceLoader: dAppsServiceLoader
+                        addressRevealNeedsPassword: d.zeroOnboarded
 
                         appMainVisible: appMain.visible
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
@@ -2542,6 +2550,8 @@ Item {
 
                     BrowserLoader {
                         id: browserLayoutContainer
+
+                        addressRevealNeedsPassword: d.zeroOnboarded
 
                         sectionEnabled: d.isBrowserEnabled
                         sectionCurrent: appView.currentIndex === Constants.appViewStackIndex.browser
@@ -3310,8 +3320,11 @@ Item {
         destroyOnClose: true
         properties: ({
             walletRootStore: appMain.walletRootStore,
-            transactionStore: appMain.transactionStore
+            transactionStore: appMain.transactionStore,
+            zeroOnboarded: Qt.binding(() => d.zeroOnboarded)
         })
+
+        onCreated: modal => modal.setPasswordRequested.connect(() => popupRequestsHandler.openSetProfilePasswordPopup())
     }
 
     SQUtils.DeferredComponent {
@@ -3360,7 +3373,11 @@ Item {
                 onDisconnectRequested: (topic, url, connectorId, clientId) => dAppsService.disconnect(topic, url, connectorId, clientId || "")
                 onPairingRequested: (uri) => dAppsService.pair(uri)
                 onPairingValidationRequested: (uri) => dAppsService.validatePairingUri(uri)
-                onConnectionAccepted: (pairingId, chainIds, selectedAccount) => dAppsService.approvePairSession(pairingId, chainIds, selectedAccount)
+                onConnectionAccepted: (pairingId, chainIds, selectedAccount) => {
+                    zeroOnboardingGate.runWithProfilePassword("",
+                        () => dAppsService.approvePairSession(pairingId, chainIds, selectedAccount),
+                        () => dAppsService.rejectPairSession(pairingId))
+                }
                 onConnectionDeclined: (pairingId) => dAppsService.rejectPairSession(pairingId)
                 onSignRequestAccepted: (connectionId, requestId) => dAppsService.sign(connectionId, requestId)
                 onSignRequestRejected: (connectionId, requestId) => dAppsService.rejectSign(connectionId, requestId, false /*hasError*/)

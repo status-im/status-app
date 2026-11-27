@@ -6,5 +6,8 @@ KeypairImportPopup {
 
     required property var keypairImportModule
 
+    property bool addressRevealNeedsPassword: false
+
     store.keypairImportModule: root.keypairImportModule
+    store.addressRevealNeedsPassword: root.addressRevealNeedsPassword
 }

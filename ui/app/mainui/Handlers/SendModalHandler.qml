@@ -33,6 +33,7 @@ QtObject {
     /** for ens flows **/
     required property string myPublicKey
     required property string ensRegisteredAddress
+    property bool addressRevealNeedsPassword: false
     /** TODO: This should probably be a property and not
     a function. Needs changes on  backend side **/
     property var getStatusTokenGroupKey: function() {}

@@ -318,11 +318,7 @@ QtObject {
     }
 
     function openBackUpSeedPopup() {
-        if (root.privacyStore?.zeroOnboarded) {
-            root.passwordRequired("", () => openPopup(backupSeedModalComponent), null)
-            return
-        }
-        openPopup(backupSeedModalComponent)
+        Global.passwordRequiredFor(() => openPopup(backupSeedModalComponent), null)
     }
 
     function openAuthenticationPopup(reason, keyUid, exportChatKey) {
@@ -666,16 +662,16 @@ QtObject {
     }
 
     function openBuyCryptoModal(parameters) {
-        openPopup(buyCryptoModal, {
-            buyCryptoInputParamsForm: parameters
-        })
+        Global.passwordRequiredFor(() => openPopup(buyCryptoModal, { buyCryptoInputParamsForm: parameters }), null)
     }
 
     function openPaymentRequestModal(onPaymentRequested, callback) {
-        openPopup(paymentRequestModalComponent, {}, popup => {
-                    popup.paymentRequested.connect(onPaymentRequested)
-                    callback(popup)
-                  })
+        const open = () => openPopup(paymentRequestModalComponent, {}, popup => {
+            popup.paymentRequested.connect(onPaymentRequested)
+            callback(popup)
+        })
+        // No password, no popup: the caller resets its own state
+        Global.passwordRequiredFor(open, () => callback(null))
     }
 
     function openNewsMessagePopup(notification) {
@@ -1227,7 +1223,8 @@ QtObject {
                 utilsStore: root.utilsStore,
                 networksStore: root.networksStore,
                 networkConnectionStore: root.networkConnectionStore,
-                rootStore: root.rootStore
+                rootStore: root.rootStore,
+                addressRevealNeedsPassword: Qt.binding(() => root.privacyStore?.zeroOnboarded ?? false)
             })
         },
 

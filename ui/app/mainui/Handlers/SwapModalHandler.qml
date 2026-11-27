@@ -25,6 +25,7 @@ QtObject {
 
     required property bool swapEnabled
     required property bool routeOrderEnabled
+    property bool addressRevealNeedsPassword: false
 
     /** number of swap modals open now **/
     property int openModals: 0
@@ -157,6 +158,7 @@ QtObject {
             rootStore: root.rootStore,
             swapInputParamsForm: d.swapInputParams,
             routeOrderEnabled: Qt.binding(() => root.routeOrderEnabled),
+            addressRevealNeedsPassword: Qt.binding(() => root.addressRevealNeedsPassword),
             savedAddressesModel: Qt.binding(() => root.savedAddressesModel),
             recentRecipientsModel: Qt.binding(() => root.recentRecipientsModel)
         })
