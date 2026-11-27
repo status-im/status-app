@@ -41,6 +41,10 @@ on:
         description: Pytest path or node id, added after -m. Empty runs the marker selection.
         type: string
         default: ''
+      backend:
+        description: The messaging backend of the app, go-waku or logos-delivery.
+        type: string
+        default: go-waku
     secrets:
       WALLET_TEST_USER_SEED:
         required: false
@@ -62,6 +66,7 @@ jobs:
     continue-on-error: ${{ inputs.allow-failure && inputs.os != 'linux' }}
     env:
       BUILD: ${{ inputs.artefact || fromJSON('{"linux":"*-linux-x86_64.tar.gz","windows":"*-windows-x86_64.7z","macos":"*-macos-aarch64.dmg"}')[inputs.os] }}
+      STATUS_RUNTIME_MESSAGING_BACKEND: ${{ inputs.backend }}
       # On Windows Bash needs the scripts with LF endings.
       GIT_CONFIG_COUNT: 2
       GIT_CONFIG_KEY_0: core.longpaths
