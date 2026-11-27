@@ -41,7 +41,12 @@ def inline_link_hrefs(obj) -> list[str]:
         chat_text = find_descendant_by_object_name(
             obj, 'StatusTextMessage_chatText', _MESSAGE_TEXT_PARSE_DEPTH,
         )
-        rects = chat_text.inlineLinkRects or []
+        # inlineLinkRects() is an invokable of ChatTextItem: the driver
+        # returns a callable for it.
+        rects = chat_text.inlineLinkRects
+        if callable(rects):
+            rects = rects()
+        rects = rects or []
         return [str(href) for rect in rects if (href := getattr(rect, 'href', None))]
     except (LookupError, RuntimeError, AttributeError, TypeError):
         return []
