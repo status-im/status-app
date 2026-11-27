@@ -188,6 +188,29 @@ Item {
             compare(field.inlineIconRects.length, 0)
         }
 
+        function test_avatarFillsItsSquare_data() {
+            return [
+                {tag: "letter", image: ""},
+                {tag: "broken-image", image: "file:///nonexistent/avatar.png"}
+            ]
+        }
+
+        // An avatar fits the square reserved for it, and an image that fails
+        // to load falls back to the letter.
+        function test_avatarFillsItsSquare(row) {
+            const message = createTemporaryObject(messageComponent, root,
+                                                  {inlineLinks: ({[root.url]: {title: "Alice", image: row.image}})})
+            const field = textField(message)
+            const rect = field.inlineIconRects[0].rect
+            let avatar = null
+            tryVerify(() => {
+                avatar = findChild(message, "inlineLinkAvatar")
+                return !!avatar && avatar instanceof StatusLetterIdenticon
+            })
+            compare(avatar.width, rect.width)
+            compare(avatar.height, rect.height)
+        }
+
         function test_inlineAndCopy() {
             const message = createMessage()
             const field = textField(message)
@@ -341,7 +364,7 @@ Item {
             verify(field.text.includes("JohnDoe.ETH"))
             const avatar = findChild(pageFixture, "inlineLinkAvatar")
             verify(avatar)
-            verify(avatar.asset.name.startsWith("data:image/svg+xml,"))
+            verify(avatar.source.toString().startsWith("data:image/svg+xml,"))
             for (const style of [Theme.Style.Dark, Theme.Style.Light]) {
                 pageFixture.Theme.style = style
                 compare(field.inlineIconRects.length, 1)
