@@ -61,7 +61,6 @@ QtObject {
     required property NetworksStore networksStore
 
     property AppLayoutStores.ContactsStore contactsStore
-    property AppLayoutStores.ActivityCenterStore activityCenterStore
     property ChatStores.RootStore chatStore
     property UtilsStore utilsStore
     property CommunitiesStore communitiesStore
@@ -646,8 +645,8 @@ QtObject {
                   })
     }
 
-    function openNewsMessagePopup(notification, notificationId) {
-        openPopup(newsMessageComponent, {notification: notification, notificationId: notificationId})
+    function openNewsMessagePopup(notification) {
+        openPopup(newsMessageComponent, {notification: notification})
     }
 
     function openInfoPopup(title, message) {
@@ -1315,7 +1314,6 @@ QtObject {
 
             source: Qt.resolvedUrl("NewsMessagePopupInstance.qml")
             destroyOnClose: true
-            properties: ({ activityCenterStore: root.activityCenterStore })
         },
 
         SQUtils.DeferredComponent {
