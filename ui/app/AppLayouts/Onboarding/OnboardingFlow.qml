@@ -50,6 +50,7 @@ OnboardingStackView {
 
     required property bool biometricsAvailable
     property bool stayLoggedInAvailable: false
+    property bool existingProfileUnavailable: false
     // stored "Save password" preference of the profile selected on the login screen
     property bool stayLoggedIn: false
     required property bool displayKeycardPromoBanner
@@ -198,7 +199,8 @@ OnboardingStackView {
             availableLanguages: Qt.binding(() => root.availableLanguages),
             currentLanguage: Qt.binding(() => root.currentLanguage),
             privacyModeFeatureEnabled: Qt.binding(() => root.privacyModeFeatureEnabled),
-            thirdpartyServicesEnabled: Qt.binding(() => root.thirdpartyServicesEnabled)
+            thirdpartyServicesEnabled: Qt.binding(() => root.thirdpartyServicesEnabled),
+            existingProfileUnavailable: Qt.binding(() => root.existingProfileUnavailable)
         })
         onCreated: page => {
             page.changeLanguageRequested.connect(root.changeLanguageRequested)
