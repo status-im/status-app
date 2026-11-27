@@ -111,6 +111,9 @@ let
   METRICS_ADDRESS* = desktopConfig.metricsAddress
   WAKU_FLEET* = desktopConfig.wakuFleet
   WAKU_FLEETS_CONFIG* = desktopConfig.wakuFleetsConfig
+  MESSAGING_BACKEND* =
+    if desktopConfig.messagingBackend != "": desktopConfig.messagingBackend
+    else: getEnv("STATUS_MESSAGING_BACKEND")
 
 proc hasLogLevelOption*(): bool =
   for p in cliParams:
