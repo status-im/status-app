@@ -15220,6 +15220,10 @@ selhalo</translation>
         <source>QR code for wallet address</source>
         <translation>QR kód pro adresu peněženky</translation>
     </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RecipientInfoButtonWithMenu</name>
@@ -21194,6 +21198,13 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
     </message>
     <message>
         <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingGate</name>
+    <message>
+        <source>Set password to copy address</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

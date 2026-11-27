@@ -15078,6 +15078,10 @@ to load</source>
         <source>QR code for wallet address</source>
         <translation>지갑 주소 QR 코드</translation>
     </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RecipientInfoButtonWithMenu</name>
@@ -21009,6 +21013,13 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingGate</name>
+    <message>
+        <source>Set password to copy address</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

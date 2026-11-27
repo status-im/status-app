@@ -57,6 +57,7 @@ StatusSectionLayout {
     required property var connectorController
 
     property bool isDebugEnabled: false
+    property bool addressRevealNeedsPassword: false
     signal sendToRecipientRequested(string address)
 
     function openUrlInNewTab(url, initialTitle, activate=false) {
@@ -840,7 +841,8 @@ StatusSectionLayout {
             webViewContext: webViewContext,
             activityStore: root.browserActivityStore,
             currencyStore: root.currencyStore,
-            networksStore: root.networksStore
+            networksStore: root.networksStore,
+            addressRevealNeedsPassword: Qt.binding(() => root.addressRevealNeedsPassword)
         })
 
         onCreated: menu => menu.sendTriggered.connect(root.sendToRecipientRequested)

@@ -135,7 +135,8 @@ QObject {
                 markerRoleValue: Constants.RecipientAddressObjectType.RecentsAddress
             }
         ]
-        expectedRoles: ["name", "address", "color", "colorId", "emoji", "ens", "cherrypicked", "duplicate"]
+        expectedRoles: ["name", "address", "color", "colorId", "emoji", "ens", "cherrypicked", "duplicate",
+            "walletType", "migratedToColdWallet"]
         markerRoleName: "which_model"
     }
 
@@ -217,6 +218,11 @@ QObject {
                         return recentsAccountsModelEntry.item.emoji
                     return ""
                 }
+                // Own accounts in recents follow the accounts tab's reveal rule; "" is the profile account, so others get undefined
+                readonly property var walletType: recentsAccountsModelEntry.available
+                                                  ? recentsAccountsModelEntry.item.walletType : undefined
+                readonly property bool migratedToColdWallet: recentsAccountsModelEntry.available
+                                                             && recentsAccountsModelEntry.item.migratedToColdWallet
 
                 // Only used internally for filtering out duplicates in search. Recents can have same entries as in saved addresses or accounts.
                 readonly property bool cherrypicked: recentsSavedAddressModelEntry.available || recentsAccountsModelEntry.available || duplicate
@@ -235,7 +241,8 @@ QObject {
             }
 
             expectedRoles: ["activityEntry"]
-            exposedRoles: ["name", "address", "color", "colorId", "emoji", "cherrypicked", "duplicate"]
+            exposedRoles: ["name", "address", "color", "colorId", "emoji", "cherrypicked", "duplicate",
+                "walletType", "migratedToColdWallet"]
         }
 
         filters: [

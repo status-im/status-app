@@ -6,5 +6,8 @@ AddAccountPopup {
 
     required property var addAccountModule
 
+    property bool addressRevealNeedsPassword: false
+
     store.addAccountModule: root.addAccountModule
+    store.addressRevealNeedsPassword: root.addressRevealNeedsPassword
 }

@@ -15149,6 +15149,10 @@ al cargar</translation>
         <source>QR code for wallet address</source>
         <translation>Código QR para la dirección de la billetera</translation>
     </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RecipientInfoButtonWithMenu</name>
@@ -21103,6 +21107,13 @@ Si una transacción con un nonce más bajo está pendiente, las transacciones co
     </message>
     <message>
         <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingGate</name>
+    <message>
+        <source>Set password to copy address</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
