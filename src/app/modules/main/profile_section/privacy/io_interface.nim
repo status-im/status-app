@@ -37,6 +37,9 @@ method getBiometricCredentialForStorage*(self: AccessInterface, keyUid: string, 
 method getStayLoggedInCredentialForStorage*(self: AccessInterface, keyUid: string, password: string): string {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method getZeroOnboardedCredentialForStorage*(self: AccessInterface, keyUid: string): string {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method setBiometricPreferenceNotNow*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 

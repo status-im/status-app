@@ -43,212 +43,221 @@ StatusDropdown {
     padding: 0
     bottomPadding: root.bottomSheet ? 0 : Theme.halfPadding
 
-    contentItem: ColumnLayout {
-        spacing: 0
+    // Scrolls when a phone's bottom sheet is shorter than the menu
+    contentItem: StatusScrollView {
+        id: scrollView
+
+        padding: 0
+        contentWidth: availableWidth
+
         ColumnLayout {
-            Layout.fillWidth: true
-            Layout.margins: Theme.defaultPadding
-            Layout.bottomMargin: Theme.halfPadding
-            spacing: Theme.halfPadding
-
-            StatusUserImage {
-                objectName: "userStatusImage"
-                Layout.alignment: Qt.AlignLeft | Qt.AlignTop
-                name: root.name
-                usesDefaultName: root.usesDefaultName
-                image: root.headerIcon
-                userColor: Utils.colorForColorId(Theme.palette, root.colorId)
-                interactive: false
-                onlineStatus: root.currentUserStatus
-                imageWidth: 60
-                imageHeight: imageWidth
-            }
-            StatusBaseText {
-                objectName: "userStatusDisplayName"
+            width: scrollView.availableWidth
+            spacing: 0
+            ColumnLayout {
                 Layout.fillWidth: true
-                font.bold: true
-                font.pixelSize: Theme.fontSize(20)
-                elide: Text.ElideRight
-                text: root.name
-                textFormat: Text.PlainText
-            }
+                Layout.margins: Theme.defaultPadding
+                Layout.bottomMargin: Theme.halfPadding
+                spacing: Theme.halfPadding
 
-            RowLayout {
-                Layout.fillWidth: true
+                StatusUserImage {
+                    objectName: "userStatusImage"
+                    Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                    name: root.name
+                    usesDefaultName: root.usesDefaultName
+                    image: root.headerIcon
+                    userColor: Utils.colorForColorId(Theme.palette, root.colorId)
+                    interactive: false
+                    onlineStatus: root.currentUserStatus
+                    imageWidth: 60
+                    imageHeight: imageWidth
+                }
                 StatusBaseText {
-                    color: Theme.palette.baseColor1
-                    text: Utils.getElidedPk(root.compressedPubKey)
-                    HoverHandler {
-                        id: keyHoverHandler
+                    objectName: "userStatusDisplayName"
+                    Layout.fillWidth: true
+                    font.bold: true
+                    font.pixelSize: Theme.fontSize(20)
+                    elide: Text.ElideRight
+                    text: root.name
+                    textFormat: Text.PlainText
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    StatusBaseText {
+                        color: Theme.palette.baseColor1
+                        text: Utils.getElidedPk(root.compressedPubKey)
+                        HoverHandler {
+                            id: keyHoverHandler
+                        }
+                        StatusToolTip {
+                            text: root.compressedPubKey
+                            visible: keyHoverHandler.hovered
+                        }
                     }
-                    StatusToolTip {
-                        text: root.compressedPubKey
-                        visible: keyHoverHandler.hovered
+                    CopyButton {
+                        Layout.leftMargin: -4
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        textToCopy: root.compressedPubKey
+                        StatusToolTip {
+                            text: qsTr("Copy Chat Key")
+                            visible: parent.hovered
+                        }
                     }
                 }
-                CopyButton {
-                    Layout.leftMargin: -4
-                    Layout.preferredWidth: 16
-                    Layout.preferredHeight: 16
-                    textToCopy: root.compressedPubKey
-                    StatusToolTip {
-                        text: qsTr("Copy Chat Key")
-                        visible: parent.hovered
-                    }
+
+                StatusBaseText {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    text: root.bio
+                }
+
+                EmojiHash {
+                    Layout.fillWidth: true
+                    emojiHash: root.emojiHash
+                    oneRow: true
                 }
             }
 
-            StatusBaseText {
+            StatusMenuSeparator {
                 Layout.fillWidth: true
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                text: root.bio
             }
 
-            EmojiHash {
+            ActionWrapper {
+                action: ViewProfileMenuItem {
+                    objectName: "userStatusViewMyProfileAction"
+                    onTriggered: {
+                        root.viewProfileRequested()
+                        root.close()
+                    }
+                }
+            }
+
+            ActionWrapper {
+                visible: !root.isMobile
+                action: StatusAction {
+                    objectName: "userStatusCopyLinkAction"
+                    text: qsTr("Copy link to profile")
+                    icon.name: "copy"
+                    onTriggered: {
+                        root.copyLinkRequested()
+                        root.close()
+                    }
+                }
+            }
+
+            ActionWrapper {
+                visible: root.isMobile
+                action: StatusAction {
+                    objectName: "userStatusShareProfileAction"
+                    text: qsTr("Invite contacts")
+                    icon.name: "add-contact"
+                    onTriggered: {
+                        root.shareOwnProfileRequested()
+                        root.close()
+                    }
+                }
+            }
+
+            ActionWrapper {
+                action: StatusAction {
+                    objectName: "userStatusSettingsAction"
+                    text: qsTr("Settings")
+                    icon.name: "settings"
+                    onTriggered: {
+                        root.settingsRequested()
+                        root.close()
+                    }
+                }
+            }
+
+            ActionWrapper {
+                visible: root.signOutAvailable
+                action: StatusAction {
+                    objectName: "userStatusSignOutAction"
+                    text: qsTr("Sign out")
+                    icon.name: "logout"
+                    onTriggered: {
+                        root.signOutRequested()
+                        root.close()
+                    }
+                }
+            }
+
+            ActionWrapper {
+                visible: !root.isMobile
+                action: StatusAction {
+                    objectName: "userStatusQuitAction"
+                    text: qsTr("Quit")
+                    icon.name: "close-circle"
+                    onTriggered: {
+                        root.quitRequested()
+                        root.close()
+                    }
+                }
+            }
+
+            StatusMenuSeparator {
                 Layout.fillWidth: true
-                emojiHash: root.emojiHash
-                oneRow: true
+                visible: root.passwordSetupAvailable
             }
-        }
 
-        StatusMenuSeparator {
-            Layout.fillWidth: true
-        }
-
-        ActionWrapper {
-            action: ViewProfileMenuItem {
-                objectName: "userStatusViewMyProfileAction"
-                onTriggered: {
-                    root.viewProfileRequested()
-                    root.close()
+            ActionWrapper {
+                visible: root.passwordSetupAvailable
+                action: StatusAction {
+                    objectName: "userStatusSetPasswordAction"
+                    text: qsTr("Set password for this profile")
+                    icon.name: "password"
+                    onTriggered: {
+                        root.setPasswordRequested()
+                        root.close()
+                    }
                 }
             }
-        }
 
-        ActionWrapper {
-            visible: !root.isMobile
-            action: StatusAction {
-                objectName: "userStatusCopyLinkAction"
-                text: qsTr("Copy link to profile")
-                icon.name: "copy"
-                onTriggered: {
-                    root.copyLinkRequested()
-                    root.close()
+            ActionWrapper {
+                visible: root.passwordSetupAvailable
+                action: StatusAction {
+                    objectName: "userStatusCreateOrLoginAction"
+                    text: qsTr("Create new profile or Log in")
+                    icon.name: "profile"
+                    onTriggered: {
+                        root.createOrLoginRequested()
+                        root.close()
+                    }
                 }
             }
-        }
 
-        ActionWrapper {
-            visible: root.isMobile
-            action: StatusAction {
-                objectName: "userStatusShareProfileAction"
-                text: qsTr("Invite contacts")
-                icon.name: "add-contact"
-                onTriggered: {
-                    root.shareOwnProfileRequested()
-                    root.close()
+            StatusMenuSeparator {
+                Layout.fillWidth: true
+            }
+
+            ActionWrapper {
+                action: OnlineStatusAction {
+                    objectName: "userStatusMenuAlwaysOnlineAction"
+                    userStatus: Constants.currentUserStatus.alwaysOnline
+                    text: qsTr("Always online")
+                    icon.name: "statuses/online"
                 }
             }
-        }
 
-        ActionWrapper {
-            action: StatusAction {
-                objectName: "userStatusSettingsAction"
-                text: qsTr("Settings")
-                icon.name: "settings"
-                onTriggered: {
-                    root.settingsRequested()
-                    root.close()
+            ActionWrapper {
+                action: OnlineStatusAction {
+                    objectName: "userStatusMenuInactiveAction"
+                    userStatus: Constants.currentUserStatus.inactive
+                    text: qsTr("Inactive")
+                    icon.name: "statuses/inactive"
                 }
             }
-        }
 
-        ActionWrapper {
-            visible: root.signOutAvailable
-            action: StatusAction {
-                objectName: "userStatusSignOutAction"
-                text: qsTr("Sign out")
-                icon.name: "logout"
-                onTriggered: {
-                    root.signOutRequested()
-                    root.close()
+            ActionWrapper {
+                action: OnlineStatusAction {
+                    objectName: "userStatusMenuAutomaticAction"
+                    userStatus: Constants.currentUserStatus.automatic
+                    text: qsTr("Set status automatically")
+                    icon.name: "statuses/automatic"
                 }
-            }
-        }
-
-        ActionWrapper {
-            visible: !root.isMobile
-            action: StatusAction {
-                objectName: "userStatusQuitAction"
-                text: qsTr("Quit")
-                icon.name: "close-circle"
-                onTriggered: {
-                    root.quitRequested()
-                    root.close()
-                }
-            }
-        }
-
-        StatusMenuSeparator {
-            Layout.fillWidth: true
-            visible: root.passwordSetupAvailable
-        }
-
-        ActionWrapper {
-            visible: root.passwordSetupAvailable
-            action: StatusAction {
-                objectName: "userStatusSetPasswordAction"
-                text: qsTr("Set password for this profile")
-                icon.name: "password"
-                onTriggered: {
-                    root.setPasswordRequested()
-                    root.close()
-                }
-            }
-        }
-
-        ActionWrapper {
-            visible: root.passwordSetupAvailable
-            action: StatusAction {
-                objectName: "userStatusCreateOrLoginAction"
-                text: qsTr("Create new profile or Log in")
-                icon.name: "profile"
-                onTriggered: {
-                    root.createOrLoginRequested()
-                    root.close()
-                }
-            }
-        }
-
-        StatusMenuSeparator {
-            Layout.fillWidth: true
-        }
-
-        ActionWrapper {
-            action: OnlineStatusAction {
-                objectName: "userStatusMenuAlwaysOnlineAction"
-                userStatus: Constants.currentUserStatus.alwaysOnline
-                text: qsTr("Always online")
-                icon.name: "statuses/online"
-            }
-        }
-
-        ActionWrapper {
-            action: OnlineStatusAction {
-                objectName: "userStatusMenuInactiveAction"
-                userStatus: Constants.currentUserStatus.inactive
-                text: qsTr("Inactive")
-                icon.name: "statuses/inactive"
-            }
-        }
-
-        ActionWrapper {
-            action: OnlineStatusAction {
-                objectName: "userStatusMenuAutomaticAction"
-                userStatus: Constants.currentUserStatus.automatic
-                text: qsTr("Set status automatically")
-                icon.name: "statuses/automatic"
             }
         }
     }

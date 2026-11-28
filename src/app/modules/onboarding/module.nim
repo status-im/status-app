@@ -50,6 +50,8 @@ type
     zeroOnboardingAllowed: bool
     # Seen at load: nothing is fetched once logged in, which would re-initialise status-go
     zeroOnboardedAtLoad: seq[string]
+    # Runs at node login: the generated password is lost if the UI process stops before the messenger starts
+    zeroOnboardedCredentialTask: SaveStayLoggedInTask
     tmpKeyUid: string # TODO: remove this, once we switch fully to new keycard approach
     keycardModule: keycard_management_module.Module[Module[T]]
     events: EventEmitter
@@ -148,6 +150,7 @@ proc setZeroOnboardedKeyUid[T](self: Module[T], keyUid: string) =
 proc resetFlowTasks[T](self: Module[T]) =
   self.postOnboardingTasks = newSeq[PostOnboardingTask]()
   self.postLoginTasks = newSeq[PostOnboardingTask]()
+  self.zeroOnboardedCredentialTask = nil
 
 proc openedAccounts[T](self: Module[T]): Result[seq[AccountDto], string] =
   try:
@@ -436,13 +439,14 @@ method startZeroOnboarding*[T](self: Module[T]): string =
     return e.msg
 
   info "creating a zero-onboarded profile"
+  # Preference ON: with it OFF, the next DEK login would delete the credential.
+  self.zeroOnboardedCredentialTask = newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable)
   # The silent user never sees the third-party services toggle
   let err = self.controller.createAccountAndLogin(password, thirdpartyServicesEnabled = true,
     zeroOnboarded = true)
   if err.len > 0:
+    self.zeroOnboardedCredentialTask = nil
     return err
-  # Preference ON: with it OFF, the next DEK login would delete the credential.
-  self.postLoginTasks.add(newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
   ""
 
 method setSelectedLoginAccount*[T](self: Module[T], keyUid: string) =
@@ -508,12 +512,16 @@ method onAccountLoginError*[T](self: Module[T], error: string) =
   self.view.accountLoginError(error, wrongPassword)
 
 method onNodeLogin*[T](self: Module[T], err: string, account: AccountDto, settings: SettingsDto) =
+  let zeroOnboardedCredentialTask = self.zeroOnboardedCredentialTask
+  self.zeroOnboardedCredentialTask = nil
   if err.len != 0:
     self.onAccountLoginError(err)
     return
   info "account logged in", keyUid = account.keyUid
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
+  if zeroOnboardedCredentialTask != nil:
+    zeroOnboardedCredentialTask.run(self.accountsService, self)
   discard self.delegate.userLoggedIn()
 
 method onMessengerStarted*[T](self: Module[T], err: string) =

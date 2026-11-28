@@ -109,6 +109,71 @@ Item {
             verify(okStart - textEnd <= 16)
         }
 
+        // One line keeps the standard banner height
+        function test_bannersKeepStandardHeightOnWideScreen_data() {
+            return [
+                { tag: "password 900", component: passwordBannerComponent, width: 900 },
+                { tag: "terms 900", component: termsBannerComponent, width: 900 },
+                { tag: "terms 1200", component: termsBannerComponent, width: 1200 },
+            ]
+        }
+        function test_bannersKeepStandardHeightOnWideScreen(data) {
+            const banner = createTemporaryObject(data.component, root, { width: data.width })
+            banner.show()
+            tryCompare(banner, "visible", true)
+            tryCompare(banner, "height", 32)
+            const termsText = findChild(banner, "termsText")
+            if (termsText)
+                compare(termsText.lineCount, 1)
+        }
+
+        function phoneWidths() {
+            return [{ tag: "360", width: 360 }, { tag: "393", width: 393 }, { tag: "412", width: 412 }]
+        }
+
+        function narrowWidths() {
+            return phoneWidths().concat([{ tag: "240", width: 240 }])
+        }
+
+        function rightEdge(item, banner) {
+            return item.mapToItem(banner, item.width, 0).x
+        }
+
+        // "Ok" is the only way to dismiss it, and the links must stay readable
+        function test_termsBannerFitsPhoneWidth_data() { return narrowWidths() }
+        function test_termsBannerFitsPhoneWidth(data) {
+            const banner = createTemporaryObject(termsBannerComponent, root, { width: data.width, extraInnerLeftMargin: 0 })
+            banner.show()
+            tryCompare(banner, "visible", true)
+            const termsText = findChild(banner, "termsText")
+            const ok = findChild(banner, "okButton")
+            // Padded above and below once the show animation is over
+            tryVerify(() => {
+                const top = termsText.mapToItem(banner, 0, 0).y
+                return top >= 4 && top + termsText.height <= banner.height - 4
+            })
+
+            verify(termsText.mapToItem(banner, 0, 0).x >= 0)
+            verify(rightEdge(termsText, banner) <= ok.mapToItem(banner, 0, 0).x)
+            verify(rightEdge(ok, banner) <= banner.width)
+            verify(!termsText.truncated)
+            const textTop = termsText.mapToItem(banner, 0, 0).y
+            verify(textTop >= 0 && textTop + termsText.height <= banner.height)
+        }
+
+        function test_passwordBannerFitsPhoneWidth_data() { return phoneWidths() }
+        function test_passwordBannerFitsPhoneWidth(data) {
+            const banner = createTemporaryObject(passwordBannerComponent, root, { width: data.width, extraInnerLeftMargin: 0 })
+            banner.show()
+            tryCompare(banner, "visible", true)
+            const setPassword = findChild(banner, "setPasswordButton")
+            const createOrLogin = findChild(banner, "createOrLoginButton")
+            const close = findChild(banner, "closeButton")
+
+            verify(setPassword.mapToItem(banner, 0, 0).x >= 0)
+            verify(rightEdge(createOrLogin, banner) <= close.mapToItem(banner, 0, 0).x)
+        }
+
         function test_termsBannerOk() {
             const banner = createBanner(termsBannerComponent)
             spy.target = banner

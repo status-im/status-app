@@ -42,9 +42,15 @@ StatusDialog {
     }
 
     onOpened: form.forceInputFocus()
+    // Otherwise it can sit below the on-screen keyboard
+    onErrorTextChanged: {
+        if (root.errorText)
+            Qt.callLater(scrollView.scrollEnd)
+    }
 
     contentItem: StatusScrollView {
         id: scrollView
+        objectName: "createPasswordScrollView"
 
         contentWidth: availableWidth
 
@@ -54,6 +60,7 @@ StatusDialog {
 
             CreatePasswordForm {
                 id: form
+                objectName: "createPasswordForm"
                 Layout.fillWidth: true
                 titleVisible: false
                 introText: qsTr("Can’t be recovered")

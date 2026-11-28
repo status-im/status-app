@@ -36,6 +36,19 @@ proc dekCredentialForPasswordProfile*(keyUid: string, password: string): string 
     error "failed to prepare DEK credential", errName = e.name, errDesription = e.msg
     return ""
 
+proc dekCredentialForZeroOnboardedSession*(keyUid: string): string =
+  ## "dek:<64-hex>" for the logged-in zero-onboarded profile, "" otherwise (status-go refuses every other profile).
+  try:
+    let response = status_privacy.exportZeroOnboardedSessionDEK(keyUid)
+    let credential = DEK_CREDENTIAL_PREFIX & response.result{"dek"}.getStr
+    if not isTaggedDekCredential(credential):
+      error "export-zero-onboarded-session-dek returned no valid DEK", keyUid, err = response.result{"error"}.getStr
+      return ""
+    return credential
+  except Exception as e:
+    error "failed to prepare the zero-onboarded credential", errName = e.name, errDesription = e.msg
+    return ""
+
 proc biometricCredentialForPasswordProfile*(keyUid: string, password: string): string =
   ## Returns the value to store in the OS keychain for biometric login for a password based profile.
   ## Keycard profiles store the PIN directly and must never go through here.

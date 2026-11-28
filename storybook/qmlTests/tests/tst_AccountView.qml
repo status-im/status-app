@@ -216,5 +216,16 @@ Item {
             compare(shownSpy.count, 2)
             compare(shownSpy.signalArguments[1][0], root.lowercaseAddress)
         }
+
+        // A password set from elsewhere doesn't show an account the user isn't looking at
+        function test_addressNotShownWhileHidden() {
+            createView(profileAccount(), null, { addressRevealNeedsPassword: true })
+            shownSpy.target = controlUnderTest
+            shownSpy.clear()
+            controlUnderTest.visible = false
+
+            controlUnderTest.addressRevealNeedsPassword = false
+            compare(shownSpy.count, 0)
+        }
     }
 }

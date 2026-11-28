@@ -30,6 +30,10 @@ ModuleWarning {
 
         StatusBaseText {
             objectName: "termsText"
+            // Wraps on a narrow screen so "Ok" stays reachable; rounded up so it never wraps when it fits
+            Layout.fillWidth: true
+            Layout.maximumWidth: Math.ceil(implicitWidth)
+            wrapMode: Text.WordWrap
             text: qsTr("By using Status you accept the %1 and %2")
                 .arg(`<a href="#terms">${qsTr("Terms of Use")}</a>`)
                 .arg(`<a href="#privacy">${qsTr("Privacy Policy")}</a>`)
