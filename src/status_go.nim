@@ -164,6 +164,11 @@ proc setZeroOnboardedProfilePassword*(paramsJSON: string): string =
   defer: go_shim.free(funcOut)
   return $funcOut
 
+proc exportZeroOnboardedSessionDEK*(paramsJSON: string): string =
+  var funcOut = go_shim.exportZeroOnboardedSessionDEK(paramsJSON.cstring)
+  defer: go_shim.free(funcOut)
+  return $funcOut
+
 proc validateMnemonic*(mnemonic: string): string =
   var funcOut = go_shim.validateMnemonic(mnemonic.cstring)
   defer: go_shim.free(funcOut)

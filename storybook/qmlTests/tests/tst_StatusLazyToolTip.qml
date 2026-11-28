@@ -387,6 +387,26 @@ Item {
             compare(target.tooltip.item, null, "a lifted touch must not build the tooltip")
         }
 
+        // A touch never raises one, so the owner can ask; a dismiss lets go and hover keeps working
+        function test_shownOnRequest() {
+            const target = createTemporaryObject(plainComp, root)
+            verify(!!target)
+            waitForRendering(target)
+
+            target.tooltip.shownOnRequest = true
+            verify(target.tooltip.visible)
+            tryCompare(target.tooltip, "opened", true)
+
+            target.tooltip.item.close()
+            tryCompare(target.tooltip, "shownOnRequest", false)
+            compare(target.tooltip.visible, false)
+
+            hover(target)
+            tryCompare(target.tooltip, "opened", true)
+            leave()
+            tryCompare(target.tooltip, "opened", false)
+        }
+
         function test_takesNoRoomInARow() {
             const target = createTemporaryObject(rowComp, root)
             verify(!!target)

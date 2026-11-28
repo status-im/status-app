@@ -56,8 +56,9 @@ ColumnLayout {
         readonly property bool privateKeyAccount: !!root.keyPair? root.keyPair.pairType === Constants.keypair.type.privateKeyImport: false
         readonly property bool seedImport: !!root.keyPair? root.keyPair.pairType === Constants.keypair.type.seedImport: false
         readonly property bool revealNeedsPassword: root.addressRevealNeedsPassword && !d.watchOnlyAccount && !d.coldWalletKeypair
+        // Only an address on screen counts as shown
         onRevealNeedsPasswordChanged: {
-            if (!revealNeedsPassword)
+            if (!revealNeedsPassword && root.visible)
                 root.reportAddressShown()
         }
     }

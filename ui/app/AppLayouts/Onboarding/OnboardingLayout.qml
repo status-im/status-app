@@ -64,6 +64,14 @@ Page {
 
     property bool networkChecksEnabled: true
 
+    // Mobile: a launch while the device is locked finds the storage locked, and the app stays alive
+    property bool retryWhenActivated: SQUtils.Utils.isMobile
+    property bool applicationActive: Qt.application.state === Qt.ApplicationActive
+    onApplicationActiveChanged: {
+        if (root.applicationActive)
+            d.retryAfterLockedStorage()
+    }
+
     property alias keycardPinInfoPageDelay: onboardingFlow.keycardPinInfoPageDelay
 
     readonly property alias stack: onboardingFlow // TODO remove external stack access
@@ -129,6 +137,8 @@ Page {
         property bool autoLoginErrorPending: false
         // The zero-onboarded profile exists but could not be opened in this run
         property bool zeroOnboardedProfileUnavailable: false
+        // The storage was locked or unreachable, not proven empty
+        property bool storageRetryPending: false
 
         // login screen state
         property string selectedProfileKeyId
@@ -198,8 +208,10 @@ Page {
                 return
             if (!root.secureStorage || !root.secureStorage.available) {
                 console.info("auto-login: secure storage unavailable")
-                if (root.secureStorage && zeroOnboardedKeyUid !== "")
+                if (root.secureStorage && zeroOnboardedKeyUid !== "") {
                     d.zeroOnboardedProfileUnavailable = true
+                    d.storageRetryPending = true
+                }
                 return
             }
             if (zeroOnboardedKeyUid !== "") {
@@ -254,6 +266,7 @@ Page {
                 return
             if (!root.secureStorage.available) {
                 console.info("zero-onboarding: secure storage unavailable")
+                d.storageRetryPending = true
                 return
             }
             d.autoLoginAttempted = true
@@ -262,6 +275,7 @@ Page {
             const probeStatus = root.secureStorage.setCredential(probeAccount, "probe")
             if (probeStatus !== SecureStorage.StatusSuccess) {
                 console.info("zero-onboarding: secure storage refuses writes (status:", probeStatus + ")")
+                d.storageRetryPending = true
                 return
             }
             root.secureStorage.deleteCredential(probeAccount)
@@ -285,10 +299,20 @@ Page {
                 console.warn("zero-onboarding: no usable credential for", keyUid, "(status:", result.status
                              + "), keeping the profile for the next start")
                 d.zeroOnboardedProfileUnavailable = true
+                d.storageRetryPending = true
                 return
             }
             console.info("zero-onboarding: opening the profile", keyUid)
             d.requestDekLogin(keyUid, result.credential)
+        }
+
+        function retryAfterLockedStorage() : void {
+            if (!root.retryWhenActivated || !d.storageRetryPending || root.currentPageName !== "WelcomePage")
+                return
+            d.storageRetryPending = false
+            d.autoLoginAttempted = false
+            d.zeroOnboardedProfileUnavailable = false
+            d.tryAutoLogin()
         }
 
         function removeProfile(keyUid: string) : void {
