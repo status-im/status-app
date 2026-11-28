@@ -20,7 +20,8 @@ import StatusQ.Controls
    disabled never builds one.
 
    \c visible reports that the tooltip is being shown; \c opened follows once
-   the show delay has elapsed. Neither is something the owner sets.
+   the show delay has elapsed. Neither is something the owner sets: to show it
+   without a hover (a touch never raises one), set \c shownOnRequest.
 
    \qml
         StatusLazyToolTip {
@@ -75,6 +76,11 @@ Loader {
     property bool centerArrowOnTarget: false
 
     /*!
+       Shows the tooltip without a hover, e.g. on a tap; cleared when the popup closes.
+    */
+    property bool shownOnRequest: false
+
+    /*!
        objectName given to the tooltip once it is created.
     */
     property string tooltipObjectName
@@ -87,7 +93,7 @@ Loader {
     width: 0
     height: 0
 
-    visible: hoverHandler.hovered
+    visible: hoverHandler.hovered || root.shownOnRequest
 
     active: false
 
@@ -127,6 +133,7 @@ Loader {
         text: root.text
         orientation: root.orientation
         visible: tip.completed && root.visible && !!tip.text
+        onClosed: root.shownOnRequest = false
         offset: root.centerArrowOnTarget && !!root.target
                 ? -(tip.x + tip.width / 2 - root.target.width / 2)
                 : 0

@@ -161,5 +161,60 @@ Item {
             verify(error.visible)
             compare(error.text, "failed")
         }
+
+        // A touch never raises a tooltip
+        function test_introInfoShownOnTap_data() {
+            return [
+                { tag: "touch", onTap: true },
+                { tag: "pointer", onTap: false },
+            ]
+        }
+        function test_introInfoShownOnTap(data) {
+            const popup = createPopup()
+            const form = findChild(popup, "createPasswordForm")
+            form.introInfoShownOnTap = data.onTap
+            const info = findChild(popup, "createPasswordInfoButton")
+            mouseClick(info)
+            tryCompare(info.tooltip, "opened", data.onTap)
+            if (!data.onTap)
+                return
+            // Dismissed by a press outside, then tapped again
+            mouseClick(popup.contentItem, 2, 2)
+            tryCompare(info.tooltip, "opened", false)
+            mouseClick(info)
+            tryCompare(info.tooltip, "opened", true)
+        }
+
+        // A tablet with a mouse: hover keeps working after a tap
+        function test_introInfoHoverAfterTap() {
+            const popup = createPopup()
+            findChild(popup, "createPasswordForm").introInfoShownOnTap = true
+            const info = findChild(popup, "createPasswordInfoButton")
+            mouseClick(info)
+            tryCompare(info.tooltip, "opened", true)
+            mouseClick(popup.contentItem, 2, 2)
+            tryCompare(info.tooltip, "opened", false)
+
+            mouseMove(info, info.width / 2, info.height / 2)
+            tryCompare(info.tooltip, "opened", true)
+            mouseMove(popup.contentItem, 2, 2)
+            tryCompare(info.tooltip, "opened", false)
+        }
+
+        // With the keyboard open the error at the end of the content is out of view
+        function test_errorScrolledIntoView() {
+            const popup = createPopup()
+            // As the on-screen keyboard does
+            popup.footer.bottomPadding = 400
+            const scrollView = findChild(popup, "createPasswordScrollView")
+            tryVerify(() => scrollView.flickable.contentHeight > scrollView.height)
+
+            popup.errorText = "failed"
+            const error = findChild(popup, "createPasswordErrorText")
+            tryVerify(() => {
+                const bottom = error.mapToItem(scrollView, 0, error.height).y
+                return error.visible && bottom <= scrollView.height + 1
+            })
+        }
     }
 }

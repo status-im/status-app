@@ -5,6 +5,7 @@ import StatusQ.Core
 import StatusQ.Core.Theme
 import StatusQ.Controls
 import StatusQ.Popups
+import StatusQ.Core.Utils as SQUtils
 
 // New password with the "Stay logged in" and biometrics opt-ins, both on by default
 ColumnLayout {
@@ -18,6 +19,8 @@ ColumnLayout {
     property string introText: qsTr("This password can’t be recovered")
     // When set, the intro gets an info button with this tooltip
     property string introInfoText
+    // A touch never raises a tooltip
+    property bool introInfoShownOnTap: SQUtils.Utils.isMobile
     property bool busy: false
 
     readonly property bool ready: passView.ready
@@ -61,6 +64,10 @@ ColumnLayout {
             icon.name: "info"
             type: StatusFlatRoundButton.Type.Tertiary
             tooltip.text: root.introInfoText
+            onClicked: {
+                if (root.introInfoShownOnTap)
+                    tooltip.shownOnRequest = true
+            }
         }
     }
     PasswordView {

@@ -342,5 +342,19 @@ Item {
             triggerAction(menu, "userStatusCreateOrLoginAction")
             tryCompare(createOrLoginSpy, "count", 1)
         }
+
+        // A phone's bottom sheet can be shorter than the menu with the password section
+        function test_lastItemReachableWhenShorterThanContent() {
+            const menu = createMenu({ isMobile: true, signOutAvailable: false, passwordSetupAvailable: true })
+            menu.height = 300
+
+            const view = menu.contentItem.flickable
+            verify(!!view)
+            tryVerify(() => view.contentHeight > view.height)
+            menu.contentItem.scrollEnd()
+            const last = findAction(menu, "userStatusMenuAutomaticAction")
+            const lastBottom = last.mapToItem(view, 0, last.height).y
+            verify(lastBottom <= view.height + 1)
+        }
     }
 }

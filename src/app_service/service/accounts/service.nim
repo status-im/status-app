@@ -125,6 +125,10 @@ QtObject:
   proc clearOpenedAccountsCache*(self: Service) =
     self.accounts = @[]
 
+  # Not a refetch: while logged in the cache is all there is
+  proc forgetOpenedAccount(self: Service, keyUid: string) =
+    self.accounts.keepItIf(it.keyUid != keyUid)
+
   proc localProfileNames(self: Service, keyUid: string):
       tuple[displayName: string, otherProfiles: seq[ProfileName]] =
     ## Empty if the profiles can't be read.
@@ -387,14 +391,14 @@ QtObject:
       error "deleteMultiaccount failed", procName="deleteMultiaccount", errName = e.name, errDesription = e.msg
       return "deleteMultiaccount failed: " & e.msg
 
-    self.clearOpenedAccountsCache()
+    self.forgetOpenedAccount(keyUid)
     singletonInstance.localAccountSettings.removeAccount(keyUid, displayName, otherProfiles)
     return ""
 
   proc removeLocalProfileData*(self: Service, keyUid: string) =
     ## The profile's qt/<keyUid> settings, for a delete that failed after removing the record.
     let (displayName, otherProfiles) = self.localProfileNames(keyUid)
-    self.clearOpenedAccountsCache()
+    self.forgetOpenedAccount(keyUid)
     singletonInstance.localAccountSettings.removeAccount(keyUid, displayName, otherProfiles)
 
   proc createAccountFromPrivateKey*(self: Service, privateKey: string): GeneratedAccountDto =

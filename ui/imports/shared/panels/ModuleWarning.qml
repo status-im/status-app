@@ -118,11 +118,20 @@ Item {
         property bool collapsed: false
         property bool focusExpandButtonWhenShown: false
 
-        readonly property int bannerHeight: 32
+        // Grows when the actions wrap on a narrow screen
+        readonly property int bannerHeight: Math.max(32, Math.ceil(actionsLoader.implicitHeight) + Theme.halfPadding)
         readonly property int expandButtonSize: 40
         readonly property int expandButtonTopMargin: 4
 
         readonly property int focusPolicy: SQUtils.Utils.isMobile ? Qt.NoFocus : Qt.TabFocus
+
+        // A change during an animation is applied once it is over
+        function syncHeight() : void {
+            const animating = showAnimation.running || hideAnimation.running
+                || collapseAnimation.running || expandAnimation.running
+            if (root.active && !d.collapsed && !animating && root.implicitHeight > 0)
+                root.implicitHeight = d.bannerHeight
+        }
     }
 
     NumberAnimation {
@@ -140,6 +149,7 @@ Item {
             root.showStarted()
         }
         onFinished: {
+            d.syncHeight()
             root.showFinished()
         }
     }
@@ -178,6 +188,12 @@ Item {
         to: d.bannerHeight
         duration: ThemeUtils.AnimationDuration.Slow
         easing.type: Easing.OutCubic
+        onFinished: d.syncHeight()
+    }
+
+    Connections {
+        target: d
+        function onBannerHeightChanged() { d.syncHeight() }
     }
 
     Timer {
@@ -226,15 +242,16 @@ Item {
             objectName: "actionsLoader"
 
             readonly property real minX: layout.anchors.leftMargin
-            readonly property real maxX: {
+            readonly property real rightEdge: {
                 const rightControls = [progressText, progressBar, button, closeButton]
                     .filter(control => control.visible)
-                const rightEdge = rightControls.length
+                return rightControls.length
                     ? layout.x + Math.min(...rightControls.map(control => control.x)) - layout.spacing
                     : content.width - layout.anchors.rightMargin
-                return rightEdge - width
             }
+            readonly property real maxX: rightEdge - width
 
+            width: Math.max(0, Math.min(implicitWidth, rightEdge - minX))
             x: Math.max(minX, Math.min((content.width - width) / 2, maxX))
             anchors.verticalCenter: parent.verticalCenter
 

@@ -24,6 +24,10 @@ proc stayLoggedInActionFromLoginData*(data: JsonNode): StayLoggedInAction =
   elif choice.getBool: StayLoggedInAction.Enable
   else: StayLoggedInAction.Disable
 
+proc effectiveStayLoggedInAction*(action: StayLoggedInAction, zeroOnboarded: bool): StayLoggedInAction =
+  ## A zero-onboarded profile opens only with its stored credential: keep it, and the preference, whatever is stored
+  if zeroOnboarded: StayLoggedInAction.Enable else: action
+
 type SaveStayLoggedInTask* = ref object of PostOnboardingTask
   credential*: string # raw password, or the raw DEK hex — disambiguated by credentialIsDek
   # True ONLY when constructed by the trusted DEK login branch. NEVER inferred from the
@@ -74,12 +78,13 @@ proc run*(self: SaveStayLoggedInTask, accountsService: accounts_service.Service,
   # The empty save request also retries the delete, but that retry never turns the
   # preference OFF, even when it succeeds: if the first delete was not verified, the
   # preference stays ON and the next login re-stores the credential.
-  if self.action == StayLoggedInAction.Disable:
+  let action = effectiveStayLoggedInAction(self.action, loggedInAccount.zeroOnboarded)
+  if action == StayLoggedInAction.Disable:
     onboardingModule.requestDeleteStayLoggedIn(loggedInAccount.keyUid)
     onboardingModule.requestSaveStayLoggedIn(loggedInAccount.keyUid, "", false)
     return
 
-  let enable = self.action == StayLoggedInAction.Enable
+  let enable = action == StayLoggedInAction.Enable
 
   # With the preference OFF (and no opt-in), there is nothing to store: skip
   # the DEK export entirely (two synchronous status-go calls on the GUI thread, and the

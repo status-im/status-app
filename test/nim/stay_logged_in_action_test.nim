@@ -28,3 +28,14 @@ suite "stayLoggedInActionFromLoginData":
       StayLoggedInAction.FollowStored
     check stayLoggedInActionFromLoginData(%*{"stayLoggedIn": 0}) ==
       StayLoggedInAction.FollowStored
+
+suite "effectiveStayLoggedInAction":
+
+  test "a regular profile keeps the requested action":
+    for action in StayLoggedInAction:
+      check effectiveStayLoggedInAction(action, zeroOnboarded = false) == action
+
+  # The credential may be saved while the preference write was lost: never reconcile it away
+  test "a zero-onboarded profile always keeps its credential":
+    for action in StayLoggedInAction:
+      check effectiveStayLoggedInAction(action, zeroOnboarded = true) == StayLoggedInAction.Enable
