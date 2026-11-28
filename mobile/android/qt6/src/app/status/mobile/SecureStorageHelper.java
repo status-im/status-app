@@ -1,6 +1,7 @@
 package app.status.mobile;
 
 import android.content.Context;
+import android.os.Build;
 import android.util.Base64;
 import android.util.Log;
 
@@ -56,6 +57,8 @@ public final class SecureStorageHelper {
     // Android Keystore-generated AES/GCM IVs are exactly this long; any other decoded
     // length is a corrupted blob, not something cipher init could ever accept.
     private static final int GCM_IV_LENGTH = 12;
+    // A shorter GCM ciphertext is a corrupted blob
+    private static final int GCM_TAG_LENGTH = 16;
 
     private static SecureStorageHelper sInst;
 
@@ -93,6 +96,7 @@ public final class SecureStorageHelper {
                 // keys, or a corrupted Keystore entry). Every stored blob is undecryptable
                 // dead data — wipe consistently, then encrypt under a fresh key. A failed
                 // wipe leaves the alias untouched so the next attempt retries.
+                if (!isDeadKey(e)) throw e;
                 Log.w(TAG, "setCredential: key unusable, regenerating", e);
                 if (!wipeAll()) return STATUS_ERROR;
                 enc = newEncryptCipher();
@@ -146,16 +150,27 @@ public final class SecureStorageHelper {
             // throw a non-recoverable exception on a wrong-length IV. That is corruption
             // too — wipe it (verified) instead of letting it reach the generic error
             // path and linger forever.
-            if (iv == null || iv.length != GCM_IV_LENGTH || ct == null || ct.length == 0) {
+            if (iv == null || iv.length != GCM_IV_LENGTH || ct == null || ct.length < GCM_TAG_LENGTH) {
                 Log.w(TAG, "getCredential: invalid blob payload, wiping entry");
                 return wipeEntry(account) ? STATUS_NOT_FOUND : STATUS_ERROR;
             }
 
             Cipher dec;
             try {
-                dec = newDecryptCipher(iv);
+                SecretKey key = loadKey();
+                if (key == null) {
+                    if (!keyLookupIsReliable()) {
+                        Log.w(TAG, "getCredential: key lookup returned null, not wiping");
+                        return STATUS_ERROR;
+                    }
+                    // The Keystore confirmed the key is gone, so every blob is dead data
+                    Log.w(TAG, "getCredential: key missing, wiping store");
+                    return wipeAll() ? STATUS_NOT_FOUND : STATUS_ERROR;
+                }
+                dec = newDecryptCipher(key, iv);
             } catch (KeyPermanentlyInvalidatedException | UnrecoverableKeyException e) {
                 // Key-level failure: every blob in this store is dead data.
+                if (!isDeadKey(e)) throw e;
                 Log.w(TAG, "getCredential: key unusable, wiping store", e);
                 return wipeAll() ? STATUS_NOT_FOUND : STATUS_ERROR;
             }
@@ -163,12 +178,8 @@ public final class SecureStorageHelper {
             try {
                 out[0] = new String(dec.doFinal(ct), StandardCharsets.UTF_8);
                 return STATUS_OK;
-            } catch (javax.crypto.AEADBadTagException | javax.crypto.IllegalBlockSizeException e) {
-                // Only these prove the BLOB is bad for this key: wrong key (e.g. restored
-                // from another device despite the backup exclusions) or corrupted data —
-                // unusable either way. Transient keystore failures (busy backend, pruned
-                // operation, daemon restart) must NOT wipe a valid credential: they fall
-                // through to the outer catch and report STATUS_ERROR.
+            } catch (javax.crypto.AEADBadTagException e) {
+                // Only a bad tag proves the blob is unusable; any other Keystore failure is an error
                 Log.w(TAG, "getCredential: undecryptable blob, wiping entry", e);
                 return wipeEntry(account) ? STATUS_NOT_FOUND : STATUS_ERROR;
             }
@@ -214,10 +225,38 @@ public final class SecureStorageHelper {
 
     // ====== Keystore helpers ======
 
-    private SecretKey ensureKey() throws Exception {
+    // Transient Keystore failures arrive as UnrecoverableKeyException with a Keystore cause; only a
+    // cause-less one or a reported corruption (inspectable from API 33) is final
+    private static boolean isDeadKey(Exception e) {
+        if (e instanceof KeyPermanentlyInvalidatedException) return true;
+        final Throwable cause = e.getCause();
+        if (cause == null) return true;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && cause instanceof android.security.KeyStoreException
+                && ((android.security.KeyStoreException) cause).getNumericErrorCode()
+                        == android.security.KeyStoreException.ERROR_KEY_CORRUPTED;
+    }
+
+    // Before keystore2 (API 31) getKey() also returns null on Keystore errors
+    private static boolean keyLookupIsReliable() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+    }
+
+    // On keystore2, null only when the Keystore reports the key missing; containsAlias() also answers false on errors
+    private static SecretKey loadKey() throws Exception {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
-        if (!ks.containsAlias(ALIAS)) {
+        return (SecretKey) ks.getKey(ALIAS, null);
+    }
+
+    // Only writes create the key, and never over stored blobs on an unreliable lookup, so a failed lookup can't
+    // replace the key the blobs need
+    private SecretKey ensureKey() throws Exception {
+        SecretKey key = loadKey();
+        if (key == null) {
+            if (!keyLookupIsReliable() && hasStoredBlobs()) {
+                throw new IllegalStateException("key lookup returned null while blobs are stored");
+            }
             KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
                     ALIAS,
                     KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
@@ -228,10 +267,9 @@ public final class SecureStorageHelper {
                     .build();
             KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
             kg.init(spec);
-            kg.generateKey();
+            key = kg.generateKey();
         }
-        KeyStore.SecretKeyEntry e = (KeyStore.SecretKeyEntry) ks.getEntry(ALIAS, null);
-        return e.getSecretKey();
+        return key;
     }
 
     /**
@@ -276,9 +314,9 @@ public final class SecureStorageHelper {
         return c;
     }
 
-    private Cipher newDecryptCipher(byte[] iv) throws Exception {
+    private Cipher newDecryptCipher(SecretKey key, byte[] iv) throws Exception {
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-        c.init(Cipher.DECRYPT_MODE, ensureKey(), new GCMParameterSpec(128, iv));
+        c.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
         return c;
     }
 
@@ -286,6 +324,13 @@ public final class SecureStorageHelper {
 
     private android.content.SharedPreferences prefs() {
         return mContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private boolean hasStoredBlobs() {
+        for (String key : prefs().getAll().keySet()) {
+            if (key.startsWith(KEY_CT_PREFIX) || key.startsWith(KEY_IV_PREFIX)) return true;
+        }
+        return false;
     }
 
     /** @throws IllegalArgumentException on malformed Base64 (handled as corruption). */

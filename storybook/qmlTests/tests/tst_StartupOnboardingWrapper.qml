@@ -598,6 +598,102 @@ Item {
             compare(store.startZeroOnboardingCalls, 0)
         }
 
+        // Mobile: a launch while the device is locked finds the storage locked; the user opens the app later
+        function lockedLaunch(zeroOnboardedKeyUid, zeroOnboardingAllowed, retryWhenActivated, unreachable) {
+            const wrapper = createWrapper(zeroOnboardedKeyUid, zeroOnboardingAllowed)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            layoutOf(wrapper).retryWhenActivated = retryWhenActivated
+            layoutOf(wrapper).applicationActive = false
+            if (unreachable)
+                wrapper.secureStorage.getStatus = SecureStorage.StatusUnavailable
+            else
+                wrapper.secureStorage.available = false
+            wrapper.autoLoginEnabled = true
+            return wrapper
+        }
+
+        function unlockAndActivate(wrapper) {
+            wrapper.secureStorage.available = true
+            wrapper.secureStorage.getStatus = SecureStorage.StatusSuccess
+            layoutOf(wrapper).applicationActive = true
+        }
+
+        function test_reopensProfileWhenActivatedAfterLockedLaunch_data() {
+            return [
+                { tag: "storage unavailable", unreachable: false },
+                { tag: "storage unreachable", unreachable: true },
+            ]
+        }
+        function test_reopensProfileWhenActivatedAfterLockedLaunch(data) {
+            const wrapper = lockedLaunch(zeroKeyUid, false, true, data.unreachable)
+            tryVerify(() => !!notice(wrapper) && notice(wrapper).visible)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+
+            unlockAndActivate(wrapper)
+
+            const calls = wrapper.onboardingStore.loginRequestedCalls
+            compare(calls.length, 1)
+            compare(calls[0].keyUid, zeroKeyUid)
+            compare(wrapper.onboardingStore.deleteMultiaccountCalls.length, 0)
+            verify(!notice(wrapper) || !notice(wrapper).visible)
+        }
+
+        function test_createsProfileWhenActivatedAfterLockedLaunch() {
+            const wrapper = lockedLaunch("", true, true, false)
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+
+            unlockAndActivate(wrapper)
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
+        }
+
+        // iOS before the first unlock: the store is there but refuses the probe write
+        function test_createsProfileWhenActivatedAfterRefusedWrite() {
+            const wrapper = createWrapper("", true)
+            layoutOf(wrapper).retryWhenActivated = true
+            layoutOf(wrapper).applicationActive = false
+            wrapper.secureStorage.setStatus = SecureStorage.StatusUnavailable
+            wrapper.autoLoginEnabled = true
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+
+            wrapper.secureStorage.setStatus = SecureStorage.StatusSuccess
+            layoutOf(wrapper).applicationActive = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
+        }
+
+        // Desktop keeps showing Welcome until the next start
+        function test_noRetryWhenActivatedOnDesktop() {
+            const wrapper = lockedLaunch(zeroKeyUid, false, false, false)
+            unlockAndActivate(wrapper)
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+        }
+
+        function test_noRetryOnceAFlowStarted() {
+            const wrapper = lockedLaunch(zeroKeyUid, false, true, false)
+            waitForRendering(layoutOf(wrapper))
+            mouseClick(findChild(wrapper, "btnCreateProfile"))
+            tryCompare(layoutOf(wrapper), "currentPageName", "CreateProfilePage")
+            unlockAndActivate(wrapper)
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+        }
+
+        // A failed login is kept for the next start, not repeated
+        function test_noRetryAfterLoginError() {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            layoutOf(wrapper).retryWhenActivated = true
+            layoutOf(wrapper).applicationActive = false
+            wrapper.autoLoginEnabled = true
+            wrapper.onboardingStore.accountLoginError("file is not a database", false)
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+
+            layoutOf(wrapper).applicationActive = true
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+        }
+
         // A wrong key and a corrupted database look the same: never delete on a login error
         function test_loginErrorOfZeroOnboardedProfile_data() {
             return [

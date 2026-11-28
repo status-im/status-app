@@ -68,6 +68,10 @@ QtObject {
         return root.privacyModule.getStayLoggedInCredentialForStorage(keyUid, password)
     }
 
+    function getZeroOnboardedCredentialForStorage(keyUid) {
+        return root.privacyModule.getZeroOnboardedCredentialForStorage(keyUid)
+    }
+
     function getMnemonic() {
         return root.privacyModule.getMnemonic()
     }
