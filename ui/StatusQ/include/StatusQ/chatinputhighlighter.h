@@ -25,9 +25,36 @@ public:
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
     void setLinks(const QVector<LinkItem>& links);
+    const QVector<LinkItem>& links() const { return m_links; }
 
 private:
     QVector<LinkItem> m_links;
+};
+
+// The inline links of the document, one row per inline link. Rows are reset only
+// when the inline links change; an inline link that just moves keeps its row and gets its new
+// position, so its overlay stays.
+class ChatInputInlineLinksModel : public QAbstractListModel {
+    Q_OBJECT
+public:
+    struct InlineLinkItem {
+        int position;
+        QString url;
+        bool operator==(const InlineLinkItem& other) const {
+            return position == other.position && url == other.url;
+        }
+    };
+    enum Roles { PositionRole = Qt::UserRole + 1, UrlRole };
+
+    explicit ChatInputInlineLinksModel(QObject* parent = nullptr);
+    int rowCount(const QModelIndex& parent = {}) const override;
+    QVariant data(const QModelIndex& index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+    void setInlineLinks(const QVector<InlineLinkItem>& links);
+    const QVector<InlineLinkItem>& inlineLinks() const { return m_inlineLinks; }
+
+private:
+    QVector<InlineLinkItem> m_inlineLinks;
 };
 
 class ChatInputMentionsModel : public QAbstractListModel {
@@ -83,6 +110,7 @@ class ChatInputHighlighter : public QSyntaxHighlighter
                NOTIFY mentionsEnabledChanged)
     Q_PROPERTY(QAbstractListModel* linksModel READ linksModel CONSTANT)
     Q_PROPERTY(QAbstractListModel* mentionsModel READ mentionsModel CONSTANT)
+    Q_PROPERTY(QAbstractListModel* inlineLinksModel READ inlineLinksModel CONSTANT)
     // Bumped when the embedded objects may have moved or resized while the
     // text area's size stayed the same, so overlays placed by
     // positionToRectangle() can follow. Bumped on the next event-loop pass
@@ -129,12 +157,50 @@ public:
 
     QAbstractListModel* linksModel() const;
     QAbstractListModel* mentionsModel() const;
+    QAbstractListModel* inlineLinksModel() const;
     int layoutRevision() const { return m_layoutRevision; }
+
+    // Replaces bare links with inline links, all of them as one undo step.
+    // `links` is [{start, length, text}] as currentLinks() returns them, `text`
+    // being the link's URL. A link whose range no longer holds that URL is left
+    // as it is. Undo puts the caret back at `caret`. With `joinPrevious` the change is
+    // part of the previous undo step, so undo takes both back. Returns the
+    // number of inline links inserted.
+    Q_INVOKABLE int insertInlineLinks(const QVariantList& links, int caret = -1,
+                                      bool joinPrevious = false);
+
+    // Turns the inline link at `position` back into its URL text, as one undo step.
+    // Returns the position after the URL, or -1 when there is no inline link there.
+    Q_INVOKABLE int expandInlineLink(int position);
+
+    // The URL of the inline link at `position`, or "" when there is none.
+    Q_INVOKABLE QString inlineLinkAt(int position) const;
 
     // The laid-out width of the character at `position`, measured on its own
     // line, so an object followed by a line break still has its width. Used to
-    // size the mention overlays.
+    // size the mention and inline link overlays.
     Q_INVOKABLE qreal objectWidthAt(int position) const;
+
+    // Sets the width the inline links of `url` take, as their overlay measures it.
+    //
+    // An inline link is one U+FFFC character, and the text is laid out with the
+    // width its InlineLinkTextObject reports. Only the QML overlay knows how wide
+    // the link has to be (its label, icons, font and padding), so the width goes
+    // from QML to C++ and back:
+    //  1. A row in inlineLinksModel creates the overlay, which measures the
+    //     width of its whole label and passes it here.
+    //  2. It's stored per URL and the inline links of that URL are laid out
+    //     again (markContentsDirty: no undo step, the text stays the same).
+    //  3. InlineLinkTextObject::intrinsicSize() reads the stored width. Until the
+    //     overlay has passed one, the link is as wide as its URL.
+    //  4. layoutRevision changes, so the overlays read their place and width
+    //     again (positionToRectangle(), objectWidthAt()).
+    // The overlay measures its label alone, so its width doesn't feed back into
+    // the measurement. A width is dropped once no inline link has its URL.
+    Q_INVOKABLE void setInlineLinkWidth(const QString& url, qreal width);
+
+    // The links detected in the document, [{text, start, length}], as in linksModel.
+    Q_INVOKABLE QVariantList currentLinks() const;
 
     // Inserts a mention (an embedded object) carrying `name`/`pubKey` at `position`.
     Q_INVOKABLE void insertMention(int position, const QString& name,
@@ -150,8 +216,11 @@ public:
 
     // Pastes the clipboard at the caret (replacing `[selectionStart, selectionEnd)` first).
     // The custom MIME restores mentions as objects; otherwise plain text is inserted.
+    // With `spaceLink`, plain text that is a single URL is pasted trimmed, with a space
+    // before and after it unless whitespace, or the start of a line before it, is there
+    // already, so the link stands apart from the text around it.
     Q_INVOKABLE void pasteFromClipboard(int selectionStart, int selectionEnd,
-                                        int cursorPosition);
+                                        int cursorPosition, bool spaceLink = false);
 
     // True when the whole trimmed `text` is exactly one auto-detected URL (a single full-span
     // link, no surrounding text, no bracket/paren characters). Used to decide whether a paste
@@ -168,7 +237,8 @@ public:
     Q_INVOKABLE void wrapSelectionInLink(int start, int end, const QString& url);
 
     // Returns the whole document as plain text, each mention pill rendered as its "@"+pubKey
-    // wire form and paragraph separators as '\n'. Inverse of setTextWithMentions.
+    // wire form, each inline link as its URL and paragraph separators as '\n'. Inverse of
+    // setTextWithMentions, which leaves links as text.
     Q_INVOKABLE QString textWithMentions() const;
 
     // Replaces the document with `text`, converting textual mentions ("@0x…", "@0x00001")
@@ -292,6 +362,8 @@ signals:
     void fullLineHeightEmojisChanged();
     void mentionsEnabledChanged();
     void layoutRevisionChanged();
+    // Emitted after linksModel and inlineLinksModel are refreshed for a changed text.
+    void linksRefreshed();
 
 protected:
     void highlightBlock(const QString& text) override;
@@ -305,8 +377,9 @@ private:
     // document positions of each quote line's block start.
     void applyQuoteBlockFormats(const QSet<int>& quoteLineStarts);
 
-    // Replaces mention objects that fall inside a code span/block with their plain
-    // name text. Runs queued (it edits the document), re-deriving from the AST.
+    // Replaces mention objects and inline links that fall inside a code span/block with
+    // their plain name or URL text. Runs queued (it edits the document), re-deriving
+    // from the AST.
     void demoteMentionsInCode();
 
     // Fence-aware set of quote-line block-start positions for the current document.
@@ -336,9 +409,15 @@ private:
     bool m_mentionsEnabled{true};
     ChatInputLinksModel* m_linksModel{nullptr};
     ChatInputMentionsModel* m_mentionsModel{nullptr};
+    ChatInputInlineLinksModel* m_inlineLinksModel{nullptr};
+    QHash<QString, qreal> m_inlineLinkWidths;
     int m_layoutRevision{0};
     bool m_layoutRevisionPending{false};
-    int m_mentionCounter{0};
+    // The last id given to an embedded object (MentionTextObject::UniqueIdProperty).
+    int m_objectCounter{0};
 
+    int nextObjectId() { return ++m_objectCounter; }
     void scheduleLayoutRevision();
+    // Drops the widths of URLs no inline link has any more.
+    void pruneInlineLinkWidths();
 };

@@ -11,6 +11,7 @@
 #include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QMimeData>
+#include <QSet>
 #include <QTextBlock>
 #include <QTextBlockFormat>
 #include <QTextCharFormat>
@@ -39,6 +40,20 @@ constexpr unsigned int kEmphasisMask  = kBold | kItalic | kStrikeThrough;
 
 // Clipboard MIME carrying the internal, mention-preserving representation of a selection.
 constexpr auto kChatInputMimeType = "application/x-status-chat-input"_L1;
+
+// The records of kChatInputMimeType data, each a tag followed by its fields.
+// The values are stored, so they stay as they are.
+enum class ClipboardTag : quint8 {
+    Text = 0,           // QString
+    Mention = 1,        // QString name, QString pubKey
+    ParagraphBreak = 2, // no fields
+    InlineLink = 3,     // QString url
+};
+
+QDataStream& operator<<(QDataStream& stream, ClipboardTag tag)
+{
+    return stream << static_cast<quint8>(tag);
+}
 
 using Markdown::Node;
 using Markdown::NodeKind;
@@ -179,26 +194,84 @@ void collectMentionsInCode(const Node& node, bool inCode, QVector<int>& out)
         collectMentionsInCode(c, childInCode, out);
 }
 
-// Scans the document's fragments for mention objects and refreshes the model
-// (one row per mention position, carrying name/pubKey from the char format).
-void refreshMentions(QTextDocument* doc, ChatInputMentionsModel* model)
+// Scans the document's fragments for mention objects and inline links and refreshes
+// their models (one row per object position, carrying its char-format data).
+void refreshObjects(QTextDocument* doc, ChatInputMentionsModel* mentions,
+                    ChatInputInlineLinksModel* inlineLinks)
 {
-    QVector<ChatInputMentionsModel::MentionItem> items;
+    QVector<ChatInputMentionsModel::MentionItem> mentionItems;
+    QVector<ChatInputInlineLinksModel::InlineLinkItem> inlineLinkItems;
     for (QTextBlock b = doc->begin(); b != doc->end(); b = b.next()) {
         for (auto it = b.begin(); !it.atEnd(); ++it) {
             const QTextFragment frag = it.fragment();
             if (!frag.isValid())
                 continue;
             const QTextCharFormat fmt = frag.charFormat();
-            if (fmt.objectType() != MentionTextObject::MentionType)
-                continue;
-            const QString name   = fmt.property(MentionTextObject::NameProperty).toString();
-            const QString pubKey = fmt.property(MentionTextObject::PubKeyProperty).toString();
-            for (int k = 0; k < frag.length(); ++k)
-                items.append({static_cast<int>(frag.position()) + k, name, pubKey});
+            if (MentionTextObject::isMention(fmt)) {
+                const QString name   = MentionTextObject::name(fmt);
+                const QString pubKey = MentionTextObject::pubKey(fmt);
+                for (int k = 0; k < frag.length(); ++k)
+                    mentionItems.append({static_cast<int>(frag.position()) + k, name, pubKey});
+            } else if (InlineLinkTextObject::isInlineLink(fmt)) {
+                const QString url = InlineLinkTextObject::url(fmt);
+                for (int k = 0; k < frag.length(); ++k)
+                    inlineLinkItems.append({static_cast<int>(frag.position()) + k, url});
+            }
         }
     }
-    model->setMentions(items);
+    mentions->setMentions(mentionItems);
+    inlineLinks->setInlineLinks(inlineLinkItems);
+}
+
+// Builds the plain text of the input, an inline link as its URL. The URL is
+// kept apart from the text around it with a space where needed, so a
+// receiver detects the same link the inline link shows.
+class PlainTextWriter
+{
+public:
+    void append(const QString& text) { m_text += text; }
+
+    void appendInlineLink(const QString& url)
+    {
+        // A link starts only at a word boundary.
+        if (!m_text.isEmpty()
+                && (m_text.back().isLetterOrNumber() || m_text.back() == QLatin1Char('_')))
+            m_text += QLatin1Char(' ');
+        m_urls.append({m_text.size(), url.size()});
+        m_text += url;
+    }
+
+    // The text, with a space after each URL that the text following it would
+    // otherwise extend, like "." in "[inline link].foo". Decided here, once
+    // the whole text is known: the link may only end several characters on.
+    QString text() const
+    {
+        QString out = m_text;
+        // Back to front, so a space inserted leaves the earlier positions as they are.
+        for (auto it = m_urls.crbegin(); it != m_urls.crend(); ++it) {
+            if (Markdown::bareLinkLength(QStringView(out).mid(it->start)) > it->length)
+                out.insert(it->start + it->length, QLatin1Char(' '));
+        }
+        return out;
+    }
+
+private:
+    struct UrlSpan { qsizetype start; qsizetype length; };
+
+    QString m_text;
+    QVector<UrlSpan> m_urls;
+};
+
+// The format of the object character at [position, position + 1).
+QTextCharFormat objectFormatAt(QTextDocument* doc, int position)
+{
+    if (position < 0 || position >= doc->characterCount() - 1)
+        return {};
+    QTextCursor cursor(doc);
+    cursor.setPosition(position);
+    cursor.setPosition(position + 1, QTextCursor::KeepAnchor);
+    return cursor.selectedText() == QString(QChar::ObjectReplacementCharacter)
+            ? cursor.charFormat() : QTextCharFormat();
 }
 
 // Re-stamps every quote group's "> " prefixes back to kQuote, so an outer
@@ -527,6 +600,11 @@ constexpr bool selectionLinesAllQuoted(QStringView text, int selStart, int selEn
     return any;
 }
 
+// The padding on both sides of an inline link that its overlay hasn't measured
+// yet: 2 * padding in ChatTextAreaInlineLinkPill, which shows the URL until
+// the link is resolved.
+constexpr qreal kUnmeasuredInlineLinkPadding = 4;
+
 } // namespace
 
 // ── ChatInputLinksModel ───────────────────────────────────────────────────────
@@ -615,6 +693,77 @@ void ChatInputMentionsModel::setMentions(const QVector<MentionItem>& mentions)
     endResetModel();
 }
 
+// ── ChatInputInlineLinksModel ───────────────────────────────────────────────────
+
+ChatInputInlineLinksModel::ChatInputInlineLinksModel(QObject* parent)
+    : QAbstractListModel(parent)
+{
+}
+
+int ChatInputInlineLinksModel::rowCount(const QModelIndex& parent) const
+{
+    if (parent.isValid())
+        return 0;
+    return static_cast<int>(m_inlineLinks.size());
+}
+
+QVariant ChatInputInlineLinksModel::data(const QModelIndex& index, int role) const
+{
+    if (!index.isValid() || index.row() < 0 || index.row() >= static_cast<int>(m_inlineLinks.size()))
+        return {};
+    const InlineLinkItem& item = m_inlineLinks[index.row()];
+    switch (role) {
+    case PositionRole: return item.position;
+    case UrlRole:      return item.url;
+    }
+    return {};
+}
+
+QHash<int, QByteArray> ChatInputInlineLinksModel::roleNames() const
+{
+    return {
+        {PositionRole, "position"_ba},
+        {UrlRole,      "url"_ba},
+    };
+}
+
+void ChatInputInlineLinksModel::setInlineLinks(const QVector<InlineLinkItem>& links)
+{
+    // One edit changes one stretch of the document, so keep the rows of the
+    // inline links before and after it, and replace only the rows in between.
+    const qsizetype oldCount = m_inlineLinks.size();
+    const qsizetype newCount = links.size();
+    qsizetype prefix = 0;
+    while (prefix < oldCount && prefix < newCount && m_inlineLinks[prefix].url == links[prefix].url)
+        ++prefix;
+    qsizetype suffix = 0;
+    while (suffix < oldCount - prefix && suffix < newCount - prefix
+           && m_inlineLinks[oldCount - 1 - suffix].url == links[newCount - 1 - suffix].url)
+        ++suffix;
+
+    const qsizetype removed = oldCount - prefix - suffix;
+    const qsizetype added = newCount - prefix - suffix;
+    if (removed > 0) {
+        beginRemoveRows({}, int(prefix), int(prefix + removed - 1));
+        m_inlineLinks.remove(prefix, removed);
+        endRemoveRows();
+    }
+    if (added > 0) {
+        beginInsertRows({}, int(prefix), int(prefix + added - 1));
+        m_inlineLinks.insert(prefix, added, InlineLinkItem{});
+        for (qsizetype i = prefix; i < prefix + added; ++i)
+            m_inlineLinks[i] = links[i];
+        endInsertRows();
+    }
+    for (qsizetype i = 0; i < newCount; ++i) {
+        if (links[i].position == m_inlineLinks[i].position)
+            continue;
+        m_inlineLinks[i].position = links[i].position;
+        const QModelIndex changed = index(int(i));
+        emit dataChanged(changed, changed, {PositionRole});
+    }
+}
+
 // ── ChatInputHighlighter ──────────────────────────────────────────────────────
 
 ChatInputHighlighter::ChatInputHighlighter(QObject* parent)
@@ -622,6 +771,7 @@ ChatInputHighlighter::ChatInputHighlighter(QObject* parent)
     , m_spellChecker(new SpellChecker(this))
     , m_linksModel(new ChatInputLinksModel(this))
     , m_mentionsModel(new ChatInputMentionsModel(this))
+    , m_inlineLinksModel(new ChatInputInlineLinksModel(this))
 {
     connect(m_spellChecker, &SpellChecker::issuesChanged, this, [this] {
         if (!document())
@@ -647,6 +797,7 @@ ChatInputHighlighter::ChatInputHighlighter(QObject* parent)
         connect(model, &QAbstractItemModel::dataChanged, this, &ChatInputHighlighter::scheduleLayoutRevision);
     };
     remeasureOnChange(m_mentionsModel);
+    remeasureOnChange(m_inlineLinksModel);
 }
 
 void ChatInputHighlighter::scheduleLayoutRevision()
@@ -699,6 +850,97 @@ QAbstractListModel* ChatInputHighlighter::mentionsModel() const
     return m_mentionsModel;
 }
 
+QAbstractListModel* ChatInputHighlighter::inlineLinksModel() const
+{
+    return m_inlineLinksModel;
+}
+
+int ChatInputHighlighter::insertInlineLinks(const QVariantList& links, int caret,
+                                            bool joinPrevious)
+{
+    QTextDocument* doc = document();
+    if (!doc || links.isEmpty())
+        return 0;
+
+    struct Link { int start; int end; QString url; };
+    QVector<Link> sorted;
+    sorted.reserve(links.size());
+    for (const QVariant& value : links) {
+        const QVariantMap link = value.toMap();
+        const int start = link.value("start"_L1).toInt();
+        sorted.append({start, start + link.value("length"_L1).toInt(),
+                       link.value("text"_L1).toString()});
+    }
+    // From the end, so the positions before stay valid.
+    std::sort(sorted.begin(), sorted.end(),
+              [](const Link& a, const Link& b) { return a.start > b.start; });
+
+    const int length = doc->characterCount() - 1;
+    int inserted = 0;
+    int previousStart = length + 1;
+    // The edit block's undo restores its cursor's position: at the caret, not 0.
+    QTextCursor cursor(doc);
+    cursor.setPosition(qBound(0, caret, length));
+    for (const Link& link : std::as_const(sorted)) {
+        if (link.url.isEmpty() || link.start < 0 || link.end <= link.start
+                || link.end > length || link.end > previousStart)
+            continue;
+        QTextCursor range(doc);
+        range.setPosition(link.start);
+        range.setPosition(link.end, QTextCursor::KeepAnchor);
+        if (range.selectedText() != link.url)
+            continue;
+        if (inserted == 0) {
+            if (joinPrevious)
+                cursor.joinPreviousEditBlock();
+            else
+                cursor.beginEditBlock();
+        }
+        range.insertText(QString(QChar::ObjectReplacementCharacter),
+                         InlineLinkTextObject::format(link.url, nextObjectId()));
+        previousStart = link.start;
+        ++inserted;
+    }
+    if (inserted)
+        cursor.endEditBlock();
+    return inserted;
+}
+
+int ChatInputHighlighter::expandInlineLink(int position)
+{
+    if (!document())
+        return -1;
+    const QString url = inlineLinkAt(position);
+    if (url.isEmpty())
+        return -1;
+
+    QTextCursor cursor(document());
+    cursor.setPosition(position);
+    cursor.beginEditBlock();
+    cursor.setPosition(position + 1, QTextCursor::KeepAnchor);
+    cursor.insertText(url, QTextCharFormat());
+    // Ends the block with a format change: Qt merges a plain insert typed
+    // right after the URL into the URL's insert, even across the block's
+    // end, and undo would then take the typing and the expansion together.
+    // Only on the URL's last character: redo puts the caret after the
+    // block's last edit, and a change over the whole URL would count its
+    // length twice, putting the caret past the end (so at 0).
+    const int end = position + int(url.size());
+    cursor.setPosition(end - 1);
+    cursor.setPosition(end, QTextCursor::KeepAnchor);
+    cursor.setCharFormat(QTextCharFormat());
+    cursor.endEditBlock();
+    return end;
+}
+
+QString ChatInputHighlighter::inlineLinkAt(int position) const
+{
+    if (!document())
+        return {};
+    const QTextCharFormat fmt = objectFormatAt(document(), position);
+    return InlineLinkTextObject::isInlineLink(fmt) ? InlineLinkTextObject::url(fmt) : QString();
+}
+
 qreal ChatInputHighlighter::objectWidthAt(int position) const
 {
     if (!document())
@@ -724,22 +966,57 @@ qreal ChatInputHighlighter::objectWidthAt(int position) const
     return qAbs(line.cursorToX(inLayout + 1) - line.cursorToX(inLayout));
 }
 
+void ChatInputHighlighter::pruneInlineLinkWidths()
+{
+    if (m_inlineLinkWidths.isEmpty())
+        return;
+    QSet<QString> urls;
+    for (const auto& link : m_inlineLinksModel->inlineLinks())
+        urls.insert(link.url);
+    m_inlineLinkWidths.removeIf([&urls](const auto& it) { return !urls.contains(it.key()); });
+}
+
+void ChatInputHighlighter::setInlineLinkWidth(const QString& url, qreal width)
+{
+    if (url.isEmpty() || m_inlineLinkWidths.value(url, -1) == width)
+        return;
+    m_inlineLinkWidths.insert(url, width);
+
+    QTextDocument* doc = document();
+    if (!doc)
+        return;
+    // Relayout the inline links of this URL. A layout-only change: no undo step, and
+    // the text stays the same.
+    bool changed = false;
+    for (const auto& link : m_inlineLinksModel->inlineLinks()) {
+        if (link.url != url || inlineLinkAt(link.position) != url)
+            continue;
+        doc->markContentsDirty(link.position, 1);
+        changed = true;
+    }
+    if (changed)
+        scheduleLayoutRevision();
+}
+
+QVariantList ChatInputHighlighter::currentLinks() const
+{
+    QVariantList out;
+    for (const auto& link : m_linksModel->links())
+        out.append(QVariantMap{{"text"_L1, link.text}, {"start"_L1, link.start},
+                               {"length"_L1, link.length}});
+    return out;
+}
+
 void ChatInputHighlighter::insertMention(int position, const QString& name,
                                          const QString& pubKey)
 {
     if (!document() || !m_mentionsEnabled)
         return;
 
-    QTextCharFormat fmt;
-    fmt.setObjectType(MentionTextObject::MentionType);
-    fmt.setProperty(MentionTextObject::NameProperty, name);
-    fmt.setProperty(MentionTextObject::PubKeyProperty, pubKey);
-    fmt.setProperty(MentionTextObject::UniqueIdProperty, ++m_mentionCounter);
-    fmt.setVerticalAlignment(QTextCharFormat::AlignBottom);
-
     QTextCursor cursor(document());
     cursor.setPosition(qBound(0, position, document()->characterCount() - 1));
-    cursor.insertText(QString(QChar::ObjectReplacementCharacter), fmt);
+    cursor.insertText(QString(QChar::ObjectReplacementCharacter),
+                      MentionTextObject::format(name, pubKey, nextObjectId()));
 }
 
 void ChatInputHighlighter::copySelectionToClipboard(int start, int end) const
@@ -750,14 +1027,14 @@ void ChatInputHighlighter::copySelectionToClipboard(int start, int end) const
     QByteArray data;
     QDataStream stream(&data, QIODevice::WriteOnly);
     stream.setVersion(QDataStream::Qt_6_0);
-    QString plainText;
+    PlainTextWriter plainText;
     QString accum;
 
-    // Emit any pending run of plain characters (tag 0) into both representations.
+    // Emit any pending run of plain characters into both representations.
     const auto flushAccum = [&]() {
         if (!accum.isEmpty()) {
-            stream << quint8(0) << accum;
-            plainText += accum;
+            stream << ClipboardTag::Text << accum;
+            plainText.append(accum);
             accum.clear();
         }
     };
@@ -771,14 +1048,18 @@ void ChatInputHighlighter::copySelectionToClipboard(int start, int end) const
 
         if (ch == QString(QChar::ParagraphSeparator)) {
             flushAccum();
-            stream << quint8(2);
-            plainText += QLatin1Char('\n');
-        } else if (fmt.objectType() == MentionTextObject::MentionType) {
+            stream << ClipboardTag::ParagraphBreak;
+            plainText.append(QStringLiteral("\n"));
+        } else if (MentionTextObject::isMention(fmt)) {
             flushAccum();
-            const QString name   = fmt.property(MentionTextObject::NameProperty).toString();
-            const QString pubKey = fmt.property(MentionTextObject::PubKeyProperty).toString();
-            stream << quint8(1) << name << pubKey;
-            plainText += name; // mentions collapse to their name for external paste
+            const QString name = MentionTextObject::name(fmt);
+            stream << ClipboardTag::Mention << name << MentionTextObject::pubKey(fmt);
+            plainText.append(name); // mentions collapse to their name for external paste
+        } else if (InlineLinkTextObject::isInlineLink(fmt)) {
+            flushAccum();
+            const QString url = InlineLinkTextObject::url(fmt);
+            stream << ClipboardTag::InlineLink << url;
+            plainText.appendInlineLink(url); // inline links are their URL anywhere else
         } else {
             accum += ch;
         }
@@ -787,12 +1068,12 @@ void ChatInputHighlighter::copySelectionToClipboard(int start, int end) const
 
     auto* mime = new QMimeData();
     mime->setData(kChatInputMimeType, data);
-    mime->setText(plainText);
+    mime->setText(plainText.text());
     QGuiApplication::clipboard()->setMimeData(mime);
 }
 
 void ChatInputHighlighter::pasteFromClipboard(int selectionStart, int selectionEnd,
-                                              int cursorPosition)
+                                              int cursorPosition, bool spaceLink)
 {
     if (!document())
         return;
@@ -826,23 +1107,30 @@ void ChatInputHighlighter::pasteFromClipboard(int selectionStart, int selectionE
         stream.setVersion(QDataStream::Qt_6_0);
 
         while (!stream.atEnd()) {
-            quint8 type = 0;
-            stream >> type;
-            if (type == 0) {
+            quint8 tag = 0;
+            stream >> tag;
+            switch (static_cast<ClipboardTag>(tag)) {
+            case ClipboardTag::Text: {
                 QString text;
                 stream >> text;
                 cursor.insertText(text);
-            } else if (type == 1) {
+                break;
+            }
+            case ClipboardTag::Mention: {
                 QString name, pubKey;
                 stream >> name >> pubKey;
-                QTextCharFormat fmt;
-                fmt.setObjectType(MentionTextObject::MentionType);
-                fmt.setProperty(MentionTextObject::NameProperty, name);
-                fmt.setProperty(MentionTextObject::PubKeyProperty, pubKey);
-                fmt.setProperty(MentionTextObject::UniqueIdProperty, ++m_mentionCounter);
-                fmt.setVerticalAlignment(QTextCharFormat::AlignBottom);
-                cursor.insertText(QString(QChar::ObjectReplacementCharacter), fmt);
-            } else if (type == 2) {
+                cursor.insertText(QString(QChar::ObjectReplacementCharacter),
+                                  MentionTextObject::format(name, pubKey, nextObjectId()));
+                break;
+            }
+            case ClipboardTag::InlineLink: {
+                QString url;
+                stream >> url;
+                cursor.insertText(QString(QChar::ObjectReplacementCharacter),
+                                  InlineLinkTextObject::format(url, nextObjectId()));
+                break;
+            }
+            case ClipboardTag::ParagraphBreak:
                 // insertBlock() doesn't clear a selection; drop it explicitly if a leading
                 // paragraph separator is the first inserted token.
                 if (cursor.hasSelection())
@@ -852,6 +1140,9 @@ void ChatInputHighlighter::pasteFromClipboard(int selectionStart, int selectionE
                 // prefixing it right away, so following tokens append after the "> ".
                 if (inQuote)
                     cursor.insertText("> "_L1);
+                break;
+            default:
+                break;
             }
         }
     } else if (mime->hasText()) {
@@ -861,8 +1152,17 @@ void ChatInputHighlighter::pasteFromClipboard(int selectionStart, int selectionE
         // at the end of the pasted content — this keeps the caret there on the initial paste and
         // after undo→redo. Pre-existing "> " lines get double-prefixed ("> > "), which is fine.
         QString text = mime->text();
-        if (inQuote)
+        if (spaceLink && isSingleUrl(text)) {
+            QTextDocument* doc = document();
+            const int insertEnd = (selectionStart != selectionEnd) ? selectionEnd : cursorPosition;
+            text = text.trimmed();
+            if (insertPos > 0 && !doc->characterAt(insertPos - 1).isSpace())
+                text.prepend(QLatin1Char(' '));
+            if (insertEnd >= doc->characterCount() - 1 || !doc->characterAt(insertEnd).isSpace())
+                text.append(QLatin1Char(' '));
+        } else if (inQuote) {
             text.replace(QLatin1Char('\n'), "\n> "_L1);
+        }
         cursor.insertText(text);
     }
     cursor.endEditBlock();
@@ -900,7 +1200,7 @@ bool ChatInputHighlighter::isPlainTextRange(int start, int end) const
     cursor.setPosition(end, QTextCursor::KeepAnchor);
     const QString sel = cursor.selectedText();
     // U+2029 (ParagraphSeparator) marks a block/newline break; U+FFFC (ObjectReplacementCharacter)
-    // marks a mention pill. Either disqualifies the range from being a
+    // marks a mention pill or an inline link. Either disqualifies the range from being a
     // clean, single-line plain-text label.
     return !sel.contains(QChar::ParagraphSeparator)
             && !sel.contains(QChar::ObjectReplacementCharacter);
@@ -928,7 +1228,7 @@ QString ChatInputHighlighter::textWithMentions() const
     if (!document())
         return {};
 
-    QString out;
+    PlainTextWriter out;
     QTextCursor cursor(document());
     // characterCount() includes the document's final block terminator; iterate the real chars.
     const int last = document()->characterCount() - 1;
@@ -939,13 +1239,15 @@ QString ChatInputHighlighter::textWithMentions() const
         const QTextCharFormat fmt = cursor.charFormat();
 
         if (ch == QString(QChar::ParagraphSeparator))
-            out += QLatin1Char('\n');
-        else if (fmt.objectType() == MentionTextObject::MentionType)
-            out += QLatin1Char('@') + fmt.property(MentionTextObject::PubKeyProperty).toString();
+            out.append(QStringLiteral("\n"));
+        else if (MentionTextObject::isMention(fmt))
+            out.append(QLatin1Char('@') + MentionTextObject::pubKey(fmt));
+        else if (InlineLinkTextObject::isInlineLink(fmt))
+            out.appendInlineLink(InlineLinkTextObject::url(fmt));
         else
-            out += ch;
+            out.append(ch);
     }
-    return out;
+    return out.text();
 }
 
 void ChatInputHighlighter::setTextWithMentions(const QString& text, const QVariantMap& names)
@@ -986,13 +1288,8 @@ void ChatInputHighlighter::setTextWithMentions(const QString& text, const QVaria
             name = span.pubKey == "0x00001"_L1 ? "everyone"_L1
                                                : span.pubKey;
 
-        QTextCharFormat fmt;
-        fmt.setObjectType(MentionTextObject::MentionType);
-        fmt.setProperty(MentionTextObject::NameProperty, "@"_L1 + name);
-        fmt.setProperty(MentionTextObject::PubKeyProperty, span.pubKey);
-        fmt.setProperty(MentionTextObject::UniqueIdProperty, ++m_mentionCounter);
-        fmt.setVerticalAlignment(QTextCharFormat::AlignBottom);
-        cursor.insertText(QString(QChar::ObjectReplacementCharacter), fmt);
+        cursor.insertText(QString(QChar::ObjectReplacementCharacter),
+                          MentionTextObject::format("@"_L1 + name, span.pubKey, nextObjectId()));
         pos = span.end;
     }
     if (pos < text.size())
@@ -1056,6 +1353,14 @@ void ChatInputHighlighter::setQuickTextDocument(QQuickTextDocument* doc)
         // QML overlay); the handler is owned by this highlighter.
         textDoc->documentLayout()->registerHandler(
             MentionTextObject::MentionType, new MentionTextObject(this));
+        textDoc->documentLayout()->registerHandler(
+            InlineLinkTextObject::InlineLinkType,
+            new InlineLinkTextObject([this](QTextDocument* doc, const QString& url) {
+                if (const auto it = m_inlineLinkWidths.constFind(url); it != m_inlineLinkWidths.cend())
+                    return *it;
+                return QFontMetricsF(doc->defaultFont()).horizontalAdvance(url)
+                       + kUnmeasuredInlineLinkPadding;
+            }, this));
     } else {
         setDocument(nullptr);
     }
@@ -1414,7 +1719,8 @@ void ChatInputHighlighter::highlightBlock(const QString& text)
         collectLinks(doc, modelItems);
         m_linksModel->setLinks(modelItems);
 
-        refreshMentions(document(), m_mentionsModel);
+        refreshObjects(document(), m_mentionsModel, m_inlineLinksModel);
+        pruneInlineLinkWidths();
 
         applyQuoteBlockFormats(collectQuoteLineStarts(doc, fullText));
 
@@ -1425,6 +1731,8 @@ void ChatInputHighlighter::highlightBlock(const QString& text)
         if (!mentionsInCode.isEmpty())
             QMetaObject::invokeMethod(this, [this] { demoteMentionsInCode(); },
                                       Qt::QueuedConnection);
+
+        emit linksRefreshed();
     }
 
     const int       blockStart = currentBlock().position();
@@ -1560,12 +1868,13 @@ void ChatInputHighlighter::demoteMentionsInCode()
         QTextCursor mc(doc);
         mc.setPosition(positions[idx]);
         mc.setPosition(positions[idx] + 1, QTextCursor::KeepAnchor);
-        // The parser reports every U+FFFC as a mention; only demote real mention objects.
-        if (mc.charFormat().objectType() != MentionTextObject::MentionType)
-            continue;
-        const QString name =
-            mc.charFormat().property(MentionTextObject::NameProperty).toString();
-        mc.insertText(name);
+        // The parser reports every U+FFFC as a mention; demote mention objects to
+        // their name and inline links to their URL.
+        const QTextCharFormat fmt = mc.charFormat();
+        if (MentionTextObject::isMention(fmt))
+            mc.insertText(MentionTextObject::name(fmt));
+        else if (InlineLinkTextObject::isInlineLink(fmt))
+            mc.insertText(InlineLinkTextObject::url(fmt), QTextCharFormat());
     }
     cursor.endEditBlock();
 }

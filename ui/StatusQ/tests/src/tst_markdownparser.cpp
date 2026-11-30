@@ -291,6 +291,28 @@ Document [0,21)
                  expected.trimmed());
     }
 
+    void bareLinkLength_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<int>("length");
+
+        QTest::newRow("link alone") << "https://status.app/u/abc" << 24;
+        QTest::newRow("ends at a space") << "https://status.app/u/abc next" << 24;
+        QTest::newRow("drops trailing punctuation") << "https://status.app/u/abc." << 24;
+        QTest::newRow("takes in punctuation before more") << "https://status.app/u/abc.foo" << 28;
+        QTest::newRow("takes in a mention") << "https://status.app/u/abc@0x04" << 29;
+        QTest::newRow("ends at an embedded object") << QStringLiteral("https://status.app/u/abc\uFFFC") << 24;
+        QTest::newRow("not at the start") << "see https://status.app" << 0;
+        QTest::newRow("no link") << "status.app" << 0;
+    }
+
+    void bareLinkLength()
+    {
+        QFETCH(QString, text);
+        QFETCH(int, length);
+        QCOMPARE(Markdown::bareLinkLength(text), length);
+    }
+
     // Explicit [label](url): the label becomes a Text child, the url the destination, and the
     // brackets / parenthesized url are Delimiter children (rendered live, skipped when static).
     void explicitLink()
