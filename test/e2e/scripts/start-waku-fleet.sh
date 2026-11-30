@@ -55,7 +55,11 @@ esac
 "$python" "$here/lib/waku_fleet_scripts.py" "$repo/docker-compose.waku.yml" "$work" \
     --install-dir "$work/node" --log-dir "$work/logs" --data-dir "$work/data" >&2
 tag=$(cat "$work/tag.txt")
-name=waku-$tag-$platform.tar.gz
+# Release candidates publish their tarball under another name.
+case "$tag" in
+    *-rc.*) name=nwaku-$platform-$tag.tar.gz ;;
+    *) name=waku-$tag-$platform.tar.gz ;;
+esac
 sha256=$(awk -v name="$name" '$2 == name { print $1 }' "$here/lib/waku-node.sha256")
 [ -n "$sha256" ] || fail "add the checksum of $name to lib/waku-node.sha256"
 archive=$work/$name
