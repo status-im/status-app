@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 
 import StatusQ.Components
+import StatusQ.Core.Theme
 import StatusQ.Core.Utils as SQUtils
 import StatusQ.Popups
 
@@ -44,6 +45,8 @@ Item {
             icon: "",
             muted: false,
             isCategory: false,
+            hasFollowedThreads: false,
+            threadsCollapsed: false,
             categoryOpened: true,
             hidden: false,
             shouldBeHiddenBecausePermissionsAreNotMet: false
@@ -217,6 +220,12 @@ Item {
     }
 
     SignalSpy {
+        id: toggleThreadsSpy
+        target: root.controlUnderTest
+        signalName: "toggleCollapsedThreads"
+    }
+
+    SignalSpy {
         id: categoryAddButtonSpy
         signalName: "categoryAddButtonClicked"
     }
@@ -325,6 +334,46 @@ Item {
             verifyChannelVisible(root.testChannelName, true)
         }
 
+        function test_thread_toggle_does_not_select_channel() {
+            const channel = getChannelDropArea(root.testChannelName).item
+            const nameLabel = findChild(channel, "chatItemName")
+            const toggleName = "chatItemThreadToggle"
+            verify(!findChild(channel, toggleName))
+            chatsModel.setProperty(1, "notificationsCount", 2)
+            tryCompare(channel.badge, "visible", true)
+            const badgeX = channel.badge.mapToItem(controlUnderTest, 0, 0).x
+            chatsModel.setProperty(1, "hasFollowedThreads", true)
+            tryVerify(() => !!findChild(channel, toggleName))
+            const toggle = findChild(channel, toggleName)
+            compare(toggle.mapToItem(nameLabel, 0, 0).x, nameLabel.contentWidth + Theme.smallPadding / 2)
+            compare(toggle.icon.color, nameLabel.color)
+            compare(toggle.width, 28)
+            compare(toggle.icon.width, 24)
+            compare(channel.badge.mapToItem(controlUnderTest, 0, 0).x, badgeX)
+            compare(toggle.icon.rotation, 0)
+            toggleThreadsSpy.clear()
+
+            mouseClick(toggle)
+            tryCompare(toggleThreadsSpy, "count", 1)
+            compare(toggleThreadsSpy.signalArguments[0][0], "ch_general")
+            compare(toggleThreadsSpy.signalArguments[0][1], true)
+            compare(chatItemSelectedSpy.count, 0)
+            compare(chatItemClickedSpy.count, 0)
+
+            chatsModel.setProperty(1, "threadsCollapsed", true)
+            tryCompare(toggle.icon, "rotation", 270)
+            const touch = touchEvent(toggle)
+            touch.press(0).commit()
+            touch.release(0).commit()
+            tryCompare(toggleThreadsSpy, "count", 2)
+            compare(toggleThreadsSpy.signalArguments[1][1], false)
+            compare(chatItemSelectedSpy.count, 0)
+            compare(chatItemClickedSpy.count, 0)
+
+            chatsModel.setProperty(1, "hasFollowedThreads", false)
+            tryVerify(() => !findChild(channel, toggleName))
+        }
+
         function test_click_category_collapses() {
             const categoryItem = getCategoryItem()
             mouseClick(getCategoryDropArea())
@@ -348,8 +397,14 @@ Item {
 
         function test_toggle_button_collapses() {
             const categoryItem = getCategoryItem()
+            const nameLabel = findChild(categoryItem, "categoryItemName")
+            const toggle = getToggleButton(categoryItem)
+            compare(toggle.mapToItem(nameLabel, 0, 0).x, nameLabel.contentWidth + Theme.smallPadding / 2)
+            compare(toggle.icon.color, nameLabel.color)
+            compare(toggle.width, 28)
+            compare(toggle.icon.width, 24)
             assertToggleRotation(categoryItem, 0)
-            mouseClick(getToggleButton(categoryItem))
+            mouseClick(toggle)
             tryCompare(toggleCollapsedSpy, "count", 1)
             compare(toggleCollapsedSpy.signalArguments[0][1], true)
             verifyChannelVisible(root.testChannelName, false)

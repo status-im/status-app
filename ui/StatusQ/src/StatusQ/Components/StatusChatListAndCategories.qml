@@ -35,6 +35,7 @@ Item {
     signal chatListCategoryReordered(string categoryId, int to)
     signal categoryAddButtonClicked(string id)
     signal toggleCollapsedCommunityCategory(string categoryId, bool collapsed)
+    signal toggleCollapsedThreads(string chatId, bool collapsed)
 
     StatusMouseArea {
         id: sensor
@@ -63,6 +64,7 @@ Item {
             isMobile: root.isMobile
             onCategoryAddButtonClicked: id => root.categoryAddButtonClicked(id)
             onToggleCollapsedCommunityCategory: (categoryId, collapsed) => root.toggleCollapsedCommunityCategory(categoryId, collapsed)
+            onToggleCollapsedThreads: (chatId, collapsed) => root.toggleCollapsedThreads(chatId, collapsed)
 
             model: SortFilterProxyModel {
                 sourceModel: root.model
