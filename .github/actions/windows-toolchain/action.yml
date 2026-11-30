@@ -1,0 +1,121 @@
+name: Windows toolchain
+description: >-
+  Puts Go, gcc, clang, prebuilt Nim, nimble, protoc, rcedit and Qt for MSVC on
+  the PATH. Reads GO_VERSION and QT_VERSION from the environment.
+inputs:
+  qt-modules:
+    description: Modules of the Qt to install.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      with:
+        go-version: ${{ env.GO_VERSION }}
+        cache: false
+    # The versions scripts/windows_build_setup.ps1 installs.
+    - name: Compilers and tools
+      shell: bash
+      run: |
+        # go-generate-fast prints "file.go: command" lines, which setup-go's matcher reports as errors.
+        echo "::remove-matcher owner=go::"
+        tools="$(cygpath -u "$RUNNER_TEMP")/tools"
+        mkdir -p "$tools"
+        fetch() { # <url> <sha256> <file>
+          curl -sSfL --retry 5 --retry-all-errors -o "$3" "$1"
+          echo "$2  $3" | sha256sum -c -
+        }
+        extract() { # <archive> <directory>
+          7z x -bso0 -bsp0 "-o$(cygpath -w "$2")" "$(cygpath -w "$1")"
+          rm "$1"
+        }
+        # gcc 15.2.0, for the C libraries and the launcher
+        fetch https://github.com/brechtsanders/winlibs_mingw/releases/download/15.2.0posix-13.0.0-ucrt-r5/winlibs-x86_64-posix-seh-gcc-15.2.0-mingw-w64ucrt-13.0.0-r5.7z \
+          6b567e3c158a00c81ceb85298487c905ced3288fb5fb17636e2471cf8134927a "$tools/winlibs.7z"
+        extract "$tools/winlibs.7z" "$tools"
+        # The Makefile runs under MinGW make.
+        cp "$tools/mingw64/bin/mingw32-make.exe" "$tools/mingw64/bin/make.exe"
+        # clang 22.1.8, which compiles the client against Qt's MSVC build
+        fetch https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-win64.exe \
+          16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c "$tools/llvm-setup.exe"
+        extract "$tools/llvm-setup.exe" "$tools/llvm"
+        # Nim 2.2.12, the version nim_status_client.nimble pins: nimble takes it
+        # instead of building one from source.
+        fetch https://github.com/nim-lang/nightlies/releases/download/2026-09-08-version-2-2-8e8fbf60693418dc95bb0d762fd660231d08a583/nim-2.2.12-windows_x64.zip \
+          dafe9c81f8118fac2e07ee24f3649448a590d8b0f3b55d1a97c66f99035cc8e6 "$tools/nim.zip"
+        extract "$tools/nim.zip" "$tools"
+        # nimble 0.26.2, which reuses the packages a restored cache holds
+        fetch https://github.com/nim-lang/nimble/releases/download/v0.26.2/nimble-windows_x64.zip \
+          4c3788511c66ac8b552264313ffedd1549637bec750d8c9ca03029321bc52a50 "$tools/nimble.zip"
+        extract "$tools/nimble.zip" "$tools/nimble"
+        # protoc 36.0
+        fetch https://github.com/protocolbuffers/protobuf/releases/download/v36.0/protoc-36.0-win64.zip \
+          510fb2369a4720adb457783768c5e1481a0e1137d9e7694478dfe9b8fe445dc1 "$tools/protoc.zip"
+        extract "$tools/protoc.zip" "$tools/protoc"
+        # rcedit 2.0.0
+        mkdir -p "$tools/rcedit"
+        fetch https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe \
+          3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a "$tools/rcedit/rcedit.exe"
+
+        # Inno Setup and OpenSSL come with the runner image.
+        inno='C:\Program Files (x86)\Inno Setup 6'
+        [ -f "$inno/ISCC.exe" ] || { echo "::error::No Inno Setup in $inno"; exit 1; }
+        openssl='C:\Program Files\OpenSSL'
+        [ -f 'C:\Program Files\CMake\bin\cmake.exe' ] || { echo "::error::No CMake on the runner"; exit 1; }
+        [ -f "$openssl/bin/libcrypto-3-x64.dll" ] && [ -f "$openssl/bin/libssl-3-x64.dll" ] || { echo "::error::No OpenSSL in $openssl"; exit 1; }
+        vs="$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' -property installationPath)"
+        {
+          # The Makefile passes this path unquoted.
+          echo "WIN_OPENSSL_ROOT=$(cygpath -ms "$openssl")"
+          # Where windeployqt finds the Visual C++ runtime installer.
+          echo "VCINSTALLDIR=$(cygpath -m "$vs")/VC"
+          echo "GOPATH=$(cygpath -m "$RUNNER_TEMP")/go"
+          echo "MAKEFLAGS=-j$(nproc) V=1"
+          echo "CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)"
+        } >> "$GITHUB_ENV"
+        # The path added last comes first.
+        {
+          echo "$inno"
+          cygpath -w "$tools/rcedit"
+          cygpath -w "$tools/protoc/bin"
+          cygpath -w "$tools/llvm/bin"
+          cygpath -w "$tools/mingw64/bin"
+          # The compiler archive has a cmake of its own, which builds with Ninja.
+          echo 'C:\Program Files\CMake\bin'
+          cygpath -w "$tools/nim-2.2.12/bin"
+          # Nim ships an older nimble next to the compiler.
+          cygpath -w "$tools/nimble"
+        } >> "$GITHUB_PATH"
+    - name: Qt
+      env:
+        QT_MODULES: ${{ inputs.qt-modules }}
+      shell: bash
+      run: |
+        # Not released yet: 3.3.0 does not know where Qt 6.11 for Windows is.
+        python -m pip install --quiet "git+https://github.com/miurahr/aqtinstall@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7"
+        # shellcheck disable=SC2086
+        python -m aqt install-qt windows desktop "$QT_VERSION" win64_msvc2022_64 -m $QT_MODULES -O "$RUNNER_TEMP\\qt"
+        qt="$(cygpath -u "$RUNNER_TEMP")/qt/$QT_VERSION/msvc2022_64"
+        cygpath -w "$qt/bin" >> "$GITHUB_PATH"
+    - name: Toolchain versions
+      shell: bash
+      run: |
+        missing=0
+        for tool in go nim nimble gcc make windres clang lld-link llvm-dlltool protoc qmake windeployqt cmake rcedit ISCC 7z unix2dos python git; do
+          echo "$tool: $(command -v "$tool" || { echo MISSING; })"
+          command -v "$tool" >/dev/null || missing=1
+        done
+        [ "$missing" = 0 ]
+        go version
+        pin="$(sed -nE 's/^requires "nim == ([^"]+)".*/\1/p' nim_status_client.nimble)"
+        nim --version | head -n 1 | grep -F "Version $pin " ||
+          { echo "::error::The prebuilt Nim is not $pin, the version nim_status_client.nimble pins"; exit 1; }
+        nimble --version | grep -F 'nimble v0.26.2'
+        gcc --version | head -n 1
+        make --version | head -n 1
+        clang --version | head -n 1
+        protoc --version
+        cmake --version | head -n 1
+        qmake --version
+        echo "WIN_OPENSSL_ROOT=$WIN_OPENSSL_ROOT"
+        ls "$VCINSTALLDIR/Redist/MSVC"
