@@ -62,6 +62,7 @@ Item {
                     sortTimestamp: 0,
                     categoryOpened: true,
                     hidden: false,
+                    hiddenByCollapsedThreads: false,
                     usesDefaultName: false,
                     onlineStatus: 1,
                     requiresPermissions: false,

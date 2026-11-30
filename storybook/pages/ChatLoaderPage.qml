@@ -153,6 +153,7 @@ SplitView {
                     colorId: i % 10,
                     categoryOpened: true,
                     hidden: false,
+                    hiddenByCollapsedThreads: false,
                     usesDefaultName: false,
                     onlineStatus: i % 2,
                     requiresPermissions: false,

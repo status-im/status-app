@@ -156,6 +156,7 @@ Item {
             model.setProperty(threadIndex, "isThread", true)
             model.setProperty(threadIndex, "parentChatId", parentId)
             model.setProperty(threadIndex, "followed", false)
+            model.setProperty(threadIndex, "name", "Searchable followed thread")
             const sourceCount = model.count
 
             harness.loader.active = true
@@ -176,9 +177,9 @@ Item {
                 list = findChild(chatView, "statusChatListAndCategoriesChatList")
             }
             verify(!!list)
-            function threadVisible() {
-                for (let i = 0; i < list.model.ModelCount.count; ++i)
-                    if (SQUtils.ModelUtils.get(list.model, i, "itemId") === threadId)
+            function threadVisible(rows = list.model) {
+                for (let i = 0; i < rows.ModelCount.count; ++i)
+                    if (SQUtils.ModelUtils.get(rows, i, "itemId") === threadId)
                         return true
                 return false
             }
@@ -190,6 +191,25 @@ Item {
             model.setProperty(threadIndex, "followed", true)
             tryCompare(list.model.ModelCount, "count", sourceCount)
             compare(threadVisible(), true)
+
+            const column = data.contacts ? contactsView : findChild(chatView, "communityColumnView")
+            const search = harness.findChildByTypePrefix(column, "SearchBox")
+            verify(!!search)
+            const visibleRows = list.statusChatListItems.model
+            model.setProperty(threadIndex, "hiddenByCollapsedThreads", true)
+            tryVerify(() => !threadVisible(visibleRows))
+            search.visible = true
+            search.text = "Searchable followed thread"
+            tryVerify(() => threadVisible(visibleRows))
+            model.setProperty(threadIndex, "hidden", true)
+            tryVerify(() => !threadVisible(visibleRows))
+            model.setProperty(threadIndex, "hidden", false)
+            tryVerify(() => threadVisible(visibleRows))
+            search.visible = false
+            tryVerify(() => !threadVisible(visibleRows))
+            compare(model.get(threadIndex).hiddenByCollapsedThreads, true)
+            model.setProperty(threadIndex, "hiddenByCollapsedThreads", false)
+            tryVerify(() => threadVisible(visibleRows))
 
             // Archived threads stay hidden even when followed
             model.setProperty(threadIndex, "archived", true)

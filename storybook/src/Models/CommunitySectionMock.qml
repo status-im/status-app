@@ -478,6 +478,7 @@ QtObject {
                 highlight: false,
                 categoryOpened: true,
                 hidden: false,
+                hiddenByCollapsedThreads: false,
                 trustStatus: 0,
                 onlineStatus: 1,
                 isCategory: isCategory,

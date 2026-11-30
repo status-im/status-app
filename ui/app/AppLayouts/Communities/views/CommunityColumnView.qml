@@ -130,6 +130,7 @@ Item {
 
         SearchBox {
             id: searchField
+            readonly property bool isSearching: visible && !!text
             Layout.fillWidth: true
             Layout.leftMargin: Theme.halfPadding
             Layout.rightMargin: d.scrollBarWidth + d.scrollBarSpacing
@@ -239,10 +240,15 @@ Item {
                                 }
                             }
                         },
+                        ValueFilter {
+                            roleName: "hiddenByCollapsedThreads"
+                            value: false
+                            enabled: !searchField.isSearching
+                        },
                         SQUtils.SearchFilter {
                             roleName: "name"
                             searchPhrase: searchField.text
-                            enabled: searchField.visible && !!searchPhrase
+                            enabled: searchField.isSearching
                         }
                     ]
                 }
@@ -267,6 +273,7 @@ Item {
                 onCategoryAddButtonClicked: id => Global.openPopup(createChannelPopup, {categoryId: id})
 
                 onToggleCollapsedCommunityCategory: (categoryId, collapsed) => root.store.toggleCollapsedCommunityCategory(categoryId, collapsed)
+                onToggleCollapsedThreads: (chatId, collapsed) => root.communitySectionModule.model.setThreadsCollapsed(chatId, collapsed)
 
                 popupMenu: adminPopupMenuComp
 
