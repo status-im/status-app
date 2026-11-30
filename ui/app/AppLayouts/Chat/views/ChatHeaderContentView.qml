@@ -299,6 +299,7 @@ RowLayout {
             readonly property string assetName: chatContentModule && chatContentModule.chatDetails.icon
 
             objectName: "chatInfoBtnInHeader"
+            leftPadding: 0
             title: chatContentModule? chatContentModule.chatDetails.name : ""
             requiresPermissions: chatContentModule ? chatContentModule.chatDetails.requiresPermissions : false
             locked: requiresPermissions && (chatContentModule ? !chatContentModule.chatDetails.canPost : false)

@@ -402,7 +402,7 @@ pinMessageDetails_in_pinsPanel = {"container": chatInfoPinsList, "objectName": "
 pinnedMessagesPanel_unpin = {"container": statusDesktop_mainWindow_overlay, "objectName": "pinnedMessagesPopup_unpin",
                              "type": "StatusMenuItem", "visible": True}
 chatToolbar_infoButton = {"container": statusDesktop_mainWindow, "objectName": "membersButton",
-                          "type": "StatusFlatRoundButton", "visible": True}
+                          "type": "StatusToolBarButton", "visible": True}
 
 """ Settings """
 
