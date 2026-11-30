@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import StatusQ.Components
 import StatusQ.Core.Theme
 import AppLayouts.Profile.helpers
+import utils
 
 SplitView {
     id: root
@@ -23,7 +24,7 @@ SplitView {
 
     ProfileLinkResolver {
         id: resolver
-        messageDetails: message.messageDetails
+        urls: Utils.embeddedStatusUrls(message.messageDetails.textSegments)
         contactsModel: contacts
         profileUrlResolver: QtObject {
             signal profileUrlsResolved(string profilesJson)

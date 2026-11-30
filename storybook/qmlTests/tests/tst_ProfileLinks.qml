@@ -102,11 +102,10 @@ Item {
     }
     ProfileLinkResolver {
         id: resolver
-        messageDetails: StatusMessageDetails {
-            unparsedText: root.url + " " + root.url + " `" + root.url
-                          + "` [" + root.invalidUrl + "](" + root.invalidUrl
-                          + ") https://example.org/u/key https://status.app/c/community"
-        }
+        property string text: root.url + " " + root.url + " `" + root.url
+                              + "` [" + root.invalidUrl + "](" + root.invalidUrl
+                              + ") https://example.org/u/key https://status.app/c/community"
+        urls: Utils.embeddedStatusUrls(MarkdownUtils.toChatTextSegments(text, {}))
         contactsModel: contacts
         profileUrlResolver: QtObject {
             id: pendingProfiles
@@ -132,7 +131,7 @@ Item {
     Component {
         id: disposableResolver
         ProfileLinkResolver {
-            messageDetails: StatusMessageDetails { unparsedText: "Contact " + root.url }
+            urls: [root.url]
             profileUrlResolver: pendingProfiles
         }
     }
@@ -331,9 +330,14 @@ Item {
                       && resolver.links[root.url]?.image === "updated.png")
             compare(pendingProfiles.requests, [[root.url]])
 
-            resolver.messageDetails.unparsedText = root.url + " pending"
+            resolver.text = root.url + " pending"
             tryCompare(pendingProfiles, "requests", [[root.url], [root.url]])
-            resolver.messageDetails.unparsedText = "Contact " + root.invalidUrl
+            // Equal links keep the pending request.
+            resolver.text = root.url + " still pending"
+            wait(0)
+            compare(pendingProfiles.requests, [[root.url], [root.url]])
+            compare(pendingProfiles.releases, [])
+            resolver.text = "Contact " + root.invalidUrl
             compare(pendingProfiles.releases, [[root.url]])
             tryCompare(pendingProfiles, "requests", [[root.url], [root.url], [root.invalidUrl]])
             pendingProfiles.profileUrlsResolved(JSON.stringify({[root.url]: {

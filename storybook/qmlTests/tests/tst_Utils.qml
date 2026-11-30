@@ -3,6 +3,7 @@ import QtQuick
 import QtTest
 
 import utils
+import StatusQ
 import StatusQ.Core.Theme
 
 Item {
@@ -305,6 +306,42 @@ Item {
             const result = Utils.getBlackOrWhiteOn(Qt.color(data.background))
 
             compare(result.toString(), data.expected)
+        }
+    }
+
+    TestCase {
+        name: "Utils_embeddedStatusUrls"
+
+        function urls(text) {
+            return Utils.embeddedStatusUrls(MarkdownUtils.toChatTextSegments(text, {}))
+        }
+
+        function test_mayContainStatusLink() {
+            verify(Utils.mayContainStatusLink("See https://status.app/u#key"))
+            verify(Utils.mayContainStatusLink("See HTTPS://STATUS.APP/u#key"))
+            verify(Utils.mayContainStatusLink("status-app://cc/channel#community"))
+            verify(!Utils.mayContainStatusLink("The status of the app"))
+            verify(!Utils.mayContainStatusLink("https://example.org"))
+        }
+
+        function test_picksBareStatusLinks_data() {
+            const profile = "https://status.app/u#key"
+            const channel = "status-app://cc/channel#community"
+            return [
+                {tag: "embedded", text: "See " + profile + " now", urls: [profile]},
+                {tag: "in order, each once", text: channel + " and " + profile + " " + channel,
+                    urls: [channel, profile]},
+                {tag: "only a link", text: " " + profile + " ", urls: []},
+                {tag: "labelled", text: "a [" + profile + "](" + profile + ") b", urls: []},
+                {tag: "inline code", text: "a `" + profile + "` b", urls: []},
+                {tag: "code block", text: "a\n```\n" + profile + "\n```", urls: []},
+                {tag: "other site", text: "a https://example.org/u#key b", urls: []},
+                {tag: "no links", text: "plain text", urls: []}
+            ]
+        }
+
+        function test_picksBareStatusLinks(data) {
+            compare(urls(data.text), data.urls)
         }
     }
 }

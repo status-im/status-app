@@ -502,8 +502,7 @@ Loader {
         id: d
 
         readonly property int chatButtonSize: 32
-        // Cheap pre-check before any parsing; the resolver filters precisely.
-        readonly property bool mayHaveInlineLinks: /status(?:\.app\/|-app:\/\/)/i.test(root.unparsedText)
+        readonly property bool mayHaveInlineLinks: Utils.mayContainStatusLink(root.unparsedText)
         readonly property var noInlineLinks: ({})
         readonly property bool gifOnlyMessage: root.gifUnfurlingEnabled
                                                && root.gifLinks.length > 0
@@ -1054,7 +1053,7 @@ Loader {
                     function refreshLink(url) { return item?.refreshLink(url) ?? null }
                     active: d.mayHaveInlineLinks
                     sourceComponent: InlineLinkResolver {
-                        messageDetails: details
+                        urls: Utils.embeddedStatusUrls(details.textSegments)
                         contactsModel: root.rootStore?.contactsModel ?? null
                         profileUrlResolver: root.messageStore?.profileUrlResolver ?? null
                         parseLink: root.messageStore ? url => root.messageStore.parseInlineLink(url) : null
