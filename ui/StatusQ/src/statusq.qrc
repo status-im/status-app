@@ -216,6 +216,7 @@
         <file>StatusQ/Core/Utils/IndexWindowSource.qml</file>
         <file>StatusQ/Core/Utils/ItemPool.qml</file>
         <file>StatusQ/Core/Utils/JSONListModel.qml</file>
+        <file>StatusQ/Core/Utils/InlineLinkUtils.qml</file>
         <file>StatusQ/Core/Utils/LazyStackLayout.qml</file>
         <file>StatusQ/Core/Utils/ModelChangeGuard.qml</file>
         <file>StatusQ/Core/Utils/ModelChangeTracker.qml</file>
