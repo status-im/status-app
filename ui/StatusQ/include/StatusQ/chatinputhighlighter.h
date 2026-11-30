@@ -170,8 +170,9 @@ public:
                                       bool joinPrevious = false);
 
     // Turns the inline link at `position` back into its URL text, as one undo step.
-    // Returns the position after the URL, or -1 when there is no inline link there.
-    Q_INVOKABLE int expandInlineLink(int position);
+    // Returns the position after the URL, -1 if there is no chip, or -2 if expansion
+    // would exceed characterLimit.
+    Q_INVOKABLE int expandInlineLink(int position, int characterLimit);
 
     // The URL of the inline link at `position`, or "" when there is none.
     Q_INVOKABLE QString inlineLinkAt(int position) const;
@@ -215,12 +216,13 @@ public:
     Q_INVOKABLE void copySelectionToClipboard(int start, int end) const;
 
     // Pastes the clipboard at the caret (replacing `[selectionStart, selectionEnd)` first).
-    // The custom MIME restores mentions as objects; otherwise plain text is inserted.
+    // The custom MIME restores mentions and, when enabled, inline links as objects.
     // With `spaceLink`, plain text that is a single URL is pasted trimmed, with a space
     // before and after it unless whitespace, or the start of a line before it, is there
     // already, so the link stands apart from the text around it.
-    Q_INVOKABLE void pasteFromClipboard(int selectionStart, int selectionEnd,
-                                        int cursorPosition, bool spaceLink = false);
+    // Returns the inserted length, or -1 if the paste would exceed the limit.
+    Q_INVOKABLE int pasteFromClipboard(int start, int end, int characterLimit,
+                                       bool spaceLink, bool inlineLinksEnabled);
 
     // True when the whole trimmed `text` is exactly one auto-detected URL (a single full-span
     // link, no surrounding text, no bracket/paren characters). Used to decide whether a paste

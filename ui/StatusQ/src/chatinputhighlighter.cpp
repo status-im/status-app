@@ -906,13 +906,15 @@ int ChatInputHighlighter::insertInlineLinks(const QVariantList& links, int caret
     return inserted;
 }
 
-int ChatInputHighlighter::expandInlineLink(int position)
+int ChatInputHighlighter::expandInlineLink(int position, int characterLimit)
 {
     if (!document())
         return -1;
     const QString url = inlineLinkAt(position);
     if (url.isEmpty())
         return -1;
+    if (document()->characterCount() - 2 + url.size() > characterLimit)
+        return -2;
 
     QTextCursor cursor(document());
     cursor.setPosition(position);
@@ -1072,100 +1074,119 @@ void ChatInputHighlighter::copySelectionToClipboard(int start, int end) const
     QGuiApplication::clipboard()->setMimeData(mime);
 }
 
-void ChatInputHighlighter::pasteFromClipboard(int selectionStart, int selectionEnd,
-                                              int cursorPosition, bool spaceLink)
+int ChatInputHighlighter::pasteFromClipboard(int start, int end, int characterLimit,
+                                             bool spaceLink, bool inlineLinksEnabled)
 {
-    if (!document())
-        return;
-
+    QTextDocument* doc = document();
     const QMimeData* mime = QGuiApplication::clipboard()->mimeData();
-    if (!mime)
-        return;
+    if (!doc || !mime)
+        return 0;
 
-    // Replacing the selection and inserting the pasted content must be one undo step, so keep the
-    // whole thing in a single edit block. Leave the selection *on the cursor* (instead of removing
-    // it up front) so the first insert replaces it as one selection-aware operation — this makes a
-    // single Ctrl+Z restore the replaced text with the caret back at its end, rather than two undo
-    // steps that collapse the caret to the document start.
-    // Insertion begins at the selection start (or the caret). Remember whether that spot is inside a
-    // quote block so continuation lines of a multi-line paste can be kept in the quote (see below).
-    const int insertPos = (selectionStart != selectionEnd) ? selectionStart : cursorPosition;
-    const bool inQuote = isInQuoteBlock(insertPos);
-
-    QTextCursor cursor(document());
-    if (selectionStart != selectionEnd) {
-        cursor.setPosition(selectionStart);
-        cursor.setPosition(selectionEnd, QTextCursor::KeepAnchor);
-    } else {
-        cursor.setPosition(cursorPosition);
-    }
-
-    cursor.beginEditBlock();
+    struct PasteItem {
+        ClipboardTag tag;
+        QString text;
+        QString pubKey;
+    };
+    QVector<PasteItem> items;
+    const bool inQuote = isInQuoteBlock(start);
     if (m_mentionsEnabled && mime->hasFormat(kChatInputMimeType)) {
         QByteArray data = mime->data(kChatInputMimeType);
         QDataStream stream(&data, QIODevice::ReadOnly);
         stream.setVersion(QDataStream::Qt_6_0);
-
         while (!stream.atEnd()) {
-            quint8 tag = 0;
-            stream >> tag;
-            switch (static_cast<ClipboardTag>(tag)) {
-            case ClipboardTag::Text: {
-                QString text;
-                stream >> text;
-                cursor.insertText(text);
+            quint8 tagValue = 0;
+            stream >> tagValue;
+            PasteItem item{static_cast<ClipboardTag>(tagValue), {}, {}};
+            switch (item.tag) {
+            case ClipboardTag::Text:
+            case ClipboardTag::InlineLink:
+                stream >> item.text;
+                if (item.tag == ClipboardTag::InlineLink && !inlineLinksEnabled)
+                    item.tag = ClipboardTag::Text;
                 break;
-            }
-            case ClipboardTag::Mention: {
-                QString name, pubKey;
-                stream >> name >> pubKey;
-                cursor.insertText(QString(QChar::ObjectReplacementCharacter),
-                                  MentionTextObject::format(name, pubKey, nextObjectId()));
+            case ClipboardTag::Mention:
+                stream >> item.text >> item.pubKey;
                 break;
-            }
-            case ClipboardTag::InlineLink: {
-                QString url;
-                stream >> url;
-                cursor.insertText(QString(QChar::ObjectReplacementCharacter),
-                                  InlineLinkTextObject::format(url, nextObjectId()));
-                break;
-            }
             case ClipboardTag::ParagraphBreak:
-                // insertBlock() doesn't clear a selection; drop it explicitly if a leading
-                // paragraph separator is the first inserted token.
-                if (cursor.hasSelection())
-                    cursor.removeSelectedText();
-                cursor.insertBlock();
-                // Pasting into a quote block: keep this continuation line in the quote by
-                // prefixing it right away, so following tokens append after the "> ".
-                if (inQuote)
-                    cursor.insertText("> "_L1);
                 break;
             default:
-                break;
+                return 0;
             }
+            if (stream.status() != QDataStream::Ok)
+                return 0;
+            items.append(std::move(item));
         }
     } else if (mime->hasText()) {
-        // Pasting into a quote block: keep every continuation line in the quote by turning each
-        // line break into "\n> ". The first line has no leading break, so it merges into the
-        // already-present "> " prefix. Done inline (not as a post-pass) so the final insert ends
-        // at the end of the pasted content — this keeps the caret there on the initial paste and
-        // after undo→redo. Pre-existing "> " lines get double-prefixed ("> > "), which is fine.
         QString text = mime->text();
         if (spaceLink && isSingleUrl(text)) {
-            QTextDocument* doc = document();
-            const int insertEnd = (selectionStart != selectionEnd) ? selectionEnd : cursorPosition;
             text = text.trimmed();
-            if (insertPos > 0 && !doc->characterAt(insertPos - 1).isSpace())
+            if (start > 0 && !doc->characterAt(start - 1).isSpace())
                 text.prepend(QLatin1Char(' '));
-            if (insertEnd >= doc->characterCount() - 1 || !doc->characterAt(insertEnd).isSpace())
+            if (end >= doc->characterCount() - 1 || !doc->characterAt(end).isSpace())
                 text.append(QLatin1Char(' '));
         } else if (inQuote) {
+            // Pasting into a quote block: keep every continuation line in the quote by turning
+            // each line break into "\n> ". The first line has no leading break, so it merges
+            // into the already-present "> " prefix. Done inline (not as a post-pass) so the final
+            // insert ends at the end of the pasted content — this keeps the caret there on the
+            // initial paste and after undo→redo. Pre-existing "> " lines get double-prefixed
+            // ("> > "), which is fine.
             text.replace(QLatin1Char('\n'), "\n> "_L1);
         }
-        cursor.insertText(text);
+        items.append({ClipboardTag::Text, std::move(text), {}});
+    }
+
+    qsizetype insertedLength = 0;
+    for (const auto& item : items) {
+        if (item.tag == ClipboardTag::Text)
+            insertedLength += item.text.size() - item.text.count("\r\n"_L1);
+        else if (item.tag == ClipboardTag::ParagraphBreak && inQuote)
+            insertedLength += 3;
+        else
+            ++insertedLength;
+    }
+    if (doc->characterCount() - 1 - (end - start) + insertedLength > characterLimit)
+        return -1;
+    if (!insertedLength)
+        return 0;
+
+    // Replacing the selection and inserting the pasted content must be one undo step, so keep
+    // the whole thing in a single edit block. Leave the selection *on the cursor* (instead of
+    // removing it up front) so the first insert replaces it as one selection-aware operation —
+    // this makes a single Ctrl+Z restore the replaced text with the caret back at its end,
+    // rather than two undo steps that collapse the caret to the document start.
+    QTextCursor cursor(doc);
+    cursor.setPosition(start);
+    cursor.setPosition(end, QTextCursor::KeepAnchor);
+    cursor.beginEditBlock();
+    for (const auto& item : items) {
+        switch (item.tag) {
+        case ClipboardTag::Text:
+            cursor.insertText(item.text);
+            break;
+        case ClipboardTag::Mention:
+            cursor.insertText(QString(QChar::ObjectReplacementCharacter),
+                              MentionTextObject::format(item.text, item.pubKey, nextObjectId()));
+            break;
+        case ClipboardTag::InlineLink:
+            cursor.insertText(QString(QChar::ObjectReplacementCharacter),
+                              InlineLinkTextObject::format(item.text, nextObjectId()));
+            break;
+        case ClipboardTag::ParagraphBreak:
+            // insertBlock() doesn't clear a selection; drop it explicitly if a leading
+            // paragraph separator is the first inserted token.
+            if (cursor.hasSelection())
+                cursor.removeSelectedText();
+            cursor.insertBlock();
+            // Pasting into a quote block: keep this continuation line in the quote by
+            // prefixing it right away, so following tokens append after the "> ".
+            if (inQuote)
+                cursor.insertText("> "_L1);
+            break;
+        }
     }
     cursor.endEditBlock();
+    return cursor.position() - start;
 }
 
 bool ChatInputHighlighter::isSingleUrl(const QString& text) const

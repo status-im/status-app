@@ -1,4 +1,5 @@
 ChatTextArea 1.0 ChatTextArea.qml
+ChatTextAreaInlineLinkPill 1.0 ChatTextAreaInlineLinkPill.qml
 ChatTextAreaMentionPill 1.0 ChatTextAreaMentionPill.qml
 ChatTextAreaQuoteBar 1.0 ChatTextAreaQuoteBar.qml
 MentionResolver 1.0 MentionResolver.qml
