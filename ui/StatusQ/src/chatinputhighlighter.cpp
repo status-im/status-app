@@ -636,6 +636,29 @@ ChatInputHighlighter::ChatInputHighlighter(QObject* parent)
         document()->setLayoutEnabled(layoutEnabled);
         cursor.endEditBlock();
     }, Qt::QueuedConnection);
+
+    // Objects can be added while an edit is still being laid out, so the
+    // overlays measure them again once the event loop has caught up. Every
+    // layoutRevision bump goes through scheduleLayoutRevision(), which also
+    // folds the bumps of one pass into one.
+    const auto remeasureOnChange = [this](QAbstractItemModel* model) {
+        connect(model, &QAbstractItemModel::modelReset, this, &ChatInputHighlighter::scheduleLayoutRevision);
+        connect(model, &QAbstractItemModel::rowsInserted, this, &ChatInputHighlighter::scheduleLayoutRevision);
+        connect(model, &QAbstractItemModel::dataChanged, this, &ChatInputHighlighter::scheduleLayoutRevision);
+    };
+    remeasureOnChange(m_mentionsModel);
+}
+
+void ChatInputHighlighter::scheduleLayoutRevision()
+{
+    if (m_layoutRevisionPending)
+        return;
+    m_layoutRevisionPending = true;
+    QMetaObject::invokeMethod(this, [this] {
+        m_layoutRevisionPending = false;
+        ++m_layoutRevision;
+        emit layoutRevisionChanged();
+    }, Qt::QueuedConnection);
 }
 
 QVariantMap ChatInputHighlighter::replaceSpellingSuggestion(const QString& replacement,
@@ -674,6 +697,31 @@ QAbstractListModel* ChatInputHighlighter::linksModel() const
 QAbstractListModel* ChatInputHighlighter::mentionsModel() const
 {
     return m_mentionsModel;
+}
+
+qreal ChatInputHighlighter::objectWidthAt(int position) const
+{
+    if (!document())
+        return 0;
+    const QTextBlock block = document()->findBlock(position);
+    const QTextLayout* layout = block.layout();
+    if (!layout)
+        return 0;
+    const int inBlock = position - block.position();
+    if (inBlock >= block.length() - 1)
+        return 0;
+    // The layout holds the IME composition (preedit) too, so a character after
+    // it sits further along in the layout than in the document.
+    int inLayout = inBlock;
+    const int preeditPosition = layout->preeditAreaPosition();
+    if (preeditPosition >= 0 && inBlock >= preeditPosition)
+        inLayout += int(layout->preeditAreaText().size());
+    const QTextLine line = layout->lineForTextPosition(inLayout);
+    if (!line.isValid())
+        return 0;
+    // The line itself places the end of its last character, even when the
+    // next position starts the following line.
+    return qAbs(line.cursorToX(inLayout + 1) - line.cursorToX(inLayout));
 }
 
 void ChatInputHighlighter::insertMention(int position, const QString& name,
