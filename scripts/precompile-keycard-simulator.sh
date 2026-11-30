@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Precompile keycard-simulator: nix JDK off-Windows; on Windows host javac (scoop).
+# Precompile keycard-simulator: off Windows with the JDK of Nix, or javac on the PATH when there is no Nix; on Windows host javac (scoop).
 set -euo pipefail
 
 SRC_DIR="${1:?usage: $0 <keycard-simulator-dir>}"
@@ -49,8 +49,16 @@ if is_windows; then
   run_build
 else
   export PATH="/nix/var/nix/profiles/default/bin:${HOME:-}/.nix-profile/bin:${PATH:-}"
-  nix --extra-experimental-features 'nix-command flakes' shell .#jdk -c \
-    bash -c "cd '$SRC_DIR' && ./build.sh"
+  if command -v nix >/dev/null 2>&1; then
+    nix --extra-experimental-features 'nix-command flakes' shell .#jdk -c \
+      bash -c "cd '$SRC_DIR' && ./build.sh"
+  elif javac -version >/dev/null 2>&1; then
+    # No Nix: the JDK on the PATH. macOS has a javac that only asks to install one.
+    (cd "$SRC_DIR" && ./build.sh)
+  else
+    echo "ERROR: neither nix nor javac found" >&2
+    exit 1
+  fi
 fi
 
 test -d "$SRC_DIR/out"

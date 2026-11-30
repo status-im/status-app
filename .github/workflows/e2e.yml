@@ -107,7 +107,9 @@ jobs:
       - name: Java
         if: ${{ inputs.java && inputs.os != 'linux' }}
         run: |
-          if java -version >/dev/null 2>&1; then
+          # The keycard simulator is compiled for Java 11. windows-2022 has Java 8 first on the PATH.
+          major="$(java -version 2>&1 | sed -nE 's/.* version "([0-9]+)[."].*/\1/p' | head -n 1 || true)"
+          if [ "${major:-0}" -ge 11 ]; then
             java -version
             exit 0
           fi

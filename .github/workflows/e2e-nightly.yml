@@ -1,0 +1,443 @@
+name: e2e nightly
+
+# The whole desktop suite and the keycard suite, each against a build made
+# here, on Linux, Windows and macOS. A system that fails does not stop the others.
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+    inputs:
+      system:
+        description: The system to build and test.
+        type: choice
+        default: all
+        options: [all, linux, windows, macos]
+
+permissions:
+  contents: read
+  packages: read
+  actions: read
+
+concurrency:
+  group: e2e-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GO_VERSION: 1.26.5
+  QT_VERSION: 6.11.0
+  QT_MODULES: >-
+    qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine
+    qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver
+  NIMFLAGS: --colors:off
+  FLAG_SWAP_ENABLED: 1
+  FLAG_RELAY_ENABLED: 1
+  FLAG_LIFI_ENABLED: 0
+  FLAG_PARASWAP_ENABLED: 0
+  GOCACHE: ${{ github.workspace }}/.ci-cache/go-build
+  CCACHE_DIR: ${{ github.workspace }}/.ci-cache/ccache
+  CCACHE_MAXSIZE: 2G
+  IN_IMAGE: >-
+    docker exec --env STATUS_BUILD_LIFI_API_KEY --env STATUS_BUILD_RELAY_API_KEY
+    --env STATUS_BUILD_KLIPY_API_KEY --env USE_SIMULATED_KEYCARD build
+
+# Each system has a job that builds its two packages and a job that tests them:
+# the tests of a system start when its own builds are done.
+jobs:
+  # Which systems this run covers: the one chosen for a manual run, else all.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.systems.outputs.linux }}
+      windows: ${{ steps.systems.outputs.windows }}
+      macos: ${{ steps.systems.outputs.macos }}
+    steps:
+      - id: systems
+        env:
+          SYSTEM: ${{ inputs.system || 'all' }}
+        run: |
+          for system in linux windows macos; do
+            if [ "$SYSTEM" = all ] || [ "$SYSTEM" = "$system" ]; then
+              echo "$system=true"
+            else
+              echo "$system=false"
+            fi
+          done | tee -a "$GITHUB_OUTPUT"
+
+  package-linux:
+    name: ${{ matrix.simulated == 'true' && 'linux (keycard)' || 'linux' }}
+    needs: plan
+    if: ${{ needs.plan.outputs.linux == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - simulated: 'false'
+            platform: linux-x86_64
+          - simulated: 'true'
+            platform: linux-x86_64-keycard
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Fetch submodules
+        run: scripts/ci-fetch-submodules.sh
+      - uses: ./.github/actions/container
+        with:
+          image: desktop
+          env: |
+            APPIMAGE_EXTRACT_AND_RUN=1
+            USE_SIMULATED_KEYCARD=${{ matrix.simulated }}
+      - name: Cache keys
+        id: keys
+        run: |
+          {
+            echo "day=$(date -u +%F)"
+            echo "status-go=$(git rev-parse HEAD:vendor/status-go)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: go
+        with:
+          path: .ci-cache/go-build
+          key: go-linux-${{ steps.keys.outputs.status-go }}
+          restore-keys: go-linux-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: ccache
+        with:
+          path: .ci-cache/ccache
+          key: ccache-linux-${{ steps.keys.outputs.day }}
+          restore-keys: ccache-linux-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: nimble
+        with:
+          path: nimbledeps
+          key: nimbledeps-${{ runner.os }}-${{ runner.arch }}-${{ env.IMAGE }}-${{ hashFiles('nimble.lock', 'nim_status_client.nimble') }}
+      - name: Nim packages
+        id: nim-packages
+        run: $IN_IMAGE make nimble-deps
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: ${{ steps.nim-packages.outcome == 'success' && steps.nimble.outputs.cache-hit != 'true' }}
+        with:
+          path: nimbledeps
+          key: ${{ steps.nimble.outputs.cache-primary-key }}
+      - name: Dependencies
+        run: $IN_IMAGE make update
+      - name: status-go
+        run: $IN_IMAGE make status-go
+      - name: Package
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+          USE_SIMULATED_KEYCARD: ${{ matrix.simulated }}
+        run: $IN_IMAGE make tgz-linux
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: ${{ matrix.platform }}
+          file: pkg/Status.tar.gz
+          suffix: .tar.gz
+
+  tests-linux:
+    name: linux ${{ matrix.suite }}
+    needs: [plan, package-linux]
+    # Whatever the other build did: a suite whose own build is missing fails when it unpacks it.
+    if: ${{ !cancelled() && needs.plan.outputs.linux == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: tests
+            pytest-args: not (keycard or benchmark)
+            artefact: '*-linux-x86_64.tar.gz'
+            results-name: e2e-linux
+          - suite: keycard
+            pytest-args: keycard
+            artefact: '*-linux-x86_64-keycard.tar.gz'
+            results-name: e2e-linux-keycard
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: linux
+      run-id: ${{ github.run_id }}
+      pytest-args: ${{ matrix.pytest-args }}
+      artefact: ${{ matrix.artefact }}
+      results-name: ${{ matrix.results-name }}
+      timeout-minutes: 120
+      allow-failure: false
+      # The keycard simulator is a Java program. Linux has Java in the test image.
+      java: ${{ matrix.suite == 'keycard' }}
+
+  package-windows:
+    name: ${{ matrix.simulated == 'true' && 'windows (keycard)' || 'windows' }}
+    needs: plan
+    if: ${{ needs.plan.outputs.windows == 'true' }}
+    runs-on: windows-2022
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - simulated: 'false'
+            platform: windows-x86_64
+          - simulated: 'true'
+            platform: windows-x86_64-keycard
+    env:
+      # Nim dependency trees nest past MAX_PATH, and Bash needs the scripts with LF
+      # endings. Symlinks are checked out as files: nimble cannot handle the
+      # directory symlinks zxing-cpp's wrappers have, and the Windows build reads
+      # none. Set here so that the checkout and nimble's clones see it too.
+      GIT_CONFIG_COUNT: 3
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      GIT_CONFIG_KEY_2: core.symlinks
+      GIT_CONFIG_VALUE_2: 'false'
+      USE_SIMULATED_KEYCARD: ${{ matrix.simulated }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Fetch submodules
+        run: scripts/ci-fetch-submodules.sh
+      - uses: ./.github/actions/windows-toolchain
+        with:
+          qt-modules: ${{ env.QT_MODULES }}
+      - name: JDK
+        if: ${{ matrix.simulated == 'true' }}
+        run: |
+          dir="$RUNNER_TEMP/jdk"
+          mkdir -p "$dir"
+          curl -sSfL --retry 5 --retry-all-errors -o "$dir/jdk.zip" \
+            "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip"
+          echo "eafba0944f777abdc74d5aad16049c9b5a1275b6ce99e2939ba9f7f3e6f08c87  $dir/jdk.zip" | sha256sum -c -
+          7z x -bso0 -bsp0 "-o$(cygpath -w "$dir")" "$(cygpath -w "$dir/jdk.zip")"
+          rm "$dir/jdk.zip"
+          bin=$(find "$dir" -type d -name bin -print -quit)
+          cygpath -w "$bin" >> "$GITHUB_PATH"
+          "$bin/javac" -version
+      - name: Cache keys
+        id: keys
+        run: echo "status-go=$(git rev-parse HEAD:vendor/status-go)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: go
+        with:
+          path: .ci-cache/go-build
+          key: go-windows-${{ steps.keys.outputs.status-go }}
+          restore-keys: go-windows-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: nimble
+        with:
+          path: nimbledeps
+          key: nimbledeps-${{ runner.os }}-${{ runner.arch }}-${{ env.IMAGE }}-${{ hashFiles('nimble.lock', 'nim_status_client.nimble') }}
+      - name: Nim packages
+        id: nim-packages
+        run: make nimble-deps
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: ${{ steps.nim-packages.outcome == 'success' && steps.nimble.outputs.cache-hit != 'true' }}
+        with:
+          path: nimbledeps
+          key: ${{ steps.nimble.outputs.cache-primary-key }}
+      - name: Dependencies
+        run: |
+          make update
+          make deps
+      - name: status-go
+        run: make status-go
+      - name: Package
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+        run: make zip-windows
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: ${{ matrix.platform }}
+          file: pkg/Status.7z
+          suffix: .7z
+
+  tests-windows:
+    name: windows ${{ matrix.suite }}
+    needs: [plan, package-windows]
+    # Whatever the other build did: a suite whose own build is missing fails when it unpacks it.
+    if: ${{ !cancelled() && needs.plan.outputs.windows == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: tests
+            pytest-args: not (keycard or benchmark)
+            artefact: '*-windows-x86_64.7z'
+            results-name: e2e-windows
+          - suite: keycard
+            pytest-args: keycard
+            artefact: '*-windows-x86_64-keycard.7z'
+            results-name: e2e-windows-keycard
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: windows
+      run-id: ${{ github.run_id }}
+      pytest-args: ${{ matrix.pytest-args }}
+      artefact: ${{ matrix.artefact }}
+      results-name: ${{ matrix.results-name }}
+      timeout-minutes: 120
+      allow-failure: false
+      # The keycard simulator is a Java program: e2e.yml installs a JRE when the runner has none of version 11 or newer.
+      java: ${{ matrix.suite == 'keycard' }}
+
+  package-macos:
+    name: ${{ matrix.simulated == 'true' && 'macos (keycard)' || 'macos' }}
+    needs: plan
+    if: ${{ needs.plan.outputs.macos == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - simulated: 'false'
+            platform: macos-aarch64
+          - simulated: 'true'
+            platform: macos-aarch64-keycard
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: 3.5
+      DMGBUILD: dmgbuild
+      USE_SIMULATED_KEYCARD: ${{ matrix.simulated }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Fetch submodules
+        run: scripts/ci-fetch-submodules.sh --mobile
+      - uses: ./.github/actions/macos-toolchain
+        with:
+          qt-modules: ${{ env.QT_MODULES }}
+      # scripts/precompile-keycard-simulator.sh compiles the simulator with the JDK on the PATH when there is no Nix.
+      - name: JDK
+        if: ${{ matrix.simulated == 'true' }}
+        run: |
+          jdk="${JAVA_HOME_17_arm64:?the runner image has no JDK 17}"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
+          "$jdk/bin/javac" -version
+      - name: Cache keys
+        id: keys
+        run: |
+          {
+            echo "day=$(date -u +%F)"
+            echo "status-go=$(git rev-parse HEAD:vendor/status-go)"
+            echo "openssl=$(git rev-parse HEAD:mobile/vendors/openssl)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: go
+        with:
+          path: .ci-cache/go-build
+          key: go-macos-${{ steps.keys.outputs.status-go }}
+          restore-keys: go-macos-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: ccache
+        with:
+          path: .ci-cache/ccache
+          key: ccache-macos-${{ steps.keys.outputs.day }}
+          restore-keys: ccache-macos-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            tmp/openssl
+            mobile/lib/**/libssl_3.*
+            mobile/lib/**/libcrypto_3.*
+            mobile/build/**/openssl-*/include
+          key: >-
+            openssl-macos-${{ steps.keys.outputs.openssl }}-${{
+            hashFiles('Makefile', 'mobile/Makefile', 'mobile/scripts/**', 'mobile/docker/Dockerfile') }}
+      - name: OpenSSL is up to date
+        run: touch -c mobile/lib/*/*/libssl_3.* mobile/lib/*/*/libcrypto_3.*
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: nimble
+        with:
+          path: nimbledeps
+          key: nimbledeps-${{ runner.os }}-${{ runner.arch }}-${{ env.IMAGE }}-${{ hashFiles('nimble.lock', 'nim_status_client.nimble') }}
+      - name: Nim packages
+        id: nim-packages
+        run: make nimble-deps
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: ${{ steps.nim-packages.outcome == 'success' && steps.nimble.outputs.cache-hit != 'true' }}
+        with:
+          path: nimbledeps
+          key: ${{ steps.nimble.outputs.cache-primary-key }}
+      - name: Dependencies
+        run: |
+          pipx install dmgbuild==1.6.7
+          make update
+          make deps
+      - name: status-go
+        run: make status-go
+      - name: Package
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+        run: make pkg-macos
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: ${{ matrix.platform }}
+          file: pkg/Status.dmg
+          suffix: .dmg
+
+  tests-macos:
+    name: macos ${{ matrix.suite }}
+    needs: [plan, package-macos]
+    # Whatever the other build did: a suite whose own build is missing fails when it unpacks it.
+    if: ${{ !cancelled() && needs.plan.outputs.macos == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: tests
+            pytest-args: not (keycard or benchmark)
+            artefact: '*-macos-aarch64.dmg'
+            results-name: e2e-macos
+          - suite: keycard
+            pytest-args: keycard
+            artefact: '*-macos-aarch64-keycard.dmg'
+            results-name: e2e-macos-keycard
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: macos
+      run-id: ${{ github.run_id }}
+      pytest-args: ${{ matrix.pytest-args }}
+      artefact: ${{ matrix.artefact }}
+      results-name: ${{ matrix.results-name }}
+      timeout-minutes: 120
+      allow-failure: false
+      # The keycard simulator is a Java program: e2e.yml installs a JRE when the runner has none of version 11 or newer.
+      java: ${{ matrix.suite == 'keycard' }}
