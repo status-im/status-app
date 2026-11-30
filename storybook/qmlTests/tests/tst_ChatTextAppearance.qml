@@ -142,6 +142,8 @@ Item {
             compare(dark.textAppearance.color, dark.Theme.palette.directColor1)
             compare(light.previewAppearance.mentionColor, light.Theme.palette.mentionColor1)
             compare(dark.previewAppearance.mentionColor, dark.Theme.palette.mentionColor1)
+            compare(light.textAppearance.inlineLinkRadius, light.Theme.radius)
+            compare(dark.previewAppearance.inlineLinkRadius, dark.Theme.radius)
             const appearance = dark.textAppearance
             dark.Theme.style = Theme.Style.Light
             compare(dark.textAppearance, appearance)
