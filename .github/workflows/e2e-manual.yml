@@ -1,0 +1,126 @@
+name: e2e manual
+
+on:
+  workflow_dispatch:
+    inputs:
+      artefact:
+        description: 'Exact CI artefact name, for example Status-pr1400-abc1234-linux-x86_64.tar.gz'
+        required: true
+        type: string
+      branch:
+        description: 'Branch, tag, or commit whose tests to run'
+        required: true
+        type: string
+      test:
+        description: 'Pytest path or node id. Optional.'
+        required: false
+        type: string
+        default: ''
+      marker:
+        description: 'Pytest -m expression, for example critical. Optional.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      os: ${{ steps.pick.outputs.os }}
+      run-id: ${{ steps.pick.outputs.run-id }}
+      marker: ${{ steps.pick.outputs.marker }}
+      test: ${{ steps.pick.outputs.test }}
+    steps:
+      - name: Resolve
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTEFACT: ${{ inputs.artefact }}
+          BRANCH: ${{ inputs.branch }}
+          TEST: ${{ inputs.test }}
+          MARKER: ${{ inputs.marker }}
+        run: |
+          case "$ARTEFACT" in
+            *'*'*|*'?'*|*'['*)
+              echo "::error::The artefact name must be exact, not a pattern."
+              exit 1
+              ;;
+            *.exe)
+              echo "::error::The tests unpack the .7z archive. The .exe installer is not a test build."
+              exit 1
+              ;;
+            *-linux-*.tar.gz) os=linux ;;
+            *-windows-*.7z) os=windows ;;
+            *-macos-*.dmg) os=macos ;;
+            *)
+              echo "::error::Cannot tell the platform from '$ARTEFACT'. Use a Status Linux .tar.gz, Windows .7z, or macOS .dmg."
+              exit 1
+              ;;
+          esac
+
+          ref=$(jq -nr --arg r "$BRANCH" '$r|@uri')
+          if ! gh api "repos/${GITHUB_REPOSITORY}/commits/${ref}" --jq .sha >/dev/null; then
+            echo "::error::No such branch, tag, or commit: $BRANCH"
+            exit 1
+          fi
+
+          query=$(jq -nr --arg n "$ARTEFACT" '$n|@uri')
+          pick=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=${query}&per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | [.created_at, (.workflow_run.id | tostring)] | @tsv' \
+            | sed '/^$/d' | sort | tail -n 1)
+          if [ -z "$pick" ]; then
+            echo "::error::No current artefact named '$ARTEFACT'. CI keeps builds for 7 days."
+            exit 1
+          fi
+          run_id=${pick##*$'\t'}
+
+          marker=$(printf '%s' "$MARKER" | sed -E 's/^[[:space:]]*-m[[:space:]]*//; s/^[[:space:]]+//; s/[[:space:]]+$//')
+          test_name=$(printf '%s' "$TEST" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+          if [ -z "$test_name" ] && [ -z "$marker" ]; then
+            marker='not (keycard or benchmark)'
+          fi
+
+          {
+            echo "os=$os"
+            echo "run-id=$run_id"
+            echo "marker<<EOF"
+            echo "$marker"
+            echo "EOF"
+            echo "test<<EOF"
+            echo "$test_name"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "os=$os run=$run_id"
+
+  tests:
+    needs: resolve
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: ${{ needs.resolve.outputs.os }}
+      run-id: ${{ needs.resolve.outputs.run-id }}
+      artefact: ${{ inputs.artefact }}
+      pytest-args: ${{ needs.resolve.outputs.marker }}
+      tests: ${{ needs.resolve.outputs.test }}
+      ref: ${{ inputs.branch }}
+      results-name: e2e-manual
+      timeout-minutes: 120
+      allow-failure: false
+      java: >-
+        ${{ needs.resolve.outputs.os != 'linux' &&
+        (contains(inputs.artefact, '-keycard') || needs.resolve.outputs.marker == 'keycard') }}

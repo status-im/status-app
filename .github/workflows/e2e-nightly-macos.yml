@@ -1,13 +1,9 @@
-name: e2e nightly
+name: e2e nightly macos
 
 on:
   schedule:
     - cron: '0 1 * * *'
   workflow_dispatch:
-  # A schedule runs only what is on master: a change to this workflow is tried in its pull request.
-  pull_request:
-    paths:
-      - .github/workflows/e2e-nightly.yml
 
 permissions:
   contents: read
@@ -15,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: e2e-nightly-${{ github.ref }}
+  group: e2e-nightly-macos-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -25,6 +21,9 @@ defaults:
 env:
   GO_VERSION: 1.26.5
   QT_VERSION: 6.11.0
+  QT_MODULES: >-
+    qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine
+    qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver
   NIMFLAGS: --colors:off
   FLAG_SWAP_ENABLED: 1
   FLAG_RELAY_ENABLED: 1
@@ -33,23 +32,24 @@ env:
   GOCACHE: ${{ github.workspace }}/.ci-cache/go-build
   CCACHE_DIR: ${{ github.workspace }}/.ci-cache/ccache
   CCACHE_MAXSIZE: 2G
-  IN_IMAGE: >-
-    docker exec --env STATUS_BUILD_LIFI_API_KEY --env STATUS_BUILD_RELAY_API_KEY
-    --env STATUS_BUILD_KLIPY_API_KEY --env USE_SIMULATED_KEYCARD build
 
 jobs:
   package:
-    name: linux (${{ matrix.id }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    name: ${{ matrix.simulated == 'true' && 'macos (keycard)' || 'macos' }}
+    runs-on: macos-26
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - id: suite
-            simulated: 'false'
-          - id: keycard
-            simulated: 'true'
+          - simulated: 'false'
+            platform: macos-aarch64
+          - simulated: 'true'
+            platform: macos-aarch64-keycard
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: 3.5
+      DMGBUILD: dmgbuild
+      USE_SIMULATED_KEYCARD: ${{ matrix.simulated }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -57,33 +57,46 @@ jobs:
           fetch-depth: 0
           filter: blob:none
       - name: Fetch submodules
-        run: scripts/ci-fetch-submodules.sh
-      - uses: ./.github/actions/container
+        run: scripts/ci-fetch-submodules.sh --mobile
+      - uses: ./.github/actions/macos-toolchain
         with:
-          image: desktop
-          env: |
-            APPIMAGE_EXTRACT_AND_RUN=1
-            USE_SIMULATED_KEYCARD=${{ matrix.simulated }}
-      # The caches the linux job of ci.yml saves on master. None is saved here.
+          qt-modules: ${{ env.QT_MODULES }}
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        if: ${{ matrix.simulated == 'true' }}
+        with:
+          github_access_token: ${{ github.token }}
       - name: Cache keys
         id: keys
         run: |
           {
             echo "day=$(date -u +%F)"
             echo "status-go=$(git rev-parse HEAD:vendor/status-go)"
+            echo "openssl=$(git rev-parse HEAD:mobile/vendors/openssl)"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: go
         with:
           path: .ci-cache/go-build
-          key: go-linux-${{ steps.keys.outputs.status-go }}
-          restore-keys: go-linux-
+          key: go-macos-${{ steps.keys.outputs.status-go }}
+          restore-keys: go-macos-
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: ccache
         with:
           path: .ci-cache/ccache
-          key: ccache-linux-${{ steps.keys.outputs.day }}
-          restore-keys: ccache-linux-
+          key: ccache-macos-${{ steps.keys.outputs.day }}
+          restore-keys: ccache-macos-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            tmp/openssl
+            mobile/lib/**/libssl_3.*
+            mobile/lib/**/libcrypto_3.*
+            mobile/build/**/openssl-*/include
+          key: >-
+            openssl-macos-${{ steps.keys.outputs.openssl }}-${{
+            hashFiles('Makefile', 'mobile/Makefile', 'mobile/scripts/**', 'mobile/docker/Dockerfile') }}
+      - name: OpenSSL is up to date
+        run: touch -c mobile/lib/*/*/libssl_3.* mobile/lib/*/*/libcrypto_3.*
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: nimble
         with:
@@ -91,32 +104,33 @@ jobs:
           key: nimbledeps-${{ runner.os }}-${{ runner.arch }}-${{ env.IMAGE }}-${{ hashFiles('nimble.lock', 'nim_status_client.nimble') }}
       - name: Nim packages
         id: nim-packages
-        run: $IN_IMAGE make nimble-deps
+        run: make nimble-deps
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: ${{ steps.nim-packages.outcome == 'success' && steps.nimble.outputs.cache-hit != 'true' }}
         with:
           path: nimbledeps
           key: ${{ steps.nimble.outputs.cache-primary-key }}
       - name: Dependencies
-        run: $IN_IMAGE make update
+        run: |
+          pipx install dmgbuild==1.6.7
+          make update
+          make deps
       - name: status-go
-        run: $IN_IMAGE make status-go
+        run: make status-go
       - name: Package
         env:
           STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
           STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
           STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
-          USE_SIMULATED_KEYCARD: ${{ matrix.simulated }}
-        run: $IN_IMAGE make tgz-linux
+        run: make pkg-macos
       - uses: ./.github/actions/build-artifact
         with:
-          platform: linux-x86_64-${{ matrix.id }}
-          file: pkg/Status.tar.gz
-          suffix: .tar.gz
+          platform: ${{ matrix.platform }}
+          file: pkg/Status.dmg
+          suffix: .dmg
 
-  suite:
+  tests:
     needs: package
-    # Whatever the other build did: a suite whose own build is missing fails when it unpacks it.
     if: ${{ !cancelled() }}
     permissions:
       contents: read
@@ -126,17 +140,16 @@ jobs:
     secrets:
       WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
     with:
-      os: linux
+      os: macos
       run-id: ${{ github.run_id }}
       pytest-args: not (keycard or benchmark)
-      artifact: '*-linux-x86_64-suite.tar.gz'
-      results-name: e2e-linux-suite
+      artefact: '*-macos-aarch64.dmg'
+      results-name: e2e-macos
       timeout-minutes: 120
       allow-failure: false
 
   keycard:
     needs: package
-    # Whatever the other build did: a suite whose own build is missing fails when it unpacks it.
     if: ${{ !cancelled() }}
     permissions:
       contents: read
@@ -146,10 +159,11 @@ jobs:
     secrets:
       WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
     with:
-      os: linux
+      os: macos
       run-id: ${{ github.run_id }}
       pytest-args: keycard
-      artifact: '*-linux-x86_64-keycard.tar.gz'
-      results-name: e2e-linux-keycard
+      artefact: '*-macos-aarch64-keycard.dmg'
+      results-name: e2e-macos-keycard
       timeout-minutes: 120
       allow-failure: false
+      java: true

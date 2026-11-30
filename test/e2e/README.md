@@ -29,7 +29,7 @@ Needs a Linux x86_64 machine with Docker and about 20 GB of disk. Run from the r
 
    `PLUGIN_SRC=<path>` builds your own checkout of the plugin instead.
 
-3. Get a Linux build: the `Status-linux-x86_64` artifact of the `CI` workflow, then
+3. Get a Linux build: the `Status-linux-x86_64` artefact of the `CI` workflow, then
 
    ```bash
    tar -xzf Status.tar.gz && ./Status.AppImage --appimage-extract
@@ -166,6 +166,21 @@ left after each rule of the locator.
 
 ---
 
+## Run from GitHub Actions
+
+**e2e manual** (Actions → e2e manual → Run workflow) runs tests against a build CI has already
+uploaded. It does not build the app. Pull requests still run only `-m critical`.
+
+Copy the artefact name from the CI run. Linux is a `.tar.gz`, Windows the `.7z` (not the `.exe`),
+macOS a `.dmg`. A keycard build has `-keycard` in the name. Artefacts are kept for 7 days.
+
+`branch` is the branch, tag, or commit the tests are taken from. `test` is an optional pytest path
+or node id. `marker` is an optional `-m` expression (`critical` or `-m critical`). With neither a
+test nor a marker, the run uses `-m "not (keycard or benchmark)"`. Pass `keycard` or `benchmark` to
+run those on purpose. Benchmark tests run on Windows.
+
+---
+
 ## Keycard e2e (`@pytest.mark.keycard`)
 
 Keycard tests drive the in-app **Keycard Simulator Controller**, which talks to the
@@ -193,7 +208,7 @@ That flag:
 
 Packaged builds: Jenkins **Build with Parameters** → `USE_SIMULATED_KEYCARD=true` (Linux / Windows /
 macOS). The simulator tree is copied next to the app (`share/keycard-simulator` on Linux, and so on).
-GitHub **e2e nightly** builds separate Linux packages with the same flag for the `keycard` pytest mark.
+GitHub **e2e nightly** is three workflows, linux, windows and macos. Each builds an ordinary package and a package with this flag, and runs the `keycard` pytest mark against the latter.
 
 ### Run keycard tests
 
