@@ -512,16 +512,16 @@ Item {
             mock.install()
 
             const loader = loadSection()
+            tryVerify(() => !!findChild(loader, "chatListItems"), 10000,
+                      "the channels panel must instantiate the list")
             const lv = findChild(loader, "chatListItems")
-            verify(!!lv)
             tryVerify(() => lv.count > 0, 10000)
             tryVerify(() => !!lv.footerItem, 5000,
                       "admin list must instantiate the banner footer")
             lv.positionViewAtEnd()
             waitForRendering(lv)
-            const banner = findChildByTypePrefix(lv.footerItem, "WelcomeBannerPanel")
-            verify(!!banner, "the footer must hold the welcome banner")
-            tryVerify(() => banner.visible)
+            tryVerify(() => !!findChildByTypePrefix(lv.footerItem, "WelcomeBannerPanel")?.visible,
+                      5000, "the footer must show the welcome banner")
         }
 
         function test_memberHasNoBannerFooter() {
