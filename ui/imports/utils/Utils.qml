@@ -416,7 +416,12 @@ QtObject {
         const link = segments.find(segment => !!segment.href)
         if (!link || segments.map(segment => segment.text).join("").trim() === link.href)
             return []
+        return bareStatusUrls(segments)
+    }
 
+    // The bare Status deep links outside code in text segments, each once, in
+    // order. The chat input shows all of them inline, a lone link included.
+    function bareStatusUrls(segments) {
         const urls = new Set()
         for (const segment of segments) {
             const url = segment.href
