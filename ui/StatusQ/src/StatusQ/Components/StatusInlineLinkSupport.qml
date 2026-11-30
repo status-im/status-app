@@ -6,6 +6,7 @@ import StatusQ
 import StatusQ.Components
 import StatusQ.Core
 import StatusQ.Core.Theme
+import StatusQ.Core.Utils
 
 // Adapts resolved links into text segments and decorates the supplied renderer.
 // The caller owns the renderer and binds its segments to this component's output.
@@ -14,8 +15,7 @@ Item {
 
     required property ChatTextItem textItem
     property list<chatTextSegment> sourceSegments
-    // URL -> { title, image?, emoji?, path?: [{ text, icon? }], trailingIcons?: [iconName | {image}] }
-    // Avatar + title are followed by optional breadcrumb entries and end icons.
+    // URL -> resolved link, as InlineLinkUtils.definition() takes it.
     property var links: ({})
 
     readonly property list<chatTextSegment> segments: {
@@ -39,35 +39,12 @@ Item {
     QtObject {
         id: d
 
-        function singleLine(text: string): string {
-            return text.replace(/[\r\n\u2028\u2029]+/g, " ")
-        }
-
         readonly property var definitions: {
             const result = {}
             for (const url of Object.keys(root.links)) {
-                const link = root.links[url]
-                if (!link?.title)
-                    continue
-                let text = d.singleLine(link.title)
-                const offsets = [0]
-                const icons = [link.emoji ? {emoji: link.emoji}
-                                         : {avatar: true, name: text, image: link.image || ""}]
-                for (const part of link.path || []) {
-                    text += " › "
-                    if (part.icon) {
-                        offsets.push(text.length)
-                        icons.push({icon: part.icon})
-                    }
-                    text += d.singleLine(part.text)
-                }
-                const trailing = link.trailingIcons || []
-                for (let i = 0; i < trailing.length; ++i) {
-                    text += i === 0 ? " › " : " "
-                    offsets.push(text.length)
-                    icons.push(typeof trailing[i] === "string" ? {icon: trailing[i], filled: true} : trailing[i])
-                }
-                result[url] = {text, offsets, icons}
+                const definition = InlineLinkUtils.definition(root.links[url])
+                if (definition)
+                    result[url] = definition
             }
             return result
         }
