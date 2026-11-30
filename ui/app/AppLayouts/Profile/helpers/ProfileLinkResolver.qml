@@ -4,38 +4,19 @@ import QtQuick
 import QtQml.Models
 import QtModelsToolkit
 
-import StatusQ.Components
 import StatusQ.Core.Utils
-import utils
 
-// Resolves bare profile URLs embedded in message text. Standalone URLs keep their previews.
+// Resolves the profile URLs among the given links.
 QObject {
     id: root
 
-    required property StatusMessageDetails messageDetails
+    // The links to resolve, as Utils.embeddedStatusUrls() picks them. A list
+    // property notifies only when its content changes, so handing over an
+    // equal list keeps the pending requests.
+    required property list<string> urls
     property var contactsModel: null
     // A profile value of false defers the request until a batch frees capacity.
     property QtObject profileUrlResolver: null
-    readonly property string text: messageDetails.unparsedText
-    readonly property var embeddedUrls: {
-        const lowerText = text.toLowerCase()
-        if (!lowerText.includes(Constants.externalStatusLink + "/") && !lowerText.includes(Constants.deepLinkPrefix))
-            return []
-
-        const segments = messageDetails.textSegments
-        const link = segments.find(segment => !!segment.href)
-        if (link && segments.map(segment => segment.text).join("").trim() === link.href)
-            return []
-
-        const urls = new Set()
-        for (const segment of segments) {
-            const url = segment.href
-            if (url && !segment.explicitLink && !segment.code && !segment.codeBlock
-                    && segment.text === url && Utils.isStatusDeepLink(url))
-                urls.add(url)
-        }
-        return Array.from(urls)
-    }
     readonly property var links: {
         d.revision
         const result = {}
@@ -47,7 +28,7 @@ QObject {
         return result
     }
 
-    onEmbeddedUrlsChanged: d.scheduleRefresh()
+    onUrlsChanged: d.scheduleRefresh()
     onProfileUrlResolverChanged: d.scheduleRefresh()
     Component.onCompleted: Qt.callLater(d.refresh)
     Component.onDestruction: d.releasePending()
@@ -83,7 +64,7 @@ QObject {
             if (!root.profileUrlResolver)
                 return
 
-            d.candidateUrls = root.embeddedUrls.filter(url => /\/u(?:\/|#)/.test(url))
+            d.candidateUrls = root.urls.filter(url => /\/u(?:\/|#)/.test(url))
             if (d.candidateUrls.length) {
                 d.requestResolver = root.profileUrlResolver
                 d.profiles = d.requestProfiles(d.candidateUrls)

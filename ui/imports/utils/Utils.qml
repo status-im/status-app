@@ -403,6 +403,30 @@ QtObject {
         }
     }
 
+    // A cheap check before any parsing: false when the text holds no Status
+    // deep link. The resolvers pick the links precisely.
+    function mayContainStatusLink(text) {
+        return /status(?:\.app\/|-app:\/\/)/i.test(text)
+    }
+
+    // The Status deep links in a message's text segments that are shown
+    // inline: bare links outside code, each once, in order. A message that is
+    // only one link keeps its preview card instead.
+    function embeddedStatusUrls(segments) {
+        const link = segments.find(segment => !!segment.href)
+        if (!link || segments.map(segment => segment.text).join("").trim() === link.href)
+            return []
+
+        const urls = new Set()
+        for (const segment of segments) {
+            const url = segment.href
+            if (url && !segment.explicitLink && !segment.code && !segment.codeBlock
+                    && segment.text === url && isStatusDeepLink(url))
+                urls.add(url)
+        }
+        return Array.from(urls)
+    }
+
     function removeGifUrls(message) {
         return message.replace(/(?:https?|ftp):\/\/[\n\S]*(\.gif)+/gm, '');
     }
