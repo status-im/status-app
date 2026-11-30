@@ -20,6 +20,7 @@ type
     chatId*: string
     messageId*: string
     threadId*: string
+    preferOpenThreadPanel*: bool
 
 const SIGNAL_MAKE_SECTION_CHAT_ACTIVE* = "makeSectionChatActive"
 ## Emmiting this signal will switch the app to passed `sectionId`, after that if `chatId` is set
@@ -63,6 +64,16 @@ const SIGNAL_EXTERNAL_SHARE_INTAKE* = "externalShareIntake"
 ## it must launch the share flow (destination picker -> preview -> send).
 ## Text and links both arrive as `text`; shared images arrive as `imagePaths`
 ## (app-private cached copies made at receipt, never OS-managed URIs).
+
+type
+  ExternalFileIntakeArgs* = ref object of Args
+    fileUrl*: string
+    refused*: bool
+
+const SIGNAL_EXTERNAL_FILE_INTAKE* = "externalFileIntake"
+## Emitted for an Opened File: it opens in a Preview Tab, or, when refused,
+## the Tab shows that it could not be opened. A refused burst overflow has an
+## empty `fileUrl`.
 
 const SIGNAL_MAIN_LOADED* = "signalMainLoaded"
 

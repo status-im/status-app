@@ -310,13 +310,14 @@ proc init*(self: Controller) =
     self.delegate.resolvedENS(args.pubkey, args.address, args.uuid, args.reason)
 
   self.events.on(SIGNAL_MAKE_SECTION_CHAT_ACTIVE) do(e: Args):
-    var args = ActiveSectionChatArgs(e)
+    let args = ActiveSectionChatArgs(e)
+    let preferOpenThreadPanel = args.preferOpenThreadPanel and self.activeSectionId == args.sectionId
     self.activeSectionId = args.sectionId
     self.delegate.activeSectionSet(self.activeSectionId)
 
     if args.chatId != "":
       discard self.delegate.openSectionChatAndMessage(args.sectionId, args.chatId,
-        args.messageId, args.threadId)
+        args.messageId, args.threadId, preferOpenThreadPanel)
 
   self.events.on(SIGNAL_STATUS_URL_ACTIVATED) do(e: Args):
     var args = StatusUrlArgs(e)
@@ -325,6 +326,10 @@ proc init*(self: Controller) =
   self.events.on(SIGNAL_EXTERNAL_URL_INTAKE_BROWSER_TAB) do(e: Args):
     let args = ExternalUrlIntakeArgs(e)
     self.delegate.openUrlInNewBrowserTab(args.url)
+
+  self.events.on(SIGNAL_EXTERNAL_FILE_INTAKE) do(e: Args):
+    let args = ExternalFileIntakeArgs(e)
+    self.delegate.openFileInBrowserTab(args.fileUrl, args.refused)
 
   self.events.on(SIGNAL_EXTERNAL_SHARE_INTAKE) do(e: Args):
     let args = ExternalShareIntakeArgs(e)

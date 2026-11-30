@@ -361,6 +361,9 @@ method activateStatusDeepLink*(self: AccessInterface, statusDeepLink: string) {.
 method openUrlInNewBrowserTab*(self: AccessInterface, url: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method openFileInBrowserTab*(self: AccessInterface, fileUrl: string, refused: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method launchShareFlow*(self: AccessInterface, text: string, imagePaths: seq[string]) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -471,7 +474,8 @@ method onCommunityTokensDetailsLoaded*(self: AccessInterface, communityId: strin
 method addressWasShown*(self: AccessInterface, address: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method openSectionChatAndMessage*(self: AccessInterface, sectionId: string, chatId: string, messageId: string, threadId: string = ""): bool {.base.} =
+method openSectionChatAndMessage*(self: AccessInterface, sectionId: string, chatId: string, messageId: string,
+    threadId: string = "", preferOpenThreadPanel: bool = false): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method updateRequestToJoinState*(self: AccessInterface, sectionId: string, requestToJoinState: RequestToJoinState) {.base.} =
