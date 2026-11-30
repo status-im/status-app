@@ -238,14 +238,13 @@ ItemDelegate {
                     font.weight: Font.Medium
                     color: Theme.palette.directColor4
 
-                    HoverHandler {
-                        id: primaryTextHandler
-                    }
-
-                    StatusToolTip {
-                        text: parent.text
+                    StatusLazyToolTip {
+                        textProvider: () => {
+                            if (!parent.truncated)
+                                return ""
+                            return parent.text
+                        }
                         delay: 50
-                        visible: parent.truncated && primaryTextHandler.hovered
                     }
                 }
                 Loader {
@@ -262,14 +261,13 @@ ItemDelegate {
                 color: Theme.palette.baseColor1
                 visible: !!text
 
-                HoverHandler {
-                    id: secondaryTextHandler
-                }
-
-                StatusToolTip {
-                    text: parent.text
+                StatusLazyToolTip {
+                    textProvider: () => {
+                        if (!parent.truncated)
+                            return ""
+                        return parent.text
+                    }
                     delay: 50
-                    visible: parent.truncated && secondaryTextHandler.hovered
                 }
             }
         }

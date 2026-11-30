@@ -25,13 +25,6 @@ Control {
     rightPadding: Theme.padding
     topPadding: Theme.smallPadding
 
-    component HeaderButton: StatusFlatButton {
-        icon.color: hovered || checked ? Theme.palette.primaryColor1 : Theme.palette.directColor1
-        isRoundIcon: true
-        tooltip.orientation: StatusToolTip.Orientation.Bottom
-        tooltip.y: parent.height + Theme.padding
-    }
-
     contentItem: RowLayout {
         StatusChatInfoButton {
             objectName: "communityHeaderButton"
@@ -46,14 +39,14 @@ Control {
             onClicked: if(root.amISectionAdmin) root.infoButtonClicked()
         }
 
-        HeaderButton {
+        StatusToolBarButton {
             objectName: "shareProfileButton"
             icon.name: "add-contact"
             onClicked: root.shareOwnProfileRequested()
             tooltip.text: qsTr("Invite contacts")
         }
 
-        HeaderButton {
+        StatusToolBarButton {
             id: searchButton
             objectName: "searchButton"
             icon.name: "search"

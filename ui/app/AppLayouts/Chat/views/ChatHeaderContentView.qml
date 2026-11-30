@@ -28,7 +28,6 @@ RowLayout {
     property var mutualContactsModel
 
     property var chatContentModule: root.rootStore.currentChatContentModule() || null
-    property int padding: Theme.halfPadding
 
     property var usersModel
     property bool amIChatAdmin
@@ -101,51 +100,36 @@ RowLayout {
 
         Layout.fillHeight: true
 
-        spacing: 8
         visible: !d.selectingMembers
 
-        StatusFlatRoundButton {
+        StatusToolBarButton {
             id: searchButton
             icon.name: "search"
-            type: StatusFlatRoundButton.Type.Secondary
             onClicked: root.searchButtonClicked()
-
-            // initializing the tooltip
             tooltip.text: qsTr("Search")
-            tooltip.orientation: StatusToolTip.Orientation.Bottom
-            tooltip.y: parent.height + Theme.padding
         }
 
-        StatusFlatRoundButton {
+        StatusToolBarButton {
             id: membersButton
             objectName: "membersButton"
             visible: !!chatContentModule && !messageStore.threadId
             highlighted: root.showMembersButtonHighlighted
 
             icon.name: "info"
-            type: StatusFlatRoundButton.Type.Secondary
             onClicked: root.toggleShowMembersRequested()
 
-            // initializing the tooltip
             tooltip.text: qsTr("Info")
-            tooltip.orientation: StatusToolTip.Orientation.Bottom
-            tooltip.y: parent.height + Theme.padding
         }
 
-        StatusFlatRoundButton {
+        StatusToolBarButton {
             id: menuButton
             objectName: "chatToolbarMoreOptionsButton"
             visible: !messageStore.threadId
             icon.name: "more"
-            type: StatusFlatRoundButton.Type.Secondary
 
-            // initializing the tooltip
             tooltip.enabled: !(contextMenuLoader.item?.opened ?? false)
             tooltip.text: qsTr("More")
-            tooltip.orientation: StatusToolTip.Orientation.Bottom
-            tooltip.y: parent.height + Theme.padding
 
-            property bool showMoreMenu: false
             onClicked: {
                 menuButton.highlighted = true
 

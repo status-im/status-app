@@ -26,5 +26,6 @@ StatusIcon {
     StatusLazyToolTip {
         enabled: !!text
         text: root.tooltipText
+        centerArrowOnTarget: true
     }
 }

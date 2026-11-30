@@ -7,6 +7,7 @@ import StatusQ.Core
 import StatusQ.Core.Theme
 import StatusQ.Controls
 import StatusQ.Components
+import StatusQ.Core.Utils
 
 Button {
     id: root
@@ -21,8 +22,8 @@ Button {
     property bool forceHideTypeIcon: false
 
     property StatusAssetSettings asset: StatusAssetSettings {
-        width: 36
-        height: 36
+        width: 40
+        height: 40
         charactersLen: 2
     }
 
@@ -54,20 +55,21 @@ Button {
 
     background: Rectangle {
         radius: Theme.radius
-        color: root.enabled && root.hovered ? Theme.palette.baseColor2 : "transparent"
+        color: root.enabled && root.hovered ? Theme.palette.baseColor2 : StatusColors.transparent
     }
 
     component TruncatedTextWithTooltip: StatusBaseText {
-        readonly property alias hovered: truncatedHandler.hovered
-
         elide: Text.ElideRight
 
-        StatusToolTip {
-            text: parent.text
-            visible: truncatedHandler.hovered && parent.truncated
+        StatusLazyToolTip {
             orientation: StatusToolTip.Orientation.Bottom
             delay: 500
-            y: parent.height + 12
+            y: parent.height + Theme.halfPadding
+            textProvider: () => {
+                if (!parent.truncated)
+                    return ""
+                return StringUtils.plainText(parent.text)
+            }
         }
 
         HoverHandler {
@@ -188,7 +190,7 @@ Button {
                     Layout.preferredWidth: 14
                     visible: root.pinnedMessagesCount
                     icon: "pin"
-                    color: pinText.hovered ? Theme.palette.directColor1 : Theme.palette.baseColor1
+                    color: pinText.color
                 }
 
                 TruncatedTextWithTooltip {
@@ -198,10 +200,11 @@ Button {
                     Layout.maximumWidth: Math.ceil(implicitWidth)
                     text: qsTr("%Ln pinned message(s)", "", root.pinnedMessagesCount)
                     font.pixelSize: Theme.tertiaryTextFontSize
-                    font.underline: hovered
+                    font.underline: pinTextSensor.containsMouse
                     visible: root.pinnedMessagesCount
-                    color: hovered ? Theme.palette.directColor1 : Theme.palette.baseColor1
+                    color: pinTextSensor.containsMouse ? Theme.palette.directColor1 : Theme.palette.baseColor1
                     MouseArea {
+                        id: pinTextSensor
                         anchors.fill: parent
                         hoverEnabled: parent.enabled && parent.visible
                         cursorShape: containsMouse ? Qt.PointingHandCursor : undefined

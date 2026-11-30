@@ -56,7 +56,7 @@ Item {
     ColumnLayout {
         anchors {
             fill: parent
-            topMargin: Theme.smallPadding
+            topMargin: Theme.padding
         }
         spacing: Theme.halfPadding
 

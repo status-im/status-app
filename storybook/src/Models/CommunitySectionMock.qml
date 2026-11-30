@@ -6,6 +6,8 @@ import AppLayouts.Chat.stores as ChatStores
 import AppLayouts.stores.Messaging as MessagingStores
 import AppLayouts.stores.Messaging.Community as CommunityStores
 
+import Models
+
 /*!
     Fully configurable mock community backing the CommunityChatLoader, used
     by the storybook page (benchmarks) and built for reuse by qml tests
@@ -689,8 +691,8 @@ QtObject {
             const count = root.messagesPerChannel
             const senderCount = Math.max(1, Math.min(root.membersCount, 20))
             // Deterministic local photos: image rows must not hit the network
-            const photoA = "file:///private/tmp/claude-501/-Users-alexjbanca-Repos-status-desktop/367af37d-a18f-4e58-9856-5ecd5112f2cc/scratchpad/mock_photo_a.png"
-            const photoB = "file:///private/tmp/claude-501/-Users-alexjbanca-Repos-status-desktop/367af37d-a18f-4e58-9856-5ecd5112f2cc/scratchpad/mock_photo_b.png"
+            const photoA = ModelsData.banners.dragonereum
+            const photoB = ModelsData.banners.superRare
             // like the production model: index 0 is the newest message and
             // history grows towards higher indexes
             for (let i = 0; i < count; ++i) {

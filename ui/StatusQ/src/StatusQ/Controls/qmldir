@@ -68,4 +68,5 @@ StatusTextField 0.1 StatusTextField.qml
 StatusTextWithLoadingState 0.1 StatusTextWithLoadingState.qml
 StatusTokenInlineSelector 0.1 StatusTokenInlineSelector.qml
 StatusToolTip 0.1 StatusToolTip.qml
+StatusToolBarButton 0.1 StatusToolBarButton.qml
 StatusWarningBox 0.1 StatusWarningBox.qml

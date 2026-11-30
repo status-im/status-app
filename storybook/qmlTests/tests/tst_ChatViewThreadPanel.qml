@@ -427,7 +427,7 @@ Item {
             view.rootStore.openThreadPanel("review-thread", "Review", view.activeItemId)
             state.threadOpenedFromInfo = true
             compare(view.sectionLayout.currentIndex, StatusSectionLayout.RightPanel)
-            findChild(toolbar, "toolBarBackButton").clicked()
+            findChild(toolbar, "toolBarBackButton").click()
             tryCompare(state, "openThreadId", "", 2000)
             compare(view.showUsersList, true, "Back must restore Info")
             compare(view.sectionLayout.currentIndex, StatusSectionLayout.RightPanel)

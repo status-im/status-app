@@ -32,15 +32,12 @@ Control {
             elide: Text.ElideRight
         }
 
-        StatusFlatButton {
+        StatusToolBarButton {
             id: searchBtn
             objectName: "membersSearchButton"
             icon.name: "search"
-            isRoundIcon: true
             checkable: true
-            textColor: checked || hovered ? Theme.palette.primaryColor1 : Theme.palette.directColor1
             tooltip.text: qsTr("Search")
-            tooltip.orientation: StatusToolTip.Orientation.Bottom
         }
     }
 }

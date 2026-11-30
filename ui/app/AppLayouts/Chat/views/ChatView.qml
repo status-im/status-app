@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import utils
-import utils as AppUtils
 import shared
 import shared.panels
 import shared.popups
@@ -16,7 +15,7 @@ import StatusQ.Controls
 import StatusQ.Core
 import StatusQ.Core.Backpressure
 import StatusQ.Core.Theme
-import StatusQ.Core.Utils
+import StatusQ.Core.Utils as SQUtils
 import StatusQ.Layout
 import StatusQ.Popups
 
@@ -154,13 +153,13 @@ Item {
 
     // Subsection back history keyed by the active chat/channel id.
     // Consumed by the chrome owner (bound to StatusSectionLayout.subsectionHistory).
-    readonly property var subsectionHistory: SubsectionNavigationHistory {
+    readonly property var subsectionHistory: SQUtils.SubsectionNavigationHistory {
         currentKey: {
             const m = root.rootStore.chatCommunitySectionModule
             return m && m.activeItem ? m.activeItem.id : ""
         }
         validateFn: (id) => id !== root.activeItemId &&
-                            ModelUtils.indexOf(root.rootStore.chatCommunitySectionModule.model, "itemId", id) >= 0
+                            SQUtils.ModelUtils.indexOf(root.rootStore.chatCommunitySectionModule.model, "itemId", id) >= 0
         onNavigateRequested: (key) => root.rootStore.chatCommunitySectionModule.setActiveItem(key)
     }
 
@@ -245,7 +244,7 @@ Item {
             text = root.rootStore.cleanMessageText(text)
             const requestId = root.threadReplyStore.submit(root.rootStore.chatCommunitySectionModule,
                 infoMessageStore.messageModule, newThreadParentChatId, newThreadParentMessageId, text, name,
-                AppUtils.Utils.isOnlyEmoji(text) ? Constants.messageContentType.emojiType : Constants.messageContentType.messageType,
+                Utils.isOnlyEmoji(text) ? Constants.messageContentType.emojiType : Constants.messageContentType.messageType,
                 startNewThread)
             threadDraft = root.threadReplyStore.getRequest(root.rootStore.chatCommunitySectionModule,
                                                            newThreadParentChatId, newThreadParentMessageId)
@@ -276,10 +275,10 @@ Item {
             const model = root.rootStore.chatCommunitySectionModule?.model
             if (!model)
                 return ""
-            const idx = ModelUtils.indexOf(model, "itemId", root.activeItemId)
+            const idx = SQUtils.ModelUtils.indexOf(model, "itemId", root.activeItemId)
             if (idx < 0)
                 return ""
-            return ModelUtils.get(model, idx, "parentChatId") || ""
+            return SQUtils.ModelUtils.get(model, idx, "parentChatId") || ""
         }
 
         function getThreadMessageModule(threadId) {
@@ -741,7 +740,7 @@ Item {
             onLoadThreadsRequested: root.chatContentModule?.messagesModule.loadChatThreads()
             onOpenThreadRequested: threadId => {
                 d.threadOpenedFromInfo = true
-                const title = ModelUtils.getByKey(threadsModel, "key", threadId, "title")
+                const title = SQUtils.ModelUtils.getByKey(threadsModel, "key", threadId, "title")
                 d.openThreadPanel(threadId, title)
             }
             onRenameThreadRequested: (threadId, threadName, parentChatId) =>
@@ -782,7 +781,7 @@ Item {
                 model: SortFilterProxyModel {
                     id: pinsModel
                     sourceModel: root.chatContentModule?.pinnedMessagesModel ?? null
-                    filters: SearchFilter {
+                    filters: SQUtils.SearchFilter {
                         roleName: "unparsedText"
                         searchPhrase: rightPanelLoader.item?.searchText ?? ""
                     }
@@ -841,7 +840,7 @@ Item {
             onRemoveContactRequested: Global.removeContactRequested(pubKey)
 
             onRemoveNicknameRequested: {
-                const oldName = ModelUtils.getByKey(usersModel, "pubKey", pubKey, "localNickname")
+                const oldName = SQUtils.ModelUtils.getByKey(usersModel, "pubKey", pubKey, "localNickname")
                 root.changeContactNicknameRequest(pubKey, "", oldName, true)
             }
 
@@ -891,22 +890,18 @@ Item {
                 RowLayout {
                     spacing: 0
 
-                    StatusFlatRoundButton {
+                    StatusToolBarButton {
                         objectName: "searchThreadButton"
                         visible: !d.newThreadParentMessageId
                         icon.name: "search"
                         tooltip.text: qsTr("Search")
-                        tooltip.orientation: StatusToolTip.Orientation.Bottom
-                        tooltip.y: parent.height + Theme.padding
                         onClicked: root.openAppSearch(d.openThreadParentChatId, d.openThreadId)
                     }
 
-                    StatusFlatRoundButton {
+                    StatusToolBarButton {
                         objectName: "closeThreadPanelButton"
                         icon.name: "close"
                         tooltip.text: qsTr("Close thread")
-                        tooltip.orientation: StatusToolTip.Orientation.Bottom
-                        tooltip.y: parent.height + Theme.padding
                         onClicked: {
                             const returnToInfo = d.threadOpenedFromInfo
                             if (!returnToInfo)

@@ -30,8 +30,8 @@ ToolBar {
 
     contentItem: RowLayout {
         spacing: 0
-        StatusFlatButton {
-            Layout.leftMargin: Theme.smallPadding*2
+        StatusToolBarButton {
+            Layout.leftMargin: Theme.halfPadding
             objectName: "toolBarBackButton"
             icon.name: "arrow-left"
             visible: root.backButtonVisible
