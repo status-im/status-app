@@ -101,8 +101,16 @@ ${PYTHON_CMD} -m  pip install --upgrade pip
 ${PYTHON_CMD} -m  pip install -r requirements.txt
 
 echo -e "${GRN}Collecting Windows system info${RST}"
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/collect_machine_info.ps1 -OutputPath machine_info.json \
-  || echo -e "${YLW}Warning: failed to collect system info — continuing without it${RST}"
+machine_info_path=
+if [[ -n "${MACHINE_INFO:-}" ]]; then
+  machine_info_path=$(cygpath -u "${MACHINE_INFO}")
+fi
+if [[ -n "${machine_info_path}" && -s "${machine_info_path}" ]]; then
+  cp "${machine_info_path}" machine_info.json
+else
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/collect_machine_info.ps1 -OutputPath machine_info.json \
+    || echo -e "${YLW}Warning: failed to collect system info — continuing without it${RST}"
+fi
 
 machine_info_args=()
 [[ -s machine_info.json ]] && machine_info_args=(--machine-info machine_info.json)

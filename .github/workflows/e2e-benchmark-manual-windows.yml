@@ -1,0 +1,189 @@
+name: e2e benchmark manual windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      artefact:
+        description: 'Exact Windows .7z name, for example Status-pr1400-abc1234-windows-x86_64.7z'
+        required: true
+        type: string
+      branch:
+        description: 'Branch, tag, or commit whose tests to run'
+        required: true
+        type: string
+      pr-number:
+        description: 'Pull request number. Set this or a release version, not both.'
+        required: false
+        type: string
+        default: ''
+      release-version:
+        description: 'Release version, for example 2.39.0-rc.1. The .7z must already be a CI artefact.'
+        required: false
+        type: string
+        default: ''
+      test:
+        description: 'pytest -k expression. Optional.'
+        required: false
+        type: string
+        default: ''
+      publish:
+        description: 'Push results to the benchmarks site'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e2e-benchmark-manual-${{ inputs.pr-number }}-${{ inputs.release-version }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      ref: ${{ steps.pick.outputs.ref }}
+      run-id: ${{ steps.pick.outputs.run-id }}
+      artefact: ${{ steps.pick.outputs.artefact }}
+      source-commit: ${{ steps.pick.outputs.source-commit }}
+      channel: ${{ steps.pick.outputs.channel }}
+      pr-number: ${{ steps.pick.outputs.pr-number }}
+      release-version: ${{ steps.pick.outputs.release-version }}
+      test-name: ${{ steps.pick.outputs.test-name }}
+      publish: ${{ steps.pick.outputs.publish }}
+    steps:
+      - name: Resolve
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARTEFACT: ${{ inputs.artefact }}
+          BRANCH: ${{ inputs.branch }}
+          PR_NUMBER: ${{ inputs.pr-number }}
+          RELEASE_VERSION: ${{ inputs.release-version }}
+          TEST_NAME: ${{ inputs.test }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          commit_of() {
+            printf '%s' "$1" | sed -nE 's/.*-([0-9a-f]{7})-windows-x86_64\.7z$/\1/p'
+          }
+
+          ref=$BRANCH
+          pr=$(printf '%s' "$PR_NUMBER" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+          release=$(printf '%s' "$RELEASE_VERSION" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+          test_name=$TEST_NAME
+          publish=$PUBLISH
+          if [ -n "$pr" ] && ! [[ "$pr" =~ ^[0-9]+$ ]]; then
+            echo "::error::PR number must be digits."
+            exit 1
+          fi
+          if [ -n "$pr" ] && [ -n "$release" ]; then
+            echo "::error::Set a PR number or a release version, not both."
+            exit 1
+          fi
+          if [ -z "$pr" ] && [ -z "$release" ]; then
+            echo "::error::Set a PR number or a release version."
+            exit 1
+          fi
+          case "$ARTEFACT" in
+            *-windows-x86_64.7z) ;;
+            *)
+              echo "::error::The build must be a Status Windows .7z, not a keycard package or an .exe."
+              exit 1
+              ;;
+          esac
+          ref_enc=$(jq -nr --arg r "$ref" '$r|@uri')
+          if ! gh api "repos/${GITHUB_REPOSITORY}/commits/${ref_enc}" --jq .sha >/dev/null; then
+            echo "::error::No such branch, tag, or commit: $ref"
+            exit 1
+          fi
+          query=$(jq -nr --arg n "$ARTEFACT" '$n|@uri')
+          pick=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=${query}&per_page=100" \
+            --jq '.artifacts[] | select(.expired == false) | [.created_at, (.workflow_run.id | tostring)] | @tsv' \
+            | sed '/^$/d' | sort | tail -n 1)
+          if [ -z "$pick" ]; then
+            echo "::error::No current artefact named '$ARTEFACT'. CI keeps builds for 7 days."
+            exit 1
+          fi
+          run_id=${pick##*$'\t'}
+          artefact=$ARTEFACT
+
+          sha=$(commit_of "$artefact")
+          if [ -z "$sha" ]; then
+            echo "::error::Cannot read the commit from '$artefact'."
+            exit 1
+          fi
+          if [ -n "$pr" ]; then
+            channel=pr
+          else
+            channel=release
+          fi
+          {
+            echo "ref=$ref"
+            echo "run-id=$run_id"
+            echo "artefact=$artefact"
+            echo "source-commit=$sha"
+            echo "channel=$channel"
+            echo "pr-number=$pr"
+            echo "release-version=$release"
+            echo "test-name=$test_name"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          echo "channel=$channel run=$run_id artefact=$artefact publish=$publish"
+
+  benchmark:
+    needs: resolve
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/e2e-benchmark-windows.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+      STATUS_APP_BENCHMARKS_DEPLOY_KEY: ${{ secrets.STATUS_APP_BENCHMARKS_DEPLOY_KEY }}
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+      run-id: ${{ needs.resolve.outputs.run-id }}
+      artefact: ${{ needs.resolve.outputs.artefact }}
+      source-commit: ${{ needs.resolve.outputs.source-commit }}
+      channel: ${{ needs.resolve.outputs.channel }}
+      pr-number: ${{ needs.resolve.outputs.pr-number }}
+      release-version: ${{ needs.resolve.outputs.release-version }}
+      test-name: ${{ needs.resolve.outputs.test-name }}
+      publish: ${{ needs.resolve.outputs.publish == 'true' }}
+
+  note:
+    name: pull request note
+    needs: [resolve, benchmark]
+    if: ${{ always() && needs.resolve.outputs.channel == 'pr' && needs.resolve.outputs.pr-number != '' && needs.benchmark.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Pull request note
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.resolve.outputs.pr-number }}
+          STATUS: ${{ needs.benchmark.result }}
+          PUBLISH: ${{ needs.resolve.outputs.publish }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$STATUS" = success ]; then
+            if [ "$PUBLISH" = true ]; then
+              body="Windows benchmark passed: https://status-im.github.io/status-app-benchmarks/desktop/pr/${PR}/"
+            else
+              body="Windows benchmark passed. Results were not published. $RUN_URL"
+            fi
+          else
+            body="Windows benchmark failed. $RUN_URL"
+          fi
+          gh pr comment "$PR" --body "$body" || echo "::warning::Could not comment on the pull request."

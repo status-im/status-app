@@ -1,0 +1,84 @@
+name: e2e benchmark nightly windows
+
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e2e-benchmark-nightly-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    name: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run-id: ${{ steps.pick.outputs.run-id }}
+      artefact: ${{ steps.pick.outputs.artefact }}
+      source-commit: ${{ steps.pick.outputs.source-commit }}
+    steps:
+      - name: Latest Windows build on master
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          windows_7z() {
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$1/artifacts" \
+              --jq '.artifacts[] | select(.expired == false) | .name' \
+              | grep -E -- '-windows-x86_64\.7z$' | head -n 1
+          }
+          run_id=
+          artefact=
+          while read -r id; do
+            [ -n "$id" ] || continue
+            name=$(windows_7z "$id" || true)
+            if [ -n "$name" ]; then
+              run_id=$id
+              artefact=$name
+              break
+            fi
+          done < <(gh run list --workflow ci.yml --branch master --status success --limit 20 \
+            --json databaseId --jq '.[].databaseId')
+          if [ -z "$artefact" ]; then
+            echo "::error::No Windows .7z from a successful CI run on master."
+            exit 1
+          fi
+          sha=$(printf '%s' "$artefact" | sed -nE 's/.*-([0-9a-f]{7})-windows-x86_64\.7z$/\1/p')
+          if [ -z "$sha" ]; then
+            echo "::error::Cannot read the commit from '$artefact'."
+            exit 1
+          fi
+          {
+            echo "run-id=$run_id"
+            echo "artefact=$artefact"
+            echo "source-commit=$sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "run=$run_id artefact=$artefact commit=$sha"
+
+  benchmark:
+    needs: resolve
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/e2e-benchmark-windows.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+      STATUS_APP_BENCHMARKS_DEPLOY_KEY: ${{ secrets.STATUS_APP_BENCHMARKS_DEPLOY_KEY }}
+    with:
+      ref: master
+      run-id: ${{ needs.resolve.outputs.run-id }}
+      artefact: ${{ needs.resolve.outputs.artefact }}
+      source-commit: ${{ needs.resolve.outputs.source-commit }}
+      channel: nightly
+      publish: true

@@ -1,0 +1,241 @@
+name: e2e benchmark windows
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch, tag, or commit to test.
+        type: string
+        required: true
+      run-id:
+        description: Run that uploaded the Windows build.
+        type: string
+        required: true
+      artefact:
+        description: Exact Status Windows .7z name.
+        type: string
+        required: true
+      source-commit:
+        description: Seven-character commit of the binary.
+        type: string
+        required: true
+      channel:
+        description: nightly, pr, or release.
+        type: string
+        required: true
+      pr-number:
+        description: Pull request number. Empty unless channel is pr.
+        type: string
+        default: ''
+      release-version:
+        description: Release version. Empty unless channel is release.
+        type: string
+        default: ''
+      test-name:
+        description: pytest -k expression. Empty runs every benchmark.
+        type: string
+        default: ''
+      publish:
+        description: Push results to the benchmarks site after a green run.
+        type: boolean
+        default: false
+    secrets:
+      WALLET_TEST_USER_SEED:
+        required: false
+      STATUS_APP_BENCHMARKS_DEPLOY_KEY:
+        required: false
+
+# Nightly grants only contents and actions. A called workflow cannot ask for
+# more than its caller grants, so pull-requests stays on the manual caller,
+# which is the only one that comments on a pull request.
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  benchmark:
+    name: benchmark
+    runs-on: windows-2025
+    timeout-minutes: 180
+    env:
+      GIT_CONFIG_COUNT: 2
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+      QSG_RHI_BACKEND: opengl
+      STATUS_RUNTIME_HTTP_API: 'False'
+      STATUS_RUNTIME_WS_API: 'False'
+      STATUS_RUNTIME_TEST_MODE: '1'
+      BENCHMARK_RESULTS_DIR: ${{ github.workspace }}/test/e2e/benchmark-results
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+      - name: Machine info
+        id: machine
+        if: ${{ inputs.publish }}
+        run: |
+          # Before any script from the branch under test. Publish runs on another
+          # runner, and the benchmarks page should describe the machine that ran.
+          tmp=$(cygpath -u "$RUNNER_TEMP")
+          dest="$tmp/machine_info.json"
+          if git -C "$tmp" clone --depth 1 https://github.com/status-im/status-app-benchmarks.git benchmarks-meta \
+            && pwsh -NoProfile -File "$(cygpath -w "$tmp/benchmarks-meta/scripts/collect_machine_info.ps1")" \
+              -OutputPath "$(cygpath -w "$dest")" \
+            && [ -s "$dest" ]; then
+            echo "collected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Machine info was not collected on the test runner."
+            echo "collected=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.machine.outputs.collected == 'true' }}
+        with:
+          name: e2e-benchmark-machine-info
+          path: ${{ runner.temp }}/machine_info.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Plugin
+        run: |
+          # The aqtinstall venv is built with this interpreter. The runner default is 3.15.
+          if ! command -v uv >/dev/null 2>&1; then
+            pwsh -NoProfile -Command "irm https://astral.sh/uv/0.13.9/install.ps1 | iex"
+            echo "$(cygpath -u "$USERPROFILE")/.local/bin" >> "$GITHUB_PATH"
+            PATH="$(cygpath -u "$USERPROFILE")/.local/bin:$PATH"
+          fi
+          uv python install 3.14
+          export SETUP_PYTHON
+          SETUP_PYTHON=$(cygpath -w "$(uv python find 3.14)")
+          out=$(cygpath -w "$GITHUB_WORKSPACE/tmp/qmlinspector")
+          powershell -NoProfile -File test/e2e/scripts/inspector/build-plugin-windows.ps1 "$out"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ inputs.run-id }}
+          github-token: ${{ github.token }}
+          pattern: ${{ inputs.artefact }}
+          path: tmp/pkg
+          merge-multiple: true
+      - name: Windows benchmark tests
+        env:
+          WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+          TEST_NAME: ${{ inputs.test-name }}
+        run: |
+          mkdir -p tmp/aut "$BENCHMARK_RESULTS_DIR"
+          7z x -bso0 -bsp0 -o"$(cygpath -w "$PWD/tmp/aut")" "$(cygpath -w "$(ls tmp/pkg/*.7z)")"
+          exe=$(find tmp/aut -name Status.exe -print -quit)
+          [ -n "$exe" ]
+          export AUT_PATH INSPECTOR_PLUGINS QTWEBENGINE_CHROMIUM_FLAGS
+          AUT_PATH=$(cygpath -wa "$exe")
+          INSPECTOR_PLUGINS=$(cygpath -wa "$GITHUB_WORKSPACE/tmp/qmlinspector/plugins")
+          QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu
+          pwsh -NoProfile -Command 'Set-DisplayResolution -Width 1920 -Height 1080 -Force' \
+            || echo "::warning::The screen was not switched to 1920x1080."
+          cp test/e2e/configs/_local.ci.py test/e2e/configs/_local.py
+          # The runner's default Python is 3.15. Pillow and ckzg have no Windows wheels for it.
+          if ! command -v uv >/dev/null 2>&1; then
+            pwsh -NoProfile -Command "irm https://astral.sh/uv/0.13.9/install.ps1 | iex"
+            PATH="$(cygpath -u "$USERPROFILE")/.local/bin:$PATH"
+          fi
+          (cd test/e2e && uv venv --quiet --python 3.14 .venv \
+            && uv pip install --quiet --python .venv/Scripts/python.exe -r requirements.txt)
+          args=(-m benchmark -v --reruns=1 --timeout=300 -o timeout_func_only=true --disable-warnings -p no:cacheprovider)
+          if [ -n "$TEST_NAME" ]; then
+            args+=(-k "$TEST_NAME")
+          fi
+          (cd test/e2e && .venv/Scripts/python.exe -m pytest "${args[@]}")
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-benchmark-windows
+          path: |
+            test/e2e/benchmark-results/
+            test/e2e/local_run_results/**/*.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload results to publish
+        if: ${{ success() && inputs.publish }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-benchmark-windows-publish
+          path: test/e2e/benchmark-results/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish
+    needs: benchmark
+    if: ${{ success() && inputs.publish }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: 2
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      GIT_CONFIG_KEY_1: core.autocrlf
+      GIT_CONFIG_VALUE_1: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-benchmark-windows-publish
+          path: ${{ runner.temp }}/benchmark-results
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        id: machine
+        continue-on-error: true
+        with:
+          name: e2e-benchmark-machine-info
+          path: ${{ runner.temp }}/machine-info
+      - name: Publish
+        env:
+          SSH_KEY: ${{ secrets.STATUS_APP_BENCHMARKS_DEPLOY_KEY }}
+          CHANNEL: ${{ inputs.channel }}
+          CHANGE_ID: ${{ inputs.pr-number }}
+          RELEASE_VERSION: ${{ inputs.release-version }}
+          SOURCE_COMMIT: ${{ inputs.source-commit }}
+          GIT_REF: ${{ inputs.ref }}
+          BUILD_SOURCE: ${{ inputs.artefact }}
+          MACHINE_INFO: ${{ runner.temp }}/machine-info/machine_info.json
+        run: |
+          # Results were produced by the branch under test. Copy files only,
+          # into a clean directory, then run this checkout's publish script.
+          src="$(cygpath -u "$RUNNER_TEMP")/benchmark-results"
+          dst="test/e2e/benchmark-results"
+          [ -d "$src" ] || { echo "::error::Benchmark results were not in the artefact."; exit 1; }
+          mkdir -p "$dst"
+          while IFS= read -r -d '' file; do
+            rel=${file#"$src"/}
+            case "$rel" in
+              *..*) echo "::error::Refusing '$rel'."; exit 1 ;;
+            esac
+            mkdir -p "$dst/$(dirname "$rel")"
+            cp "$file" "$dst/$rel"
+          done < <(find "$src" -type f -print0)
+          umask 077
+          key="$RUNNER_TEMP/benchmark_key"
+          printf '%s\n' "$SSH_KEY" > "$key"
+          mkdir -p ~/.ssh
+          ssh-keyscan -t ed25519,rsa github.com >> ~/.ssh/known_hosts
+          eval "$(ssh-agent -s)"
+          ssh-add "$key"
+          # push_benchmark.sh uses python3. The runner default is 3.15, which cannot install its dependencies.
+          if ! command -v uv >/dev/null 2>&1; then
+            pwsh -NoProfile -Command "irm https://astral.sh/uv/0.13.9/install.ps1 | iex"
+            PATH="$(cygpath -u "$USERPROFILE")/.local/bin:$PATH"
+          fi
+          uv python install 3.14
+          py314=$(uv python find 3.14)
+          bindir="$RUNNER_TEMP/py314"
+          mkdir -p "$bindir"
+          printf '#!/bin/bash\nexec "%s" "$@"\n' "$py314" > "$bindir/python3"
+          chmod +x "$bindir/python3"
+          PATH="$bindir:$PATH"
+          ./scripts/push_benchmark.sh

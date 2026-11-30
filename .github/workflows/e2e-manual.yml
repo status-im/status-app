@@ -87,7 +87,10 @@ jobs:
           marker=$(printf '%s' "$MARKER" | sed -E 's/^[[:space:]]*-m[[:space:]]*//; s/^[[:space:]]+//; s/[[:space:]]+$//')
           test_name=$(printf '%s' "$TEST" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
           if [ -z "$test_name" ] && [ -z "$marker" ]; then
-            marker='not (keycard or benchmark)'
+            case "$ARTEFACT" in
+              *-x86_64-keycard.*|*-aarch64-keycard.*) marker=keycard ;;
+              *) marker='not (keycard or benchmark)' ;;
+            esac
           fi
 
           {
@@ -123,4 +126,4 @@ jobs:
       allow-failure: false
       java: >-
         ${{ needs.resolve.outputs.os != 'linux' &&
-        (contains(inputs.artefact, '-keycard') || needs.resolve.outputs.marker == 'keycard') }}
+        (contains(inputs.artefact, '-x86_64-keycard.') || contains(inputs.artefact, '-aarch64-keycard.') || needs.resolve.outputs.marker == 'keycard') }}
