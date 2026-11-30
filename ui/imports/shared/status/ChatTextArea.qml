@@ -553,12 +553,15 @@ StatusTextArea {
 
             readonly property rect _r: {
                 root.leftPadding; root.topPadding // recompute on layout change
-                root.contentHeight; root.width
+                root.contentHeight; root.width; highlighter.layoutRevision
                 return root.positionToRectangle(Math.min(position, root.length))
             }
-            readonly property real mentionWidth:
-                root.positionToRectangle(
-                    Math.min(position + 1, root.length)).x - _r.x
+            // Measured on the mention's own line: the next position can be
+            // on the next line when the text wraps right after the mention.
+            readonly property real mentionWidth: {
+                root.contentHeight; root.width; highlighter.layoutRevision
+                return highlighter.objectWidthAt(position)
+            }
 
             x: _r.x
             y: _r.y

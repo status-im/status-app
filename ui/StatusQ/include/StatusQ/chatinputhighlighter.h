@@ -83,6 +83,11 @@ class ChatInputHighlighter : public QSyntaxHighlighter
                NOTIFY mentionsEnabledChanged)
     Q_PROPERTY(QAbstractListModel* linksModel READ linksModel CONSTANT)
     Q_PROPERTY(QAbstractListModel* mentionsModel READ mentionsModel CONSTANT)
+    // Bumped when the embedded objects may have moved or resized while the
+    // text area's size stayed the same, so overlays placed by
+    // positionToRectangle() can follow. Bumped on the next event-loop pass
+    // after the change (scheduleLayoutRevision()), once per pass.
+    Q_PROPERTY(int layoutRevision READ layoutRevision NOTIFY layoutRevisionChanged)
     Q_PROPERTY(SpellChecker* spellChecker READ spellChecker CONSTANT)
 
 public:
@@ -124,6 +129,12 @@ public:
 
     QAbstractListModel* linksModel() const;
     QAbstractListModel* mentionsModel() const;
+    int layoutRevision() const { return m_layoutRevision; }
+
+    // The laid-out width of the character at `position`, measured on its own
+    // line, so an object followed by a line break still has its width. Used to
+    // size the mention overlays.
+    Q_INVOKABLE qreal objectWidthAt(int position) const;
 
     // Inserts a mention (an embedded object) carrying `name`/`pubKey` at `position`.
     Q_INVOKABLE void insertMention(int position, const QString& name,
@@ -280,6 +291,7 @@ signals:
     void formatUnclosedCodeFenceChanged();
     void fullLineHeightEmojisChanged();
     void mentionsEnabledChanged();
+    void layoutRevisionChanged();
 
 protected:
     void highlightBlock(const QString& text) override;
@@ -324,5 +336,9 @@ private:
     bool m_mentionsEnabled{true};
     ChatInputLinksModel* m_linksModel{nullptr};
     ChatInputMentionsModel* m_mentionsModel{nullptr};
+    int m_layoutRevision{0};
+    bool m_layoutRevisionPending{false};
     int m_mentionCounter{0};
+
+    void scheduleLayoutRevision();
 };
