@@ -357,4 +357,44 @@ Item {
             compare(SQUtils.InlineLinkUtils.definition(data.link), data.expected)
         }
     }
+
+    Component {
+        id: iconHostComponent
+        Item {
+            readonly property alias linkIcon: linkIcon
+            width: 16
+            height: 16
+            StatusInlineLinkIcon {
+                id: linkIcon
+                anchors.fill: parent
+            }
+        }
+    }
+
+    TestCase {
+        name: "InlineLinkIcon"
+        when: windowShown
+
+        function test_viewsFollowTheirTheme_data() {
+            return [{tag: "light", style: Theme.Style.Light}, {tag: "dark", style: Theme.Style.Dark}]
+        }
+
+        // The views are created from a shared singleton, yet each takes the
+        // theme of the item it is shown in.
+        function test_viewsFollowTheirTheme(data) {
+            const host = createTemporaryObject(iconHostComponent, root)
+            host.Theme.style = data.style
+            host.linkIcon.icon = {avatar: true, name: "Alice", image: ""}
+            const letter = findChild(host, "inlineLinkAvatar")
+            verify(letter instanceof StatusLetterIdenticon)
+            compare(letter.Theme.style, data.style)
+            compare(letter.letterIdenticonColor, host.Theme.palette.miscColor5)
+            compare(letter.width, 16)
+
+            host.linkIcon.icon = {icon: "thread"}
+            const glyph = findChild(host, "inlineLinkIcon")
+            verify(!!glyph)
+            compare(glyph.linkColor, host.Theme.palette.primaryColor1)
+        }
+    }
 }
