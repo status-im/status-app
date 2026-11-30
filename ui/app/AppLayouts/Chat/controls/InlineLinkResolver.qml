@@ -8,6 +8,7 @@ import StatusQ
 import StatusQ.Components
 import StatusQ.Core.Utils
 import StatusQ.Core.Theme
+import AppLayouts.Chat.popups
 import AppLayouts.Profile.helpers
 import utils
 
@@ -50,11 +51,30 @@ QObject {
         return links[url] || null
     }
 
+    // Opens an inline link once its access is checked again: its destination,
+    // or a dialog under popupParent explaining why it can't be opened. False
+    // when url is no inline link, for the caller to open like any other.
+    function activateLink(url, popupParent) {
+        const link = refreshLink(url)
+        if (!link)
+            return false
+        if (link.error)
+            errorDialog.createObject(popupParent, {noAccess: link.error === "noAccess", destroyOnClose: true}).open()
+        else
+            Global.activateDeepLink(Utils.canonicalStatusUrl(url))
+        return true
+    }
+
     onUrlsChanged: Qt.callLater(d.refresh)
     onParseLinkChanged: Qt.callLater(d.reset)
     onResolveLinkChanged: Qt.callLater(d.refresh)
     onRevisionChanged: Qt.callLater(d.reset)
     Component.onCompleted: Qt.callLater(d.refresh)
+
+    Component {
+        id: errorDialog
+        DeepLinkErrorDialog {}
+    }
 
     ProfileLinkResolver {
         id: profiles
