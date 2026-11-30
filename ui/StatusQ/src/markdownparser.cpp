@@ -1050,6 +1050,13 @@ Node makeParagraph(const QString& full, qsizetype s, qsizetype e, bool detectLin
 
 namespace Markdown {
 
+qsizetype bareLinkLength(QStringView text)
+{
+    const QRegularExpressionMatch match = kLinkRegex().matchView(
+        text, 0, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
+    return match.hasMatch() ? match.capturedLength() : 0;
+}
+
 Node parse(const QString& text, const Options& options)
 {
     Node doc;
