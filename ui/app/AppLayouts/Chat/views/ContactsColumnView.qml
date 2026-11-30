@@ -83,6 +83,7 @@ Item {
         // search field
         SearchBox {
             id: searchInput
+            readonly property bool isSearching: visible && !!text
             Layout.fillWidth: true
             Layout.leftMargin: Theme.halfPadding
             Layout.rightMargin: d.scrollBarWidth + d.scrollBarSpacing
@@ -133,22 +134,35 @@ Item {
                             }
                         }
                     },
+                    ValueFilter {
+                        roleName: "hiddenByCollapsedThreads"
+                        value: false
+                        enabled: !searchInput.isSearching
+                    },
                     SQUtils.SearchFilter {
                         roleName: "name"
                         searchPhrase: searchInput.text
-                        enabled: searchInput.visible && !!searchPhrase
+                        enabled: searchInput.isSearching
                     }
                 ]
                 sorters: FastExpressionSorter {
-                    expectedRoles: ["sortTimestamp", "isThread", "position"]
+                    expectedRoles: ["sortTimestamp", "isThread", "position", "itemId", "parentChatId"]
                     expression: {
                         if (modelLeft.sortTimestamp !== modelRight.sortTimestamp)
                             return modelLeft.sortTimestamp > modelRight.sortTimestamp ? -1 : 1
 
+                        if (modelLeft.position !== modelRight.position)
+                            return modelLeft.position - modelRight.position
+
+                        const leftChatId = modelLeft.isThread ? modelLeft.parentChatId : modelLeft.itemId
+                        const rightChatId = modelRight.isThread ? modelRight.parentChatId : modelRight.itemId
+                        if (leftChatId !== rightChatId)
+                            return leftChatId < rightChatId ? -1 : 1
+
                         if (modelLeft.isThread !== modelRight.isThread)
                             return modelLeft.isThread ? 1 : -1
 
-                        return modelLeft.position - modelRight.position
+                        return 0
                     }
                 }
             }
@@ -160,6 +174,7 @@ Item {
             }
             onChatItemClicked: (id) => root.chatItemClicked(id)
             onChatItemUnmuted: (id) => root.chatSectionModule.unmuteChat(id)
+            onToggleCollapsedThreads: (chatId, collapsed) => root.chatSectionModule.model.setThreadsCollapsed(chatId, collapsed)
 
             threadPopupMenu: root.threadContextMenu
 
