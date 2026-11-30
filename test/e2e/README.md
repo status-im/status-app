@@ -29,6 +29,9 @@ Needs a Linux x86_64 machine with Docker and about 20 GB of disk. Run from the r
 
    `PLUGIN_SRC=<path>` builds your own checkout of the plugin instead.
 
+   CI does not build it: `scripts/ci/plugin.sh` downloads the file of the release that
+   `scripts/inspector/versions.env` names.
+
 3. Get a Linux build: the `Status-linux-x86_64` artifact of the `CI` workflow, then
 
    ```bash
