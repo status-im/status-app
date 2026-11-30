@@ -35,11 +35,6 @@ import AppLayouts.Profile.helpers
 Loader {
     id: root
 
-    Component {
-        id: deepLinkErrorDialogComponent
-        DeepLinkErrorDialog {}
-    }
-
     // The message surface owns these instances; pooled rows borrow them.
     property ChatTextAppearance textAppearance
     property ChatTextAppearance previewAppearance
@@ -1050,7 +1045,7 @@ Loader {
                 Loader {
                     id: inlineLinkResolver
                     readonly property var links: item?.links ?? d.noInlineLinks
-                    function refreshLink(url) { return item?.refreshLink(url) ?? null }
+                    function activateLink(url) { return item?.activateLink(url, root) ?? false }
                     active: d.mayHaveInlineLinks
                     sourceComponent: InlineLinkResolver {
                         urls: Utils.embeddedStatusUrls(details.textSegments)
@@ -1159,18 +1154,8 @@ Loader {
                         return
                     }
 
-                    const inlineLink = inlineLinkResolver.refreshLink(link)
-                    if (inlineLink) {
-                        if (inlineLink.error) {
-                            const dialog = deepLinkErrorDialogComponent.createObject(root, {
-                                noAccess: inlineLink.error === "noAccess", destroyOnClose: true
-                            })
-                            dialog.open()
-                        } else {
-                            Global.activateDeepLink(Utils.canonicalStatusUrl(link))
-                        }
+                    if (inlineLinkResolver.activateLink(link))
                         return
-                    }
 
                     const linkPreviewType = root.linkPreviewModel?.getLinkPreviewType(link)
                         ?? Constants.LinkPreviewType.NoPreview
