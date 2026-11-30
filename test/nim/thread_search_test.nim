@@ -355,6 +355,7 @@ method onNotificationsUpdated(self: ContentStub, hasUnreadMessages: bool, notifi
 
 method updateThreadDetails(self: MessageUnreadStub) = discard
 method onChatThreadsLoaded(self: MessageUnreadStub, threads: seq[ThreadDto], listLoaded: bool) = discard
+method inlineLinkDataChanged(self: MessageUnreadStub, changes: string) = discard
 
 method onMarkMessageAsUnread(self: MessageUnreadStub, messageId: string) =
   self.marked.add(messageId)
