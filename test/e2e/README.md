@@ -168,16 +168,9 @@ left after each rule of the locator.
 
 ## Run from GitHub Actions
 
-**e2e manual** (Actions → e2e manual → Run workflow) runs tests against a build CI has already
-uploaded. It does not build the app. Pull requests still run only `-m critical`.
+**e2e manual** runs tests for an existing CI build. With no test and no marker, a keycard build (`*-x86_64-keycard.*` or `*-aarch64-keycard.*`) uses `-m keycard`. Any other build uses `-m "not (keycard or benchmark)"`.
 
-Copy the artefact name from the CI run. Linux is a `.tar.gz`, Windows the `.7z` (not the `.exe`),
-macOS a `.dmg`. A keycard build has `-keycard` in the name. Artefacts are kept for 7 days.
-
-`branch` is the branch, tag, or commit the tests are taken from. `test` is an optional pytest path
-or node id. `marker` is an optional `-m` expression (`critical` or `-m critical`). With neither a
-test nor a marker, the run uses `-m "not (keycard or benchmark)"`. Pass `keycard` or `benchmark` to
-run those on purpose. Benchmark tests run on Windows.
+**e2e benchmark nightly windows** runs `-m benchmark` on `windows-2025` and updates the benchmarks site. **e2e benchmark manual windows** does the same for one build and updates the site only when publishing is on.
 
 ---
 
@@ -208,7 +201,7 @@ That flag:
 
 Packaged builds: Jenkins **Build with Parameters** → `USE_SIMULATED_KEYCARD=true` (Linux / Windows /
 macOS). The simulator tree is copied next to the app (`share/keycard-simulator` on Linux, and so on).
-GitHub **e2e nightly** is three workflows, linux, windows and macos. Each builds an ordinary package and a package with this flag, and runs the `keycard` pytest mark against the latter.
+GitHub **e2e nightly** (linux, windows, macos) builds that package and runs the `keycard` mark against it.
 
 ### Run keycard tests
 
