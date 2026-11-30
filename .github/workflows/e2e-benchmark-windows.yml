@@ -102,18 +102,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Plugin
-        run: |
-          # The aqtinstall venv is built with this interpreter. The runner default is 3.15.
-          if ! command -v uv >/dev/null 2>&1; then
-            pwsh -NoProfile -Command "irm https://astral.sh/uv/0.13.9/install.ps1 | iex"
-            echo "$(cygpath -u "$USERPROFILE")/.local/bin" >> "$GITHUB_PATH"
-            PATH="$(cygpath -u "$USERPROFILE")/.local/bin:$PATH"
-          fi
-          uv python install 3.14
-          export SETUP_PYTHON
-          SETUP_PYTHON=$(cygpath -w "$(uv python find 3.14)")
-          out=$(cygpath -w "$GITHUB_WORKSPACE/tmp/qmlinspector")
-          powershell -NoProfile -File test/e2e/scripts/inspector/build-plugin-windows.ps1 "$out"
+        run: test/e2e/scripts/inspector/download-plugin.sh "$GITHUB_WORKSPACE/tmp/qmlinspector"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           run-id: ${{ inputs.run-id }}

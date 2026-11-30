@@ -21,13 +21,14 @@ Needs a Linux x86_64 machine with Docker and about 20 GB of disk. Run from the r
    docker tag "$(ci/build-image.sh --image tests)" status-e2e-tests
    ```
 
-2. Build the plugin. The script downloads the plugin's source and Qt 6.11.0, the Qt of the app:
+2. Download the plugin: the file of the release that `scripts/inspector/versions.env` names.
 
    ```bash
-   test/e2e/scripts/inspector/build-plugin.sh /tmp/qmlinspector
+   test/e2e/scripts/inspector/download-plugin.sh /tmp/qmlinspector
    ```
 
-   `PLUGIN_SRC=<path>` builds your own checkout of the plugin instead.
+   To build it from source instead, run `test/e2e/scripts/inspector/build-plugin.sh /tmp/qmlinspector`;
+   `PLUGIN_SRC=<path>` builds your own checkout of the plugin.
 
 3. Get a Linux build: the `Status-linux-x86_64` artefact of the `CI` workflow, then
 
@@ -63,9 +64,13 @@ From `test/e2e`.
    | Linux | `./scripts/setup-linux.sh` |
    | Windows | `powershell -File scripts/setup-windows.ps1` |
 
-   Needs: macOS — Xcode Command Line Tools, CMake and Homebrew `libpq`; Linux — Docker (running), git and
-   `libpq5`; Windows — Visual Studio 2022 (C++), CMake, git and WSL 1 for the fleet (the script installs
-   `libpq` inside WSL).
+   Needs: macOS — Homebrew `libpq`; Linux — git and `libpq5`; Windows — git and WSL 1 for the fleet
+   (the script installs `libpq` inside WSL).
+
+   Setup downloads the plugin from its release. It builds the plugin from source when `PLUGIN_SRC`
+   (your checkout of the plugin) or `QT_PREFIX` (the Qt of an app you built yourself) is set; that
+   needs Docker (running) on Linux, CMake and Xcode Command Line Tools on macOS, or Visual Studio
+   (C++) on Windows.
 
 2. Point the tests at the app. Copy `configs/_local.default.py` to `configs/_local.py` and set
    `AUT_PATH`:
@@ -87,7 +92,7 @@ From `test/e2e`.
    `LD_LIBRARY_PATH` (see [Keycard e2e](#keycard-e2e-pytestmarkkeycard)).
 
    For a macOS app built with `make run`, set `QT_PREFIX` to the Qt that `qmake` reports and run step 1
-   again, so the plugin is built against that Qt.
+   again, so the plugin is built against that Qt: the released plugin looks for Qt inside an app bundle.
 
 3. Open `.env` and set `WALLET_TEST_USER_SEED` (wallet tests). Setup creates `.env` from
    `.env.example` on first run and appends missing keys (`E2E_LOCAL_WAKU_FLEET=1`, and so on) to an
