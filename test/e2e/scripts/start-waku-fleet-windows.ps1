@@ -34,8 +34,7 @@ New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 & $Python (Join-Path $PSScriptRoot 'lib\waku_fleet_scripts.py') $Compose $WorkDir --wsl
 if ($LASTEXITCODE -ne 0) { Fail 'cannot turn the compose file into node scripts' }
 $tag = (Get-Content (Join-Path $WorkDir 'tag.txt')).Trim()
-# Release candidates publish their tarball under another name.
-$name = if ($tag -like '*-rc.*') { "nwaku-amd64-linux-$tag.tar.gz" } else { "waku-$tag-amd64-linux.tar.gz" }
+$name = "waku-$tag-amd64-linux.tar.gz"
 $sha256 = Get-Content (Join-Path $PSScriptRoot 'lib\waku-node.sha256') |
     ForEach-Object { $hash, $file = $_ -split '\s+', 2; if ($file -eq $name) { $hash } }
 if (-not $sha256) { Fail "add the checksum of $name to lib\waku-node.sha256" }
