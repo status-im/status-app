@@ -53,39 +53,41 @@ class ChatTextAppearance : public QObject
     Q_PROPERTY(qreal inlineLinkRadius READ inlineLinkRadius WRITE setInlineLinkRadius
                NOTIFY inlineLinkRadiusChanged)
 public:
-    enum Change {
+    // One bit per field. All (no bit) restyles everything.
+    enum Change : quint32 {
         All = 0,
-        Font,
-        Color,
-        LinkColor,
-        CodeBackground,
-        CodeFontFamily,
-        CodeBorderColor,
-        CodeBlockPadding,
-        CodeBlockRadius,
-        LineHeight,
-        SelectionColor,
-        SelectionTextColor,
-        HoverHighlightColor,
-        QuoteBarColor,
-        QuoteBarWidth,
-        QuoteSpacing,
-        EmojiOnlyPixelSize,
-        EditedMarkerFontSize,
-        EditedMarkerColor,
-        MentionColor,
-        MentionBackground,
-        QuoteColor,
-        EditedMarkerText,
-        InlineLinkRadius
+        Font = 1u << 0,
+        Color = 1u << 1,
+        LinkColor = 1u << 2,
+        CodeBackground = 1u << 3,
+        CodeFontFamily = 1u << 4,
+        CodeBorderColor = 1u << 5,
+        CodeBlockPadding = 1u << 6,
+        CodeBlockRadius = 1u << 7,
+        LineHeight = 1u << 8,
+        SelectionColor = 1u << 9,
+        SelectionTextColor = 1u << 10,
+        HoverHighlightColor = 1u << 11,
+        QuoteBarColor = 1u << 12,
+        QuoteBarWidth = 1u << 13,
+        QuoteSpacing = 1u << 14,
+        EmojiOnlyPixelSize = 1u << 15,
+        EditedMarkerFontSize = 1u << 16,
+        EditedMarkerColor = 1u << 17,
+        MentionColor = 1u << 18,
+        MentionBackground = 1u << 19,
+        QuoteColor = 1u << 20,
+        EditedMarkerText = 1u << 21,
+        InlineLinkRadius = 1u << 22
     };
-    Q_ENUM(Change)
+    Q_DECLARE_FLAGS(Changes, Change)
+    Q_FLAG(Changes)
     explicit ChatTextAppearance(QObject* parent = nullptr)
         : QObject(parent)
     {
     }
     static ChatTextAppearance* defaults();
-    quint32 differences(const ChatTextAppearance& other) const;
+    Changes differences(const ChatTextAppearance& other) const;
     QFont font() const { return m_font; }
     void setFont(const QFont& value);
     // QFontMetricsF(font()).height(), computed once per font for every item
@@ -198,3 +200,5 @@ private:
     QColor m_quoteColor = Qt::gray;
     qreal m_inlineLinkRadius = 8;
 };
+
+Q_DECLARE_OPERATORS_FOR_FLAGS(ChatTextAppearance::Changes)

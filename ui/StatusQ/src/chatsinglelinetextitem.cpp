@@ -409,7 +409,7 @@ void ChatSingleLineTextItem::setAppearance(ChatTextAppearance* appearance)
         appearance = ChatTextAppearance::defaults();
     if (appearance == m_appearance)
         return;
-    const quint32 changes = m_appearance->differences(*appearance);
+    const ChatTextAppearance::Changes changes = m_appearance->differences(*appearance);
     disconnect(m_appearance, nullptr, this, nullptr);
     m_appearance = appearance;
     connectAppearance();

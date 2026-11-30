@@ -267,54 +267,54 @@ void ChatTextAppearance::setQuoteColor(const QColor& value)
     emit changed(QuoteColor);
 }
 
-quint32 ChatTextAppearance::differences(const ChatTextAppearance& other) const
+ChatTextAppearance::Changes ChatTextAppearance::differences(const ChatTextAppearance& other) const
 {
-    quint32 changes = 0;
+    Changes changes;
     if (m_font != other.m_font)
-        changes |= 1u << (Font - 1);
+        changes |= Font;
     if (m_color != other.m_color)
-        changes |= 1u << (Color - 1);
+        changes |= Color;
     if (m_linkColor != other.m_linkColor)
-        changes |= 1u << (LinkColor - 1);
+        changes |= LinkColor;
     if (m_codeBackground != other.m_codeBackground)
-        changes |= 1u << (CodeBackground - 1);
+        changes |= CodeBackground;
     if (m_codeFontFamily != other.m_codeFontFamily)
-        changes |= 1u << (CodeFontFamily - 1);
+        changes |= CodeFontFamily;
     if (m_codeBorderColor != other.m_codeBorderColor)
-        changes |= 1u << (CodeBorderColor - 1);
+        changes |= CodeBorderColor;
     if (m_codeBlockPadding != other.m_codeBlockPadding)
-        changes |= 1u << (CodeBlockPadding - 1);
+        changes |= CodeBlockPadding;
     if (m_codeBlockRadius != other.m_codeBlockRadius)
-        changes |= 1u << (CodeBlockRadius - 1);
+        changes |= CodeBlockRadius;
     if (m_lineHeight != other.m_lineHeight)
-        changes |= 1u << (LineHeight - 1);
+        changes |= LineHeight;
     if (m_selectionColor != other.m_selectionColor)
-        changes |= 1u << (SelectionColor - 1);
+        changes |= SelectionColor;
     if (m_selectionTextColor != other.m_selectionTextColor)
-        changes |= 1u << (SelectionTextColor - 1);
+        changes |= SelectionTextColor;
     if (m_hoverHighlightColor != other.m_hoverHighlightColor)
-        changes |= 1u << (HoverHighlightColor - 1);
+        changes |= HoverHighlightColor;
     if (m_quoteBarColor != other.m_quoteBarColor)
-        changes |= 1u << (QuoteBarColor - 1);
+        changes |= QuoteBarColor;
     if (m_quoteBarWidth != other.m_quoteBarWidth)
-        changes |= 1u << (QuoteBarWidth - 1);
+        changes |= QuoteBarWidth;
     if (m_quoteSpacing != other.m_quoteSpacing)
-        changes |= 1u << (QuoteSpacing - 1);
+        changes |= QuoteSpacing;
     if (m_emojiOnlyPixelSize != other.m_emojiOnlyPixelSize)
-        changes |= 1u << (EmojiOnlyPixelSize - 1);
+        changes |= EmojiOnlyPixelSize;
     if (m_editedMarkerFontSize != other.m_editedMarkerFontSize)
-        changes |= 1u << (EditedMarkerFontSize - 1);
+        changes |= EditedMarkerFontSize;
     if (m_editedMarkerColor != other.m_editedMarkerColor)
-        changes |= 1u << (EditedMarkerColor - 1);
+        changes |= EditedMarkerColor;
     if (m_mentionColor != other.m_mentionColor)
-        changes |= 1u << (MentionColor - 1);
+        changes |= MentionColor;
     if (m_mentionBackground != other.m_mentionBackground)
-        changes |= 1u << (MentionBackground - 1);
+        changes |= MentionBackground;
     if (m_quoteColor != other.m_quoteColor)
-        changes |= 1u << (QuoteColor - 1);
+        changes |= QuoteColor;
     if (editedMarkerText() != other.editedMarkerText())
-        changes |= 1u << (EditedMarkerText - 1);
+        changes |= EditedMarkerText;
     if (m_inlineLinkRadius != other.m_inlineLinkRadius)
-        changes |= 1u << (InlineLinkRadius - 1);
+        changes |= InlineLinkRadius;
     return changes;
 }

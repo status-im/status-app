@@ -1,4 +1,5 @@
 #include "StatusQ/chattextitem.h"
+
 #include "StatusQ/chattextformat.h"
 #include "chattextaccessibility.h"
 
@@ -12,6 +13,7 @@
 #include <QStyleHints>
 #include <QHoverEvent>
 #include <QKeyEvent>
+#include <QMetaEnum>
 #include <QMouseEvent>
 #include <QPointingDevice>
 #include <QTextBoundaryFinder>
@@ -2164,7 +2166,7 @@ void ChatTextItem::setAppearance(ChatTextAppearance* appearance)
         appearance = ChatTextAppearance::defaults();
     if (appearance == m_appearance)
         return;
-    const quint32 changes = m_appearance->differences(*appearance);
+    const ChatTextAppearance::Changes changes = m_appearance->differences(*appearance);
     disconnect(m_appearance, nullptr, this, nullptr);
     m_appearance = appearance;
     connectAppearance();
@@ -2172,9 +2174,12 @@ void ChatTextItem::setAppearance(ChatTextAppearance* appearance)
         // Every field's edits first, then a single layout of the document.
         m_document->setLayoutEnabled(false);
         ++m_layoutBatch;
-        for (int field = ChatTextAppearance::Font; field <= ChatTextAppearance::EditedMarkerText; ++field)
-            if (changes & (1u << (field - 1)))
-                applyAppearance(static_cast<ChatTextAppearance::Change>(field));
+        const QMetaEnum fields = QMetaEnum::fromType<ChatTextAppearance::Changes>();
+        for (int i = 0; i < fields.keyCount(); ++i) {
+            const auto field = static_cast<ChatTextAppearance::Change>(fields.value(i));
+            if (field != ChatTextAppearance::All && changes.testFlag(field))
+                applyAppearance(field);
+        }
         --m_layoutBatch;
         markLayoutDirty();
     }
