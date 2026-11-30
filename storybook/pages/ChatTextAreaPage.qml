@@ -63,6 +63,11 @@ Bold link: **https://status.im/bold**
 Star in URL (no italic): https://x.com/a*b*c
 Link in code (not highlighted): \`https://status.im\`
 
+**Status links (inline links when "Inline links" is on):**
+
+Community: https://status.app/c/G00AAGS2#zQ3shZeEJqTC1xhGUjxuS4rtHSrhJ8vUYp64v6qWkLpvdy9L9 and channel https://status.app/cc/G-EAAAh#zQ3shZeEJqTC1xhGUjxuS4rtHSrhJ8vUYp64v6qWkLpvdy9L9
+No access: https://status.app/c/GwkAAOQ#zQ3shRtpmQBpR4Tk7HJQ6YsBtHGtS3hCDkbHvWEUWJAWb7Hb6
+
 **Unclosed code fence (toggle flag above to format):**
 
 \`\`\`
@@ -470,6 +475,19 @@ unclosed fence here (no closing triple-tick)
                             characterLimit: limitSpinBox.value
                             onAttemptToExceedHardLimit: limitInfo.hitCount++
 
+                            inlineLinksEnabled: inlineLinksSwitch.checked
+                            // Stands in for InlineLinkResolver.links.
+                            inlineLinks: inlineLinksSwitch.checked ? {
+                                "https://status.app/c/G00AAGS2#zQ3shZeEJqTC1xhGUjxuS4rtHSrhJ8vUYp64v6qWkLpvdy9L9":
+                                    {title: "Status", path: [], trailingIcons: []},
+                                "https://status.app/cc/G-EAAAh#zQ3shZeEJqTC1xhGUjxuS4rtHSrhJ8vUYp64v6qWkLpvdy9L9":
+                                    {title: "Status", path: [{text: "# general"}, {text: "Release plan", icon: "thread"}],
+                                     trailingIcons: []},
+                                "https://status.app/c/GwkAAOQ#zQ3shRtpmQBpR4Tk7HJQ6YsBtHGtS3hCDkbHvWEUWJAWb7Hb6":
+                                    {title: "Secret club", emoji: "🔒", path: [{text: "# no access"}], trailingIcons: []}
+                            } : ({})
+                            onInlineLinkClicked: url => inlineLinksInfo.lastClicked = url
+
                             spellCheckEnabled: spellCheckSettings.enabled
                             spellCheckDictsDir: spellCheckSettings.spellCheckDictsDir
                             spellCheckLanguages: spellCheckSettings.activeLanguages
@@ -825,6 +843,18 @@ unclosed fence here (no closing triple-tick)
 
                     text: "Edited marker"
                 }
+                Switch {
+                    id: inlineLinksSwitch
+
+                    checked: true
+                    text: "Link links"
+                }
+                Label {
+                    id: inlineLinksInfo
+
+                    property string lastClicked
+                    text: lastClicked ? "Inline link clicked: " + lastClicked.slice(0, 40) + "…" : ""
+                }
 
                 // Renames the exemplary mentioned user (row 0) in the users model. The renders
                 // resolve mentions through mentionResolver, so the mention in the static render updates
@@ -872,7 +902,7 @@ unclosed fence here (no closing triple-tick)
                     id: limitSpinBox
                     from: 1
                     to: 10000
-                    value: 1200
+                    value: 2000
                     editable: true
                 }
                 Label {
