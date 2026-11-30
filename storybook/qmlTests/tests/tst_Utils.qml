@@ -343,5 +343,13 @@ Item {
         function test_picksBareStatusLinks(data) {
             compare(urls(data.text), data.urls)
         }
+
+        function test_bareStatusUrlsKeepsLoneLink() {
+            const profile = "https://status.app/u#key"
+            const segments = text => MarkdownUtils.toChatTextSegments(text, {})
+            compare(Utils.bareStatusUrls(segments(" " + profile + " ")), [profile])
+            compare(Utils.bareStatusUrls(segments("a `" + profile + "` b")), [])
+            compare(Utils.bareStatusUrls(segments("See " + profile + " " + profile)), [profile])
+        }
     }
 }
