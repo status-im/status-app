@@ -30,6 +30,15 @@ Item {
             notificationCount = 0
         }
 
+        function removeEphemeralNotification(timestamp) {
+            for (let i = 0; i < toastModel.count; ++i) {
+                if (toastModel.get(i).timestamp === timestamp) {
+                    toastModel.remove(i)
+                    return
+                }
+            }
+        }
+
         function displayEphemeralNotification(title, subTitle, image, icon, iconColor,
                                               loading, ephNotifType, actionType, actionData, url) {
             notifications = notifications.concat([{
@@ -91,6 +100,31 @@ Item {
         }
     }
 
+    ListModel {
+        id: toastModel
+    }
+
+    Component {
+        id: toastListComponent
+
+        ListView {
+            anchors.fill: parent
+            model: toastModel
+
+            delegate: EphemeralToastDelegate {
+                width: ListView.view.width
+                rootStore: mockRootStore
+                toastsManager: root.manager
+
+                // Simulate removal before the link handler continues.
+                onOpenChanged: {
+                    if (!open)
+                        close()
+                }
+            }
+        }
+    }
+
     property var manager: null
 
     TestCase {
@@ -104,6 +138,7 @@ Item {
         }
 
         function cleanup() {
+            toastModel.clear()
             manager = null
             mockRootStore.clearNotifications()
         }
@@ -221,12 +256,28 @@ Item {
             popupFixture.prepare(this)
             const articles = [olderArticle, newerArticle]
             for (let i = 0; i < articles.length; ++i) {
+                toastModel.append(Object.assign({}, mockRootStore.notifications[i], {
+                    timestamp: articles[i].timestamp,
+                    durationInMs: 0
+                }))
+            }
+
+            const toastList = createTemporaryObject(toastListComponent, root)
+            verify(!!toastList)
+            for (let i = 0; i < articles.length; ++i) {
                 const article = articles[i]
-                const toast = mockRootStore.notifications[i]
-                compare(toast.title, article.newsTitle)
-                compare(toast.subTitle, "Read more")
-                compare(toast.actionType, ToastsManager.ActionType.OpenNewsMessagePopup)
-                manager.doAction(toast.actionType, toast.actionData)
+                tryVerify(() => !!toastList.itemAtIndex(0))
+                const toast = toastList.itemAtIndex(0)
+                compare(toast.primaryText, article.newsTitle)
+                compare(toast.secondaryText, "Read more")
+                verify(toast.actionRequired)
+
+                if (i === 0)
+                    toast.clicked()
+                else
+                    toast.linkActivated(" ")
+
+                compare(toastModel.count, articles.length - i - 1)
 
                 tryVerify(() => popupFixture.popups.item?.currentPopup?.opened)
                 const popup = popupFixture.popups.item.currentPopup
