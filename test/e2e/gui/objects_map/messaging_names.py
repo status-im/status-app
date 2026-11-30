@@ -6,7 +6,7 @@ from gui.objects_map.names import statusDesktop_mainWindow_overlay
 mainWindow_chatView_ChatView = {"container": statusDesktop_mainWindow, "objectName": "chatViewComponent", "type": "ChatView", "visible": True}
 
 contactsColumnView_chatList = {"container": statusDesktop_mainWindow, "objectName": "ContactsColumnView_chatList", "type": "StatusChatList", "visible": True}
-mainWindow_startChatButton_StatusIconTabButton = {"container": statusDesktop_mainWindow, "objectName": "startChatButton", "type": "HeaderButton", "visible": True}
+mainWindow_startChatButton_StatusIconTabButton = {"container": statusDesktop_mainWindow, "objectName": "startChatButton", "type": "StatusToolBarButton", "visible": True}
 mainWindow_search_edit_TextEdit = {"container": statusDesktop_mainWindow, "id": "edit", "type": "TextEdit", "unnamed": 1, "visible": True}
 chatList_ListView = {"container": contactsColumnView_chatList, "objectName": "chatListItems", "type": "StatusListView", "visible": True}
 chatListItemDropAreaItem = {
@@ -136,7 +136,7 @@ chatMessageViewDelegate_messageContextMenuReplyMenuItem = {"container": messageC
 chatMessageViewDelegate_messageContextMenuOpenThreadMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_openThread", "type": "StatusMenuItem", "visible": True}
 chatMessageViewDelegate_messageContextMenuCopyMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_copy", "type": "StatusMenuItem", "visible": True}
 mainWindow_replyPanel_StatusChatInputReplyPanel = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputReplyArea", "type": "StatusChatInputReplyPanel", "visible": True}
-closeThreadPanelButton = {"container": statusDesktop_mainWindow, "objectName": "closeThreadPanelButton", "type": "StatusFlatRoundButton", "visible": True}
+closeThreadPanelButton = {"container": statusDesktop_mainWindow, "objectName": "closeThreadPanelButton", "type": "StatusToolBarButton", "visible": True}
 layout_recentMessagesButton_AnchorButton = {"checkable": False, "container": mainWindow_ChatMessagesView, "id": "recentMessagesButton", "type": "AnchorButton", "unnamed": 1, "visible": True}
 
 # Message link preview

@@ -14,7 +14,6 @@
         <file>StatusQ/Components/StatusNewBadge.qml</file>
         <file>StatusQ/Components/StatusCard.qml</file>
         <file>StatusQ/Components/StatusChartPanel.qml</file>
-        <file>StatusQ/Components/StatusChatInfoToolBar.qml</file>
         <file>StatusQ/Components/StatusChatList.qml</file>
         <file>StatusQ/Components/StatusChatListAndCategories.qml</file>
         <file>StatusQ/Components/StatusChatListCategoryItem.qml</file>
@@ -163,6 +162,7 @@
         <file>StatusQ/Controls/StatusTextField.qml</file>
         <file>StatusQ/Controls/StatusTextWithLoadingState.qml</file>
         <file>StatusQ/Controls/StatusTokenInlineSelector.qml</file>
+        <file>StatusQ/Controls/StatusToolBarButton.qml</file>
         <file>StatusQ/Controls/StatusToolTip.qml</file>
         <file>StatusQ/Controls/StatusWarningBox.qml</file>
         <file>StatusQ/Controls/Validators/StatusAddressOrEnsValidator.qml</file>

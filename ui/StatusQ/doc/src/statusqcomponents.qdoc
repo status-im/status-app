@@ -10,7 +10,6 @@
    \list
        \li \l{StatusAnimatedImage}
        \li \l{StatusBadge}
-       \li \l{StatusChatInfoToolBar}
        \li \l{StatusChatListAndCategories}
        \li \l{StatusChatListCategoryItem}
        \li \l{StatusChatListCategory}

@@ -206,7 +206,7 @@ RowLayout {
         }
     }
 
-    StatusFlatRoundButton {
+    StatusToolBarButton {
         id: menuButton
         objectName: "threadHeaderMenuButton"
         visible: !!root.threadId
@@ -214,10 +214,8 @@ RowLayout {
         focusPolicy: SQUtils.Utils.isMobile ? Qt.NoFocus : Qt.StrongFocus
         icon.name: "more"
         highlighted: menu?.opened ?? false
-        tooltip.enabled: !highlighted
         tooltip.text: qsTr("More")
-        tooltip.orientation: StatusToolTip.Orientation.Bottom
-        tooltip.y: parent.height + Theme.padding
+        tooltip.enabled: !highlighted
         readonly property ThreadContextMenu menu: menuLoader.status === Loader.Ready
                                                   ? menuLoader.item as ThreadContextMenu : null
         Accessible.onPressAction: menuButton.clicked(null)

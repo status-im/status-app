@@ -20,27 +20,20 @@ RowLayout {
     signal shareOwnProfileRequested()
     signal startChatClicked()
 
-    component HeaderButton: StatusFlatButton {
-        icon.color: hovered || checked ? Theme.palette.primaryColor1 : Theme.palette.directColor1
-        isRoundIcon: true
-        tooltip.orientation: StatusToolTip.Orientation.Bottom
-        tooltip.y: parent.height + Theme.padding
-    }
-
     StatusNavigationPanelHeadline {
         Layout.fillWidth: true
         objectName: "ContactsColumnView_MessagesHeadline"
         text: qsTr("Messages")
     }
 
-    HeaderButton {
+    StatusToolBarButton {
         objectName: "shareProfileButton"
         icon.name: "add-contact"
         tooltip.text: qsTr("Invite contacts")
         onClicked: root.shareOwnProfileRequested()
     }
 
-    HeaderButton {
+    StatusToolBarButton {
         objectName: "startChatButton"
         icon.name: "chat-commands"
         checkable: true
@@ -49,7 +42,7 @@ RowLayout {
         onClicked: root.startChatClicked()
     }
 
-    HeaderButton {
+    StatusToolBarButton {
         id: searchBtn
         objectName: "searchButton"
         icon.name: "search"

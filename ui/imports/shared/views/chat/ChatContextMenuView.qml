@@ -93,7 +93,7 @@ StatusMenu {
         id: renameGroupPopupComponent
         RenameGroupPopup {
             destroyOnClose: true
-            onUpdateGroupChatDetails: {
+            onUpdateGroupChatDetails: (groupName, groupColor, groupImage) => {
                 root.updateGroupChatDetails(root.chatId, groupName, groupColor, groupImage)
                 close()
             }
@@ -104,9 +104,7 @@ StatusMenu {
         enabled: !root.isThread && !root.chatMuted
         isCommunityChat: root.isCommunityChat
 
-        onMuteTriggered: {
-            root.muteChat(root.chatId, interval)
-        }
+        onMuteTriggered: interval => root.muteChat(root.chatId, interval)
     }
 
     StatusAction {

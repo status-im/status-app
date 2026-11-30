@@ -12,7 +12,6 @@ StatusBadge 0.1 StatusBadge.qml
 StatusBetaTag 0.1 StatusBetaTag.qml
 StatusCard 0.1 StatusCard.qml
 StatusChartPanel 0.1 StatusChartPanel.qml
-StatusChatInfoToolBar 0.1 StatusChatInfoToolBar.qml
 StatusChatList 0.1 StatusChatList.qml
 StatusChatListAndCategories 0.1 StatusChatListAndCategories.qml
 StatusChatListCategoryItem 0.1 StatusChatListCategoryItem.qml
