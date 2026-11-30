@@ -247,8 +247,17 @@ class Message:
 
     @property
     def community_link(self) -> typing.Optional[str]:
-        match = re.search(r'https?://status\.app/c/[^\s<]+', message_plain_text(self))
-        return match.group(0).rstrip('.,;:!?)]}') if match else None
+        # A community link shown inline displays the community's name, not
+        # its URL, so the message as sent is searched first.
+        try:
+            sent = getattr(self.object, 'unparsedText', None)
+        except (LookupError, RuntimeError, AttributeError):
+            sent = None
+        for text in (sent, message_plain_text(self)):
+            match = re.search(r'https?://status\.app/c/[^\s<]+', str(text or ''))
+            if match:
+                return match.group(0).rstrip('.,;:!?)]}')
+        return None
 
     def activate_link(self, href: str) -> None:
         text_bubble = _find_named_descendant(self.object, 'StatusTextMessage_chatText')
