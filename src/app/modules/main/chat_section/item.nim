@@ -41,21 +41,21 @@ type
     hideIfPermissionsNotMet: bool
     missingEncryptionKey: bool
     permissionsCheckOngoing: bool
-    hidden: bool # cached: row hidden by its collapsed category (see recomputeHidden)
+    hidden: bool # cached category visibility (see recomputeHidden)
+    hiddenByCollapsedThreads: bool
     isThread: bool
     parentChatId: string
     archived: bool
     followed: bool
+    hasFollowedThreads: bool
+    threadsCollapsed: bool
 
-# Row is hidden by its collapsed category. Active, unmuted-unread and
-# notification-carrying chats stay visible so the list can surface them.
 # Cached on every dependent-field write; data() must never compute.
 proc recomputeHidden(self: ChatItem) =
-  self.hidden = self.`type` != CATEGORY_TYPE and
-    not self.categoryOpened and
-    not self.active and
-    (self.muted or not self.hasUnreadMessages) and
-    self.notificationsCount == 0
+  let canHide = not self.active and self.notificationsCount == 0 and
+    (self.muted or not self.hasUnreadMessages)
+  self.hidden = self.`type` != CATEGORY_TYPE and not self.categoryOpened and canHide
+  self.hiddenByCollapsedThreads = self.isThread and self.followed and self.threadsCollapsed and canHide
 
 proc initChatItem*(
     id,
@@ -132,11 +132,11 @@ proc initChatItem*(
   result.hideIfPermissionsNotMet = hideIfPermissionsNotMet
   result.missingEncryptionKey = missingEncryptionKey
   result.permissionsCheckOngoing = permissionsCheckOngoing
-  result.recomputeHidden()
   result.isThread = isThread
   result.parentChatId = parentChatId
   result.archived = archived
   result.followed = followed
+  result.recomputeHidden()
 
 proc `$`*(self: ChatItem): string =
   result = fmt"""chat_section/ChatItem(
@@ -230,6 +230,7 @@ proc followed*(self: ChatItem): bool =
 
 proc `followed=`*(self: var ChatItem, value: bool) =
   self.followed = value
+  self.recomputeHidden()
 
 proc name*(self: ChatItem): string =
   self.name
@@ -385,6 +386,22 @@ proc isCategory*(self: ChatItem): bool =
 
 proc hidden*(self: ChatItem): bool =
   self.hidden
+
+proc hiddenByCollapsedThreads*(self: ChatItem): bool =
+  self.hiddenByCollapsedThreads
+
+proc hasFollowedThreads*(self: ChatItem): bool =
+  self.hasFollowedThreads
+
+proc `hasFollowedThreads=`*(self: var ChatItem, value: bool) =
+  self.hasFollowedThreads = value
+
+proc threadsCollapsed*(self: ChatItem): bool =
+  self.threadsCollapsed
+
+proc `threadsCollapsed=`*(self: var ChatItem, value: bool) =
+  self.threadsCollapsed = value
+  self.recomputeHidden()
 
 proc locked*(self: ChatItem): bool =
   self.locked

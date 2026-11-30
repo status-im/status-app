@@ -17183,6 +17183,14 @@ al cargar</translation>
 <context>
     <name>StatusChatListItem</name>
     <message>
+        <source>Expand threads</source>
+        <translation>Expandir hilos</translation>
+    </message>
+    <message>
+        <source>Collapse threads</source>
+        <translation>Contraer hilos</translation>
+    </message>
+    <message>
         <source>Unmute</source>
         <translation>Activar sonido</translation>
     </message>
