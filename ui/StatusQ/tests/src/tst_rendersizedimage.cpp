@@ -230,6 +230,49 @@ private slots:
         QCOMPARE(server.requests, 1);
     }
 
+    void failedLocalSourceLoadsOnce_data()
+    {
+        QTest::addColumn<QUrl>("source");
+        QTest::addColumn<QString>("fillMode");
+
+        const QUrl file(QStringLiteral("file:///does/not/exist.png"));
+        const QUrl qrc(QStringLiteral("qrc:/does/not/exist.png"));
+        for (const QString fillMode : { QStringLiteral("PreserveAspectFit"),
+                                        QStringLiteral("PreserveAspectCrop"),
+                                        QStringLiteral("Stretch") }) {
+            QTest::addRow("file-%s", qPrintable(fillMode)) << file << fillMode;
+            QTest::addRow("qrc-%s", qPrintable(fillMode)) << qrc << fillMode;
+        }
+    }
+
+    // A sized item whose local source fails to load requests it once, as Image does;
+    // the failure isn't taken for a decode larger than its source and reloaded
+    void failedLocalSourceLoadsOnce()
+    {
+        QFETCH(QUrl, source);
+        QFETCH(QString, fillMode);
+
+        QQmlComponent component(m_engine);
+        component.setData(QStringLiteral(R"(
+            import QtQuick
+            import StatusQ.Components
+            StatusImage {
+                property int failures: 0
+                width: 20
+                height: 20
+                fillMode: Image.%1
+                onStatusChanged: if (status === Image.Error) ++failures
+            })").arg(fillMode).toUtf8(), QUrl());
+
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("Cannot open")));
+        std::unique_ptr<QObject> image(component.create());
+        QVERIFY2(image, qPrintable(component.errorString()));
+        image->setProperty("source", source);
+        QTRY_COMPARE(image->property("status").toInt(), int(QQuickImageBase::Error));
+        QTest::qWait(50);
+        QCOMPARE(image->property("failures").toInt(), 1);
+    }
+
     void dprChangesKeepSourceSizeLogical_data()
     {
         QTest::addColumn<QString>("asset");
