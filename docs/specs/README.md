@@ -15,6 +15,7 @@ commit it was rendered from. Discussion stays on the issue; QA changes the spec.
 | SHARE | [Share to Status](share/share-to-status.md) | share | #22522 | draft |
 | SPEL | [Spell check](chat/spell-check.md) | chat | #22967 | draft |
 | TCAT | [Nim token catalogue](wallet/token-catalogue.md) | wallet | #22773 | draft |
+| THRD | [Threads](chat/threads.md) | chat | #22527 | draft |
 | ZOB | [Zero onboarding](onboarding/zero-onboarding.md) | onboarding | #22810 | draft |
 
 ## How a spec is made
