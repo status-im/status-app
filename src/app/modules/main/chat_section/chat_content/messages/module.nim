@@ -529,31 +529,36 @@ method setThreadId*(self: Module, threadId: string) =
   discard self.controller.loadMoreMessages()
   self.reevaluateViewLoadingState()
 
+proc canManageThread(self: Module, thread: ThreadDto, chat: ChatDto): bool =
+  let publicKey = singletonInstance.userProfile.getPubKey()
+  if chat.chatType == ChatType.CommunityChat:
+    return thread_permissions.canEditThread(thread, chat, publicKey,
+      self.controller.getCommunityDetails(), self.threadCanView)
+  return thread_permissions.canEditThread(thread, chat, publicKey, CommunityDto())
+
+proc refreshThreadDetails(self: Module, thread: ThreadDto, chat: ChatDto) =
+  let canEdit = self.canManageThread(thread, chat)
+  let parentName = if chat.chatType == ChatType.OneToOne:
+      self.controller.getOneToOneChatNameAndImage().name
+    else:
+      chat.name
+
+  # The view setters can emit Qt signals. Snapshot the values before calling them.
+  let (name, muted, muteTill, deleted, followed) =
+    (thread.name, thread.muted, thread.muteTill, thread.deleted, thread.followed)
+  self.view.setThreadMute(muted, muteTill)
+  self.view.setThreadDetails(name, parentName, canEdit, deleted, followed)
+  if deleted:
+    self.view.model().clear()
+    self.view.setMessageSearchOngoing(false)
+
 method updateThreadDetails*(self: Module) =
   if not THREADS_ENABLED or self.controller.getMyThreadId().len == 0:
     self.view.setThreadMute(false, 0)
     self.view.setThreadDetails("", "", false)
     return
 
-  let thread = self.controller.getThread()
-  var chat = self.controller.getChatDetails()
-  if self.threadCanView.isSome:
-    chat.canView = self.threadCanView.get()
-  let community = if chat.chatType == ChatType.CommunityChat:
-      self.controller.getCommunityDetails()
-    else:
-      CommunityDto()
-  let parentName = if chat.chatType == ChatType.OneToOne:
-      self.controller.getOneToOneChatNameAndImage().name
-    else:
-      chat.name
-  self.view.setThreadMute(thread.muted, thread.muteTill)
-  self.view.setThreadDetails(thread.name, parentName,
-    thread_permissions.canEditThread(thread, chat,
-      singletonInstance.userProfile.getPubKey(), community), thread.deleted, thread.followed)
-  if thread.deleted:
-    self.view.model().clear()
-    self.view.setMessageSearchOngoing(false)
+  self.refreshThreadDetails(self.controller.getThread(), self.controller.getChatDetails())
 
 method updateThreadCanView*(self: Module, canView: bool) =
   self.threadCanView = some(canView)
@@ -571,16 +576,8 @@ method canManageThreadById*(self: Module, threadId: string): bool =
   if not THREADS_ENABLED or threadId.len == 0:
     return false
 
-  let thread = self.controller.getThreadById(threadId)
-  var chat = self.controller.getChatDetails()
-  if self.threadCanView.isSome:
-    chat.canView = self.threadCanView.get()
-  let community = if chat.chatType == ChatType.CommunityChat:
-      self.controller.getCommunityDetails()
-    else:
-      CommunityDto()
-  return thread_permissions.canEditThread(thread, chat,
-    singletonInstance.userProfile.getPubKey(), community)
+  return self.canManageThread(self.controller.getThreadById(threadId),
+    self.controller.getChatDetails())
 
 method setThreadFollowedById*(self: Module, threadId: string, followed: bool) =
   if not THREADS_ENABLED or threadId.len == 0:
