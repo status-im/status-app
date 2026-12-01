@@ -1715,10 +1715,7 @@ method onJoinedCommunity*(self: Module) =
 
 method onMarkAllMessagesRead*(self: Module, chat: ChatDto, threadId: string = "") =
   if threadId.len > 0:
-    self.view.chatsModel().updateNotificationsForItemById(threadId, hasUnreadMessages=false, notificationsCount=0)
-    if self.chatContentModules.contains(threadId):
-      self.chatContentModules[threadId].onNotificationsUpdated(hasUnreadMessages=false, notificationCount=0)
-    self.updateParentBadgeNotifications()
+    # The thread summary in the read response has already updated the row.
     return
 
   self.updateBadgeNotifications(chat, hasUnreadMessages=false, unviewedMentionsCount=0)
