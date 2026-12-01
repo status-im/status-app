@@ -57,8 +57,28 @@ defaults:
     shell: bash
 
 jobs:
+  # A manual run takes any ref and any build. Those of a fork stop here: the benchmark is to run on our own machine.
+  source:
+    name: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-own-source.sh
+          sparse-checkout-cone-mode: false
+      - name: Tests and build are from this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: scripts/ci-own-source.sh
+
   benchmark:
     name: benchmark
+    needs: source
+    # FIXME: move to our own machine, [self-hosted, windows-2025], when it is ready: https://github.com/status-im/infra-ci/issues/311
     runs-on: windows-2025
     timeout-minutes: 180
     env:
