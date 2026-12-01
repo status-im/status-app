@@ -357,8 +357,15 @@ suite "share_intake_wake":
     statusq_urlscheme_emit_deeplink(urlSchemeEvent.vptr,
       "file:///Users/me/My Docs/a b.pdf".cstring)
     drainEvents()
+    manager.onUrlActivated("file:///My Docs/a.pdf\n")
+    manager.onUrlActivated("file:///C:/Docs/a.pdf")
+    drainEvents()
 
-    check openedFiles == @["file:///Users/me/My Docs/a b.pdf"]
+    check openedFiles == @[
+      "file:///Users/me/My Docs/a b.pdf",
+      "file:///My Docs/a.pdf",
+      "file:///C:/Docs/a.pdf",
+    ]
     check deepLinks.len == 0
 
   test "a file the platform hands over reaches the file signal, copy flag included":
