@@ -1,13 +1,18 @@
-import struct
+import logging
+import os
 import subprocess
-import zlib
 from pathlib import Path
 
 import allure
 
 import configs
+from scripts.utils.system_path import file_uri
 
-# Smallest files each viewer accepts; the tests check the Tab, not the rendering.
+LOG = logging.getLogger(__name__)
+
+_SECOND_INSTANCE_TIMEOUT_SEC = 180
+
+# Smallest PDF a viewer accepts; the test checks the Tab, not the rendering.
 _PDF = (
     b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n'
     b'2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
@@ -16,29 +21,9 @@ _PDF = (
 )
 
 
-def _png() -> bytes:
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
-    header = struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0)
-    pixel = zlib.compress(b'\x00\xff\x00\x00')
-    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', pixel) + chunk(b'IEND', b'')
-
-
-_PNG = _png()
-SAMPLES = {
-    'pdf': _PDF,
-    'png': _PNG,
-    'txt': 'Open with e2e: plain text\n'.encode(),
-    'json': b'{"openWith": "e2e"}\n',
-    'mp3': b'ID3\x03\x00\x00\x00\x00\x00\x00' + b'\x00' * 64,
-    'webm': bytes.fromhex('1a45dfa3') + b'\x00' * 64,
-    'zip': b'PK\x05\x06' + b'\x00' * 18,
-}
-
-
-def sample_file(directory: Path, extension: str, stem: str = 'open-with-sample') -> Path:
-    path = directory / f'{stem}.{extension}'
-    path.write_bytes(SAMPLES[extension])
+def sample_file(directory: Path, stem: str = 'open-with-sample') -> Path:
+    path = directory / f'{stem}.pdf'
+    path.write_bytes(_PDF)
     return path
 
 
@@ -53,3 +38,33 @@ def app_bundle() -> Path:
 @allure.step('Open {path} with Status, as Finder does')
 def open_with_status(path: Path) -> None:
     subprocess.run(['open', '-a', str(app_bundle()), str(path)], check=True, timeout=30)
+
+
+@allure.step('Hand {path} to the running Status')
+def open_via_running_instance(aut, path: Path) -> None:
+    command = [
+        str(aut.path),
+        f'--datadir={aut.app_data}',
+        f'--uri={file_uri(path)}',
+        f'--LOG_LEVEL={configs.testpath.LOG_LEVEL}',
+    ]
+    env = os.environ.copy()
+    env.pop('QT_QPA_GENERIC_PLUGINS', None)
+    LOG.info('Second instance argv: %s', command)
+    with open(configs.AUT_LOG_FILE, 'ab') as log:
+        try:
+            completed = subprocess.run(
+                command,
+                stdout=log,
+                stderr=log,
+                env=env,
+                timeout=_SECOND_INSTANCE_TIMEOUT_SEC,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            raise AssertionError(
+                'The second Status process did not exit after handing over the file'
+            ) from None
+    assert completed.returncode == 0, (
+        f'Second Status process exited with {completed.returncode}'
+    )

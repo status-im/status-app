@@ -27,8 +27,3 @@ browserOpenFailedText = {
     "objectName": "openFailedText",
     "visible": True,
 }
-browserOpenFailedFileName = {
-    "container": browserLayout,
-    "objectName": "openFailedFileName",
-    "visible": True,
-}

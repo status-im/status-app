@@ -2,10 +2,15 @@ import logging
 import os
 import pathlib
 import shutil
+from os import PathLike
 
 import allure
 
 LOG = logging.getLogger(__name__)
+
+
+def file_uri(path: str | PathLike[str]) -> str:
+    return pathlib.Path(path).resolve().as_uri()
 
 
 class SystemPath(pathlib.Path):

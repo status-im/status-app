@@ -30,6 +30,13 @@ QtObject:
     self.received = eventStr
     inc self.count
 
+proc waitForForwardedEvent(catcher: Catcher) =
+  var spins = 0
+  while catcher.count == 0 and spins < 100:
+    QCoreApplication.processEvents()
+    sleep(5)
+    inc spins
+
 ensureQtCoreApp()  # one app for the whole suite
 
 suite "SingleInstance":
@@ -53,15 +60,22 @@ suite "SingleInstance":
     discard QObject.connect(first, eventReceived, catcher, onEvent)
 
     discard newSingleInstance(name, "status://open?x=1")
-
-    var spins = 0
-    while catcher.count == 0 and spins < 100:
-      QCoreApplication.processEvents()
-      sleep(5)
-      inc spins
+    waitForForwardedEvent(catcher)
 
     check catcher.count == 1
     check catcher.received == "status://open?x=1\n"
+
+  test "second instance forwards a file url with its spaces":
+    let name = "si_test_file_" & $getCurrentProcessId()
+    let first = newSingleInstance(name, "")
+    let catcher = newCatcher()
+    discard QObject.connect(first, eventReceived, catcher, onEvent)
+
+    discard newSingleInstance(name, "file:///My Docs/a.pdf")
+    waitForForwardedEvent(catcher)
+
+    check catcher.count == 1
+    check catcher.received == "file:///My Docs/a.pdf\n"
 
   test "delete() tears down the server so a fresh instance can claim the socket again":
     # Proves delete() releases the QLocalServer deterministically (reset -> ~QLocalServer
