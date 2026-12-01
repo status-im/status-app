@@ -199,7 +199,7 @@ StatusDialog {
 
             connectionStringLabel: qsTr("Sync code")
             connectionString: d.connectionString
-            importCodeInstructions: qsTr("On your other device, navigate to the Syncing<br>screen and select Enter Sync Code.")
+            importCodeInstructions: qsTr("On your other device, navigate to the Syncing screen and select Enter Sync Code.")
             codeExpiredMessage: qsTr("Your QR and Sync Code have expired.")
 
             onRequestConnectionString: {

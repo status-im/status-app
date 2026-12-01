@@ -16144,8 +16144,8 @@ to load</source>
         <translation>동기화 코드</translation>
     </message>
     <message>
-        <source>On your other device, navigate to the Syncing&lt;br&gt;screen and select Enter Sync Code.</source>
-        <translation>다른 기기에서 Syncing&lt;br&gt;화면으로 이동한 다음 Enter Sync Code를 선택하세요.</translation>
+        <source>On your other device, navigate to the Syncing screen and select Enter Sync Code.</source>
+        <translation>다른 기기에서 Syncing 화면으로 이동한 다음 Enter Sync Code를 선택하세요.</translation>
     </message>
     <message>
         <source>Your QR and Sync Code have expired.</source>

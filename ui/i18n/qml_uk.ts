@@ -16291,8 +16291,8 @@ to load</source>
         <translation>Код синхронізації</translation>
     </message>
     <message>
-        <source>On your other device, navigate to the Syncing&lt;br&gt;screen and select Enter Sync Code.</source>
-        <translation>На іншому пристрої перейдіть на екран&lt;br&gt;синхронізації та виберіть «Ввести код синхронізації».</translation>
+        <source>On your other device, navigate to the Syncing screen and select Enter Sync Code.</source>
+        <translation>На іншому пристрої перейдіть на екран синхронізації та виберіть «Ввести код синхронізації».</translation>
     </message>
     <message>
         <source>Your QR and Sync Code have expired.</source>

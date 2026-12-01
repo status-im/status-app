@@ -16213,7 +16213,7 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
         <translation>Code de synchronisation</translation>
     </message>
     <message>
-        <source>On your other device, navigate to the Syncing&lt;br&gt;screen and select Enter Sync Code.</source>
+        <source>On your other device, navigate to the Syncing screen and select Enter Sync Code.</source>
         <translation>Sur votre autre appareil, accédez à l’écran de synchronisation et sélectionnez Entrer le code de synchronisation.</translation>
     </message>
     <message>
