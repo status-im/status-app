@@ -33,7 +33,7 @@ This spec is the master copy of the requirements of the QA test plan for this fe
 
 ## Reading the requirements
 
-MUST is required. SHOULD is expected unless there is a good reason. MAY is allowed. "#21090 n" is item n in the product requirements of #21090.
+MUST is required. SHOULD is expected unless there is a good reason. MAY is allowed. Each row names its source. "FURPS" is `docs/FURPS/threads.md` on #21329; "UCn" is a use case in the prototype repo. The rows come from the stories: if a story says something that this table does not, the story is right and the table is incomplete. Layout and visual details follow the mockups linked in each story and are not listed here.
 
 ## Scenarios
 
