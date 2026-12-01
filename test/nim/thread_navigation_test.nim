@@ -15,6 +15,7 @@ import app_service/service/contacts/dto/contact_details
 import app_service/service/chat/service as chat_service
 import app_service/service/contacts/service as contact_service
 import app_service/service/community/service as community_service
+import app_service/service/community/dto/community
 import app_service/service/message/message_cursor
 import app_service/service/message/dto/message
 import app_service/service/message/dto/thread
@@ -23,6 +24,7 @@ import backend/response_type
 
 privateAccess(messages_module.Module)
 privateAccess(message_service.Service)
+privateAccess(view.View)
 
 type
   OpenedThread = object
@@ -78,6 +80,25 @@ method openThreadAsChat(self: MockDelegate, threadId, threadName, parentMessageI
     hasUnreadMessages: hasUnreadMessages, notificationsCount: notificationsCount))
 
 suite "thread navigation":
+  test "community updates clear stale thread state in a channel without reading the caches":
+    let events = createEventEmitter()
+    let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, nil, nil, nil, nil, nil, nil)
+    defer: module.delete()
+    module.view.setThreadDetails("Old thread", "Channel", true, deleted = true, followed = true)
+    module.view.setThreadMute(true, 123)
+
+    module.updateCommunityDetails(CommunityDto(id: "section"))
+
+    check module.view.threadName == ""
+    check module.view.threadParentChatName == ""
+    check not module.view.getCanEditThread()
+    check not module.view.getThreadDeleted()
+    check not module.view.getThreadFollowed()
+    check not module.view.threadMuted
+    check module.view.threadMuteTill == 0
+    check not module.canManageThreadById("")
+
   test "new thread pending sends reach only the parent and preserve the title on replay":
     let events = createEventEmitter()
     let chats = chat_service.newService(events, nil, nil)
