@@ -530,6 +530,11 @@ method setThreadId*(self: Module, threadId: string) =
   self.reevaluateViewLoadingState()
 
 method updateThreadDetails*(self: Module) =
+  if not THREADS_ENABLED or self.controller.getMyThreadId().len == 0:
+    self.view.setThreadMute(false, 0)
+    self.view.setThreadDetails("", "", false)
+    return
+
   let thread = self.controller.getThread()
   var chat = self.controller.getChatDetails()
   if self.threadCanView.isSome:
@@ -544,7 +549,7 @@ method updateThreadDetails*(self: Module) =
       chat.name
   self.view.setThreadMute(thread.muted, thread.muteTill)
   self.view.setThreadDetails(thread.name, parentName,
-    THREADS_ENABLED and thread_permissions.canEditThread(thread, chat,
+    thread_permissions.canEditThread(thread, chat,
       singletonInstance.userProfile.getPubKey(), community), thread.deleted, thread.followed)
   if thread.deleted:
     self.view.model().clear()
@@ -563,6 +568,9 @@ method setThreadMuted*(self: Module, interval: int) =
   self.setThreadMutedById(self.controller.getMyThreadId(), interval)
 
 method canManageThreadById*(self: Module, threadId: string): bool =
+  if not THREADS_ENABLED or threadId.len == 0:
+    return false
+
   let thread = self.controller.getThreadById(threadId)
   var chat = self.controller.getChatDetails()
   if self.threadCanView.isSome:
@@ -571,7 +579,7 @@ method canManageThreadById*(self: Module, threadId: string): bool =
       self.controller.getCommunityDetails()
     else:
       CommunityDto()
-  return THREADS_ENABLED and thread_permissions.canEditThread(thread, chat,
+  return thread_permissions.canEditThread(thread, chat,
     singletonInstance.userProfile.getPubKey(), community)
 
 method setThreadFollowedById*(self: Module, threadId: string, followed: bool) =
