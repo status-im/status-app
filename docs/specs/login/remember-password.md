@@ -38,7 +38,7 @@ MUST is required. SHOULD is expected unless there is a good reason. MAY is allow
 ## Scenarios
 
 ### SC-RPWD-01: The password screen in onboarding and in Settings MUST show the toggle "Save password on t
-altitudes: [manual]
+altitudes: [component, manual]
 
 - **Requirement**: The password screen in onboarding and in Settings MUST show the toggle "Save password on this device for automatic login", with an info icon that opens "Your password is stored using your system's default secure credential storage".
 - **Group**: Requirements
@@ -46,7 +46,7 @@ altitudes: [manual]
 - **Sources**: #22009 1.1
 
 ### SC-RPWD-02: The toggle MUST be on by default for a new profile and off for an existing profile
-altitudes: [manual]
+altitudes: [component, manual]
 
 - **Requirement**: The toggle MUST be on by default for a new profile and off for an existing profile. See questions 1 and 7.
 - **Group**: Requirements
@@ -54,7 +54,7 @@ altitudes: [manual]
 - **Sources**: #22009 1.2
 
 ### SC-RPWD-03: With the toggle on, the next launch MUST open the last screen without asking for the passw
-altitudes: [manual]
+altitudes: [e2e, manual]
 
 - **Requirement**: With the toggle on, the next launch MUST open the last screen without asking for the password. See question 4.
 - **Group**: Requirements
@@ -62,7 +62,7 @@ altitudes: [manual]
 - **Sources**: #22009 4
 
 ### SC-RPWD-04: With the toggle off, every launch MUST ask for the password (or biometrics)
-altitudes: [manual]
+altitudes: [e2e, manual]
 
 - **Requirement**: With the toggle off, every launch MUST ask for the password (or biometrics).
 - **Group**: Requirements
@@ -78,7 +78,7 @@ altitudes: [manual]
 - **Sources**: #22009 6; comments 17 and 18 August; encryption document
 
 ### SC-RPWD-06: Manual logout MUST clear the stored key, whatever the toggle says
-altitudes: [manual]
+altitudes: [e2e, manual]
 
 - **Requirement**: Manual logout MUST clear the stored key, whatever the toggle says.
 - **Group**: Requirements
@@ -86,7 +86,7 @@ altitudes: [manual]
 - **Sources**: #22009 7
 
 ### SC-RPWD-07: A password change, profile deletion, or turning the toggle off MUST remove or replace the
-altitudes: [manual]
+altitudes: [component, manual]
 
 - **Requirement**: A password change, profile deletion, or turning the toggle off MUST remove or replace the stored key.
 - **Group**: Requirements
@@ -94,7 +94,7 @@ altitudes: [manual]
 - **Sources**: comment 17 August; encryption document
 
 ### SC-RPWD-08: The password MUST NOT appear in the UI, logs or error messages
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: The password MUST NOT appear in the UI, logs or error messages.
 - **Group**: Requirements
@@ -102,7 +102,7 @@ altitudes: [manual]
 - **Sources**: #22009 8
 
 ### SC-RPWD-09: The toggle MUST NOT be offered for Keycard profiles
-altitudes: [manual]
+altitudes: [component, manual]
 
 - **Requirement**: The toggle MUST NOT be offered for Keycard profiles. The card and PIN are always required.
 - **Group**: Requirements
@@ -110,7 +110,7 @@ altitudes: [manual]
 - **Sources**: comment 17 August; encryption document
 
 ### SC-RPWD-10: Device pairing and keystore export MUST still require the typed password
-altitudes: [manual]
+altitudes: [e2e, manual]
 
 - **Requirement**: Device pairing and keystore export MUST still require the typed password.
 - **Group**: Requirements
@@ -134,7 +134,7 @@ altitudes: [manual]
 - **Sources**: call 10 August
 
 ### SC-RPWD-13: On the Change password screen in Settings, turning the toggle on or off MUST ask for the c
-altitudes: [manual]
+altitudes: [component, manual]
 
 - **Requirement**: On the Change password screen in Settings, turning the toggle on or off MUST ask for the current password or biometrics first.
 - **Group**: Requirements
@@ -142,7 +142,7 @@ altitudes: [manual]
 - **Sources**: #22009 3
 
 ### SC-RPWD-14: On the Change password screen in Settings, turning the biometrics toggle on or off MUST as
-altitudes: [manual]
+altitudes: [component, manual]
 
 - **Requirement**: On the Change password screen in Settings, turning the biometrics toggle on or off MUST ask for the current password or biometrics first.
 - **Group**: Requirements

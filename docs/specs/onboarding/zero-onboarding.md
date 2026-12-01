@@ -94,7 +94,7 @@ altitudes: [manual]
 - **Sources**: roadmap; question 1
 
 ### SC-ZOB-12: The generated password MUST NOT be shown or reachable anywhere in the UI
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: The generated password MUST NOT be shown or reachable anywhere in the UI. It MUST be stored on the device the way #22009 stores the key.
 - **Group**: Requirements
@@ -142,7 +142,7 @@ altitudes: [manual]
 - **Sources**: 1.3.2.1
 
 ### SC-ZOB-19: A device that already has a profile MUST NOT get a zero profile, on install over an old ve
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: A device that already has a profile MUST NOT get a zero profile, on install over an old version or on update. See question 6.
 - **Group**: Requirements
@@ -238,7 +238,7 @@ altitudes: [manual]
   - 2026-10-15, product lead (#20438 1.4.4), confirmed by owner, https://github.com/status-im/status-app/issues/20438: question 13. The account lists under the key pair in Settings › Wallet and the derivation path screen stay, with every address shortened in the middle; Copy address opens the set-password popup and copies nothing. Effect: text changed.
 
 ### SC-ZOB-30: status-go MUST store the zero-onboarded mark on the profile's account row when it creates
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: status-go MUST store the zero-onboarded mark on the profile's account row when it creates the profile, and MUST report it in the accounts list and in the login event.
 - **Group**: Requirements
@@ -246,7 +246,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-31: A profile created without the zero-onboarded flag MUST NOT have the mark
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: A profile created without the zero-onboarded flag MUST NOT have the mark.
 - **Group**: Requirements
@@ -254,7 +254,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-32: Saving the profile's account row again, for example after a name change, MUST NOT set or c
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Saving the profile's account row again, for example after a name change, MUST NOT set or clear the mark.
 - **Group**: Requirements
@@ -262,7 +262,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-33: status-go MUST refuse to create a zero-onboarded Keycard profile
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: status-go MUST refuse to create a zero-onboarded Keycard profile.
 - **Group**: Requirements
@@ -270,7 +270,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-34: status-go MUST refuse the zero-onboarded flag when a profile is restored from a recovery p
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: status-go MUST refuse the zero-onboarded flag when a profile is restored from a recovery phrase.
 - **Group**: Requirements
@@ -278,7 +278,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-35: Set password (`SetZeroOnboardedProfilePassword`) MUST be refused for any profile that is n
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Set password (`SetZeroOnboardedProfilePassword`) MUST be refused for any profile that is not the logged-in profile.
 - **Group**: Requirements
@@ -286,7 +286,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-36: Set password MUST be refused when the stored mark is not set: a regular profile, or a prof
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Set password MUST be refused when the stored mark is not set: a regular profile, or a profile whose password was set or changed. A mark only in the session copy MUST NOT be enough.
 - **Group**: Requirements
@@ -294,7 +294,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132, status-im/status-go#8133
 
 ### SC-ZOB-37: Set password MUST be refused for a profile with a Keycard pairing
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Set password MUST be refused for a profile with a Keycard pairing.
 - **Group**: Requirements
@@ -302,7 +302,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8133
 
 ### SC-ZOB-38: Set password MUST be refused while an interrupted rekey is pending
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Set password MUST be refused while an interrupted rekey is pending.
 - **Group**: Requirements
@@ -310,7 +310,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-39: After set password, the new password MUST open the profile and the generated password MUST
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: After set password, the new password MUST open the profile and the generated password MUST NOT. The data key (DEK) MUST stay the same: nothing is re-encrypted.
 - **Group**: Requirements
@@ -318,7 +318,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-40: Set password MUST clear the mark, in the database and in the logged-in session
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Set password MUST clear the mark, in the database and in the logged-in session.
 - **Group**: Requirements
@@ -326,7 +326,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132
 
 ### SC-ZOB-41: Any successful password change (`ChangeDatabasePassword`, with or without rekey, Keycard c
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Any successful password change (`ChangeDatabasePassword`, with or without rekey, Keycard conversion included) MUST clear the mark.
 - **Group**: Requirements
@@ -334,7 +334,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132, status-im/status-go#8133
 
 ### SC-ZOB-42: After a password is set or changed, the profile MUST NOT be zero-onboarded again after a n
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: After a password is set or changed, the profile MUST NOT be zero-onboarded again after a new login or a node restart.
 - **Group**: Requirements
@@ -342,7 +342,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8132, status-im/status-go#8133
 
 ### SC-ZOB-43: A password change MUST clear the mark before the re-encryption lock is released, so no set
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: A password change MUST clear the mark before the re-encryption lock is released, so no set-password or export call sees the changed password with the mark still set.
 - **Group**: Requirements
@@ -350,7 +350,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8133
 
 ### SC-ZOB-44: DEK export (`ExportZeroOnboardedSessionDEK`) MUST be refused for any profile that is not t
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: DEK export (`ExportZeroOnboardedSessionDEK`) MUST be refused for any profile that is not the logged-in profile.
 - **Group**: Requirements
@@ -358,7 +358,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8133
 
 ### SC-ZOB-45: DEK export MUST be refused when the stored mark is not set: a regular profile, or a profil
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: DEK export MUST be refused when the stored mark is not set: a regular profile, or a profile whose password was set or changed. A mark only in the session copy MUST NOT be enough.
 - **Group**: Requirements
@@ -366,7 +366,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8133
 
 ### SC-ZOB-46: DEK export MUST be refused for a profile with a Keycard pairing
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: DEK export MUST be refused for a profile with a Keycard pairing.
 - **Group**: Requirements
@@ -374,7 +374,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#8133
 
 ### SC-ZOB-47: DEK export MUST be refused while an interrupted rekey is pending
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: DEK export MUST be refused while an interrupted rekey is pending.
 - **Group**: Requirements
@@ -392,7 +392,7 @@ altitudes: [manual]
   - 2026-10-15, product lead (#20438 1.4.3 and 1.4.4), confirmed by owner, https://github.com/status-im/status-app/issues/20438: question 9. Every place that shows the full address shows it shortened in the middle, every Copy address opens "Set password to copy address" and copies nothing, and the view address popup blurs the QR code. Effect: text changed.
 
 ### SC-ZOB-02: The generated password MUST be visible in Settings › Password › Current password
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: The generated password MUST be visible in Settings › Password › Current password.
 - **Group**: Requirements
@@ -400,7 +400,7 @@ altitudes: [manual]
 - **Sources**: #20438 of 23 September, 1.1.1
 
 ### SC-ZOB-03: The user MUST be able to use the app without restrictions before setting a password
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: The user MUST be able to use the app without restrictions before setting a password.
 - **Group**: Requirements
@@ -408,7 +408,7 @@ altitudes: [manual]
 - **Sources**: #20438 of 23 September, 2
 
 ### SC-ZOB-06: Update password MUST open Settings › Password with the current password filled in
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: Update password MUST open Settings › Password with the current password filled in.
 - **Group**: Requirements
@@ -416,7 +416,7 @@ altitudes: [manual]
 - **Sources**: #20438 of 23 September, 3.2
 
 ### SC-ZOB-07: Changing the password MUST use the normal change-password flow
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: Changing the password MUST use the normal change-password flow.
 - **Group**: Requirements
@@ -424,7 +424,7 @@ altitudes: [manual]
 - **Sources**: #20438 of 23 September, 3.2.2
 
 ### SC-ZOB-15: The user MUST be able to dismiss the banner; it MUST show again after 24 hours, again afte
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: The user MUST be able to dismiss the banner; it MUST show again after 24 hours, again after 7 days, and not by itself after the third dismissal.
 - **Group**: Requirements
@@ -432,7 +432,7 @@ altitudes: [manual]
 - **Sources**: #20438 of 14 October, 1.3.1
 
 ### SC-ZOB-24: While the banner is collapsed, the "Secure your recovery phrase" banner SHOULD show, and t
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: While the banner is collapsed, the "Secure your recovery phrase" banner SHOULD show, and the user SHOULD be able to back up the recovery phrase before setting a password.
 - **Group**: Requirements

@@ -54,7 +54,7 @@ altitudes: [manual]
 - **Sources**: Figma copy
 
 ### SC-KSHL-03: Status MUST read the Shell's public-key QR (UR:CRYPTO-HDKEY) and convert it to an extended
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: Status MUST read the Shell's public-key QR (UR:CRYPTO-HDKEY) and convert it to an extended public key.
 - **Group**: Adding an account via Shell
@@ -62,7 +62,7 @@ altitudes: [manual]
 - **Sources**: #20292
 
 ### SC-KSHL-04: The account MUST be derived on the default Status path; custom paths MUST NOT be offered
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: The account MUST be derived on the default Status path; custom paths MUST NOT be offered. See question 3.
 - **Group**: Adding an account via Shell
@@ -70,7 +70,7 @@ altitudes: [manual]
 - **Sources**: #20294; call 16 June
 
 ### SC-KSHL-05: Adding MUST NOT ask for a password or PIN
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: Adding MUST NOT ask for a password or PIN.
 - **Group**: Adding an account via Shell
@@ -142,7 +142,7 @@ altitudes: [manual]
 - **Sources**: Figma platform notes
 
 ### SC-KSHL-14: A Shell account MUST sync to paired devices like any keypair
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: A Shell account MUST sync to paired devices like any keypair. See question 10.
 - **Group**: General
@@ -158,7 +158,7 @@ altitudes: [manual]
 - **Sources**: QA specs SC-KCON-01 to 15, SC-AUTH-05 to 14
 
 ### SC-KSHL-16: Old profiles MUST get an extended public key without a separate step
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: Old profiles MUST get an extended public key without a separate step. See question 11.
 - **Group**: General

@@ -38,7 +38,7 @@ MUST is required. SHOULD is expected unless there is a good reason. MAY is allow
 ## Scenarios
 
 ### SC-TCAT-01: The wallet asset list MUST show the same tokens, balances and fiat values as before this c
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: The wallet asset list MUST show the same tokens, balances and fiat values as before this change, for the same account.
 - **Group**: Requirements
@@ -48,7 +48,7 @@ altitudes: [manual]
   - 2026-10-14, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/22773: question 4. The token data the app receives stays the same; QA notes that `custom` is `true` for tokens found in transfers, an observation from the code. Effect: none.
 
 ### SC-TCAT-02: The token selectors in Send, Swap and Bridge MUST show the same tokens as before
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: The token selectors in Send, Swap and Bridge MUST show the same tokens as before. Each token MUST have the same symbol, decimals and contract address on each network.
 - **Group**: Requirements
@@ -58,7 +58,7 @@ altitudes: [manual]
   - 2026-10-14, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/22773: question 4. The token data the app receives stays the same; QA notes that `custom` is `true` for tokens found in transfers, an observation from the code. Effect: none.
 
 ### SC-TCAT-03: Settings > Wallet > Manage tokens > Token lists MUST show each token list with its name, n
-altitudes: [manual]
+altitudes: [component, manual]
 
 - **Requirement**: Settings > Wallet > Manage tokens > Token lists MUST show each token list with its name, number of tokens and "Last updated" time. "View" MUST show its source, version and tokens.
 - **Group**: Requirements
@@ -68,7 +68,7 @@ altitudes: [manual]
   - 2026-10-14, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/22773: question 4. The token data the app receives stays the same; QA notes that `custom` is `true` for tokens found in transfers, an observation from the code. Effect: none.
 
 ### SC-TCAT-04: Hidden tokens and the token order set in Manage tokens MUST stay the same after the update
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: Hidden tokens and the token order set in Manage tokens MUST stay the same after the update and after a restart.
 - **Group**: Requirements
@@ -78,7 +78,7 @@ altitudes: [manual]
   - 2026-10-14, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/22773: question 4. The token data the app receives stays the same; QA notes that `custom` is `true` for tokens found in transfers, an observation from the code. Effect: none.
 
 ### SC-TCAT-05: Community tokens that the user holds MUST show with their name, image and balance
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: Community tokens that the user holds MUST show with their name, image and balance.
 - **Group**: Requirements
@@ -86,7 +86,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7912 (`community_token.go`)
 
 ### SC-TCAT-06: Token-gated community permissions MUST give the same result as before, for the same tokens
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: Token-gated community permissions MUST give the same result as before, for the same tokens held.
 - **Group**: Requirements
@@ -110,7 +110,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7912 (CoinGecko client)
 
 ### SC-TCAT-09: Wallet activity MUST show token transfers with the correct token symbol and amount
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Wallet activity MUST show token transfers with the correct token symbol and amount.
 - **Group**: Requirements
@@ -118,7 +118,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7912 (activity)
 
 ### SC-TCAT-10: After the user logs out and logs in again, without closing the app, the asset list and the
-altitudes: [manual]
+altitudes: [unit, backend, manual]
 
 - **Requirement**: After the user logs out and logs in again, without closing the app, the asset list and the token selectors MUST load.
 - **Group**: Requirements
@@ -126,7 +126,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7902, status-im/status-go#7912
 
 ### SC-TCAT-11: A new account created with no internet connection MUST show the tokens from the built-in t
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: A new account created with no internet connection MUST show the tokens from the built-in token lists.
 - **Group**: Requirements
@@ -134,7 +134,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7900
 
 ### SC-TCAT-12: With third-party services on and auto-refresh on, the app MUST refresh token lists in the
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: With third-party services on and auto-refresh on, the app MUST refresh token lists in the background.
 - **Group**: Requirements
@@ -142,7 +142,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7901
 
 ### SC-TCAT-13: With third-party services off, the app MUST NOT send any network request for token lists
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: With third-party services off, the app MUST NOT send any network request for token lists.
 - **Group**: Requirements
@@ -150,7 +150,7 @@ altitudes: [manual]
 - **Sources**: #18978; status-im/status-go#7912 (`token.go`)
 
 ### SC-TCAT-14: With auto-refresh off in Manage tokens, the app MUST NOT refresh token lists, from the nex
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: With auto-refresh off in Manage tokens, the app MUST NOT refresh token lists, from the next login on.
 - **Group**: Requirements
@@ -158,7 +158,7 @@ altitudes: [manual]
 - **Sources**: `ManageTokensView.qml`; status-im/status-go#7912 (`token.go`)
 
 ### SC-TCAT-15: After an update from the 2.39 release, the user MUST be able to log in and MUST keep the s
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: After an update from the 2.39 release, the user MUST be able to log in and MUST keep the saved token lists, hidden tokens and community tokens.
 - **Group**: Requirements
@@ -166,7 +166,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7912
 
 ### SC-TCAT-16: When a refresh fails, or a downloaded token list is too large or not valid, the app MUST k
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: When a refresh fails, or a downloaded token list is too large or not valid, the app MUST keep the token lists it already had and MUST NOT crash.
 - **Group**: Requirements
@@ -174,7 +174,7 @@ altitudes: [manual]
 - **Sources**: status-im/status-go#7901
 
 ### SC-TCAT-17: Every build MUST include the Nim library at the commit that status-go sets
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: Every build MUST include the Nim library at the commit that status-go sets. The status-go library (`libstatus`) MUST NOT export the Nim library functions (`tkl_*`).
 - **Group**: Requirements
@@ -194,7 +194,7 @@ altitudes: [manual]
   - 2026-10-14, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/22773: question 9. The app fetches a token list only when its ETag changes, so a new token in the wallet must not cause a full refetch; QA measures this on Android. Effect: text changed.
 
 ### SC-TCAT-19: "Last check" in Manage tokens MUST show the time of the last successful check, also when n
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: "Last check" in Manage tokens MUST show the time of the last successful check, also when no token list changed.
 - **Group**: Requirements
@@ -202,7 +202,7 @@ altitudes: [manual]
 - **Sources**: `ManageTokensView.qml`; behaviour before this change
 
 ### SC-TCAT-20: On mobile, the app MUST pause token list refresh while it is in the background
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: On mobile, the app MUST pause token list refresh while it is in the background. When the app comes back, it MUST refresh if a refresh is due.
 - **Group**: Requirements
@@ -211,7 +211,7 @@ altitudes: [manual]
 - **Platforms**: Android, iOS
 
 ### SC-TCAT-21: A community token on a network that is not enabled MUST show with its balance after the us
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: A community token on a network that is not enabled MUST show with its balance after the user enables that network, for example by switching to testnet mode.
 - **Group**: Requirements
