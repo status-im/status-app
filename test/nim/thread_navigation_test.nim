@@ -7,12 +7,15 @@ import app/modules/main/chat_section/chat_content/io_interface as chat_content_i
 import app/modules/main/chat_section/chat_content/messages/module as messages_module
 import app_service/service/message/service as message_service
 import app/global/feature_flags
+import app/global/global_singleton
+import app/global/user_profile
 import app/modules/main/chat_section/chat_content/messages/[controller, view]
 import app/modules/main/chat_section/chat_content/messages/io_interface as messages_interface
 import app/modules/shared_models/message_model
 import app/modules/shared_models/message_item
 import app_service/service/contacts/dto/contact_details
 import app_service/service/chat/service as chat_service
+import app_service/service/chat/dto/chat
 import app_service/service/contacts/service as contact_service
 import app_service/service/community/service as community_service
 import app_service/service/community/dto/community
@@ -24,6 +27,9 @@ import backend/response_type
 
 privateAccess(messages_module.Module)
 privateAccess(message_service.Service)
+privateAccess(chat_service.Service)
+privateAccess(community_service.Service)
+privateAccess(UserProfile)
 privateAccess(view.View)
 
 type
@@ -98,6 +104,44 @@ suite "thread navigation":
     check not module.view.threadMuted
     check module.view.threadMuteTill == 0
     check not module.canManageThreadById("")
+
+  test "thread headers and cards honor live channel permissions":
+    let events = createEventEmitter()
+    let messages = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, nil)
+    let communities = community_service.newService(events, nil, chats, nil, messages)
+    chats.chats["chat"] = ChatDto(id: "chat", chatType: ChatType.CommunityChat, canView: true)
+    communities.communities["section"] = CommunityDto(id: "section", isMember: true)
+    messages.onAsyncLoadChatThreadsForChats($(%* {
+      "chatIds": ["chat"], "threads": [{"threadId": "thread", "chatId": "chat",
+      "parentMessageId": "root", "creatorId": "creator"}]
+    }))
+    let profile = singletonInstance.userProfile
+    let previousPubKey = profile.pubKey
+    profile.pubKey = "creator"
+    defer: profile.pubKey = previousPubKey
+    let channel = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, nil, communities, chats, messages, nil, nil)
+    let thread = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, nil, communities, chats, messages, nil, nil, threadId = "thread")
+    defer:
+      channel.delete()
+      thread.delete()
+
+    thread.updateThreadDetails()
+    check thread.view.getCanEditThread() == THREADS_ENABLED
+    check channel.canManageThreadById("thread") == THREADS_ENABLED
+
+    thread.updateThreadCanView(false)
+    channel.updateThreadCanView(false)
+    check not thread.view.getCanEditThread()
+    check not channel.canManageThreadById("thread")
+    check chats.getChatById("chat").canView
+
+    thread.updateThreadCanView(true)
+    channel.updateThreadCanView(true)
+    check thread.view.getCanEditThread() == THREADS_ENABLED
+    check channel.canManageThreadById("thread") == THREADS_ENABLED
 
   test "new thread pending sends reach only the parent and preserve the title on replay":
     let events = createEventEmitter()

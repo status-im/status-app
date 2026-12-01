@@ -339,7 +339,7 @@ proc getThread*(self: Controller): lent ThreadDto =
 proc setThreadMutedById*(self: Controller, threadId: string, interval: int) =
   self.messageService.setThreadMuted(self.chatId, threadId, interval)
 
-proc getThreadById*(self: Controller, threadId: string): ThreadDto =
+proc getThreadById*(self: Controller, threadId: string): lent ThreadDto =
   self.messageService.getThreadById(self.chatId, threadId)
 
 proc deleteThread*(self: Controller, threadId, requestId: string) =
