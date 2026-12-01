@@ -24,6 +24,8 @@ QtObject {
     readonly property bool isOnline: internal.mainModuleInst.isOnline
     readonly property bool isMessagingNetworkConnected: !!internal.mainModuleInst && internal.mainModuleInst.isMessagingNetworkConnected
     readonly property var sectionsModel: internal.mainModuleInst.sectionsModel
+    // Rows of the navigation link table: name, kind, target, hasSubPaths
+    readonly property var navigationLinks: internal.mainModuleInst ? JSON.parse(internal.mainModuleInst.navigationLinks()) : []
     readonly property bool sectionsLoaded: internal.mainModuleInst && internal.mainModuleInst.sectionsLoaded
     readonly property bool shareFlowPending: !!internal.mainModuleInst && internal.mainModuleInst.shareFlowPending
     readonly property string activeSectionId: internal.mainModuleInst.activeSection.id

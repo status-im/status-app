@@ -12443,10 +12443,44 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>NavigationActionHandler</name>
+    <message>
+        <source>Profile</source>
+        <translation type="unfinished">프로필</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">보내기</translation>
+    </message>
+    <message>
+        <source>Swap</source>
+        <translation type="unfinished">스왑</translation>
+    </message>
+    <message>
+        <source>Buy</source>
+        <translation type="unfinished">구매</translation>
+    </message>
+    <message>
+        <source>Receive</source>
+        <translation type="unfinished">받기</translation>
+    </message>
+</context>
+<context>
     <name>NavigationEducationDialog</name>
     <message>
         <source>To open app menu</source>
         <translation>앱 메뉴를 열려면</translation>
+    </message>
+</context>
+<context>
+    <name>NavigationLinksAdaptor</name>
+    <message>
+        <source>Activity Center</source>
+        <translation type="unfinished">활동 센터</translation>
+    </message>
+    <message>
+        <source>Contact requests</source>
+        <translation type="unfinished">연락처 요청</translation>
     </message>
 </context>
 <context>

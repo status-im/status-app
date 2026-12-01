@@ -32,6 +32,9 @@ Item {
         signal showToastLinkFailed()
         signal navigationActionRequested(string action)
         signal settingsLinkActivated(string linkKey)
+        function navigationLinks() {
+            return '[{"name":"wallet","kind":"Section","target":"wallet","hasSubPaths":false}]'
+        }
     }
     Component {
         id: storeComponent
@@ -75,6 +78,12 @@ Item {
     TestCase {
         name: "NavigationLinkForwarding"
         when: windowShown
+        function test_linkTableExposed() {
+            const store = createTemporaryObject(storeComponent, parent)
+            compare(store.navigationLinks.length, 1)
+            compare(store.navigationLinks[0].name, "wallet")
+            compare(store.navigationLinks[0].kind, "Section")
+        }
         function test_forwarded_data() {
             return [
                 {tag: "showToastLinkFailed", args: []},

@@ -3,7 +3,7 @@
 
 {.push raises: [], gcsafe.}
 
-import std/strutils
+import std/[json, strutils]
 import results
 import ../../global/app_sections_config
 
@@ -101,3 +101,16 @@ func parseNavigationPath*(path: string): Opt[NavigationLink] =
       )
 
   Opt.none(NavigationLink)
+
+func navigationLinksJson*(): string =
+  let links = newJArray()
+  for entry in NavigationLinks:
+    links.add(
+      %*{
+        "name": entry.name,
+        "kind": $entry.kind,
+        "target": entry.target,
+        "hasSubPaths": entry.hasSubPaths,
+      }
+    )
+  $links

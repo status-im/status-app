@@ -4,6 +4,7 @@ import app/modules/shared_models/section_model
 import app/modules/shared_models/section_item
 import app/modules/shared_models/section_details
 import app/modules/shared_models/payment_request_model as payment_request_model
+import app/core/custom_urls/navigation_links
 import io_interface
 import ephemeral_notification_model
 from app_service/common/conversion import intToEnum
@@ -373,6 +374,9 @@ QtObject:
 
   proc activateStatusDeepLink*(self: View, statusDeepLink: string) {.slot.} =
     self.delegate.activateStatusDeepLink(statusDeepLink, activatedInApp = true)
+
+  proc navigationLinks*(self: View): string {.slot.} =
+    navigationLinksJson()
 
   proc windowActivated*(self: View) {.slot.} =
     self.delegate.windowActivated()
