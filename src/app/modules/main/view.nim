@@ -368,8 +368,11 @@ QtObject:
     read = getKeycardManagementModule
     notify = keycardManagementModuleChanged
 
+  proc linkHandlersReady*(self: View) {.slot.} =
+    self.delegate.onLinkHandlersReady()
+
   proc activateStatusDeepLink*(self: View, statusDeepLink: string) {.slot.} =
-    self.delegate.activateStatusDeepLink(statusDeepLink)
+    self.delegate.activateStatusDeepLink(statusDeepLink, activatedInApp = true)
 
   proc windowActivated*(self: View) {.slot.} =
     self.delegate.windowActivated()
@@ -386,6 +389,9 @@ QtObject:
   ## Signals for in app (ephemeral) notifications
   proc showToastAccountAdded*(self: View, name: string) {.signal.}
   proc showToastThreadLinkFailed*(self: View) {.signal.}
+  proc showToastLinkFailed*(self: View) {.signal.}
+  proc navigationActionRequested*(self: View, action: string) {.signal.}
+  proc settingsLinkActivated*(self: View, linkKey: string) {.signal.}
   proc showToastAccountRemoved*(self: View, name: string) {.signal.}
   proc showToastKeypairRenamed*(self: View, oldName: string, newName: string) {.signal.}
   proc showNetworkEndpointUpdated*(self: View, name: string, isTest: bool) {.signal.}

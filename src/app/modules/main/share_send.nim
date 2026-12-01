@@ -5,6 +5,7 @@ import app_service/service/message/dto/link_preview
 import app_service/service/settings/dto/settings
 import app_service/service/chat/image_batches
 import app_service/service/message/dto/payment_request
+import app/core/custom_urls/deep_link
 
 const SHARE_LINK_PREVIEWS_LIMIT* = 5  # same cap as the in-chat input area
 const SHARE_MAX_DESTINATIONS* = 5     # the picker disables rows past this; enforced here too
@@ -66,17 +67,13 @@ proc parseShareDestinations*(destinationsJson: string): seq[ShareDestination] =
     destinations.add(ShareDestination(sectionId: entry{"sectionId"}.getStr(), chatId: chatId))
   return destinations
 
-proc isStatusMessageUrl(url: string): bool =
-  url.startsWith("https://status.app/m/") or url.startsWith("http://status.app/m/") or
-    url.startsWith("status-app://m/")
-
 # Share sends never prompt: only urls the plan already allows are unfurled.
 proc unfurlableUrls*(plan: UrlsUnfurlingPlan, limit: int): seq[string] =
   var urls: seq[string] = @[]
   for metadata in plan.urls:
     if urls.len >= limit:
       break
-    if metadata.permission != UrlUnfurlingAllowed or isStatusMessageUrl(metadata.url):
+    if metadata.permission != UrlUnfurlingAllowed or isNavigationalLink(metadata.url):
       continue
     urls.add(metadata.url)
   return urls

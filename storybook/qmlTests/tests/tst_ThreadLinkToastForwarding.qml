@@ -23,7 +23,15 @@ Item {
             property bool threadLocationsError: false
             signal appSearchCompleted()
         }
+        property int linkHandlersReadyCalls: 0
+        function linkHandlersReady() {
+            linkHandlersReadyCalls++
+        }
         signal showToastThreadLinkFailed()
+        signal openCommunityMembershipRequestsView(string sectionId)
+        signal showToastLinkFailed()
+        signal navigationActionRequested(string action)
+        signal settingsLinkActivated(string linkKey)
     }
     Component {
         id: storeComponent
@@ -61,6 +69,38 @@ Item {
             verify(spy.valid)
             backend.showToastThreadLinkFailed()
             compare(spy.count, 1)
+        }
+    }
+    SignalSpy { id: linkSpy }
+    TestCase {
+        name: "NavigationLinkForwarding"
+        when: windowShown
+        function test_forwarded_data() {
+            return [
+                {tag: "showToastLinkFailed", args: []},
+                {tag: "navigationActionRequested", args: ["send"]},
+                {tag: "settingsLinkActivated", args: ["keycard"]},
+                {tag: "communityMembershipRequestsRequested", from: "openCommunityMembershipRequestsView", args: ["0x1"]}
+            ]
+        }
+        function test_forwarded(data) {
+            const store = createTemporaryObject(storeComponent, parent)
+            verify(store)
+            linkSpy.clear()
+            linkSpy.target = store
+            linkSpy.signalName = data.tag
+            verify(linkSpy.valid)
+            backend[data.from ?? data.tag](...data.args)
+            compare(linkSpy.count, 1)
+            compare(linkSpy.signalArguments[0].length, data.args.length)
+            if (data.args.length)
+                compare(linkSpy.signalArguments[0][0], data.args[0])
+        }
+        function test_handlersReadyReachesBackend() {
+            const store = createTemporaryObject(storeComponent, parent)
+            backend.linkHandlersReadyCalls = 0
+            store.notifyLinkHandlersReady()
+            compare(backend.linkHandlersReadyCalls, 1)
         }
     }
 }

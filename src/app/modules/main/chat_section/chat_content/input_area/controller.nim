@@ -13,6 +13,7 @@ import ../../../../../../app_service/service/message/dto/urls_unfurling_plan
 import ../../../../../../app_service/service/settings/dto/settings
 import ../../../../../core/eventemitter
 import ../../../../../core/unique_event_emitter
+import ../../../../../core/custom_urls/deep_link
 import ./link_preview_cache
 
 const MESSAGE_LINK_PREVIEWS_LIMIT = 5
@@ -250,11 +251,6 @@ proc setText*(self: Controller, text: string, unfurlNewUrls: bool) =
   self.unfurlingPlanActiveRequest = self.messageService.asyncGetTextURLsToUnfurl(text)
 
 proc handleUnfurlingPlan*(self: Controller, unfurlNewUrls: bool) =
-  proc isStatusMessageUrl(url: string): bool =
-      return startsWith(url, "https://status.app/m/") or
-        startsWith(url, "http://status.app/m/") or
-        startsWith(url, "status-app://m/")
-
   var allUrls = newSeq[string]() # Used for URLs syntax highlighting only
   var allAllowedUrls = newSeq[string]() # Used for LinkPreviewsModel to keep the urls order
   var statusAllowedUrls = newSeq[string]()
@@ -264,9 +260,8 @@ proc handleUnfurlingPlan*(self: Controller, unfurlNewUrls: bool) =
   for metadata in self.unfurlingPlan.urls:
     allUrls.add(metadata.url)
 
-    # Message deep links are navigational links and intentionally have no
-    # preview payload, so keep them clickable/highlighted but don't unfurl.
-    if isStatusMessageUrl(metadata.url):
+    # Navigational links have no preview payload: keep them highlighted, don't unfurl.
+    if isNavigationalLink(metadata.url):
       continue
 
     if metadata.permission == UrlUnfurlingForbiddenBySettings or

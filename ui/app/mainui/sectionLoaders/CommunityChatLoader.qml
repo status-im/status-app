@@ -411,6 +411,17 @@ StatusSectionLoader {
     }
 
     Connections {
+        target: root.rootStore
+
+        function onCommunityMembershipRequestsRequested(communityId: string) {
+            if (communityId !== root.sectionId)
+                return
+            d.openCommunitySettingsSubsection(Constants.CommunitySettingsSections.Members,
+                                              Constants.CommunityMembershipSubSections.MembershipRequests)
+        }
+    }
+
+    Connections {
         target: root.item
         ignoreUnknownSignals: true
 

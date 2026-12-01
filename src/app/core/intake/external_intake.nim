@@ -92,11 +92,9 @@ proc isOpenedFileUrl*(url: string): bool =
   parseUri(url).scheme.toLowerAscii() == "file"
 
 proc isStatusWebUrl*(url: string): bool =
-  ## True for web URLs on status.app or a subdomain — links Status itself
-  ## handles (and the in-app browser can render). An external hand-off of such
-  ## a URL routes straight back here when Status holds the browser role, so
-  ## the unresolvable-deep-link fallback opens them as an in-app browser tab
-  ## instead of handing off externally.
+  ## True for web URLs on status.app or a subdomain. One with no place in the app
+  ## opens as an in-app tab: an external hand-off would bounce back when Status is
+  ## the default browser.
   let parsed = parseUri(url)
   let scheme = parsed.scheme.toLowerAscii()
   if scheme != "http" and scheme != "https":
