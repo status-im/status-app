@@ -87,6 +87,8 @@ Item {
         d.lastRecordedSectionId = appMain.rootStore.activeSectionId
         // if a profile migration request emitted before AppMain existed, re-run the check now
         appMain.rootStore.checkProfileMigrationNeeded()
+        // deferred until everything created along with AppMain has completed
+        Qt.callLater(() => appMain.rootStore.notifyLinkHandlersReady())
         languageStore.setUserUID(d.myPublicKey)
     }
 

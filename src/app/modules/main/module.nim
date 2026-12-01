@@ -83,7 +83,8 @@ import app/core/notifications/notifications_manager
 import app/core/notifications/details
 import app/core/eventemitter
 import app/core/custom_urls/urls_manager
-import app/core/intake/external_intake
+import app/core/custom_urls/deep_link
+import app/core/custom_urls/pending_deep_link
 import app/core/intake/share_intake_cache
 
 export io_interface
@@ -92,17 +93,6 @@ import app/core/tasks/threadpool
 
 const TOAST_MESSAGE_VISIBILITY_DURATION_IN_MS = 5000 # 5 seconds
 const STATUS_URL_ENS_RESOLVE_REASON = "StatusUrl"
-const STATUS_INTERNAL_DEEP_LINK_PREFIX = "status-app://"
-const STATUS_EXTERNAL_DEEP_LINK_PREFIX = "https://status.app/"
-const STATUS_EXTERNAL_DEEP_LINK_PREFIX_HTTP = "http://status.app/"
-
-# Reserved, id-less navigation keywords used by generic deep links (e.g. bundled in
-# remote push notifications: `status-app://ac`, `status-app://contact-requests`,
-# `status-app://chats`). They carry no
-# chat/community id, so they map to a fixed destination rather than a specific item.
-const DEEP_LINK_NAV_ACTIVITY_CENTER = "ac"
-const DEEP_LINK_NAV_CONTACT_REQUESTS = "contact-requests"
-const DEEP_LINK_NAV_CHATS = "chats"
 const ACTIVITY_CENTER_ALL_GROUP = activity_center_notification_dto.ActivityCenterGroup.All.int
 const ACTIVITY_CENTER_CONTACT_REQUESTS_GROUP = activity_center_notification_dto.ActivityCenterGroup.ContactRequests.int
 
@@ -150,7 +140,7 @@ type
     communityDataLoaded: bool
     contactsLoaded: bool
     pendingSpectateRequest: SpectateRequest
-    statusDeepLinkToActivate: string
+    pendingDeepLink: PendingDeepLink
     pendingProfileMigrationCheck: bool
     profileMigrationFlowInProgress: bool
     urlToOpenInNewBrowserTab: string
@@ -164,7 +154,7 @@ type
 
 # Forward declaration
 proc switchToContactOrDisplayUserProfile[T](self: Module[T], publicKey: string)
-method activateStatusDeepLink*[T](self: Module[T], statusDeepLink: string)
+method activateStatusDeepLink*[T](self: Module[T], statusDeepLink: string, activatedInApp = false)
 method openUrlInNewBrowserTab*[T](self: Module[T], url: string)
 method openFileInBrowserTab*[T](self: Module[T], fileUrl: string, refused: bool)
 method launchShareFlow*[T](self: Module[T], text: string, imagePaths: seq[string])
@@ -1042,8 +1032,9 @@ method onChatsLoaded*[T](
   self.events.emit(SIGNAL_MAIN_LOADED, Args())
   self.view.setMainLoaded(true)
 
-  if self.statusDeepLinkToActivate != "":
-    self.activateStatusDeepLink(self.statusDeepLinkToActivate)
+  let pendingLink = self.pendingDeepLink.onMainLoaded()
+  if pendingLink.isSome:
+    self.activateStatusDeepLink(pendingLink.get)
 
   if self.pendingProfileMigrationCheck:
     self.pendingProfileMigrationCheck = false
@@ -1369,6 +1360,7 @@ method communitySpectated*[T](self: Module[T], communityId: string) =
     return
   let chatId = communityId & self.pendingSpectateRequest.channelUuid
   self.clearPendingSpectateRequest()
+  self.view.emitNavigateToMessageDetailsSignal()
   self.controller.switchTo(communityId, chatId, "")
 
 method communityJoined*[T](
@@ -1918,54 +1910,6 @@ proc switchToContactOrDisplayUserProfile[T](self: Module[T], publicKey: string) 
   else:
     self.view.emitDisplayUserProfileSignal(publicKey)
 
-proc extractStatusDeepLinkPath(statusDeepLink: string): string =
-  if statusDeepLink.startsWith(STATUS_INTERNAL_DEEP_LINK_PREFIX):
-    return statusDeepLink[STATUS_INTERNAL_DEEP_LINK_PREFIX.len .. ^1]
-
-  if statusDeepLink.startsWith(STATUS_EXTERNAL_DEEP_LINK_PREFIX):
-    return statusDeepLink[STATUS_EXTERNAL_DEEP_LINK_PREFIX.len .. ^1]
-
-  if statusDeepLink.startsWith(STATUS_EXTERNAL_DEEP_LINK_PREFIX_HTTP):
-    return statusDeepLink[STATUS_EXTERNAL_DEEP_LINK_PREFIX_HTTP.len .. ^1]
-
-proc extractDeepLinkValueUntilSeparator(value: string): string =
-  if value.len == 0:
-    return ""
-
-  var endIdx = value.len
-  for separator in ['?', '#', '&']:
-    let idx = value.find(separator)
-    if idx != -1 and idx < endIdx:
-      endIdx = idx
-
-  return value[0 ..< endIdx]
-
-proc extractOneToOneChatIdFromDeepLink(statusDeepLink: string): string =
-  let deepLinkPath = extractStatusDeepLinkPath(statusDeepLink)
-  if not deepLinkPath.startsWith("p/"):
-    return ""
-
-  return extractDeepLinkValueUntilSeparator(deepLinkPath["p/".len .. ^1])
-
-proc extractGroupChatIdFromDeepLink(statusDeepLink: string): string =
-  let deepLinkPath = extractStatusDeepLinkPath(statusDeepLink)
-  if not deepLinkPath.startsWith("g/"):
-    return ""
-
-  const groupChatQueryParam = "a2="
-  let idx = deepLinkPath.find(groupChatQueryParam)
-  if idx == -1:
-    return ""
-
-  return extractDeepLinkValueUntilSeparator(deepLinkPath[idx + groupChatQueryParam.len .. ^1])
-
-proc extractGenericNavTargetFromDeepLink(statusDeepLink: string): string =
-  ## Returns the reserved navigation keyword (e.g. `ac`, `chats`) for a generic,
-  ## id-less deep link, or "" for any link that carries a path/id (those are handled
-  ## by the regular chat/community/contact routes).
-  let path = extractDeepLinkValueUntilSeparator(extractStatusDeepLinkPath(statusDeepLink))
-  return path.strip(chars = {'/'})
-
 proc extractThreadNotificationValue(query: string, key: string): string =
   for pair in query.split('&'):
     let separator = pair.find('=')
@@ -1974,19 +1918,16 @@ proc extractThreadNotificationValue(query: string, key: string): string =
     if decodeUrl(pair[0 ..< separator]) == key:
       return decodeUrl(pair[separator + 1 .. ^1])
 
-proc activateThreadNotificationDeepLink[T](self: Module[T], statusDeepLink: string): bool =
-  let link = parseUri(statusDeepLink)
-  if link.scheme != "status-app" or link.hostname != "thread-notification":
-    return false
-
-  let chatId = extractThreadNotificationValue(link.query, "chatId")
-  let threadId = extractThreadNotificationValue(link.query, "threadId")
-  let messageId = extractThreadNotificationValue(link.query, "messageId")
+proc activateThreadNotificationDeepLink[T](self: Module[T], statusDeepLink: string) =
+  let query = parseUri(statusDeepLink).query
+  let chatId = extractThreadNotificationValue(query, "chatId")
+  let threadId = extractThreadNotificationValue(query, "threadId")
+  let messageId = extractThreadNotificationValue(query, "messageId")
   if chatId.len == 0 or threadId.len == 0 or messageId.len == 0:
     warn "Ignoring malformed thread notification deep link", statusDeepLink
-    return true
+    return
 
-  let communityId = extractThreadNotificationValue(link.query, "communityId")
+  let communityId = extractThreadNotificationValue(query, "communityId")
   let sectionId = if communityId.len > 0:
       communityId
     else:
@@ -1996,46 +1937,34 @@ proc activateThreadNotificationDeepLink[T](self: Module[T], statusDeepLink: stri
 
   if not self.openSectionChatAndMessage(sectionId, chatId, messageId, threadId):
     warn "Unable to resolve thread notification deep link", sectionId, chatId, threadId, messageId
-  return true
 
-proc activateChatDeepLink[T](self: Module[T], statusDeepLink: string): bool =
-  let oneToOneChatId = extractOneToOneChatIdFromDeepLink(statusDeepLink)
-  if oneToOneChatId.len > 0:
-    self.view.emitNavigateToMessageDetailsSignal()
-    self.getChatSectionModule().switchToOrCreateOneToOneChat(oneToOneChatId)
-    return true
+proc activateOneToOneChatDeepLink[T](self: Module[T], chatId: string) =
+  self.view.emitNavigateToMessageDetailsSignal()
+  self.getChatSectionModule().switchToOrCreateOneToOneChat(chatId)
 
-  let groupChatId = extractGroupChatIdFromDeepLink(statusDeepLink)
-  if groupChatId.len == 0:
-    return false
-
+proc activateGroupChatDeepLink[T](self: Module[T], chatId: string) =
   let personalSectionId = singletonInstance.userProfile.getPubKey()
   if self.getActiveSectionId() != personalSectionId:
     self.setActiveSectionById(personalSectionId)
 
   let chatSectionModule = self.getChatSectionModule()
-  if chatSectionModule.communityContainsChat(groupChatId):
-    self.view.emitNavigateToMessageDetailsSignal()
-    chatSectionModule.setActiveItem(groupChatId)
-  else:
-    warn "Unable to resolve private group chat deep link", groupChatId
+  if not chatSectionModule.communityContainsChat(chatId):
+    warn "Unable to resolve private group chat deep link", chatId
+    self.view.showToastLinkFailed()
+    return
 
-  return true
+  self.view.emitNavigateToMessageDetailsSignal()
+  chatSectionModule.setActiveItem(chatId)
 
-proc activateThreadDeepLink[T](self: Module[T], statusDeepLink: string): bool =
-  if not isThreadDeepLink(statusDeepLink):
-    return false
-
-  # A recognized thread route is consumed even when resolution fails.
-  # Falling through could open a different destination or a browser tab.
+proc activateThreadDeepLink[T](self: Module[T], statusDeepLink: string) =
   if not THREADS_ENABLED:
     self.view.showToastThreadLinkFailed()
-    return true
+    return
   let data = self.sharedUrlsModule.parseThreadUrl(statusDeepLink)
   if data.chatId.len == 0 or data.threadId.len == 0:
     warn "Ignoring malformed or unavailable thread deep link"
     self.view.showToastThreadLinkFailed()
-    return true
+    return
 
   let sectionId = if data.communityId.len > 0:
       data.communityId
@@ -2044,18 +1973,18 @@ proc activateThreadDeepLink[T](self: Module[T], statusDeepLink: string): bool =
   if sectionId notin self.chatSectionModules:
     warn "Unable to resolve thread deep link section"
     self.view.showToastThreadLinkFailed()
-    return true
+    return
   if self.getActiveSectionId() != sectionId:
     self.setActiveSectionById(sectionId)
   if not self.openSectionChatAndMessage(sectionId, data.chatId, "", data.threadId):
     warn "Unable to resolve thread deep link"
     self.view.showToastThreadLinkFailed()
-  return true
 
-proc activateMessageDeepLink[T](self: Module[T], statusDeepLink: string): bool =
+proc activateMessageDeepLink[T](self: Module[T], statusDeepLink: string) =
   let data = self.sharedUrlsModule.parseMessageUrl(statusDeepLink)
   if data.chatId.len == 0 or data.messageId.len == 0:
-    return false
+    self.view.showToastLinkFailed()
+    return
 
   var sectionId = singletonInstance.userProfile.getPubKey()
   if data.communityId.len > 0:
@@ -2063,9 +1992,38 @@ proc activateMessageDeepLink[T](self: Module[T], statusDeepLink: string): bool =
 
   if self.getActiveSectionId() != sectionId:
     self.setActiveSectionById(sectionId)
+  if sectionId notin self.chatSectionModules:
+    self.view.showToastLinkFailed()
+    return
 
   self.view.emitNavigateToMessageDetailsSignal()
-  return self.openSectionChatAndMessage(sectionId, data.chatId, data.messageId)
+  if not self.openSectionChatAndMessage(sectionId, data.chatId, data.messageId):
+    self.view.showToastLinkFailed()
+
+proc isSectionAvailable(item: SectionItem): bool =
+  if item.isEmpty() or not item.enabled:
+    return false
+  item.sectionType != SectionType.Browser or singletonInstance.featureFlags().getBrowserEnabled()
+
+proc activateNavigationLink[T](self: Module[T], link: NavigationLink) =
+  case link.kind
+  of NavigationLinkKind.Section:
+    let item = self.view.model().getItemById(link.target)
+    if not isSectionAvailable(item):
+      self.view.showToastLinkFailed()
+      return
+    self.setActiveSection(item)
+    if link.target == SETTINGS_SECTION_ID and link.subPath.len > 0:
+      self.view.settingsLinkActivated(link.subPath)
+  of NavigationLinkKind.Chats:
+    self.setActiveSectionById(singletonInstance.userProfile.getPubKey())
+    self.view.navigateToMessageList()
+  of NavigationLinkKind.ActivityCenter:
+    self.view.openActivityCenter(ACTIVITY_CENTER_ALL_GROUP)
+  of NavigationLinkKind.ContactRequests:
+    self.view.openActivityCenter(ACTIVITY_CENTER_CONTACT_REQUESTS_GROUP)
+  of NavigationLinkKind.Action:
+    self.view.navigationActionRequested(link.target)
 
 method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, communityId: string, channelId: string,
     url: string, userId: string) =
@@ -2101,6 +2059,7 @@ method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, commun
         self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = channelId)
         return
 
+      self.view.emitNavigateToMessageDetailsSignal()
       self.controller.switchTo(communityId, chatId, "")
 
     elif action == StatusUrlAction.OpenLinkInBrowser and singletonInstance.localAccountSettings.getIsBrowserEnabled():
@@ -2110,6 +2069,26 @@ method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, commun
 
     else:
       return
+
+proc activateCommunityRequestsDeepLink[T](self: Module[T], communityId: string) =
+  let item = self.view.model().getItemById(communityId)
+  self.onStatusUrlRequested(StatusUrlAction.OpenCommunity, communityId, channelId="", url="", userId="")
+  if not item.isEmpty() and item.canManageUsers:
+    self.view.emitOpenCommunityMembershipRequestsViewSignal(communityId)
+
+proc activateSharedDeepLink[T](self: Module[T], url: string) =
+  let urlData = self.sharedUrlsModule.parseSharedUrl(url)
+  if urlData.channel.uuid != "":
+    self.onStatusUrlRequested(StatusUrlAction.OpenCommunityChannel, urlData.community.communityId, urlData.channel.uuid,
+      url="", userId="")
+  elif urlData.community.communityId != "":
+    self.onStatusUrlRequested(StatusUrlAction.OpenCommunity, urlData.community.communityId, channelId="",
+      url="", userId="")
+  elif urlData.contact.publicKey != "":
+    self.onStatusUrlRequested(StatusUrlAction.DisplayUserProfile, communityId="", channelId="", url="",
+      userId = urlData.contact.publicKey)
+  else:
+    self.view.showToastLinkFailed()
 
 ################################################################################
 ## authentication module
@@ -2196,69 +2175,48 @@ method onProfileMigrationFlowClosed*[T](self: Module[T]) =
   self.profileMigrationFlowInProgress = false
 
 
-method activateStatusDeepLink*[T](self: Module[T], statusDeepLink: string) =
-  if not self.chatsLoaded:
-    self.statusDeepLinkToActivate = statusDeepLink
+method activateStatusDeepLink*[T](self: Module[T], statusDeepLink: string, activatedInApp = false) =
+  let url = self.pendingDeepLink.submit(statusDeepLink).valueOr:
     return
 
   self.view.closePopupsRequested()
 
-  if statusDeepLink.contains("/wc?"):
-    self.view.wcLinkActivated(statusDeepLink)
-    return
-  if self.activateThreadNotificationDeepLink(statusDeepLink):
-    return
-  if self.activateThreadDeepLink(statusDeepLink):
-    return
-  if self.activateMessageDeepLink(statusDeepLink):
-    return
-  # Generic, id-less navigation deep links (e.g. bundled in remote push notifications).
-  # Matched before the chat/community/contact routes so the reserved keywords never
-  # collide with a public-chat link of the form `status-app://<id>`.
-  let genericNavTarget = extractGenericNavTargetFromDeepLink(statusDeepLink)
-  case genericNavTarget
-  of DEEP_LINK_NAV_ACTIVITY_CENTER:
-    self.view.openActivityCenter(ACTIVITY_CENTER_ALL_GROUP)
-    return
-  of DEEP_LINK_NAV_CONTACT_REQUESTS:
-    self.view.openActivityCenter(ACTIVITY_CENTER_CONTACT_REQUESTS_GROUP)
-    return
-  of DEEP_LINK_NAV_CHATS:
-    self.setActiveSectionById(singletonInstance.userProfile.getPubKey())
-    self.view.navigateToMessageList()
-    return
-  else:
-    info "No generic navigation target found in deep link"
-    discard
+  let link = classifyDeepLink(url)
+  case link.kind
+  of DeepLinkKind.WalletConnect:
+    self.view.wcLinkActivated(link.url)
+  of DeepLinkKind.ThreadNotification:
+    self.activateThreadNotificationDeepLink(link.url)
+  of DeepLinkKind.Thread:
+    self.activateThreadDeepLink(link.url)
+  of DeepLinkKind.Message:
+    self.activateMessageDeepLink(link.url)
+  of DeepLinkKind.Navigation:
+    self.activateNavigationLink(link.navigation)
+  of DeepLinkKind.OneToOneChat:
+    self.activateOneToOneChatDeepLink(link.chatId)
+  of DeepLinkKind.GroupChat:
+    self.activateGroupChatDeepLink(link.chatId)
+  of DeepLinkKind.CommunityRequests:
+    self.activateCommunityRequestsDeepLink(link.communityId)
+  of DeepLinkKind.Shared:
+    self.activateSharedDeepLink(link.url)
+  of DeepLinkKind.WebPage:
+    if activatedInApp:
+      # asks first, like any other web link in the app
+      self.view.emitOpenUrlSignal(link.url)
+    else:
+      # An external hand-off would bounce straight back when Status is the default browser.
+      self.openUrlInNewBrowserTab(link.url)
+  of DeepLinkKind.Unknown:
+    self.view.showToastLinkFailed()
+  of DeepLinkKind.External:
+    self.view.emitOpenUrlSignal(link.url)
 
-  if self.activateChatDeepLink(statusDeepLink):
-    return
-
-  let urlData = self.sharedUrlsModule.parseSharedUrl(statusDeepLink)
-  if urlData.notASupportedStatusLink:
-    if isStatusWebUrl(statusDeepLink):
-      # Unresolvable status.app link: an external hand-off would route straight
-      # back here when Status holds the browser role (default browser on
-      # Android) — a dead-end bounce via the external-open dialog. Open it as
-      # an in-app browser tab instead, same as the browser-candidacy route of
-      # the external intake seam.
-      self.openUrlInNewBrowserTab(statusDeepLink)
-      return
-    # Just open it in the browser
-    self.view.emitOpenUrlSignal(statusDeepLink)
-    return
-  if urlData.channel.uuid != "":
-    self.onStatusUrlRequested(StatusUrlAction.OpenCommunityChannel, urlData.community.communityId, urlData.channel.uuid,
-      url="", userId="")
-    return
-  if urlData.community.communityId != "":
-    self.onStatusUrlRequested(StatusUrlAction.OpenCommunity, urlData.community.communityId, channelId="",
-      url="", userId="")
-    return
-  if urlData.contact.publicKey != "":
-    self.onStatusUrlRequested(StatusUrlAction.DisplayUserProfile, communityId="", channelId="", url="",
-      userId = urlData.contact.publicKey)
-    return
+method onLinkHandlersReady*[T](self: Module[T]) =
+  let pendingLink = self.pendingDeepLink.onHandlersReady()
+  if pendingLink.isSome:
+    self.activateStatusDeepLink(pendingLink.get)
 
 method openUrlInNewBrowserTab*[T](self: Module[T], url: string) =
   ## Browser-tab route of the external intake seam: an externally received web

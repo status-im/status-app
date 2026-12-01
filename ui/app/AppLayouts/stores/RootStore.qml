@@ -147,13 +147,12 @@ QtObject {
         if (!link)
             return
 
-        if (link.includes("/cc/") ||
-                link.includes("/p/") ||
-                link.includes("/g/")) {
-            root.setNavToMsgDetailsFlag(true)
-        }
-
         internal.mainModuleInst.activateStatusDeepLink(link)
+    }
+
+    // Links wait in the backend until the main UI listens for them
+    function notifyLinkHandlersReady() {
+        internal.mainModuleInst.linkHandlersReady()
     }
 
     function setNthEnabledSectionActive(nthSection) {
@@ -297,6 +296,18 @@ QtObject {
                 root.wcLinkActivated(url)
             }
 
+            function onNavigationActionRequested(action: string) {
+                root.navigationActionRequested(action)
+            }
+
+            function onSettingsLinkActivated(linkKey: string) {
+                root.settingsLinkActivated(linkKey)
+            }
+
+            function onShowToastLinkFailed() {
+                root.showToastLinkFailed()
+            }
+
             function onProfileMigrationFlowRequested(migrateToKeycard) {
                 root.profileMigrationFlowRequested(migrateToKeycard)
             }
@@ -340,6 +351,9 @@ QtObject {
     signal launchShareFlow(string text, var imagePaths)
     signal openActivityCenter()
     signal wcLinkActivated(string link)
+    signal navigationActionRequested(string action)
+    signal settingsLinkActivated(string linkKey)
+    signal showToastLinkFailed()
     signal profileMigrationFlowRequested(bool migrateToKeycard)
     signal displayUserProfile(string publicKey)
     signal showToastPairingFallbackCompleted()
@@ -421,12 +435,17 @@ QtObject {
     }
 
     signal communityMemberStatusEphemeralNotification(string communityName, string memberName, int state)
+    signal communityMembershipRequestsRequested(string communityId)
 
     readonly property Connections _communityRelatedMainModuleConnections: Connections {
         target: internal.mainModuleInst
 
         function onCommunityMemberStatusEphemeralNotification(communityName: string, memberName: string, state: int) {
             root.communityMemberStatusEphemeralNotification(communityName, memberName, state)
+        }
+
+        function onOpenCommunityMembershipRequestsView(sectionId: string) {
+            root.communityMembershipRequestsRequested(sectionId)
         }
     }
 

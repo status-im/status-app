@@ -4,7 +4,6 @@ import QtQuick
 // plain settable property (no nim context modules behind it)
 QtObject {
     property var communityId
-    property bool isModuleReady: true
     property bool joined: false
     property bool allChannelsAreHiddenBecauseNotPermitted: false
     property int communityMemberReevaluationStatus: 0
@@ -16,7 +15,6 @@ QtObject {
 
     signal communityAccessFailed(string communityId)
     signal allSharedAddressesSigned()
-    signal communityMembershipNotificationReceived()
     signal acceptRequestToJoinCommunityRequested(string requestId, string communityId)
     signal declineRequestToJoinCommunityRequested(string requestId, string communityId)
 

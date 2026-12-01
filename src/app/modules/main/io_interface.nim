@@ -355,7 +355,10 @@ method onProfileMigrationFlowClosed*(self: AccessInterface) {.base.} =
 method onMyRequestAdded*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method activateStatusDeepLink*(self: AccessInterface, statusDeepLink: string) {.base.} =
+method activateStatusDeepLink*(self: AccessInterface, statusDeepLink: string, activatedInApp = false) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method onLinkHandlersReady*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method openUrlInNewBrowserTab*(self: AccessInterface, url: string) {.base.} =

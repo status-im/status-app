@@ -109,4 +109,5 @@ QtObject {
     function loadMembersForSectionId(sectionId) {}
     function loadAdminMembersForSectionId(sectionId) {}
     function releaseAdminMembersForSectionId(sectionId) {}
+    function collectCommunityMetricsMessagesCount(intervals) {}
 }

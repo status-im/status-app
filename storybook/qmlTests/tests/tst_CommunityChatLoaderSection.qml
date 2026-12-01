@@ -342,6 +342,33 @@ Item {
                       "clicking a channel must select it, active: " + mock.activeChatId)
         }
 
+        function test_membershipRequestsAskedWhileLoadingOpenOnceLoaded() {
+            mock.memberRole = Constants.memberRole.owner
+            mock.install()
+
+            harness.active = true
+            const loader = harness.item
+            verify(!!loader)
+            verify(loader.status !== Loader.Ready, "the section must still be loading")
+            appRootStoreMock.communityMembershipRequestsRequested(mock.communityId)
+
+            tryVerify(() => loader.status === Loader.Ready, 10000)
+            tryCompare(loader.item, "currentIndex", 1)
+        }
+
+        function test_membershipRequestsOfAnotherCommunityAreIgnored() {
+            mock.memberRole = Constants.memberRole.owner
+            mock.install()
+
+            harness.active = true
+            const loader = harness.item
+            verify(!!loader)
+            appRootStoreMock.communityMembershipRequestsRequested("0xanother")
+
+            tryVerify(() => loader.status === Loader.Ready, 10000)
+            compare(loader.item.currentIndex, 0)
+        }
+
         function test_clickSelectsChannelAsAdmin() {
             mock.memberRole = Constants.memberRole.owner
             mock.install()

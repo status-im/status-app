@@ -202,14 +202,6 @@ StackLayout {
         }
     }
 
-    Connections {
-        target: root.communityAccessStore
-        function onCommunityMembershipNotificationReceived() {
-            root.switchToCommunitySettingsSubsection(Constants.CommunitySettingsSections.Members,
-                                                     Constants.CommunityMembershipSubSections.MembershipRequests)
-        }
-    }
-
     function switchToCommunitySettingsSubsection(subsection: int, subsectionItem: int) {
         d.openCommunitySettingsSubsection(subsection, subsectionItem)
     }

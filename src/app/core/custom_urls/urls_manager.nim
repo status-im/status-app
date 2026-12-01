@@ -15,10 +15,6 @@ export ShareIntakeWakeUrl, isShareIntakeWakeUrl
 logScope:
   topics = "urls-manager"
 
-const StatusInternalLink* = "status-app://"
-const StatusExternalLink* = "https://status.app/"
-const ThreadNotificationInternalLink = StatusInternalLink & "thread-notification?"
-
 proc intakeImagePaths(parsed: JsonNode): seq[string] =
   ## imagePaths array of a slot payload (optional key; absent means none).
   for pathNode in parsed{"imagePaths"}.getElems():
@@ -85,16 +81,6 @@ QtObject:
         warn "pending intake slot payload has an unknown type", payload
     except CatchableError:
       warn "pending intake slot payload is not valid JSON", payload
-
-  proc convertInternalLinkToExternal*(statusDeepLink: string): string =
-    if statusDeepLink.startsWith(ThreadNotificationInternalLink):
-      return statusDeepLink
-
-    let idx = find(statusDeepLink, StatusInternalLink)
-    result = statusDeepLink
-    if idx != -1:
-      result = statusDeepLink[idx + StatusInternalLink.len .. ^1]
-      result = StatusExternalLink & result
 
   proc onUrlActivated*(self: UrlsManager, urlRaw: string) {.slot.} =
     if not self.intakeSlot.isNil and self.intakeSlot.isActive() and
@@ -179,8 +165,7 @@ QtObject:
 
     let self = result
     result.intake.onDeepLinkUrl = proc(url: string) =
-      let data = StatusUrlArgs(url: convertInternalLinkToExternal(url))
-      self.events.emit(SIGNAL_STATUS_URL_ACTIVATED, data)
+      self.events.emit(SIGNAL_STATUS_URL_ACTIVATED, StatusUrlArgs(url: url))
     result.intake.onBrowserTabUrl = proc(url: string) =
       self.events.emit(SIGNAL_EXTERNAL_URL_INTAKE_BROWSER_TAB,
         ExternalUrlIntakeArgs(url: url))

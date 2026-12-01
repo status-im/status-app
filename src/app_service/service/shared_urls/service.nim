@@ -42,7 +42,6 @@ QtObject:
     except Exception as e:
       if not e.msg.contains("not a status shared url"):
         error "failed to parse shared url: ", url, errDesription = e.msg
-      result.notASupportedStatusLink = true
 
   proc createMessageUrl*(self: Service, chatId: string, messageId: string): string =
     try:

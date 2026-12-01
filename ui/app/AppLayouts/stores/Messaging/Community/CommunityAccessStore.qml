@@ -43,7 +43,6 @@ StatusQUtils.QObject {
     // Meant to be connected to by slot in the UI
     signal communityAccessFailed(string communityId)
     signal allSharedAddressesSigned()
-    signal communityMembershipNotificationReceived()
 
     // Meant to be called from the UI and connected to by slot in another parent store
     signal acceptRequestToJoinCommunityRequested(string requestId, string communityId)
@@ -92,30 +91,12 @@ StatusQUtils.QObject {
     // ** Stores' internal API region:
     // **
 
-    // Indicates whether the current community module is initialized and available.
-    required property bool isModuleReady
-
     // Private property used to define context properties asignements and other private stuff.
     QtObject {
         id: d
 
-        readonly property var mainModuleInst: mainModule
         readonly property var communitiesModuleInst: communitiesModule
         readonly property var localAccountSettingsInst: localAccountSettings
-    }
-
-    readonly property Connections mainModuleInstConnections: Connections {
-        target: d.mainModuleInst
-        enabled: root.isModuleReady
-
-        // TODO: Review this trigger on the business-logic side since it will not be the
-        // one conditioning any UI navigation explicitly (it seems it's related to some OS notifications)
-        function onOpenCommunityMembershipRequestsView(sectionId: string) {
-            if(root.mySectionId !== sectionId)
-                return
-
-            root.communityMembershipNotificationReceived()
-        }
     }
 
     readonly property Connections communitiesModuleConnections: Connections {
