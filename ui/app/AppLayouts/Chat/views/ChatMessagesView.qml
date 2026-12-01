@@ -275,6 +275,7 @@ Item {
                 return
 
             d.captureRecord()
+            d.cancelMentionJump()
             d.closeLoadingBatch()
             d.forgetRequests()
 
@@ -301,6 +302,7 @@ Item {
         }
 
         function forgetRequests() {
+            d.cancelMentionJump()
             d.closeFetchBatch()
             d.fetchPending = false
             d.fetchForRequest = false
@@ -554,8 +556,8 @@ Item {
             // have since reached the bottom band, reveal the newest rows there.
             if (followNewest)
                 d.scrollToBottom()
-            else if (added > 0)
-                // Admit the older page in the same batch as the answer.
+            else if (added > 0 && !d.jumpKey)
+                // A jump already placed the window around its target.
                 messageWindow.growEnd(added)
 
             if (forRequest)
@@ -578,10 +580,11 @@ Item {
         // row is positioned inside the reveal of the batch that brings it, so
         // it appears already in place.
         property string jumpKey: ""
+        property string mentionJumpKey: ""
         property bool toNewest: false
 
         function moveWindowAsBatch(move) {
-            const own = !d.loadingBatch
+            const own = !d.loadingBatch && !d.fetchOwnsBatch
 
             if (own)
                 chatLogView.beginBatch()
@@ -594,38 +597,54 @@ Item {
 
         function goToMessage(messageIndex) {
             const key = SQUtils.ModelUtils.get(root.messageStore.messagesModel, messageIndex, "id")
+            d.goToMessageByKey(key, false)
+        }
 
-            if (key === undefined || key === null || key === "")
+        function goToMessageByKey(key, markMentionRead) {
+            if (!key)
                 return
 
             d.toNewest = false
+            d.pendingRestore = null
+            d.deferredRecord = null
             d.jumpKey = key
             d.deferredJump = ""
-            d.deferredRecord = null
-            d.pendingRestore = null
+            d.mentionJumpKey = markMentionRead ? key : ""
 
-            if (chatLogView.rowForKey(key) < 0)
+            // A pending page can still trim a row the window currently holds.
+            if (messageWindow.growing || chatLogView.rowForKey(key) < 0)
                 d.moveWindowAsBatch(() => messageWindow.moveToKey(key))
 
-            // The window already held it, or moving it changed no rows: there
-            // is no batch to complete the jump in.
+            d.applyJumpWhenIdle()
+        }
+
+        function applyJumpWhenIdle() {
             if (!chatLogView.busy)
                 d.applyJump()
+        }
+
+        function cancelMentionJump() {
+            if (d.jumpKey === d.mentionJumpKey)
+                d.jumpKey = ""
+            d.mentionJumpKey = ""
         }
 
         function applyJump() {
             if (!d.jumpKey)
                 return
 
-            const row = chatLogView.rowForKey(d.jumpKey)
+            const key = d.jumpKey
+            const row = chatLogView.rowForKey(key)
             d.jumpKey = ""
 
-            if (row >= 0)
-                chatLogView.positionViewAtRow(row, WindowedView.PositionMode.Center)
+            const accepted = row >= 0 && chatLogView.positionViewAtRow(row, WindowedView.PositionMode.Center)
+            if (!accepted && d.mentionJumpKey === key)
+                d.cancelMentionJump()
         }
 
         function scrollToBottom() {
             d.jumpKey = ""
+            d.mentionJumpKey = ""
             d.pendingRestore = null
 
             if (messageWindow.moreAvailableStart) {
@@ -931,7 +950,13 @@ Item {
         function onMessagesModelChanged() {
             d.attach(d.wantedStore)
         }
+
+        function onThreadIdChanged() {
+            d.cancelMentionJump()
+        }
     }
+
+    onChatContentModuleChanged: d.cancelMentionJump()
 
     Connections {
         target: root.rootStore
@@ -950,6 +975,7 @@ Item {
 
         // while the outgoing rows still have their geometry
         function onModelAboutToBeReset() {
+            d.cancelMentionJump()
             if (!d.attaching)
                 d.captureRecord()
         }
@@ -967,6 +993,8 @@ Item {
 
         function onRowsRemoved() {
             d.updateHistoryEnded()
+            if (d.mentionJumpKey && messageWindow.rowForKey(d.mentionJumpKey) < 0)
+                d.cancelMentionJump()
         }
 
         function onRowsMoved() {
@@ -1136,12 +1164,31 @@ Item {
 
         onMoreRequested: edge => d.fetchMore(edge)
         onBatchRevealed: d.onRevealed()
+        onUserScrolled: d.cancelMentionJump()
+
+        // A history request that adds no rows can finish without a reveal.
+        onBusyChanged: {
+            if (!busy && d.jumpKey)
+                pendingJumpTimer.restart()
+        }
+
+        Timer {
+            id: pendingJumpTimer
+            interval: 0
+            onTriggered: d.applyJumpWhenIdle()
+        }
 
         onRowPositioned: row => {
             const shell = chatLogView.itemAtRow(row)
 
             if (shell && shell.content)
                 shell.content.startMessageFoundAnimation()
+
+            const key = chatLogView.keyAtRow(row)
+            if (d.mentionJumpKey && key === d.mentionJumpKey) {
+                d.mentionJumpKey = ""
+                root.chatContentModule.markMessageRead(key)
+            }
         }
 
         onMovementEnded: d.markAllMessagesReadIfMostRecentMessageIsInViewport()
@@ -1206,12 +1253,7 @@ Item {
 
         onRecentMessagesButtonClicked: d.scrollToBottom()
         onMentionsButtonClicked: {
-            const id = root.messageStore.firstUnseenMentionMessageId()
-
-            if (id !== "") {
-                root.messageStore.jumpToMessage(id)
-                root.chatContentModule.markMessageRead(id)
-            }
+            d.goToMessageByKey(root.messageStore?.firstUnseenMentionMessageId(), true)
         }
     }
 
