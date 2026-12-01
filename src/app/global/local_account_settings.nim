@@ -338,9 +338,9 @@ QtObject:
   # presence of the credential in secure storage, checkable pre-login); this flag governs
   # whether the credential gets (re-)stored after an explicit login — it survives logout
   # by design. Default false: existing users are opted out; new users opt in via the
-  # onboarding checkbox. Always false in TEST_MODE so e2e runs can never auto-login.
+  # onboarding checkbox.
   proc getStayLoggedIn*(self: LocalAccountSettings): bool {.slot.} =
-    if self.settings.isNil or TEST_MODE_ENABLED:
+    if self.settings.isNil:
       return false
     self.settings.value(LS_KEY_STAY_LOGGED_IN).boolVal
 
