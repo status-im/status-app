@@ -166,6 +166,18 @@ QtObject {
             Global.openBuyCryptoModalRequested(buyFormData)
         }
 
+        function launchBuy() {
+            if (!buyEnabled) {
+                console.warn("SendModalHandler: buy is disabled by feature flag")
+                return
+            }
+            buyFormData.resetFormData()
+            buyFormData.selectedWalletAddress = SQUtils.ModelUtils.get(root.walletRootStore.nonWatchAccounts, 0, "address")
+            buyFormData.selectedNetworkChainId = SQUtils.ModelUtils.getByKey(root.networksStore.activeNetworks, "layer", 1, "chainId")
+            buyFormData.selectedTokenGroupKey = buyFormData.defaultTokenGroupKey
+            Global.openBuyCryptoModalRequested(buyFormData)
+        }
+
         Component.onCompleted: {
             // It's requested from many nested places, so as a workaround we use
             // Global to shorten the path via global signal.
@@ -342,6 +354,9 @@ QtObject {
 
     function openSend() {
         sendModalHandler.openSend()
+    }
+    function openBuy() {
+        sendModalHandler.launchBuy()
     }
     function transferOwnership(tokenId, senderAddress, tokenName, tokenImage) {
         sendModalHandler.transferOwnership(tokenId, senderAddress, tokenName, tokenImage)

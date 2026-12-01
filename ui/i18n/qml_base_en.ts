@@ -1807,6 +1807,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this link. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 added to your trusted sites.</source>
         <translation type="unfinished"></translation>
     </message>

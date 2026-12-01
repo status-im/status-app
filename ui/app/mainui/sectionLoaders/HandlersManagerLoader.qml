@@ -136,6 +136,9 @@ Loader {
     function openSend() {
         invoke(() => root.item.openSend())
     }
+    function openBuy() {
+        invoke(() => root.item.openBuy())
+    }
     function transferOwnership(tokenId, senderAddress, tokenName, tokenImage) {
         invoke(() => root.item.transferOwnership(tokenId, senderAddress, tokenName, tokenImage))
     }

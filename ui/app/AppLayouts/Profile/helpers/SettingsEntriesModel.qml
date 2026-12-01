@@ -2,6 +2,8 @@ import QtQuick
 
 import utils
 
+import StatusQ.Core.Utils as SQUtils
+
 import QtModelsToolkit
 import SortFilterProxyModel
 
@@ -15,6 +17,7 @@ import SortFilterProxyModel
     Model structure:
 
     subsection          [int]    - identifier of the entry (Constants.settingsSubsection)
+    linkKey             [string] - name of the entry in a `settings/<linkKey>` link; permanent once published
     text                [string] - readable name of the entry
     icon                [string] - icon name
     badgeCount          [int]    - number presented on the badge
@@ -67,18 +70,21 @@ SortFilterProxyModel {
         },
         {
             subsection: Constants.settingsSubsection.profile,
+            linkKey: "profile",
             text: qsTr("Profile"),
             icon: "profile",
             isExperimental: false
         },
         {
             subsection: Constants.settingsSubsection.password,
+            linkKey: "password",
             text: qsTr("Password"),
             icon: "password",
             isExperimental: false
         },
         {
             subsection: Constants.settingsSubsection.keycardNew,
+            linkKey: "keycard",
             text: qsTr("Keycard"),
             icon: "keycard",
             isExperimental: false
@@ -159,6 +165,7 @@ SortFilterProxyModel {
         },
         {
             subsection: Constants.settingsSubsection.notifications,
+            linkKey: "notifications",
             text: qsTr("Notifications"),
             icon: "notification",
             group: root.preferencesGroupTitle,
@@ -193,6 +200,13 @@ SortFilterProxyModel {
             isExperimental: false
         }
     ]
+
+    // -1 when no visible entry has this link key
+    function subsectionForLinkKey(linkKey: string): int {
+        if (!linkKey)
+            return -1
+        return SQUtils.ModelUtils.getByKey(root, "linkKey", linkKey, "subsection") ?? -1
+    }
 
     function getNameForSubsection(subsection) {
         const entry = root.entries.find(entry => entry.subsection === subsection)

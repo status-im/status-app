@@ -70,6 +70,15 @@ StatusSectionLoader {
         }
     }
 
+    // A `settings/<linkKey>` link may arrive before the section is loaded
+    function openSubsectionByLinkKey(linkKey: string) {
+        if (root.item) {
+            root.item.openSubsectionByLinkKey(linkKey)
+            return
+        }
+        d.pendingLinkKey = linkKey
+    }
+
     // Signals re-emitted so AppMain can mutate appMainLocalSettings / Theme outside the loader
     signal themeChangeRequested(int theme)
     signal removeWhitelistedDomainRequested(int index)
@@ -152,6 +161,18 @@ StatusSectionLoader {
         item.settingsSubsection = Qt.binding(() => root.settingsSubsection)
         item.settingsSubSubsection = Qt.binding(() => root.settingsSubSubsection)
         item.visible = true
+
+        if (d.pendingLinkKey) {
+            const linkKey = d.pendingLinkKey
+            d.pendingLinkKey = ""
+            item.openSubsectionByLinkKey(linkKey)
+        }
+    }
+
+    QtObject {
+        id: d
+
+        property string pendingLinkKey
     }
 
     Connections {
