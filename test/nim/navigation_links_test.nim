@@ -1,4 +1,4 @@
-import std/[sequtils, strutils]
+import std/[json, sequtils, strutils]
 import unittest
 import results
 import app/global/app_sections_config
@@ -108,6 +108,25 @@ suite "navigation links":
         check manifest.contains(
           "android:scheme=\"https\" android:host=\"status.app\" android:pathPrefix=\"/" &
           entry.name & "/\"")
+
+  test "the UI gets every link with its kind and target":
+    let links = parseJson(navigationLinksJson())
+    check links.len == NavigationLinks.len
+    for i, entry in NavigationLinks:
+      checkpoint entry.name
+      check links[i]["name"].getStr == entry.name
+      check links[i]["kind"].getStr == $entry.kind
+      check links[i]["target"].getStr == entry.target
+      check links[i]["hasSubPaths"].getBool == entry.hasSubPaths
+
+  test "the kind names the UI matches on stay the same":
+    check $NavigationLinkKind.Section == "Section"
+    check $NavigationLinkKind.Chats == "Chats"
+    check $NavigationLinkKind.ActivityCenter == "ActivityCenter"
+    check $NavigationLinkKind.ContactRequests == "ContactRequests"
+    check $NavigationLinkKind.Action == "Action"
+    # a new kind also needs handling in NavigationLinksAdaptor.qml
+    check NavigationLinkKind.high == NavigationLinkKind.Action
 
   test "published names never disappear":
     let names = NavigationLinks.mapIt(it.name)

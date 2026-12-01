@@ -1,6 +1,8 @@
 import QtQuick
 import QtTest
 
+import StatusQ.Core.Utils as SQUtils
+
 import mainui.Handlers
 
 Item {
@@ -78,6 +80,26 @@ Item {
             const { handler, spies } = createHandler(data.properties)
             handler.open(data.action)
             verifyOnly(spies, "unavailable")
+        }
+
+        function test_actionsModelDescribesEveryAction() {
+            const { handler } = createHandler({})
+            for (const key of ["profile", "send", "swap", "buy", "receive"]) {
+                const action = SQUtils.ModelUtils.getByKey(handler.actionsModel, "key", key)
+                verify(!!action, key)
+                verify(action.name.length > 0, key)
+                verify(action.icon.length > 0, key)
+                compare(action.parentPath, key === "profile" ? "" : "wallet", key)
+                compare(action.available, true, key)
+            }
+        }
+
+        function test_actionsModelFollowsTheFlags() {
+            const { handler } = createHandler({})
+            handler.swapEnabled = false
+            tryVerify(() => !SQUtils.ModelUtils.getByKey(handler.actionsModel, "key", "swap", "available"))
+            compare(handler.isAvailable("swap"), false)
+            compare(handler.isAvailable("send"), true)
         }
 
         function test_profileNeedsNoWallet() {

@@ -12506,10 +12506,44 @@ al cargar</translation>
     </message>
 </context>
 <context>
+    <name>NavigationActionHandler</name>
+    <message>
+        <source>Profile</source>
+        <translation type="unfinished">Perfil</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">Enviar</translation>
+    </message>
+    <message>
+        <source>Swap</source>
+        <translation type="unfinished">Swap</translation>
+    </message>
+    <message>
+        <source>Buy</source>
+        <translation type="unfinished">Comprar</translation>
+    </message>
+    <message>
+        <source>Receive</source>
+        <translation type="unfinished">Recibir</translation>
+    </message>
+</context>
+<context>
     <name>NavigationEducationDialog</name>
     <message>
         <source>To open app menu</source>
         <translation>Para abrir el menú de la app</translation>
+    </message>
+</context>
+<context>
+    <name>NavigationLinksAdaptor</name>
+    <message>
+        <source>Activity Center</source>
+        <translation type="unfinished">Centro de actividad</translation>
+    </message>
+    <message>
+        <source>Contact requests</source>
+        <translation type="unfinished">Solicitudes de contacto</translation>
     </message>
 </context>
 <context>

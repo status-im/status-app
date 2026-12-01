@@ -12500,10 +12500,44 @@ chargement</translation>
     </message>
 </context>
 <context>
+    <name>NavigationActionHandler</name>
+    <message>
+        <source>Profile</source>
+        <translation type="unfinished">Profil</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">Envoyer</translation>
+    </message>
+    <message>
+        <source>Swap</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Buy</source>
+        <translation type="unfinished">Acheter</translation>
+    </message>
+    <message>
+        <source>Receive</source>
+        <translation type="unfinished">Recevoir</translation>
+    </message>
+</context>
+<context>
     <name>NavigationEducationDialog</name>
     <message>
         <source>To open app menu</source>
         <translation>Pour ouvrir le menu de l’application</translation>
+    </message>
+</context>
+<context>
+    <name>NavigationLinksAdaptor</name>
+    <message>
+        <source>Activity Center</source>
+        <translation type="unfinished">Centre d’activité</translation>
+    </message>
+    <message>
+        <source>Contact requests</source>
+        <translation type="unfinished">Demandes de contact</translation>
     </message>
 </context>
 <context>

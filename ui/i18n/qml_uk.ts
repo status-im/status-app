@@ -12570,10 +12570,44 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>NavigationActionHandler</name>
+    <message>
+        <source>Profile</source>
+        <translation type="unfinished">Профіль</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">Надіслати</translation>
+    </message>
+    <message>
+        <source>Swap</source>
+        <translation type="unfinished">Обмін</translation>
+    </message>
+    <message>
+        <source>Buy</source>
+        <translation type="unfinished">Купити</translation>
+    </message>
+    <message>
+        <source>Receive</source>
+        <translation type="unfinished">Отримати</translation>
+    </message>
+</context>
+<context>
     <name>NavigationEducationDialog</name>
     <message>
         <source>To open app menu</source>
         <translation>Щоб відкрити меню</translation>
+    </message>
+</context>
+<context>
+    <name>NavigationLinksAdaptor</name>
+    <message>
+        <source>Activity Center</source>
+        <translation type="unfinished">Центр активності</translation>
+    </message>
+    <message>
+        <source>Contact requests</source>
+        <translation type="unfinished">Запити у контакти</translation>
     </message>
 </context>
 <context>
