@@ -3133,8 +3133,9 @@ Item {
 
         delegate: EphemeralToastDelegate {
             width: ListView.view.width
-            rootStore: appMain.rootStore
-            toastsManager: appMain.toastsManager
+            onActionRequested: (actionType, actionData) => appMain.toastsManager.doAction(actionType, actionData)
+            onNotificationClicked: (timestamp) => appMain.rootStore.ephemeralNotificationClicked(timestamp)
+            onNotificationRemoved: (timestamp) => appMain.rootStore.removeEphemeralNotification(timestamp)
         }
     }
 

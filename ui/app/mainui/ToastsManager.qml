@@ -295,7 +295,15 @@ QtObject {
             root.rootChatStore.setActiveCommunity(actionData)
             return
         case ToastsManager.ActionType.OpenNewsMessagePopup:
-            Global.openNewsMessagePopupRequested(JSON.parse(actionData))
+            if (!actionData) {
+                console.warn("Missing news toast data")
+                return
+            }
+            try {
+                Global.openNewsMessagePopupRequested(JSON.parse(actionData))
+            } catch (error) {
+                console.warn("Invalid news toast data:", error)
+            }
             return
         case ToastsManager.ActionType.OpenFinaliseOwnershipPopup:
             Global.openFinaliseOwnershipPopup(actionData)

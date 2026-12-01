@@ -39,6 +39,10 @@ Item {
             }
         }
 
+        function ephemeralNotificationClicked(timestamp) {
+            // The production handler records the click for analytics.
+        }
+
         function displayEphemeralNotification(title, subTitle, image, icon, iconColor,
                                               loading, ephNotifType, actionType, actionData, url) {
             notifications = notifications.concat([{
@@ -113,8 +117,9 @@ Item {
 
             delegate: EphemeralToastDelegate {
                 width: ListView.view.width
-                rootStore: mockRootStore
-                toastsManager: root.manager
+                onActionRequested: (actionType, actionData) => root.manager.doAction(actionType, actionData)
+                onNotificationClicked: (timestamp) => mockRootStore.ephemeralNotificationClicked(timestamp)
+                onNotificationRemoved: (timestamp) => mockRootStore.removeEphemeralNotification(timestamp)
 
                 // Simulate removal before the link handler continues.
                 onOpenChanged: {

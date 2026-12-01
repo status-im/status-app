@@ -2,15 +2,16 @@ import QtQuick
 
 import StatusQ.Components
 
-import AppLayouts.stores
 import utils
 
 StatusToastMessage {
-    id: toast
+    id: root
 
     required property var model
-    required property RootStore rootStore
-    required property ToastsManager toastsManager
+
+    signal actionRequested(int actionType, var actionData)
+    signal notificationClicked(int timestamp)
+    signal notificationRemoved(int timestamp)
 
     readonly property bool isTokenToast:
         model.actionType === ToastsManager.ActionType.OpenFirstCommunityTokenPopup ||
@@ -32,18 +33,18 @@ StatusToastMessage {
     duration: model.durationInMs
     onClicked: {
         if (model.actionType === ToastsManager.ActionType.OpenNewsMessagePopup)
-            toast.toastsManager?.doAction(model.actionType, model.actionData)
+            root.actionRequested(model.actionType, model.actionData)
         else
-            toast.rootStore.ephemeralNotificationClicked(model.timestamp)
-        toast.open = false
+            root.notificationClicked(model.timestamp)
+        root.open = false
     }
     onLinkActivated: (link) => {
         // Closing can remove the model row before the action runs.
         const actionType = model.actionType
         const actionData = model.actionData
-        toast.open = false
+        root.open = false
         if (actionType !== ToastsManager.ActionType.None) {
-            toast.toastsManager?.doAction(actionType, actionData)
+            root.actionRequested(actionType, actionData)
             return
         }
 
@@ -58,6 +59,6 @@ StatusToastMessage {
             Global.requestOpenLink(link)
     }
     onClose: {
-        toast.rootStore.removeEphemeralNotification(model.timestamp)
+        root.notificationRemoved(model.timestamp)
     }
 }
