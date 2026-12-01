@@ -134,6 +134,9 @@ profileShowcaseEveryone = {"container": contextMenu_PopupItem, "enabled": True, 
 # Password view
 mainWindow_PasswordView = {"container": statusDesktop_mainWindow, "type": "ChangePasswordView", "unnamed": 1, "visible": True}
 
+# Notifications view
+mainWindow_NotificationsView = {"container": statusDesktop_mainWindow, "type": "NotificationsView", "unnamed": 1, "visible": True}
+
 # Syncing Settings View
 mainWindow_SyncingView = {"container": statusDesktop_mainWindow, "type": "SyncingView", "unnamed": 1, "visible": True}
 syncingInstructionsLayout = {"container": settingsContentBase_ScrollView, "id": "instructionsLayout", "type": "ColumnLayout", "unnamed": 1, "visible": True}

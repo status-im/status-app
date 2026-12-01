@@ -1065,6 +1065,8 @@ modalHeader_HeaderTitleText = {"container": statusDesktop_mainWindow_overlay, "o
 """Swap popup"""
 
 swapPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "SwapModal", "type": "PopupItem", "visible": True}
+buyCryptoModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "BuyCryptoModal", "type": "PopupItem", "visible": True}
+confirmExternalLinkPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "ConfirmExternalLinkPopup", "type": "PopupItem", "visible": True}
 swapModalCloseButton = {"container": swapPopup, "objectName": "closeButton", "type": "StatusFlatRoundButton", "visible": True}
 swapModalPayPanel = {"container": swapPopup, "objectName": "payPanel", "type": "SwapInputPanel", "visible": True}
 swapModalReceivePanel = {"container": swapPopup, "objectName": "receivePanel", "type": "SwapInputPanel", "visible": True}
