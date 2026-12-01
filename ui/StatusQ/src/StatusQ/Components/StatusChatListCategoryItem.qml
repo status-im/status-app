@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Controls
 
 import StatusQ.Core
@@ -12,7 +13,7 @@ Control {
     implicitWidth: 288
     implicitHeight: 34
 
-    horizontalPadding: Theme.halfPadding
+    horizontalPadding: Math.max(Theme.halfPadding, 8)
 
     property string text
     property bool opened: true
@@ -37,15 +38,14 @@ Control {
         radius: Theme.radius
     }
 
-    contentItem: Item {
+    contentItem: RowLayout {
         HoverHandler {
             id: hoverHandler
             cursorShape: root.cursorShape
         }
 
         StatusBaseText {
-            width: Math.min(implicitWidth, parent.width)
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.fillWidth: true
             font.weight: root.hasUnreadMessages ? Font.Bold : Font.Medium
             elide: Text.ElideRight
             color: {
@@ -61,14 +61,11 @@ Control {
             text: root.text
         }
         Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
             spacing: 1
             StatusChatListCategoryItemButton {
                 id: addButton
                 objectName: "categoryItemButtonAdd"
                 icon.name: "add"
-                icon.width: 20
                 visible: (root.showAddButton && (hoverHandler.hovered || root.highlighted))
                 onClicked: mouse => root.addButtonClicked(mouse)
                 tooltip.text: qsTr("Add channel inside category")
@@ -77,7 +74,6 @@ Control {
                 id: menuButton
                 objectName: "categoryItemButtonMore"
                 icon.name: "more"
-                icon.width: 21
                 visible: (root.showMenuButton && (hoverHandler.hovered || root.highlighted))
                 onClicked: mouse => root.menuButtonClicked(mouse)
                 tooltip.text: qsTr("More")
@@ -86,7 +82,6 @@ Control {
                 id: toggleButton
                 objectName: "categoryItemButtonToggle"
                 icon.name: "chevron-down"
-                icon.width: 18
                 icon.rotation: root.opened ? 0 : 270
                 Behavior on icon.rotation { RotationAnimation {direction: RotationAnimation.Shortest; duration: ThemeUtils.AnimationDuration.Fast}}
                 onClicked: mouse => root.toggleButtonClicked(mouse)
