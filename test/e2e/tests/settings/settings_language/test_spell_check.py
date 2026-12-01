@@ -10,6 +10,7 @@ from constants.messaging import (
 )
 from driver.aut import AUT
 from gui.main_window import MainWindow
+from helpers.onboarding_helper import login_with_password_on_macos, wait_until_auto_logged_in
 from gui.screens.messages import MessagesScreen
 
 
@@ -55,7 +56,9 @@ def test_spell_check(aut: AUT, main_screen: MainWindow, user_account):
     with step('Spell check stays off after restart'):
         aut.restart()
         main_screen.prepare()
-        main_screen.authorize_user(user_account)
+        # TODO: remove when proper signing is in place.
+        if not login_with_password_on_macos(main_screen, user_account):
+            wait_until_auto_logged_in(main_screen)
         group_chat = _open_group_chat_in_general_channel(main_screen, community.name)
         _type_misspelled_word(group_chat)
         group_chat.wait_for_no_spell_issues()
