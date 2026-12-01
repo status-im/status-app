@@ -1197,6 +1197,17 @@ Item {
 
         // ── paste URL over selection: link wrapping ──────────────────────────────
 
+        // A link typed right before a mention ends there: the mention's object
+        // character is not part of the URL.
+        function test_linkEndsBeforeMention() {
+            const url = "https://status.im/about"
+            control.loadText("see " + url)
+            control.insertMention(control.length, "@alice", "0xabc")
+            tryCompare(linksRepeater, "count", 1)
+            compare(linksRepeater.itemAt(0).text, url)
+            compare(linksRepeater.itemAt(0).length, url.length)
+        }
+
         // Pasting a URL while plain text is selected wraps the selection as the link's label
         // ("[selection](url)") instead of replacing it, with the caret left just after the ")".
         function test_pasteUrlOverSelection_wrapsAsLink() {
