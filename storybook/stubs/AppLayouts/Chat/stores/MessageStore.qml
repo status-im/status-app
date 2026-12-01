@@ -130,7 +130,9 @@ QtObject {
     function fillGaps(messageId) {}
     function leaveChat() {}
     function addNewMessagesMarker() {}
-    function firstUnseenMentionMessageId() { return "" }
+    function firstUnseenMentionMessageId() {
+        return messageModule?.firstUnseenMentionMessageId?.() ?? ""
+    }
     function jumpToMessage(id) {
         if (messageModule && messageModule.jumpToMessage)
             messageModule.jumpToMessage(id)

@@ -254,6 +254,9 @@ Flickable {
     // reader already had, and should pass unnoticed.
     signal rowPositioned(int row)
 
+    // Fired when the viewport moves because of user input.
+    signal userScrolled()
+
     // Asks for more at one edge, once. Ignored while that edge is loading or has
     // nothing more to give.
     function requestMore(edge) {
@@ -1454,6 +1457,7 @@ Flickable {
             // A jump must not outlive the user's next move - the same lifetime
             // the resize anchor has.
             d.cancelPosition()
+            root.userScrolled()
 
             if (!d.loading && d.wave.length === 0) {
                 d.releaseAnchor()

@@ -84,8 +84,18 @@ Item {
         }
 
         property int markAllMessagesReadCalls: 0
+        property var markedMessages: []
         function markAllMessagesRead() { markAllMessagesReadCalls++ }
-        function markMessageRead(id) {}
+        function markMessageRead(id) {
+            markedMessages.push(id)
+            for (let i = 0; i < mockModel.count; ++i) {
+                if (mockModel.get(i).id === id) {
+                    mockModel.setProperty(i, "seen", true)
+                    chatDetails.notificationCount--
+                    return
+                }
+            }
+        }
 
         readonly property var chatDetails: QtObject {
             readonly property string id: moduleMock.mockChatId
@@ -97,7 +107,7 @@ Item {
             readonly property bool canView: true
             readonly property bool canPostReactions: true
             readonly property string emoji: ""
-            readonly property int notificationCount: 0
+            property int notificationCount: 0
         }
 
         readonly property var messagesModule: QtObject {
@@ -138,6 +148,15 @@ Item {
                     else
                         delete records[threadId]
                 }
+            }
+
+            function firstUnseenMentionMessageId() {
+                for (let i = model.count - 1; i >= 0; --i) {
+                    const message = model.get(i)
+                    if (message.mentioned && !message.seen)
+                        return message.id
+                }
+                return ""
             }
 
             // the messages this chat was asked to stop editing
@@ -228,6 +247,7 @@ Item {
             reactions: "",
             editMode: false,
             mentioned: false,
+            seen: true,
             senderEnsVerified: false,
             transactionParameters: "",
             albumImagesCount: 0,
@@ -298,6 +318,14 @@ Item {
         }
     }
 
+    Component {
+        id: viewLoaderComp
+
+        Loader {
+            sourceComponent: viewComp
+        }
+    }
+
     TestCase {
         name: "ChatMessagesViewPool"
         when: windowShown
@@ -316,6 +344,10 @@ Item {
             moduleB.messagesModule.loading = false
             moduleA.chatDetails.hasUnreadMessages = false
             moduleB.chatDetails.hasUnreadMessages = false
+            moduleA.chatDetails.notificationCount = 0
+            moduleB.chatDetails.notificationCount = 0
+            moduleA.markedMessages = []
+            moduleB.markedMessages = []
             moduleA.chatDetails.active = true
             moduleA.messagesModule.threadId = ""
             moduleA.messagesModule.keepUnread = false
@@ -989,6 +1021,202 @@ Item {
 
             verify(!view.chatLogView.atBottom || lv.rowForKey("a-0") < 0,
                    "away from the newest messages")
+        }
+
+        function receiveMention(i) {
+            const message = makeMessage("a", i)
+            message.mentioned = true
+            message.seen = false
+            messagesA.insert(0, message)
+            moduleA.chatDetails.notificationCount++
+            return message.id
+        }
+
+        function mentionBadge(view) {
+            const badge = findChild(view, "unreadMentionsButton")
+            verify(!!badge)
+            verify(badge.visible)
+            waitForRendering(badge, root.frameMs)
+            return badge
+        }
+
+        function messageIsOnScreen(log, key) {
+            const row = log.rowForKey(key)
+            if (row < 0)
+                return false
+            const offset = log.viewportOffsetToRow(row)
+            return offset <= 0 && offset > -log.height
+        }
+
+        function test_mentionBadgeJumpsToOldestUnreadMention() {
+            prewarmedPool()
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            moduleA.messagesModule.scrollToMessage(150)
+            tryVerify(() => messageIsOnScreen(log, "a-150"))
+
+            const oldest = receiveMention(-1)
+            const newest = receiveMention(-2)
+            compare(storeA.firstUnseenMentionMessageId(), oldest)
+            compare(log.rowForKey(oldest), -1)
+            compare(log.rowForKey(newest), -1)
+
+            mouseClick(mentionBadge(view))
+            compare(moduleA.markedMessages, [])
+            tryVerify(() => messageIsOnScreen(log, oldest))
+            tryCompare(moduleA.chatDetails, "notificationCount", 1)
+            compare(moduleA.markedMessages, [oldest])
+
+            mouseClick(mentionBadge(view))
+            tryVerify(() => messageIsOnScreen(log, newest))
+            compare(moduleA.markedMessages, [oldest, newest])
+        }
+
+        function test_mentionBadgeDuringHistoryFetch_data() {
+            return [{ tag: "finish-fetch", action: "finish" },
+                    { tag: "empty-page", action: "empty" },
+                    { tag: "page-awaiting-reveal", action: "staged" },
+                    { tag: "switch-chat", action: "switch" },
+                    { tag: "remove-target", action: "remove" },
+                    { tag: "jump-elsewhere", action: "jump" }]
+        }
+
+        function test_mentionBadgeDuringHistoryFetch(data) {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            // Keep the target in the window when the fetch adds no rows or
+            // when its rows are staged and the old end is about to be trimmed.
+            const mentionAlreadyInWindow = data.action === "empty" || data.action === "staged"
+            let mention = mentionAlreadyInWindow ? receiveMention(-1) : ""
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            if (!mention)
+                mention = receiveMention(-1)
+            const badge = mentionBadge(view)
+            if (data.action === "staged") {
+                moduleA.answer()
+                verify(log.busy)
+            }
+            mouseClick(badge)
+            compare(moduleA.markedMessages, [])
+
+            if (data.action === "switch") {
+                view.chatContentModule = moduleB
+                view.messageStore = storeB
+            } else if (data.action === "remove") {
+                messagesA.remove(0)
+            } else if (data.action === "jump") {
+                moduleA.messagesModule.scrollToMessage(25)
+            }
+
+            if (data.action === "empty") {
+                moduleA.answerOwed = false
+                moduleA.messagesModule.moreMessagesLoaded()
+            } else if (moduleA.answerOwed) {
+                moduleA.answer()
+            }
+            settle(view)
+            if (data.action === "finish" || mentionAlreadyInWindow) {
+                tryVerify(() => messageIsOnScreen(log, mention))
+                compare(moduleA.markedMessages, [mention])
+            } else {
+                if (data.action === "jump")
+                    tryVerify(() => messageIsOnScreen(log, "a-24"))
+                compare(moduleA.markedMessages, [])
+                compare(moduleB.markedMessages, [])
+            }
+        }
+
+        function test_destroyViewWithPendingJump() {
+            failOnWarning(/is not a function|invalid context/)
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const loader = createTemporaryObject(viewLoaderComp, root)
+            verify(!!loader && !!loader.item)
+            const view = loader.item
+            view.rowPool = pool
+            settle(view)
+            const log = view.chatLogView
+            log.autoRequest = false
+            receiveMention(-1)
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+            mouseClick(mentionBadge(view))
+            compare(moduleA.markedMessages, [])
+
+            moduleA.answerOwed = false
+            moduleA.messagesModule.moreMessagesLoaded()
+            verify(!log.busy)
+            loader.active = false
+            wait(root.quietMs)
+            compare(moduleA.markedMessages, [])
+        }
+
+        function test_mentionBadgeUserScrollCancelsPendingJump_data() {
+            return [{ tag: "wheel", action: "wheel" },
+                    { tag: "scrollbar", action: "scrollbar" }]
+        }
+
+        function test_mentionBadgeUserScrollCancelsPendingJump(data) {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            const mention = receiveMention(-1)
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            mouseClick(mentionBadge(view))
+            compare(moduleA.markedMessages, [])
+
+            const previousContentY = log.contentY
+            if (data.action === "wheel") {
+                mouseWheel(log, log.width / 2, log.height / 2, 0, 120)
+                tryVerify(() => !log.wheelScrolling && log.contentY !== previousContentY,
+                          5000, "the wheel moved the viewport")
+            } else {
+                const bar = log.ScrollBar.vertical
+                verify(!!bar && bar.visible)
+                const x = bar.width / 2
+                const startY = (bar.position + bar.size / 2) * bar.height
+                const endY = startY < bar.height / 2
+                              ? Math.min(bar.height - 2, startY + bar.height / 4)
+                              : Math.max(1, startY - bar.height / 4)
+                mousePress(bar, x, startY)
+                verify(bar.pressed)
+                mouseMove(bar, x, endY)
+                mouseRelease(bar, x, endY)
+                tryVerify(() => log.contentY !== previousContentY,
+                          5000, "the scrollbar moved the viewport")
+            }
+
+            const userPosition = messageIdAtViewportTop(view)
+            verify(!!userPosition)
+            moduleA.answerOwed = false
+            moduleA.messagesModule.moreMessagesLoaded()
+            settle(view)
+            wait(root.quietMs)
+
+            const afterResponse = messageIdAtViewportTop(view)
+            compare(afterResponse.key, userPosition.key, "the user's position is retained")
+            verify(Math.abs(afterResponse.offset - userPosition.offset) < 1,
+                   "the user's viewport offset is retained")
+            compare(moduleA.markedMessages, [])
         }
 
         function test_sendingReturnsToTheNewestMessage() {
