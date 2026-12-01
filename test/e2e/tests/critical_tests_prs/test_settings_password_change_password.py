@@ -7,6 +7,7 @@ from scripts.utils.generators import random_password_string
 
 from driver.aut import AUT
 from gui.main_window import MainWindow
+from helpers.onboarding_helper import login_with_password_on_macos, sign_out, wait_until_auto_logged_in
 
 @pytest.mark.critical
 def test_change_password_and_login(aut: AUT, main_screen: MainWindow, user_account):
@@ -22,13 +23,15 @@ def test_change_password_and_login(aut: AUT, main_screen: MainWindow, user_accou
         assert not restarting, \
             'Profiles created by this build use the fast password change; no restart expected'
 
-    with step('Restart application'):
+    with step('Restart logs in without a password'):
         aut.restart()
         main_screen.prepare()
-
-    with step('Login with new password'):
-        main_screen.authorize_user(UserAccount(name=user_account.name,
-                                               password=new_password))
+        changed = UserAccount(name=user_account.name, password=new_password)
+        # TODO: remove when proper signing is in place.
+        if not login_with_password_on_macos(main_screen, changed):
+            wait_until_auto_logged_in(main_screen)
+            sign_out(main_screen)
+            main_screen.authorize_user(changed)
 
     with step('Verify that the user logged in correctly'):
         online_identifier = main_screen.left_panel.open_online_identifier()

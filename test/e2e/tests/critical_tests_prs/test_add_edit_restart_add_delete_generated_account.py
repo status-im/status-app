@@ -6,6 +6,7 @@ from allure_commons._allure import step
 from constants.dock_buttons import DockButtons
 from constants.wallet import WalletNetworkSettings
 from driver.aut import AUT
+from helpers.onboarding_helper import login_with_password_on_macos, wait_until_auto_logged_in
 from helpers.wallet_helper import assert_authenticate_popup_not_appears
 from scripts.utils.generators import random_wallet_acc_keypair_name
 
@@ -57,7 +58,9 @@ def test_add_edit_restart_add_delete_generated_account(aut: AUT, main_screen: Ma
     with step('Restart application'):
         aut.restart()
         main_screen.prepare()
-        main_screen.authorize_user(user_account)
+        # TODO: remove when proper signing is in place.
+        if not login_with_password_on_macos(main_screen, user_account):
+            wait_until_auto_logged_in(main_screen)
 
     with step('Add second generated wallet account'):
         wallet = main_screen.left_panel.open_wallet()

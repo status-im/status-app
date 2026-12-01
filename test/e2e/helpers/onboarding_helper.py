@@ -22,6 +22,17 @@ def wait_until_login_screen(timeout_msec: int = APP_LOAD_TIMEOUT_MSEC):
     ReturningLoginView().wait_until_appears(timeout_msec)
 
 
+def login_with_password_on_macos(main_window, user_account) -> bool:
+    # TODO: remove when proper signing is in place.
+    # Ad-hoc signed macOS builds cannot use the data-protection keychain, so
+    # stay-logged-in never stores a credential and startup stops at the login screen.
+    if configs.system.get_platform() != 'Darwin':
+        return False
+    wait_until_login_screen()
+    main_window.authorize_user(user_account)
+    return True
+
+
 @allure.step('Wait until automatic login reaches the main window')
 def wait_until_auto_logged_in(main_window, timeout_msec: int = APP_LOAD_TIMEOUT_MSEC):
     login = ReturningLoginView()
@@ -36,6 +47,7 @@ def wait_until_auto_logged_in(main_window, timeout_msec: int = APP_LOAD_TIMEOUT_
 def sign_out(main_window):
     skip_post_login_popups_if_visible()
     main_window.left_panel.open_settings().left_panel.open_sign_out().sign_out()
+    wait_until_login_screen()
 
 
 @allure.step('Wait until user is logged in')

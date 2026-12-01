@@ -51,13 +51,11 @@ class AUT:
             self,
             app_path: SystemPath = configs.AUT_PATH,
             user_data: SystemPath = None,
-            test_mode: bool = True,
     ):
         self.path = app_path
         self.session = None
         self.pid = None
         self.port = None
-        self.test_mode = test_mode
         self.aut_id = f'AUT_{shortuuid.ShortUUID().random(length=8)}'
         self.app_data = configs.testpath.STATUS_DATA / f'app_{shortuuid.ShortUUID().random(length=10)}'
         if user_data is not None:
@@ -134,10 +132,9 @@ class AUT:
             **env_overrides,
             'QT_PLUGIN_PATH': os.pathsep.join(filter(None, [plugin_root, os.environ.get('QT_PLUGIN_PATH')])),
             'QT_QPA_GENERIC_PLUGINS': f'qmlinspector:{self.port}',
-            # The plugin's own switch, not STATUS_RUNTIME_TEST_MODE: some tests start the app with test mode off.
             'QML_INSPECTOR_ALLOW': '1',
+            'STATUS_RUNTIME_TEST_MODE': '1',
         }
-        child_env['STATUS_RUNTIME_TEST_MODE'] = '1' if self.test_mode else '0'
         LOG.info('AUT argv (%d parts): %s', len(command), command)
         try:
             with open(configs.AUT_LOG_FILE, "ab") as log:

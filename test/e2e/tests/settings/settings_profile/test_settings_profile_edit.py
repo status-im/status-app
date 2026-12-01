@@ -10,6 +10,7 @@ import constants
 from driver.aut import AUT
 from gui.components.changes_detected_popup import ChangesDetectedToastMessage
 from gui.main_window import MainWindow
+from helpers.onboarding_helper import login_with_password_on_macos, wait_until_auto_logged_in
 
 @pytest.mark.parametrize('bio, links', [pytest.param('This is my bio', constants.social_links)])
 @pytest.mark.smoke
@@ -39,7 +40,10 @@ def test_set_name_bio_social_links(main_screen: MainWindow, aut: AUT, user_accou
     with step('Restart application'):
         aut.restart()
         main_screen.prepare()
-        main_screen.authorize_user(user_account=UserAccount(name=new_user_name, password=user_account.password))
+        # TODO: remove when proper signing is in place.
+        if not login_with_password_on_macos(
+                main_screen, UserAccount(name=new_user_name, password=user_account.password)):
+            wait_until_auto_logged_in(main_screen)
 
     with step('Open profile settings and check new name, bio and links'):
         profile_settings = main_screen.left_panel.open_settings().left_panel.open_profile_settings()

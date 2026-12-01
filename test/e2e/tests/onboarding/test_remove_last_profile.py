@@ -5,6 +5,7 @@ from . import marks
 
 from driver.aut import AUT
 from gui.screens.onboarding import OnboardingWelcomeToStatusView, ReturningLoginView
+from helpers.onboarding_helper import sign_out
 
 pytestmark = marks
 
@@ -16,9 +17,8 @@ def _assert_welcome_screen():
 
 
 def test_remove_last_profile_shows_welcome(aut: AUT, main_screen: MainWindow, user_account):
-    with step('Restart application to the login screen'):
-        aut.restart()
-        main_screen.prepare()
+    with step('Sign out to the login screen'):
+        sign_out(main_screen)
         ReturningLoginView().wait_until_appears()
 
     with step('Remove the only profile from Manage profiles'):

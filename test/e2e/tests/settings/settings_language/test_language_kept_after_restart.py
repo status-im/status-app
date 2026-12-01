@@ -6,8 +6,7 @@ from allure_commons._allure import step
 from constants.onboarding import LanguageCodes
 from driver.aut import AUT
 from gui.main_window import MainWindow
-from gui.screens.onboarding import ReturningLoginView
-from helpers.onboarding_helper import wait_until_login_screen, wait_until_logged_in
+from helpers.onboarding_helper import login_with_password_on_macos, wait_until_auto_logged_in
 
 
 @pytest.mark.settings_language
@@ -21,10 +20,10 @@ def test_language_kept_after_settings_restart(aut: AUT, main_screen: MainWindow,
         language_settings.select_language(new_language.lower())
         language_settings.confirm_language_change()
 
-    with step('Log in again in the same process'):
-        wait_until_login_screen()
-        ReturningLoginView().log_in_with_password(user_account.password)
-        wait_until_logged_in(main_screen)
+    with step('Automatic login in the same process'):
+        # TODO: remove when proper signing is in place.
+        if not login_with_password_on_macos(main_screen, user_account):
+            wait_until_auto_logged_in(main_screen)
 
     with step(f'Language is {new_language} after logging in again'):
         language_settings = main_screen.left_panel.open_settings().left_panel.open_language_settings()
@@ -34,9 +33,9 @@ def test_language_kept_after_settings_restart(aut: AUT, main_screen: MainWindow,
     with step('Restart application'):
         aut.restart()
         main_screen.prepare()
-        wait_until_login_screen()
-        ReturningLoginView().log_in_with_password(user_account.password)
-        wait_until_logged_in(main_screen)
+        # TODO: remove when proper signing is in place.
+        if not login_with_password_on_macos(main_screen, user_account):
+            wait_until_auto_logged_in(main_screen)
 
     with step(f'Language is still {new_language}'):
         language_settings = main_screen.left_panel.open_settings().left_panel.open_language_settings()

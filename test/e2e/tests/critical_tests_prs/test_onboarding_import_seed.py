@@ -6,8 +6,7 @@ from web3 import Web3
 from constants import UserAccount
 from constants.dock_buttons import DockButtons
 from constants.wallet import WalletNetworkSettings
-from driver.aut import AUT
-from helpers.onboarding_helper import open_create_profile_view, import_seed_and_log_in
+from helpers.onboarding_helper import import_seed_and_log_in, open_create_profile_view, sign_out
 from scripts.utils.generators import random_mnemonic, get_wallet_address_from_mnemonic
 
 from gui.main_window import MainWindow
@@ -18,7 +17,6 @@ from helpers.settings_helper import open_wallet_settings, open_profile_settings
 @pytest.mark.smoke
 def test_import_and_reimport_random_seed(
         main_window: MainWindow,
-        aut: AUT,
         user_account: UserAccount,
         seed_phrase=random_mnemonic()
 ):
@@ -49,10 +47,10 @@ def test_import_and_reimport_random_seed(
         user_canvas = main_window.left_panel.open_online_identifier()
         profile_popup = user_canvas.open_profile_popup_from_online_identifier()
         assert profile_popup.user_name == user_account.name
+        main_window.left_panel.click()
 
-    with step('Restart application and try re-importing seed phrase again'):
-        aut.restart()
-        main_window.prepare()
+    with step('Sign out and try re-importing seed phrase again'):
+        sign_out(main_window)
         enter_seed_view = ReturningLoginView().add_existing_status_user().open_seed_phrase_view()
         enter_seed_view.fill_in_seed_phrase_grid(seed_phrase.split(), autocomplete=False)
 
