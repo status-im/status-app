@@ -49,3 +49,10 @@ lines per `### SC-<CODE>-NN` block. `qa-spec-lint` checks it and `qa-spec-render
 blocks. Numbers are permanent: a number used once, by a scenario,
 an edge case or a row since removed from the issue, is never used again. `qa-next-id <CODE>` gives
 the next one.
+
+Each block's `altitudes:` line lists the test levels that owe the requirement a test: `unit` (Go,
+Nim or C++ tests by developers), `component` (QML tests), `backend` (status-backend tests), `e2e`
+(Appium tests) and `manual` (exploratory, compatibility or security sessions). They come from the
+test plan: the Covers lines on its level sub-issues, the requirements its Test levels list names,
+and tests already written for the requirement. `blocked:<reason>` beside a level says what tooling
+stops it being automated. An out-of-scope requirement owes nothing: `altitudes: []`.
