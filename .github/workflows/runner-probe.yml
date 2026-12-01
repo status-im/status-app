@@ -1,0 +1,47 @@
+name: runner probe
+
+# Throwaway: shows whether a self-hosted Windows runner takes a job of this repository and what it has.
+on:
+  push:
+    branches:
+      - ab/issue-23185-selfhosted-probe
+
+permissions: {}
+
+jobs:
+  probe:
+    name: self-hosted windows-2025
+    runs-on: [self-hosted, windows-2025]
+    timeout-minutes: 5
+    steps:
+      - name: Runner
+        shell: powershell
+        run: |
+          "runner name:        $env:RUNNER_NAME"
+          "runner environment: $env:RUNNER_ENVIRONMENT"
+          "runner arch:        $env:RUNNER_ARCH"
+          $os = Get-CimInstance Win32_OperatingSystem
+          "system:             $($os.Caption) $($os.Version)"
+          $cs = Get-CimInstance Win32_ComputerSystem
+          "cpu threads:        $($cs.NumberOfLogicalProcessors)"
+          "memory, GB:         $([math]::Round($cs.TotalPhysicalMemory / 1GB))"
+          $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"
+          "free disk, GB:      $([math]::Round($disk.FreeSpace / 1GB))"
+      - name: Desktop session
+        shell: powershell
+        run: |
+          # A runner that is a Windows service is in session 0 and has no desktop: the app shows no window there.
+          "session id:         $((Get-Process -Id $PID).SessionId)"
+          "interactive:        $([Environment]::UserInteractive)"
+          "system account:     $([Security.Principal.WindowsIdentity]::GetCurrent().IsSystem)"
+          Add-Type -AssemblyName System.Windows.Forms
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          "screen:             $($b.Width)x$($b.Height)"
+      - name: Programs
+        shell: powershell
+        run: |
+          foreach ($name in 'git', 'bash', 'pwsh', '7z', 'python', 'py', 'uv', 'java', 'wsl', 'curl', 'docker') {
+            $cmd = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cmd) { "{0,-8} {1}" -f $name, $cmd.Version } else { "{0,-8} missing" -f $name }
+          }
+          "Set-DisplayResolution: $([bool](Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue))"
