@@ -1564,7 +1564,7 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
     </message>
     <message>
         <source>Couldn&apos;t open this thread. It may be unavailable or you may not have access.</source>
-        <translation type="unfinished"></translation>
+        <translation>Toto vlákno nelze otevřít. Možná je nedostupné nebo nepřístupné.</translation>
     </message>
     <message>
         <source>Network fees changed</source>
@@ -2645,7 +2645,7 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
     </message>
     <message>
         <source>Couldn&apos;t open the file</source>
-        <translation type="unfinished"></translation>
+        <translation>Nelze otevřít soubor</translation>
     </message>
 </context>
 <context>
@@ -2868,7 +2868,7 @@ Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
     </message>
     <message>
         <source>Copy file path</source>
-        <translation type="unfinished">Kopírovat cestu k souboru</translation>
+        <translation>Kopírovat cestu k souboru</translation>
     </message>
     <message>
         <source>Developer Tools</source>
@@ -5742,105 +5742,105 @@ Pamatujte si své heslo a s nikým ho nesdílejte.</translation>
     <name>DefaultViewerBanner</name>
     <message>
         <source>Status opens your %1 now.</source>
-        <translation type="unfinished"></translation>
+        <translation>Status nyní otevírá vaše &apos;%1&apos;.</translation>
     </message>
     <message>
         <source>Open %1 in Status? Choose Status, then Always.</source>
-        <translation type="unfinished"></translation>
+        <translation>Otevřít &apos;%1&apos; ve Statusu? Vyberte Status a potom Vždy.</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation type="unfinished"></translation>
+        <translation>Nyní ne</translation>
     </message>
     <message>
         <source>Choose</source>
-        <translation type="unfinished"></translation>
+        <translation>Vybrat</translation>
     </message>
     <message>
         <source>Got it</source>
-        <translation type="unfinished">Rozumím</translation>
+        <translation>Rozumím</translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerSettings</name>
     <message>
         <source>Suggest opening files in Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Navrhovat otevírání souborů ve Statusu</translation>
     </message>
     <message>
         <source>Opened in Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Otevřeno ve Statusu</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished">Zastavit</translation>
+        <translation>Zastavit</translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerTypes</name>
     <message>
         <source>PDFs</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF</translation>
     </message>
     <message>
         <source>PNG images</source>
-        <translation type="unfinished"></translation>
+        <translation>Obrázky PNG</translation>
     </message>
     <message>
         <source>JPEG images</source>
-        <translation type="unfinished"></translation>
+        <translation>Obrázky JPEG</translation>
     </message>
     <message>
         <source>GIF images</source>
-        <translation type="unfinished"></translation>
+        <translation>Obrázky GIF</translation>
     </message>
     <message>
         <source>WebP images</source>
-        <translation type="unfinished"></translation>
+        <translation>Obrázky WebP</translation>
     </message>
     <message>
         <source>BMP images</source>
-        <translation type="unfinished"></translation>
+        <translation>Obrázky BMP</translation>
     </message>
     <message>
         <source>text files</source>
-        <translation type="unfinished"></translation>
+        <translation>textové soubory</translation>
     </message>
     <message>
         <source>JSON files</source>
-        <translation type="unfinished"></translation>
+        <translation>Soubory JSON</translation>
     </message>
     <message>
         <source>MP3 audio</source>
-        <translation type="unfinished"></translation>
+        <translation>Zvuk MP3</translation>
     </message>
     <message>
         <source>WAV audio</source>
-        <translation type="unfinished"></translation>
+        <translation>Zvuk WAV</translation>
     </message>
     <message>
         <source>WebM audio</source>
-        <translation type="unfinished"></translation>
+        <translation>Zvuk WebM</translation>
     </message>
     <message>
         <source>WebM videos</source>
-        <translation type="unfinished"></translation>
+        <translation>Videa WebM</translation>
     </message>
     <message>
         <source>MP4 videos</source>
-        <translation type="unfinished"></translation>
+        <translation>Videa MP4</translation>
     </message>
     <message>
         <source>M4V videos</source>
-        <translation type="unfinished"></translation>
+        <translation>Videa M4V</translation>
     </message>
     <message>
         <source>M4A audio</source>
-        <translation type="unfinished"></translation>
+        <translation>Zvuk M4A</translation>
     </message>
     <message>
         <source>AAC audio</source>
-        <translation type="unfinished"></translation>
+        <translation>AAC zvuk</translation>
     </message>
 </context>
 <context>
@@ -10700,27 +10700,27 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     </message>
     <message>
         <source>Thread in %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Vlákno v %1</translation>
     </message>
     <message>
         <source>Thread in group chat</source>
-        <translation type="unfinished"></translation>
+        <translation>Vlákno ve skupinové zprávě</translation>
     </message>
     <message>
         <source>Thread in direct message</source>
-        <translation type="unfinished"></translation>
+        <translation>Vlákno v přímé zprávě</translation>
     </message>
     <message>
         <source>Unknown thread name</source>
-        <translation type="unfinished"></translation>
+        <translation>Neznámý název vlákna</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>Neznámé</translation>
     </message>
     <message>
         <source>Thread in Unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>Vlákno v &quot;neznámé&quot;</translation>
     </message>
 </context>
 <context>
@@ -10742,11 +10742,11 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     </message>
     <message>
         <source>Unknown thread name</source>
-        <translation type="unfinished"></translation>
+        <translation>Neznámý název vlákna</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>Neznámý</translation>
     </message>
 </context>
 <context>
@@ -11913,7 +11913,7 @@ selhalo</translation>
     </message>
     <message>
         <source>Reply in thread</source>
-        <translation type="unfinished">Odpovědět ve vlákně</translation>
+        <translation>Odpovědět ve vlákně</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -12358,11 +12358,11 @@ selhalo</translation>
     </message>
     <message>
         <source>Share file</source>
-        <translation type="unfinished">Sdílet soubor</translation>
+        <translation>Sdílet soubor</translation>
     </message>
     <message>
         <source>Save to Downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>Uložit do stažených</translation>
     </message>
     <message>
         <source>Zoom</source>
@@ -13166,11 +13166,11 @@ selhalo</translation>
     <name>OpenFailedPage</name>
     <message>
         <source>Couldn&apos;t open the file</source>
-        <translation type="unfinished"></translation>
+        <translation>Nelze otevřít soubor</translation>
     </message>
     <message>
         <source>View supported formats</source>
-        <translation type="unfinished"></translation>
+        <translation>Zobrazit podporované formáty</translation>
     </message>
 </context>
 <context>
@@ -13196,15 +13196,15 @@ selhalo</translation>
     <name>OpenedFileDelivery</name>
     <message>
         <source>Turn on the browser in Settings to open files in Status</source>
-        <translation type="unfinished"></translation>
+        <translation>V nastavení zapněte Prohlížeč k otevírání souborů ve Statusu</translation>
     </message>
     <message>
         <source>Enable third-party services to open files in Status</source>
-        <translation type="unfinished"></translation>
+        <translation>K otevírání souborů ve Statusu povolte služby třetích stran</translation>
     </message>
     <message>
         <source>Couldn&apos;t open the file</source>
-        <translation type="unfinished"></translation>
+        <translation>Nelze otevřít soubor</translation>
     </message>
 </context>
 <context>
@@ -16096,7 +16096,7 @@ selhalo</translation>
     <name>SessionRoot</name>
     <message>
         <source>Saving the password could not be confirmed — the option was left enabled and will be verified at your next login</source>
-        <translation type="unfinished">Uložení hesla nelze potvrdit — volba zůstala zapnutá a bude ověřena při příštím přihlášení</translation>
+        <translation>Uložení hesla nelze potvrdit — volba zůstala zapnutá a bude ověřena při příštím přihlášení</translation>
     </message>
 </context>
 <context>
@@ -16290,8 +16290,8 @@ selhalo</translation>
         <translation>Synchronizační kód</translation>
     </message>
     <message>
-        <source>On your other device, navigate to the Syncing&lt;br&gt;screen and select Enter Sync Code.</source>
-        <translation>Na svém druhém zařízení přejděte na obrazovku Synchronizace&lt;br&gt;a vyberte Zadat synchronizační kód.</translation>
+        <source>On your other device, navigate to the Syncing screen and select Enter Sync Code.</source>
+        <translation>Na vašem druhém zařízení přejděte na obrazovku synchronizace a zvolte Zadat synchronizační kód.</translation>
     </message>
     <message>
         <source>Your QR and Sync Code have expired.</source>
@@ -17012,7 +17012,7 @@ selhalo</translation>
     <name>StatusChatInputSendButton</name>
     <message>
         <source>Send</source>
-        <translation type="unfinished">Odeslat</translation>
+        <translation>Odeslat</translation>
     </message>
 </context>
 <context>
@@ -18641,15 +18641,15 @@ Tuto akci nelze vzít zpět.</translation>
     <name>ThirdpartyServicesLabel</name>
     <message>
         <source>Third-party services %1</source>
-        <translation type="unfinished">Služby třetích stran %1</translation>
+        <translation>Služby třetích stran %1</translation>
     </message>
     <message>
         <source>enabled</source>
-        <translation type="unfinished">zapnuto</translation>
+        <translation>zapnuto</translation>
     </message>
     <message>
         <source>disabled</source>
-        <translation type="unfinished">vypnuto</translation>
+        <translation>vypnuto</translation>
     </message>
 </context>
 <context>
@@ -18740,7 +18740,7 @@ Tuto akci nelze vzít zpět.</translation>
     <message>
         <source>deleted this thread</source>
         <comment>Current user</comment>
-        <translation type="unfinished">smazal(a) toto vlákno</translation>
+        <translation>smazal(a) toto vlákno</translation>
     </message>
     <message numerus="yes">
         <source>%n message(s)</source>
@@ -18752,7 +18752,7 @@ Tuto akci nelze vzít zpět.</translation>
     </message>
     <message>
         <source>You</source>
-        <translation type="unfinished">Vy</translation>
+        <translation>Vy</translation>
     </message>
 </context>
 <context>
@@ -18826,14 +18826,14 @@ Tuto akci nelze vzít zpět.</translation>
     </message>
     <message>
         <source>Thread name is required</source>
-        <translation type="unfinished"></translation>
+        <translation>Je vyžadován název vlákna</translation>
     </message>
     <message numerus="yes">
         <source>Max %n character(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Max %n znak</numerusform>
+            <numerusform>Max %n znaky</numerusform>
+            <numerusform>Max %n znaků</numerusform>
         </translation>
     </message>
     <message>
@@ -18842,7 +18842,7 @@ Tuto akci nelze vzít zpět.</translation>
     </message>
     <message>
         <source>Rename thread</source>
-        <translation type="unfinished"></translation>
+        <translation>Přejmenovat vlákno</translation>
     </message>
     <message>
         <source>in %1</source>

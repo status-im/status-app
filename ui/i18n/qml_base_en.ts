@@ -16197,7 +16197,7 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>On your other device, navigate to the Syncing&lt;br&gt;screen and select Enter Sync Code.</source>
+        <source>On your other device, navigate to the Syncing screen and select Enter Sync Code.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -16217,8 +16217,8 @@ al cargar</translation>
         <translation>Código de sincronización</translation>
     </message>
     <message>
-        <source>On your other device, navigate to the Syncing&lt;br&gt;screen and select Enter Sync Code.</source>
-        <translation>En tu otro dispositivo, navega a la pantalla de Sincronización&lt;br&gt;y selecciona Ingresar Código de Sincronización.</translation>
+        <source>On your other device, navigate to the Syncing screen and select Enter Sync Code.</source>
+        <translation>En tu otro dispositivo, navega a la pantalla de Sincronización y selecciona Ingresar Código de Sincronización.</translation>
     </message>
     <message>
         <source>Your QR and Sync Code have expired.</source>
