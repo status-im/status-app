@@ -1796,6 +1796,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>동기화 중입니다. 기기를 켜 두고 앱을 열어 두세요.</translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this link. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This device is now the control node for the %1 Community</source>
         <translation>이 기기는 이제 %1 커뮤니티의 제어 Node입니다</translation>
     </message>

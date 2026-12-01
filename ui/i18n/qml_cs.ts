@@ -1819,6 +1819,10 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Probíhá synchronizace. Nechte zařízení zapnuté a aplikaci otevřenou.</translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this link. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 added to your trusted sites.</source>
         <translation>%1 přidáno k vašim důvěryhodným stránkám.</translation>
     </message>

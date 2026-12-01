@@ -1808,6 +1808,10 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
         <translation>Synchronisation en cours. Gardez l’appareil allumé et l’application ouverte.</translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this link. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 added to your trusted sites.</source>
         <translation>%1 ajouté à vos sites de confiance.</translation>
     </message>

@@ -136,6 +136,13 @@ StatusSectionLayout {
         root.goToNextPanel()
     }
 
+    // An unknown or hidden link key leaves Settings as it is
+    function openSubsectionByLinkKey(linkKey: string) {
+        const subsection = settingsEntriesModel.subsectionForLinkKey(linkKey)
+        if (subsection !== -1)
+            d.openSubsection(subsection)
+    }
+
     QtObject {
         id: d
 
@@ -150,6 +157,15 @@ StatusSectionLayout {
         readonly property bool toastClashesWithDirtyBubble: root.Window.width <= 1650 // design
 
         property string backButtonName
+
+        function openSubsection(subsection: int) {
+            if (profileContainer.currentItem?.dirty && !profileContainer.currentItem?.ignoreDirty) {
+                profileContainer.currentItem.notifyDirty()
+                return
+            }
+            Global.changeAppSectionBySectionType(Constants.appSection.profile, subsection)
+            root.goToNextPanel()
+        }
     }
 
     SettingsEntriesModel {
@@ -184,14 +200,7 @@ StatusSectionLayout {
         settingsSubsection: root.settingsSubsection
         model: settingsEntriesModel
 
-        onMenuItemClicked: function(subsection) {
-            if (profileContainer.currentItem?.dirty && !profileContainer.currentItem?.ignoreDirty) {
-                profileContainer.currentItem.notifyDirty();
-                return
-            }
-            Global.changeAppSectionBySectionType(Constants.appSection.profile, subsection)
-            root.goToNextPanel();
-        }
+        onMenuItemClicked: subsection => d.openSubsection(subsection)
     }
 
     function loadSection(section: int): void {

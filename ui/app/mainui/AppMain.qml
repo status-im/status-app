@@ -409,6 +409,18 @@ Item {
                                        "", "warning", false, Constants.ephemeralNotificationType.danger, "")
         }
 
+        function onShowToastLinkFailed() {
+            d.showLinkFailedToast()
+        }
+
+        function onNavigationActionRequested(action: string) {
+            navigationActionHandler.open(action)
+        }
+
+        function onSettingsLinkActivated(linkKey: string) {
+            profileLoader.openSubsectionByLinkKey(linkKey)
+        }
+
         function onShowToastAccountAdded(name: string) {
             Global.displayToastMessage(
                 qsTr("\"%1\" successfully added").arg(name),
@@ -1215,6 +1227,11 @@ Item {
             )
         }
 
+        function showLinkFailedToast() {
+            Global.displayToastMessage(qsTr("Couldn't open this link. It may be unavailable or you may not have access."),
+                                       "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+        }
+
         function openLinkInBrowser(link: string) {
             if (!appMain.rootStore.openLinksInStatus ||
                     !d.isBrowserEnabled ||
@@ -1434,6 +1451,21 @@ Item {
             if (appMain.mainReady)
                 Qt.callLater(d.maybeDisplayEnablePushNotificationsPopup)
         }
+    }
+
+    NavigationActionHandler {
+        id: navigationActionHandler
+
+        walletEnabled: appMain.walletProfileStore?.isWalletEnabled ?? false
+        swapEnabled: appMain.featureFlagsStore.swapEnabled && appMain.featureFlagsStore.swapProvidersEnabled
+        buyEnabled: appMain.featureFlagsStore.buyEnabled
+
+        onProfileRequested: popups.openProfilePopup(d.myPublicKey)
+        onSendRequested: popupRequestsHandler.openSend()
+        onSwapRequested: popupRequestsHandler.launchSwap()
+        onBuyRequested: popupRequestsHandler.openBuy()
+        onReceiveRequested: showQR.open({})
+        onUnavailable: d.showLinkFailedToast()
     }
 
     OpenedFileDelivery {
