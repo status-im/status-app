@@ -98,6 +98,17 @@ suite "navigation links":
       check name[0] != '-' and name[^1] != '-'
       check name notin ReservedNames
 
+  test "Android opens the web form of every link in the app":
+    const manifest = staticRead("../../mobile/android/qt6/AndroidManifest.xml")
+    for entry in NavigationLinks:
+      checkpoint entry.name
+      check manifest.contains(
+        "android:scheme=\"https\" android:host=\"status.app\" android:path=\"/" & entry.name & "\"")
+      if entry.hasSubPaths:
+        check manifest.contains(
+          "android:scheme=\"https\" android:host=\"status.app\" android:pathPrefix=\"/" &
+          entry.name & "/\"")
+
   test "published names never disappear":
     let names = NavigationLinks.mapIt(it.name)
     for name in ["home-page", "wallet", "market", "browser", "communities-portal",

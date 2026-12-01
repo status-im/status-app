@@ -135,6 +135,40 @@
                 <!-- Wallet paths -->
                 <data android:scheme="http" android:host="status.app" android:pathPrefix="/wallet/" />
                 <data android:scheme="https" android:host="status.app" android:pathPrefix="/wallet/" />
+                <!-- Message paths -->
+                <data android:scheme="http" android:host="status.app" android:pathPrefix="/m/" />
+                <data android:scheme="https" android:host="status.app" android:pathPrefix="/m/" />
+                <!-- Navigation paths, one per name in navigation_links.nim; exact lowercase only -->
+                <data android:scheme="http" android:host="status.app" android:path="/home-page" />
+                <data android:scheme="https" android:host="status.app" android:path="/home-page" />
+                <data android:scheme="http" android:host="status.app" android:path="/wallet" />
+                <data android:scheme="https" android:host="status.app" android:path="/wallet" />
+                <data android:scheme="http" android:host="status.app" android:path="/market" />
+                <data android:scheme="https" android:host="status.app" android:path="/market" />
+                <data android:scheme="http" android:host="status.app" android:path="/browser" />
+                <data android:scheme="https" android:host="status.app" android:path="/browser" />
+                <data android:scheme="http" android:host="status.app" android:path="/communities-portal" />
+                <data android:scheme="https" android:host="status.app" android:path="/communities-portal" />
+                <data android:scheme="http" android:host="status.app" android:path="/settings" />
+                <data android:scheme="https" android:host="status.app" android:path="/settings" />
+                <data android:scheme="http" android:host="status.app" android:pathPrefix="/settings/" />
+                <data android:scheme="https" android:host="status.app" android:pathPrefix="/settings/" />
+                <data android:scheme="http" android:host="status.app" android:path="/chats" />
+                <data android:scheme="https" android:host="status.app" android:path="/chats" />
+                <data android:scheme="http" android:host="status.app" android:path="/ac" />
+                <data android:scheme="https" android:host="status.app" android:path="/ac" />
+                <data android:scheme="http" android:host="status.app" android:path="/contact-requests" />
+                <data android:scheme="https" android:host="status.app" android:path="/contact-requests" />
+                <data android:scheme="http" android:host="status.app" android:path="/profile" />
+                <data android:scheme="https" android:host="status.app" android:path="/profile" />
+                <data android:scheme="http" android:host="status.app" android:path="/send" />
+                <data android:scheme="https" android:host="status.app" android:path="/send" />
+                <data android:scheme="http" android:host="status.app" android:path="/swap" />
+                <data android:scheme="https" android:host="status.app" android:path="/swap" />
+                <data android:scheme="http" android:host="status.app" android:path="/buy" />
+                <data android:scheme="https" android:host="status.app" android:path="/buy" />
+                <data android:scheme="http" android:host="status.app" android:path="/receive" />
+                <data android:scheme="https" android:host="status.app" android:path="/receive" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
