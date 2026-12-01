@@ -234,6 +234,9 @@ QtObject:
       notifyRangeRolesChanged(row, row, self.previewDataRoles())
 
   proc setUrls*(self: Model, urls: seq[string]) =
+    # One row per URL: placing a repeated one again would leave the rows
+    # after it short of their positions.
+    let urls = urls.deduplicate()
     var itemsToInsert: seq[Item]
     var indexesToRemove: seq[int]
 
