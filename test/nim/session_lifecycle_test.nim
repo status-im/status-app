@@ -55,18 +55,13 @@ suite "auto-login policy":
 
   test "process start and relogin follow the persisted rules":
     for policy in [AutoLoginPolicy.ColdStart, AutoLoginPolicy.AllowOnce]:
-      check autoLoginBlockedBy(policy, testEnvironment = false, suppressedAfterSignOut = false) == ""
-      check autoLoginBlockedBy(policy, testEnvironment = false, suppressedAfterSignOut = true) ==
+      check autoLoginBlockedBy(policy, suppressedAfterSignOut = false) == ""
+      check autoLoginBlockedBy(policy, suppressedAfterSignOut = true) ==
         "suppressed after a sign-out"
 
   test "a logout stops at the login screen":
-    check autoLoginBlockedBy(AutoLoginPolicy.Disabled, testEnvironment = false,
-      suppressedAfterSignOut = false) == "after a logout"
-
-  test "test runs never log in silently":
-    for policy in AutoLoginPolicy:
-      check autoLoginBlockedBy(policy, testEnvironment = true, suppressedAfterSignOut = false) ==
-        "test mode"
+    check autoLoginBlockedBy(AutoLoginPolicy.Disabled, suppressedAfterSignOut = false) ==
+      "after a logout"
 
 suite "session lifecycle":
 

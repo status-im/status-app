@@ -95,13 +95,10 @@ type
     logoutDeadlineMs: int64
     logoutStartedMs: int64
 
-proc autoLoginBlockedBy*(policy: AutoLoginPolicy, testEnvironment,
-    suppressedAfterSignOut: bool): string =
+proc autoLoginBlockedBy*(policy: AutoLoginPolicy, suppressedAfterSignOut: bool): string =
   ## Why the login screen may not attempt a silent login with a stored credential,
-  ## or "" when it may. Test runs never do: the OS secure store is not per data dir.
-  ## A sign-out suppresses it until the next explicit login, also across restarts.
-  if testEnvironment:
-    return "test mode"
+  ## or "" when it may. A sign-out suppresses it until the next explicit login,
+  ## also across restarts.
   if policy == AutoLoginPolicy.Disabled:
     return "after a logout"
   if suppressedAfterSignOut:
