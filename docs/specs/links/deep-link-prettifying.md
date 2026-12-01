@@ -78,7 +78,7 @@ altitudes: [manual]
 - **Sources**: #22031 1.4; #22276
 
 ### SC-DLNK-06: Tapping the element MUST go where the original link goes
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Tapping the element MUST go where the original link goes.
 - **Group**: Requirements
@@ -86,7 +86,7 @@ altitudes: [manual]
 - **Sources**: #22031 1.6
 
 ### SC-DLNK-07: A link preview already attached to a message is kept
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: A preview already attached to the message MUST be kept. See question 6.
 - **Group**: Requirements
@@ -96,7 +96,7 @@ altitudes: [manual]
   - 2026-11-26, product, confirmed by owner, https://github.com/status-im/status-app/issues/22031: question 6. No: product said this can be skipped for now, so it is out of 2.40. Effect: none.
 
 ### SC-DLNK-08: An invalid or malformed link MUST show "Invalid link" and the original URL as a normal cli
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: An invalid or malformed link MUST show "Invalid link" and the original URL as a normal clickable link.
 - **Group**: Requirements
@@ -151,7 +151,7 @@ altitudes: [manual]
 - **Sources**: issue has no platform
 
 ### SC-DLNK-14: Turning link previews off MUST NOT break the element for links whose data is in the link i
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Turning link previews off MUST NOT break the element for links whose data is in the link itself. See question 7.
 - **Group**: Requirements

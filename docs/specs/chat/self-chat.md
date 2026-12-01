@@ -78,7 +78,7 @@ altitudes: [manual]
 - **Sources**: #22033 1.6, 1.3
 
 ### SC-SELF-06: Messages sent to yourself MUST appear on paired devices
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Messages sent to yourself MUST appear on paired devices.
 - **Group**: Requirements
@@ -86,7 +86,7 @@ altitudes: [manual]
 - **Sources**: #22033 2.1
 
 ### SC-SELF-07: Messages and edits MUST sync between devices through the existing sync
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Messages and edits MUST sync between devices through the existing sync.
 - **Group**: Requirements
@@ -102,7 +102,7 @@ altitudes: [manual]
 - **Sources**: #22033 2.3
 
 ### SC-SELF-09: Messages to yourself MUST use the normal encryption, transport and storage
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Messages to yourself MUST use the normal encryption, transport and storage.
 - **Group**: Requirements

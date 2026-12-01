@@ -38,7 +38,7 @@ MUST is required. SHOULD is expected unless there is a good reason. MAY is allow
 ## Scenarios
 
 ### SC-THRD-01: The user MUST be able to start a thread from an existing message, from its context menu or
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: The user MUST be able to start a thread from an existing message, from its context menu or hover actions. The thread starts from that message. If the message already has a thread, the same action MUST open that thread. The action sits next to Reply in the hover bar and in the context menu.
 - **Group**: Creating a thread
@@ -46,7 +46,7 @@ altitudes: [manual]
 - **Sources**: #22274; #23044; UC1; POC #21351
 
 ### SC-THRD-02: The user MUST be able to start a thread while composing a new message, with an optional na
-altitudes: [manual]
+altitudes: [unit, backend, manual]
 
 - **Requirement**: The user MUST be able to start a thread while composing a new message, with an optional name.
 - **Group**: Creating a thread
@@ -72,7 +72,7 @@ altitudes: [manual]
 - **Sources**: #22273 point 3.2; #23237
 
 ### SC-THRD-03: The thread name MUST default to the first 50 characters of the parent message
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: The thread name MUST default to the first 50 characters of the parent message. The creator or a community admin MAY rename it with Edit name in the thread menu.
 - **Group**: Creating a thread
@@ -82,7 +82,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 9. Only the creator and a community admin delete or rename a thread; the default name is the first 50 characters of the parent message, not 40. Effect: text changed.
 
 ### SC-THRD-04: A thread MUST NOT be started from a message inside a thread
-altitudes: [manual]
+altitudes: [unit, backend, manual]
 
 - **Requirement**: A thread MUST NOT be started from a message inside a thread.
 - **Group**: Creating a thread
@@ -92,7 +92,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@jrainville), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 7. No "Reply in thread" and no pinned messages inside a thread; reactions, images, stickers, text formatting and payment requests work. Effect: none.
 
 ### SC-THRD-05: In a community, thread creation MUST respect the admin-only setting when it is on
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: In a community, thread creation MUST respect the admin-only setting when it is on. Out of scope for 2.40 (question 8).
 - **Group**: Creating a thread
@@ -102,7 +102,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 8. Admin-only thread creation is not in the 2.40 sign-off. Effect: none.
 
 ### SC-THRD-06: Threads MUST work in community channels, group chats and 1:1 chats
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Threads MUST work in community channels, group chats and 1:1 chats.
 - **Group**: Creating a thread
@@ -110,7 +110,7 @@ altitudes: [manual]
 - **Sources**: FURPS; #21895; status-im/status-go#7767; UC10
 
 ### SC-THRD-07: Under its parent message the chat MUST show a card with: thread icon and title, message co
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Under its parent message the chat MUST show a card with: thread icon and title, message count including the starting message, up to six participant avatars (creator first, then by most recent activity, "+N" beyond six), an unread badge, and the last reply with sender, text and time.
 - **Group**: Seeing and opening threads
@@ -118,7 +118,7 @@ altitudes: [manual]
 - **Sources**: #21932; UC6
 
 ### SC-THRD-08: A tap on the card MUST open the thread in the right sidebar on desktop and full screen on
-altitudes: [manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: A tap on the card MUST open the thread in the right sidebar on desktop and full screen on mobile.
 - **Group**: Seeing and opening threads
@@ -138,7 +138,7 @@ altitudes: [manual]
 - **Platforms**: Desktop
 
 ### SC-THRD-09: The thread view MUST show the parent message and the replies, and an input whose placehold
-altitudes: [manual]
+altitudes: [e2e, manual]
 
 - **Requirement**: The thread view MUST show the parent message and the replies, and an input whose placeholder reads "Reply in [icon] [thread name]". The header MUST show the thread's name, not the chat's name.
 - **Group**: Seeing and opening threads
@@ -146,7 +146,7 @@ altitudes: [manual]
 - **Sources**: #21933; #21913; `ThreadHeader.qml` on master; FURPS
 
 ### SC-THRD-10: The user MUST be able to post and edit their own replies in the thread view
-altitudes: [manual]
+altitudes: [backend, e2e, manual]
 
 - **Requirement**: The user MUST be able to post and edit their own replies in the thread view.
 - **Group**: Seeing and opening threads
@@ -154,7 +154,7 @@ altitudes: [manual]
 - **Sources**: #21933; UC2
 
 ### SC-THRD-11: On desktop, Cancel in the sidebar MUST close it and widen the main pane
-altitudes: [manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: On desktop, Cancel in the sidebar MUST close it and widen the main pane.
 - **Group**: Seeing and opening threads
@@ -174,7 +174,7 @@ altitudes: [manual]
 - **Platforms**: Desktop
 
 ### SC-THRD-12: Followed threads MUST appear under their channel or chat in the chat list, with unread bad
-altitudes: [manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: Followed threads MUST appear under their channel or chat in the chat list, with unread badges following the channel rules. A tap there MUST open the thread in the main pane.
 - **Group**: Seeing and opening threads
@@ -185,7 +185,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@xAlisher), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 6. The card opens the sidebar on desktop, the chat list opens the main pane, and mobile is always full screen. Effect: none.
 
 ### SC-THRD-13: The user MUST be able to hide and show all followed threads from the community or Messenge
-altitudes: [manual]
+altitudes: []
 
 - **Requirement**: The user MUST be able to hide and show all followed threads from the community or Messenger menu. Out of scope for 2.40: moved to 2.41.
 - **Group**: Seeing and opening threads
@@ -203,7 +203,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 4. A thread leaves the chat list 7 days after its last message, as the default said. Effect: none.
 
 ### SC-THRD-15: After a restart, the app MUST reopen the thread that was open when the app closed
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: After a restart, the app MUST reopen the thread that was open when the app closed.
 - **Group**: Seeing and opening threads
@@ -219,7 +219,7 @@ altitudes: [manual]
 - **Sources**: #21933; #22902
 
 ### SC-THRD-16: The thread context menu MUST open from the three-dot button in the thread view, and from r
-altitudes: [manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: The thread context menu MUST open from the three-dot button in the thread view, and from right-click (desktop) or long-press (mobile) on a thread in the chat list.
 - **Group**: Managing a thread (context menu)
@@ -227,7 +227,7 @@ altitudes: [manual]
 - **Sources**: #22401; #22506; #22505; #23062
 
 ### SC-THRD-17: Follow and Unfollow MUST be in the menu
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Follow and Unfollow MUST be in the menu. Following also happens automatically for the thread's creator, for the author of the parent message, and for a user who posts in the thread. Unfollow MUST remove the thread from the chat list. A mention is T37.
 - **Group**: Managing a thread (context menu)
@@ -248,7 +248,7 @@ altitudes: [manual]
   - 2026-11-20, @jrainville, confirmed by owner (@sunleos), https://github.com/status-im/status-app/issues/23230: question 13. A user who is mentioned in a thread follows it automatically and can unfollow it; the fix is status-im/status-go#8093. Effect: none.
 
 ### SC-THRD-18: Mute and Unmute MUST mute only that thread, with the same intervals as a chat
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Mute and Unmute MUST mute only that thread, with the same intervals as a chat. A muted thread MUST give no notification, sound or unread badge for ordinary messages; mentions and replies MUST still notify. It shows greyed out in the chat list and on its card, and stays muted after a restart.
 - **Group**: Managing a thread (context menu)
@@ -256,7 +256,7 @@ altitudes: [manual]
 - **Sources**: #22282; #23063; #23092; status-im/status-go#8049; status-im/status-go#8052
 
 ### SC-THRD-19: Pin to list and Unpin from list MUST control whether the thread stays in the chat list
-altitudes: [manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: Pin to list and Unpin from list MUST control whether the thread stays in the chat list.
 - **Group**: Managing a thread (context menu)
@@ -264,7 +264,7 @@ altitudes: [manual]
 - **Sources**: #22284; UC7
 
 ### SC-THRD-20: Mark as read MUST clear all unread messages of the thread
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Mark as read MUST clear all unread messages of the thread.
 - **Group**: Managing a thread (context menu)
@@ -272,7 +272,7 @@ altitudes: [manual]
 - **Sources**: #22402; #22050; #23062
 
 ### SC-THRD-21: Copy link (desktop) or Share link (mobile) MUST give a link that opens the thread
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Copy link (desktop) or Share link (mobile) MUST give a link that opens the thread. A link to a thread that the user cannot open MUST NOT crash the app.
 - **Group**: Managing a thread (context menu)
@@ -280,7 +280,7 @@ altitudes: [manual]
 - **Sources**: #22285; #23064
 
 ### SC-THRD-22: Delete MUST be available to the creator and a community admin, with a confirmation and a "
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Delete MUST be available to the creator and a community admin, with a confirmation and a "don't show again" option; the card is replaced by "<name> deleted this thread". The thread's messages MUST be deleted with it.
 - **Group**: Managing a thread (context menu)
@@ -290,7 +290,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 9. Only the creator and a community admin delete or rename a thread; the default name is the first 50 characters of the parent message, not 40. Effect: text changed.
 
 ### SC-THRD-23: Reactions MUST work on thread messages and MUST be scoped to the thread
-altitudes: [manual]
+altitudes: [unit, backend, manual]
 
 - **Requirement**: Reactions MUST work on thread messages and MUST be scoped to the thread.
 - **Group**: Inside a thread
@@ -300,7 +300,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@jrainville), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 7. No "Reply in thread" and no pinned messages inside a thread; reactions, images, stickers, text formatting and payment requests work. Effect: none.
 
 ### SC-THRD-24: Images, stickers, text formatting and payment requests MUST display and send in threads
-altitudes: [manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: Images, stickers, text formatting and payment requests MUST display and send in threads.
 - **Group**: Inside a thread
@@ -310,7 +310,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@jrainville), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 7. No "Reply in thread" and no pinned messages inside a thread; reactions, images, stickers, text formatting and payment requests work. Effect: none.
 
 ### SC-THRD-25: Pinning messages MUST NOT be offered inside a thread
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: Pinning messages MUST NOT be offered inside a thread.
 - **Group**: Inside a thread
@@ -320,7 +320,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@jrainville), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 7. No "Reply in thread" and no pinned messages inside a thread; reactions, images, stickers, text formatting and payment requests work. Effect: none.
 
 ### SC-THRD-26: New thread messages MUST update the badge on the thread row and on the card, and MUST NOT
-altitudes: [manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: New thread messages MUST update the badge on the thread row and on the card, and MUST NOT count as unread on the parent chat. As in channels, a message that arrives while the thread is open on screen is read.
 - **Group**: Notifications, search, details
@@ -330,7 +330,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 10. Activity Center breadcrumbs (#22271) are in the MVP, and thread badges follow the same logic and look as those of groups and channels. Effect: text changed.
 
 ### SC-THRD-27: Activity Center reply and mention entries from threads MUST show the thread breadcrumb
-altitudes: [manual]
+altitudes: [backend, e2e, manual]
 
 - **Requirement**: Activity Center reply and mention entries from threads MUST show the thread breadcrumb. A tap on the entry MUST open the thread at that message.
 - **Group**: Notifications, search, details
@@ -340,7 +340,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 10. Activity Center breadcrumbs (#22271) are in the MVP, and thread badges follow the same logic and look as those of groups and channels. Effect: text changed.
 
 ### SC-THRD-34: Unread messages and mentions in a followed thread MUST show on its section (the community
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: Unread messages and mentions in a followed thread MUST show on its section (the community, or Messenger): a marker for unread messages and a count for mentions. A thread that is not followed MUST NOT add to the marker of its channel or of its section.
 - **Group**: Notifications, search, details
@@ -348,7 +348,7 @@ altitudes: [manual]
 - **Sources**: #23048; #23068; #23100; status-im/status-go#8050
 
 ### SC-THRD-28: On Android, a push notification for a thread message MUST show the thread name in its titl
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: On Android, a push notification for a thread message MUST show the thread name in its title and MUST open the thread.
 - **Group**: Notifications, search, details
@@ -360,7 +360,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 10. Activity Center breadcrumbs (#22271) are in the MVP, and thread badges follow the same logic and look as those of groups and channels. Effect: text changed.
 
 ### SC-THRD-29: Search inside a thread MUST use the standard content search with the "In" field set to the
-altitudes: [manual]
+altitudes: [unit, backend, manual]
 
 - **Requirement**: Search inside a thread MUST use the standard content search with the "In" field set to the thread.
 - **Group**: Notifications, search, details
@@ -370,7 +370,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 1. The board's must-have stories are the 2.40 sign-off set, and the epic is Must have too; a must-have story with no code at the cut is reported as not delivered. Effect: none.
 
 ### SC-THRD-33: In 1:1 chats, group chats and community channels, the chat's Info panel MUST have a Thread
-altitudes: [manual]
+altitudes: [unit, manual]
 
 - **Requirement**: In 1:1 chats, group chats and community channels, the chat's Info panel MUST have a Threads tab that lists the chat's threads.
 - **Group**: Notifications, search, details
@@ -390,7 +390,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@jrainville), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 12. A thread opens in under 500 ms in chats under 1,000 messages and a reply sends in under 1 s, on the Samsung A36. Effect: none.
 
 ### SC-THRD-31: With `THREADS_ENABLED` off, the chat list, the message context menu and opening a chat MUS
-altitudes: [manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: With `THREADS_ENABLED` off, the chat list, the message context menu and opening a chat MUST work as in 2.39.
 - **Group**: Rules and performance
@@ -408,7 +408,7 @@ altitudes: [manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@jrainville), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 11. A 2.39 client shows thread replies in the main chat, and threads are in the local backup in 2.40. Effect: none.
 
 ### SC-THRD-36: A local backup MUST include threads and their messages, and a restore MUST bring them back
-altitudes: [manual]
+altitudes: [backend, manual]
 
 - **Requirement**: A local backup MUST include threads and their messages, and a restore MUST bring them back. With message sync on, pairing a second device MUST transfer them too.
 - **Group**: Older clients and backup
