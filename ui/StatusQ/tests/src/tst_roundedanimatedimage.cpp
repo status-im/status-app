@@ -11,16 +11,20 @@
 
 namespace {
 
-// Answers every request with the same gif
+// Answers every request with the current gif
 class GifServer : public QTcpServer
 {
 public:
-    explicit GifServer(const QByteArray& gif)
+    QByteArray gif;
+
+    GifServer()
     {
-        connect(this, &QTcpServer::newConnection, this, [this, gif] {
+        connect(this, &QTcpServer::newConnection, this, [this] {
             while (QTcpSocket* socket = nextPendingConnection()) {
-                connect(socket, &QTcpSocket::readyRead, socket, [socket, gif] {
-                    if (!socket->readAll().contains("\r\n\r\n"))
+                auto request = std::make_shared<QByteArray>();
+                connect(socket, &QTcpSocket::readyRead, socket, [this, socket, request] {
+                    request->append(socket->readAll());
+                    if (!request->contains("\r\n\r\n"))
                         return;
                     socket->write("HTTP/1.1 200 OK\r\nContent-Type: image/gif\r\n"
                                   "Content-Length: " + QByteArray::number(gif.size())
@@ -34,6 +38,32 @@ public:
     }
 };
 
+QByteArray readAsset(const QString& name)
+{
+    QFile file(QStringLiteral(TEST_ASSETS_DIR) + name);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// The gif with a comment of the given size before its first image
+QByteArray withLeadingComment(const QByteArray& gif, int commentSize)
+{
+    constexpr int ScreenDescriptorEnd = 13;
+    const auto flags = static_cast<quint8>(gif.at(10));
+    const int colorTableSize = (flags & 0x80) ? 3 * (1 << ((flags & 0x07) + 1)) : 0;
+
+    QByteArray comment("\x21\xFE", 2);
+    for (int left = commentSize; left > 0; left -= 255) {
+        const int block = qMin(left, 255);
+        comment.append(char(block));
+        comment.append(block, 'x');
+    }
+    comment.append('\0');
+
+    QByteArray result = gif;
+    result.insert(ScreenDescriptorEnd + colorTableSize, comment);
+    return result;
+}
+
 } // namespace
 
 class TestRoundedAnimatedImage : public QObject
@@ -41,9 +71,10 @@ class TestRoundedAnimatedImage : public QObject
     Q_OBJECT
 
     QQmlEngine* m_engine = nullptr;
-    std::unique_ptr<GifServer> m_server;
+    GifServer m_server;
+    QByteArray m_animatedGif; // 256x256
 
-    // A RoundedAnimatedImage playing the served gif (256x256)
+    // A RoundedAnimatedImage playing the served gif
     std::unique_ptr<QObject> createImage(const QString& properties)
     {
         QQmlComponent component(m_engine);
@@ -61,13 +92,18 @@ class TestRoundedAnimatedImage : public QObject
             return image;
         }
         image->setProperty("source",
-                           QUrl(QStringLiteral("http://127.0.0.1:%1/a.gif").arg(m_server->serverPort())));
+                           QUrl(QStringLiteral("http://127.0.0.1:%1/a.gif").arg(m_server.serverPort())));
         return image;
     }
 
     static bool isReady(const QObject* image)
     {
         return image->property("status").toInt() == QQuickImageBase::Ready;
+    }
+
+    static QSize implicitSize(const QObject* image)
+    {
+        return QSize(image->property("implicitWidth").toInt(), image->property("implicitHeight").toInt());
     }
 
 private slots:
@@ -77,10 +113,14 @@ private slots:
         m_engine->addImportPath(QStringLiteral(STATUSQ_MODULE_IMPORT_PATH));
         registerStatusQTypes();
 
-        QFile file(QStringLiteral(TEST_ASSETS_DIR "animated.gif"));
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        m_server = std::make_unique<GifServer>(file.readAll());
-        QVERIFY(m_server->listen(QHostAddress::LocalHost));
+        m_animatedGif = readAsset(QStringLiteral("animated.gif"));
+        QVERIFY(!m_animatedGif.isEmpty());
+        QVERIFY(m_server.listen(QHostAddress::LocalHost));
+    }
+
+    void init()
+    {
+        m_server.gif = m_animatedGif;
     }
 
     void remoteGifLoopsWithoutFrameCache()
@@ -114,6 +154,7 @@ private slots:
 
         image->setProperty("playing", true);
         QVERIFY(image->property("playing").toBool());
+        QCOMPARE(image->property("currentFrame").toInt(), 0);
         QTRY_VERIFY(image->property("currentFrame").toInt() >= 3);
         QVERIFY(image->property("playing").toBool());
     }
@@ -127,22 +168,59 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!image->property("playing").toBool(), 10000);
     }
 
-    void remoteGifWiderThanMaxSourceWidthIsScaledDown()
+    void remoteGifLargerThanMaxSourceSizeIsScaledDown_data()
     {
-        auto image = createImage(QStringLiteral("maxSourceWidth: 100"));
-        QVERIFY(image);
-        QTRY_VERIFY(isReady(image.get()));
-        QCOMPARE(image->property("implicitWidth").toReal(), 100);
-        QCOMPARE(image->property("implicitHeight").toReal(), 100);
+        QTest::addColumn<QString>("keepNetworkData");
+        QTest::newRow("streamed") << QStringLiteral("false");
+        QTest::newRow("kept") << QStringLiteral("true");
     }
 
-    void remoteGifNarrowerThanMaxSourceWidthKeepsItsSize()
+    void remoteGifLargerThanMaxSourceSizeIsScaledDown()
     {
-        auto image = createImage(QStringLiteral("maxSourceWidth: 512; keepNetworkData: true"));
+        QFETCH(QString, keepNetworkData);
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(100, 100); keepNetworkData: ")
+                                 + keepNetworkData);
         QVERIFY(image);
         QTRY_VERIFY(isReady(image.get()));
-        QCOMPARE(image->property("implicitWidth").toReal(), 256);
-        QCOMPARE(image->property("implicitHeight").toReal(), 256);
+        QCOMPARE(implicitSize(image.get()), QSize(100, 100));
+    }
+
+    void remoteGifSmallerThanMaxSourceSizeKeepsItsSize()
+    {
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(512, 512); keepNetworkData: true"));
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        QCOMPARE(implicitSize(image.get()), QSize(256, 256));
+    }
+
+    // 64x512: only its height exceeds the bound
+    void remoteGifTallerThanMaxSourceSizeIsScaledDown()
+    {
+        m_server.gif = readAsset(QStringLiteral("portrait.gif"));
+        QVERIFY(!m_server.gif.isEmpty());
+
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(128, 128); keepNetworkData: true"));
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        QCOMPARE(implicitSize(image.get()), QSize(16, 128));
+    }
+
+    // the image size is only known past the comment
+    void remoteGifWithLongLeadingCommentIsScaledDown_data()
+    {
+        remoteGifLargerThanMaxSourceSizeIsScaledDown_data();
+    }
+
+    void remoteGifWithLongLeadingCommentIsScaledDown()
+    {
+        QFETCH(QString, keepNetworkData);
+        m_server.gif = withLeadingComment(m_animatedGif, 100 * 1024);
+
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(100, 100); keepNetworkData: ")
+                                 + keepNetworkData);
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        QCOMPARE(implicitSize(image.get()), QSize(100, 100));
     }
 };
 

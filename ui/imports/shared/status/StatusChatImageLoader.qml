@@ -49,7 +49,7 @@ Item {
         id: d
 
         readonly property int imageStatus: root.imageAlias ? root.imageAlias.status : Image.Loading
-        // A gif's maximum decode width, in pixels: in 128px steps so a
+        // A gif's maximum decode width and height, in pixels: in 128px steps so a
         // layout-driven imageWidth doesn't re-decode every visible gif on
         // rotation. A still decodes for imageWidth in StatusImage's own steps.
         readonly property int decodeWidth: Math.ceil(root.imageWidth * Screen.devicePixelRatio / 128) * 128
@@ -151,7 +151,7 @@ Item {
 
             playing: root.playing
             fillMode: Image.PreserveAspectFit
-            maxSourceWidth: d.decodeWidth
+            maxSourceSize: Qt.size(d.decodeWidth, d.decodeWidth)
             keepNetworkData: true
             asynchronous: root.asynchronous
             cache: root.cacheImage

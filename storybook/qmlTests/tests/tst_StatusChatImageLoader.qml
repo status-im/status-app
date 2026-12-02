@@ -83,7 +83,7 @@ Item {
             verify(decodeWidth < root.gifWidth)
             compare(decodeWidth % 128, 0)
             tryCompare(control, "imageLoaded", true)
-            compare(control.imageAlias.maxSourceWidth, decodeWidth)
+            compare(control.imageAlias.maxSourceSize, Qt.size(decodeWidth, decodeWidth))
             tryCompare(control.imageAlias, "implicitWidth", decodeWidth)
             compare(control.imageAlias.implicitHeight, Math.round(decodeWidth * root.gifHeight / root.gifWidth))
         }

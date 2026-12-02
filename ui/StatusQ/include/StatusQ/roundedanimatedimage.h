@@ -13,9 +13,9 @@ class QQuickAnimatedImagePrivate;
     drawn by the same node as a still RoundedRenderSizedImage.
 
     \c keepNetworkData keeps a network source's data in memory, so it loops
-    and restarts with \c cache off. \c maxSourceWidth, when set, replaces
-    \c sourceSize: an image wider than it is scaled down to it, keeping its
-    aspect ratio, and a narrower one decodes at its own size.
+    and restarts with \c cache off. \c maxSourceSize, when set, replaces
+    \c sourceSize: an image larger than it is scaled down to fit inside it,
+    keeping its aspect ratio, and a smaller one decodes at its own size.
 */
 class RoundedAnimatedImage : public QQuickAnimatedImage, public RoundedImageBase
 {
@@ -39,8 +39,8 @@ class RoundedAnimatedImage : public QQuickAnimatedImage, public RoundedImageBase
     Q_PROPERTY(RoundedArea roundedArea READ roundedArea WRITE setRoundedArea NOTIFY shapeChanged)
     Q_PROPERTY(bool keepNetworkData READ keepNetworkData WRITE setKeepNetworkData
                NOTIFY keepNetworkDataChanged)
-    Q_PROPERTY(int maxSourceWidth READ maxSourceWidth WRITE setMaxSourceWidth
-               NOTIFY maxSourceWidthChanged)
+    Q_PROPERTY(QSize maxSourceSize READ maxSourceSize WRITE setMaxSourceSize
+               NOTIFY maxSourceSizeChanged)
 
 public:
     enum RoundedArea { PaintedArea = RoundedImageBase::PaintedArea, ItemArea = RoundedImageBase::ItemArea };
@@ -54,14 +54,14 @@ public:
     bool keepNetworkData() const;
     void setKeepNetworkData(bool keep);
 
-    int maxSourceWidth() const;
-    void setMaxSourceWidth(int width);
+    QSize maxSourceSize() const;
+    void setMaxSourceSize(const QSize& size);
 
 signals:
     // any of the rounding's properties
     void shapeChanged();
     void keepNetworkDataChanged();
-    void maxSourceWidthChanged();
+    void maxSourceSizeChanged();
 
 protected:
     void load() override;
@@ -74,5 +74,5 @@ private:
     void replyFinished(QNetworkReply* reply);
 
     bool m_keepNetworkData = false;
-    int m_maxSourceWidth = 0;
+    QSize m_maxSourceSize;
 };

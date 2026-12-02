@@ -45,9 +45,6 @@ private:
     QByteArray m_data;
 };
 
-// enough for the image size in an animated format's header
-constexpr qint64 HeaderPeekSize = 64 * 1024;
-
 } // namespace
 
 RoundedAnimatedImage::RoundedAnimatedImage(QQuickItem* parent)
@@ -86,19 +83,19 @@ void RoundedAnimatedImage::setKeepNetworkData(bool keep)
     emit keepNetworkDataChanged();
 }
 
-int RoundedAnimatedImage::maxSourceWidth() const
+QSize RoundedAnimatedImage::maxSourceSize() const
 {
-    return m_maxSourceWidth;
+    return m_maxSourceSize;
 }
 
-void RoundedAnimatedImage::setMaxSourceWidth(int width)
+void RoundedAnimatedImage::setMaxSourceSize(const QSize& size)
 {
-    if (m_maxSourceWidth == width)
+    if (m_maxSourceSize == size)
         return;
-    m_maxSourceWidth = width;
-    if (width <= 0)
+    m_maxSourceSize = size;
+    if (m_maxSourceSize.isEmpty())
         animatedImagePrivate()->sourcesize = QSize();
-    emit maxSourceWidthChanged();
+    emit maxSourceSizeChanged();
     if (isComponentComplete())
         load();
 }
@@ -111,17 +108,19 @@ QQuickAnimatedImagePrivate* RoundedAnimatedImage::animatedImagePrivate()
 void RoundedAnimatedImage::boundSourceSize(const QSize& imageSize)
 {
     auto d = animatedImagePrivate();
-    if (imageSize.width() <= m_maxSourceWidth || imageSize.height() <= 0)
+    if (imageSize.isEmpty() || (imageSize.width() <= m_maxSourceSize.width()
+                                && imageSize.height() <= m_maxSourceSize.height())) {
         d->sourcesize = QSize();
-    else
-        d->sourcesize = QSize(m_maxSourceWidth,
-                              qRound(qreal(m_maxSourceWidth) * imageSize.height() / imageSize.width()));
+        return;
+    }
+    const QSize bounded = imageSize.scaled(m_maxSourceSize, Qt::KeepAspectRatio);
+    d->sourcesize = bounded.expandedTo(QSize(1, 1));
 }
 
 void RoundedAnimatedImage::load()
 {
     auto d = animatedImagePrivate();
-    if (m_maxSourceWidth > 0) {
+    if (!m_maxSourceSize.isEmpty()) {
         const QQmlContext* context = qmlContext(this);
         const QString file = QQmlFile::urlToLocalFileOrQrc(context ? context->resolvedUrl(d->url) : d->url);
         if (!file.isEmpty())
@@ -130,7 +129,7 @@ void RoundedAnimatedImage::load()
 
     QQuickAnimatedImage::load();
 
-    if (!d->reply || (!m_keepNetworkData && m_maxSourceWidth <= 0))
+    if (!d->reply || (!m_keepNetworkData && m_maxSourceSize.isEmpty()))
         return;
 
     disconnect(d->reply, &QNetworkReply::finished, this, nullptr);
@@ -150,10 +149,15 @@ void RoundedAnimatedImage::replyFinished(QNetworkReply* reply)
         reply->deleteLater();
     }
 
-    if (m_maxSourceWidth > 0) {
-        QBuffer header;
-        header.setData(d->reply->peek(HeaderPeekSize));
-        boundSourceSize(QImageReader(&header).size());
+    if (!m_maxSourceSize.isEmpty()) {
+        if (m_keepNetworkData) {
+            boundSourceSize(QImageReader(d->reply).size());
+            d->reply->seek(0);
+        } else {
+            QBuffer data;
+            data.setData(d->reply->peek(d->reply->bytesAvailable()));
+            boundSourceSize(QImageReader(&data).size());
+        }
     }
 
     if (!QMetaObject::invokeMethod(this, "movieRequestFinished", Qt::DirectConnection))
