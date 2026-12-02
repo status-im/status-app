@@ -15,29 +15,30 @@ Item {
     property int openCount
     readonly property string ownKey: "0x04" + "ab".repeat(64)
     readonly property string ownCompressedKey: "zQ3shOwnKey"
+    readonly property var aliceContact: ({
+        pubKey: "other-key",
+        displayName: "Alice",
+        preferredDisplayName: "Alice",
+        alias: "Alice",
+        ensName: "",
+        localNickname: "",
+        compressedPubKey: "",
+        usesDefaultName: false,
+        isEnsVerified: false,
+        isBlocked: false,
+        isVerified: false,
+        isUntrustworthy: false,
+        isContact: true,
+        thumbnailImage: "",
+        icon: "",
+        trustStatus: 0,
+        colorId: 0,
+        onlineStatus: 0
+    })
 
     ListModel {
         id: contacts
-        ListElement {
-            pubKey: "other-key"
-            displayName: "Alice"
-            preferredDisplayName: "Alice"
-            alias: "Alice"
-            ensName: ""
-            localNickname: ""
-            compressedPubKey: ""
-            usesDefaultName: false
-            isEnsVerified: false
-            isBlocked: false
-            isVerified: false
-            isUntrustworthy: false
-            isContact: true
-            thumbnailImage: ""
-            icon: ""
-            trustStatus: 0
-            colorId: 0
-            onlineStatus: 0
-        }
+        Component.onCompleted: append(root.aliceContact)
     }
 
     CreateChatView {
@@ -71,16 +72,37 @@ Item {
 
         property var selector
         property var selfRow
+        property var contactsLabel
 
         function init() {
+            if (contacts.count === 0)
+                contacts.append(root.aliceContact)
             selector = findChild(page, "createChatMembersSelector")
             selfRow = findChild(page, "createChatSelfContact")
+            contactsLabel = findChild(page, "createChatContactsLabel")
             verify(!!selector)
             verify(!!selfRow)
+            verify(!!contactsLabel)
             selector.cleanup()
             selector.edit.forceActiveFocus()
             root.openedChat = ""
             root.openCount = 0
+        }
+
+        function cleanup() {
+            if (contacts.count === 0)
+                contacts.append(root.aliceContact)
+        }
+
+        function test_selfContactStaysAtTopWhenThereAreNoContacts() {
+            contacts.clear()
+            selector.edit.clear()
+            tryCompare(selfRow, "visible", true)
+            const gap = selfRow.mapToItem(page, 0, 0).y
+                        - contactsLabel.mapToItem(page, 0, 0).y - contactsLabel.height
+            verify(gap <= 32, `self-contact row is ${gap}px below the Contacts label`)
+            verify(selfRow.height <= selfRow.implicitHeight + 1,
+                   `self-contact row height is ${selfRow.height}px, expected ${selfRow.implicitHeight}px`)
         }
 
         function test_search() {
@@ -95,8 +117,10 @@ Item {
         function test_suggestions() {
             selector.edit.text = "Alice"
             tryCompare(selfRow, "visible", true)
-            tryCompare(selector.suggestionsDialog, "visible", true)
-            tryCompare(selector.suggestionsModel, "count", 1)
+            // Let the 500 ms contact-lookup debounce clear suggestion suppression.
+            wait(600)
+            compare(selector.suggestionsModel.count, 1)
+            compare(selector.suggestionsDialog.visible, true)
             keyClick(Qt.Key_Return)
             compare(root.openCount, 0)
             compare(selector.model.count, 1)

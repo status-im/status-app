@@ -149,6 +149,7 @@ Page {
             }
 
             StatusBaseText {
+                objectName: "createChatContactsLabel"
                 Layout.alignment: Qt.AlignTop
                 Layout.leftMargin: Theme.halfPadding
                 visible: contactsList.visible || selfContactItem.visible
@@ -161,6 +162,7 @@ Page {
                 objectName: "createChatSelfContact"
 
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
                 visible: {
                     if (!root.selfContact?.publicKey || !membersSelector.model.ModelCount.empty)
                         return false
@@ -201,6 +203,12 @@ Page {
                     highlighted: ListView.isCurrentItem
                     onClicked: membersSelector.entryAccepted(this)
                 }
+            }
+
+            Item {
+                visible: contactsList.count === 0
+                Layout.fillWidth: true
+                Layout.fillHeight: true
             }
 
             StatusChatInput {

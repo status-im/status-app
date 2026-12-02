@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 
+import StatusQ.Core.Utils
+
 import AppLayouts.stores as AppStores
 import AppLayouts.Chat.stores as ChatStores
 
@@ -91,7 +93,7 @@ Item {
         id: loaderComponent
 
         ShareFlowLoader {
-            excludedChatId: "0x04me"
+            excludedChatId: ""
         }
     }
 
@@ -137,8 +139,10 @@ Item {
             launchAndOpen("https://status.app", ["/cache/a.png"])
             compare(picker().text, "https://status.app")
             compare(picker().imagePaths, ["/cache/a.png"])
-            // own chat and the channel without post rights are never offered
-            compare(picker().model.rowCount(), 2)
+            // The self-chat is offered when it is present in the chat model;
+            // the channel without post rights is not.
+            compare(picker().model.rowCount(), 3)
+            compare(ModelUtils.indexOf(picker().model, "chatId", "0x04me"), 0)
             compare(rootStore.releasedPaths, [])
         }
 
