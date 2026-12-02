@@ -302,6 +302,12 @@ proc mainProc() =
     if not existsEnv("QSG_ATLAS_HEIGHT"):
       putEnv("QSG_ATLAS_HEIGHT", MobileQsgAtlasSize)
 
+    # Qt 6.12 replays a held finger as a mouse hover every 100 ms, raising hover-only UI on
+    # long-press. Without a mouse the frame-synchronous hover is not needed.
+    # https://github.com/alexjba/qtbug-touch-frame-sync-hover
+    if not existsEnv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL"):
+      putEnv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "-1")
+
   # Required by the WalletConnectSDK view right after creating the QGuiApplication instance
   statusq_initializeWebEngine()
 
