@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       test:
-        description: 'Pytest path or node id. Optional.'
+        description: 'Pytest path, node id, or a test name (-k). Optional.'
         required: false
         type: string
         default: ''
@@ -86,6 +86,10 @@ jobs:
 
           marker=$(printf '%s' "$MARKER" | sed -E 's/^[[:space:]]*-m[[:space:]]*//; s/^[[:space:]]+//; s/[[:space:]]+$//')
           test_name=$(printf '%s' "$TEST" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+          case "$test_name" in
+            ''|-*|*/*|*\\*|*::*) ;;
+            *) test_name="-k=${test_name%.py}" ;;
+          esac
           if [ -z "$test_name" ] && [ -z "$marker" ]; then
             case "$ARTEFACT" in
               *-x86_64-keycard.*|*-aarch64-keycard.*) marker=keycard ;;

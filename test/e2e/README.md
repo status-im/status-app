@@ -173,7 +173,7 @@ left after each rule of the locator.
 
 ## Run from GitHub Actions
 
-**e2e manual** runs tests for an existing CI build. With no test and no marker, a keycard build (`*-x86_64-keycard.*` or `*-aarch64-keycard.*`) uses `-m keycard`. Any other build uses `-m "not (keycard or benchmark)"`.
+**e2e manual** runs tests for an existing CI build. With no test and no marker, a keycard build (`*-x86_64-keycard.*` or `*-aarch64-keycard.*`) uses `-m keycard`. Any other build uses `-m "not (keycard or benchmark)"`. A test name with no path is passed as `-k`.
 
 **e2e benchmark nightly windows** runs `-m benchmark` on `windows-2025` and updates the benchmarks site. **e2e benchmark manual windows** does the same for one build and updates the site only when publishing is on.
 
