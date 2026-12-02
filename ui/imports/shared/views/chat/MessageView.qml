@@ -1047,16 +1047,10 @@ Loader {
                     readonly property var links: item?.links ?? d.noInlineLinks
                     function activateLink(url) { return item?.activateLink(url, root) ?? false }
                     active: d.mayHaveInlineLinks
-                    sourceComponent: InlineLinkResolver {
+                    sourceComponent: MessageStoreLinkResolver {
                         urls: Utils.embeddedStatusUrls(details.textSegments)
+                        messageStore: root.messageStore
                         contactsModel: root.rootStore?.contactsModel ?? null
-                        profileUrlResolver: root.messageStore?.profileUrlResolver ?? null
-                        parseLink: root.messageStore ? url => root.messageStore.parseInlineLink(url) : null
-                        resolveLink: root.messageStore ? target => root.messageStore.resolveInlineLink(target) : null
-                        metadataSource: root.messageStore
-                        chatModelForLink: root.messageStore ? communityId => root.messageStore.chatModelForInlineLink(communityId) : null
-                        communitiesModel: root.messageStore?.inlineCommunitiesModel ?? null
-                        revision: root.messageStore?.inlineLinkRevision ?? 0
                         previewModel: root.linkPreviewModel
                     }
                 }
