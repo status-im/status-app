@@ -299,6 +299,13 @@ Window {
         onTriggered: applicationWindow.quitApp()
     }
 
+    // StandardKey.Quit is often unbound on Windows; match macOS Cmd+Q with an explicit shortcut.
+    Shortcut {
+        enabled: Qt.platform.os === SQUtils.Utils.windows
+        sequences: ["Ctrl+Q"]
+        onActivated: applicationWindow.quitApp()
+    }
+
     //TODO remove direct backend access
     Connections {
         id: windowsOsNotificationsConnection
