@@ -559,6 +559,9 @@ proc asyncMarkAllMessagesReadTask(argEncoded: string) {.gcsafe, nimcall.} =
       else:
         status_go.markAllMessagesFromChatWithIdAsRead(arg.chatId)
 
+    if not rpcResponse.error.isNil:
+      raise newException(CatchableError, rpcResponse.error.message)
+
     var activityCenterNotifications: JsonNode = newJObject()
     discard rpcResponse.result.getProp("activityCenterNotifications", activityCenterNotifications)
 
@@ -570,7 +573,6 @@ proc asyncMarkAllMessagesReadTask(argEncoded: string) {.gcsafe, nimcall.} =
       "threadId": arg.threadId,
       "threads": threads,
       "activityCenterNotifications": activityCenterNotifications,
-      "error": rpcResponse.error,
     })
 
   except Exception as e:
