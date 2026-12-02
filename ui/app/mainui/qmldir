@@ -1,4 +1,5 @@
 AppMain 1.0 AppMain.qml
+BackgroundLaunchWindowState 1.0 BackgroundLaunchWindowState.qml
 BalancesOnScreenTracker 1.0 BalancesOnScreenTracker.qml
 DeferredActionQueue 1.0 DeferredActionQueue.qml
 GlobalBanner 1.0 GlobalBanner.qml

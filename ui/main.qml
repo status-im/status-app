@@ -158,10 +158,9 @@ Window {
         applicationWindow.height = geometry.height
 
         // background launch: stay in the tray, showing the window later restores this visibility
-        if (sessionLoader.item?.keepWindowHidden ?? false) {
+        if (backgroundLaunch.start()) {
             console.info("background launch: starting in the tray, silent login running")
             d.lastNonMinVisibility = visibility
-            d.inBackgroundLaunch = true
             return
         }
 
@@ -172,15 +171,11 @@ Window {
     function storeAppState() : void {
         if (SQUtils.Utils.isMobile) // no point in storing geometry or visibility
             return
-        // background launch: keep the stored state until the window is shown
-        if (!d.windowShown)
+        const visibility = backgroundLaunch.visibilityToStore(applicationWindow.visibility, d.lastNonMinVisibility)
+        if (visibility === null) // background launch: keep the stored state until the window is shown
             return
 
-        // closed to the tray or minimized: keep the state the window is shown in
-        if (applicationWindow.visibility === Window.Hidden || applicationWindow.visibility === Window.Minimized)
-            localAppSettings.visibility = d.lastNonMinVisibility !== Window.Hidden ? d.lastNonMinVisibility : Window.Windowed
-        else
-            localAppSettings.visibility = applicationWindow.visibility
+        localAppSettings.visibility = visibility
         let newRect = Qt.rect(applicationWindow.x, applicationWindow.y,
                               applicationWindow.width, applicationWindow.height)
         localAppSettings.geometry = newRect
@@ -205,10 +200,10 @@ Window {
         // The ended session's UI is unloaded and the next session's content not shown yet
         property bool awaitingSessionContent: false
         property double lastShakeShareMs: 0
-        // Started hidden in the tray, until the user shows the window or the login completes
-        property bool inBackgroundLaunch: false
         property int lastApplicationState: Qt.ApplicationInactive
-        property bool windowShown: false
+        // Started with the background launch argument
+        readonly property bool backgroundLaunchRequested: typeof backgroundLaunchRootContextProperty !== "undefined"
+                                                          && backgroundLaunchRootContextProperty
 
         readonly property bool macOSWindowed: SQUtils.Utils.isMacOS && applicationWindow.visibility !== Window.FullScreen
 
@@ -368,8 +363,6 @@ Window {
     Connections {
         target: applicationWindow
         function onVisibilityChanged(visibility) {
-            if (visibility !== Window.Hidden)
-                d.windowShown = true
             if (visibility === Window.Minimized) {
                 d.lastMinimizedScreen = applicationWindow.screen
                 return
@@ -465,22 +458,22 @@ Window {
     }
 
     // Background launch: the window shows when the silent login fails; a completed login ends it
-    Connections {
-        target: sessionLoader.item
-        enabled: d.inBackgroundLaunch
-        ignoreUnknownSignals: true
+    BackgroundLaunchWindowState {
+        id: backgroundLaunch
 
-        function onKeepWindowHiddenChanged() : void {
-            if (!sessionLoader.item.keepWindowHidden && !sessionLoader.item.userLoggedIn) {
-                console.info("background launch: silent login failed, showing the window")
-                applicationWindow.makeStatusAppActive()
-            }
+        resumeAfterRestartEnabled: applicationWindow.featureFlagsStore.resumeAfterRestartEnabled
+        backgroundLaunchRequested: d.backgroundLaunchRequested
+        keepWindowHidden: sessionLoader.item?.keepWindowHidden ?? false
+        userLoggedIn: applicationWindow.userLoggedIn
+        windowVisibility: applicationWindow.visibility
+
+        onHideWindowRequested: {
+            console.info("background launch: silent login running, moving the window to the tray")
+            applicationWindow.hide()
         }
-        function onUserLoggedInChanged() : void {
-            if (sessionLoader.item.userLoggedIn) {
-                console.info("background launch: logged in, staying in the tray")
-                d.inBackgroundLaunch = false
-            }
+        onShowWindowRequested: {
+            console.info("background launch: silent login failed, showing the window")
+            applicationWindow.makeStatusAppActive()
         }
     }
 
@@ -547,7 +540,7 @@ Window {
     }
 
     function makeStatusAppActive() : void {
-        d.inBackgroundLaunch = false
+        backgroundLaunch.release()
         d.restoreWindowState()
         applicationWindow.raise()
         applicationWindow.requestActivate()
@@ -602,8 +595,7 @@ Window {
                 languageStore: applicationWindow.languageStore
                 utilsStore: applicationWindow.utilsStore
                 systemTrayIconAvailable: systemTray.available
-                backgroundLaunchRequested: typeof backgroundLaunchRootContextProperty !== "undefined"
-                                           && backgroundLaunchRootContextProperty
+                backgroundLaunchRequested: d.backgroundLaunchRequested
                 portraitLayout: applicationWindow.portraitLayout
                 allowsAutoLogin: (keyUid) => sessionView.allowsAutoLogin(keyUid)
 
