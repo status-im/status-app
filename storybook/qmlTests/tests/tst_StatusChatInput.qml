@@ -1133,5 +1133,75 @@ Item {
             tryCompare(input.fileUrlsAndSources, "length", 30)
             verify(findChild(input, "imageQtyValidator").visible)
         }
+
+        function test_clickingAndDraggingTextInput_stillWorks() {
+            const textInput = controlUnderTest.textInput
+            textInput.text = "hello world"
+            waitForRendering(textInput)
+            const startRect = textInput.positionToRectangle(0)
+            const endRect = textInput.positionToRectangle(5)
+
+            // Clicking directly on text while unfocused focuses AND positions the cursor
+            root.forceActiveFocus()
+            verify(!textInput.activeFocus)
+            mouseClick(textInput, endRect.x, endRect.y + endRect.height / 2)
+            verify(textInput.activeFocus)
+            compare(textInput.cursorPosition, 5)
+
+            // Dragging inside messageInputField still selects text normally
+            mousePress(textInput, startRect.x, startRect.y + startRect.height / 2, Qt.LeftButton)
+            mouseMove(textInput, endRect.x, endRect.y + endRect.height / 2, 10, Qt.LeftButton)
+            mouseRelease(textInput, endRect.x, endRect.y + endRect.height / 2, Qt.LeftButton)
+            compare(textInput.selectedText, "hello")
+        }
+
+        function test_clickingInputScrollViewMargins_focusesMessageInputField() {
+            const textInput = controlUnderTest.textInput
+            const flickable = textInput.parent.parent // Flickable inside inputScrollView
+            verify(!!flickable)
+
+            // Verify there is a top margin above messageInputField
+            const textTopInFlickable = textInput.mapToItem(flickable, 0, 0).y
+            verify(textTopInFlickable > 2)
+
+            // Mouse click in top margin above messageInputField
+            root.forceActiveFocus()
+            verify(!textInput.activeFocus)
+            mouseClick(flickable, flickable.width / 2, textTopInFlickable / 2)
+            verify(textInput.activeFocus)
+
+            // Touch tap in top margin above messageInputField (mobile)
+            root.forceActiveFocus()
+            verify(!textInput.activeFocus)
+            const touch = touchEvent(flickable)
+            touch.press(0, flickable, flickable.width / 2, textTopInFlickable / 2)
+            touch.commit()
+            touch.release(0, flickable, flickable.width / 2, textTopInFlickable / 2)
+            touch.commit()
+            verify(textInput.activeFocus)
+        }
+
+        function test_clickingInputAreaWithThreadName_respectsThreadNameFocus() {
+            controlUnderTest.threadsEnabled = true
+            const toolBar = getToolBar()
+            verify(toolBar.threadButton.visible)
+
+            mouseClick(toolBar.threadButton)
+            const threadNameLoader = findChild(controlUnderTest, "threadNameInput")
+            tryVerify(() => threadNameLoader && threadNameLoader.item && threadNameLoader.visible)
+            waitForRendering(controlUnderTest)
+
+            // Clicking threadNameInput focuses it, not messageInputField
+            const threadNameField = threadNameLoader.item
+            mouseClick(threadNameField, threadNameField.width / 2, threadNameField.height / 2)
+            verify(threadNameField.activeFocus)
+            verify(!controlUnderTest.textInput.activeFocus)
+
+            // Clicking inside inputScrollView moves focus to messageInputField
+            const textInput = controlUnderTest.textInput
+            const flickable = textInput.parent.parent
+            mouseClick(flickable, flickable.width / 2, flickable.height - 2)
+            verify(textInput.activeFocus)
+        }
     }
 }

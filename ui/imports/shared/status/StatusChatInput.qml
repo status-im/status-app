@@ -1322,6 +1322,17 @@ Control {
         }
     }
 
+    MouseArea {
+        parent: inputScrollView.flickable
+        anchors.fill: parent
+        enabled: !messageInputField.activeFocus
+        cursorShape: undefined
+        onPressed: event => {
+            event.accepted = false
+            messageInputField.forceActiveFocus()
+        }
+    }
+
     Loader {
         id: contextMenuLoader
         active: false
