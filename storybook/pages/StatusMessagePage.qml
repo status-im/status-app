@@ -306,7 +306,7 @@ Some other comment there`
                 participantsPreviewModel: d.threadParticipantsModel
                 participantsCount: 3
                 lastMessage: ({
-                    sender: { name: "Alice", color: Theme.palette.primaryColor1 },
+                    sender: { name: "Alice", color: root.Theme.palette.primaryColor1 },
                     text: "Latest reply in this thread",
                     timestamp: Date.now()
                 })
