@@ -915,6 +915,8 @@ Control {
                         text: root.initialThreadName
                         readOnly: messageInputField.readOnly
 
+                        onAccepted: if (toolBar.sendButton.enabled) root.tryFinalizeMessage()
+
                         StatusIcon {
                             id: threadNameIcon
                             icon: "thread"
