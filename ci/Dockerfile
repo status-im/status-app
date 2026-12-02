@@ -138,12 +138,12 @@ COPY --from=qt-install /opt/qt/$QT_VERSION /opt/qt/$QT_VERSION/.
 RUN sudo sed -i 's#\(mozilla/DST_Root_CA_X3.crt\)#!\1#' /etc/ca-certificates.conf \
  && sudo dpkg-reconfigure -fnoninteractive ca-certificates
 
-# CMake 3.16 or higher is required
-RUN wget https://github.com/Kitware/CMake/releases/download/v3.22.1/cmake-3.22.1-linux-x86_64.sh \
- && chmod +x cmake-3.22.1-linux-x86_64.sh \
+# Qt 6.12 requires CMake 3.25 or higher
+RUN wget https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.sh \
+ && chmod +x cmake-3.31.6-linux-x86_64.sh \
  && sudo mkdir /opt/cmake \
- && sudo sh cmake-3.22.1-linux-x86_64.sh --prefix=/opt/cmake --exclude-subdir --skip-license \
- && rm -f cmake-3.22.1-linux-x86_64.sh
+ && sudo sh cmake-3.31.6-linux-x86_64.sh --prefix=/opt/cmake --exclude-subdir --skip-license \
+ && rm -f cmake-3.31.6-linux-x86_64.sh
 ENV PATH="/opt/cmake/bin:${PATH}"
 
 # Installing Golang
