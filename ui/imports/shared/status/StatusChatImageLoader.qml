@@ -21,13 +21,13 @@ Item {
     property bool isAnimated: !!source && source.toString().endsWith('.gif')
     // The rounded image: a StatusRoundedImage, or a RoundedAnimatedImage for
     // a gif. Both decode at a bounded size (a chat can hold dozens of photos
-    // and a full decode of each exhausts memory).
+    // and a full decode of each exhausts memory); a gif no larger than the
+    // bound decodes at its own size.
     readonly property Item imageAlias: imageLoader.item
     property bool allCornersRounded: false
     property bool isOnline: true // TODO: mark as required when migrating to 5.15 or above
     property bool imageLoaded: d.imageStatus === Image.Ready
     property bool asynchronous: true
-    // GIFs only loop properly with the frame cache on
     property bool cacheImage: false
     property bool leftTail: true
 
@@ -49,9 +49,9 @@ Item {
         id: d
 
         readonly property int imageStatus: root.imageAlias ? root.imageAlias.status : Image.Loading
-        // A gif's decode width, in pixels: in 128px steps so a layout-driven
-        // imageWidth doesn't re-decode every visible gif on rotation. A
-        // still decodes for imageWidth in StatusImage's own steps.
+        // A gif's maximum decode width, in pixels: in 128px steps so a
+        // layout-driven imageWidth doesn't re-decode every visible gif on
+        // rotation. A still decodes for imageWidth in StatusImage's own steps.
         readonly property int decodeWidth: Math.ceil(root.imageWidth * Screen.devicePixelRatio / 128) * 128
 
         // the bubble's tail is the small corner
@@ -151,7 +151,8 @@ Item {
 
             playing: root.playing
             fillMode: Image.PreserveAspectFit
-            sourceSize: Qt.size(d.decodeWidth, d.decodeWidth)
+            maxSourceWidth: d.decodeWidth
+            keepNetworkData: true
             asynchronous: root.asynchronous
             cache: root.cacheImage
             source: root.source

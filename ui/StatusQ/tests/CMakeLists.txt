@@ -125,6 +125,13 @@ target_compile_definitions(TestRenderSizedImage PRIVATE
     TEST_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/TestComponents/assets/")
 add_test(NAME TestRenderSizedImage COMMAND TestRenderSizedImage)
 
+add_executable(TestRoundedAnimatedImage src/tst_roundedanimatedimage.cpp)
+target_link_libraries(TestRoundedAnimatedImage PRIVATE Qt::Test Qt::Gui Qt::Network Qt::Qml Qt::Quick Qt::QuickPrivate StatusQ)
+target_compile_definitions(TestRoundedAnimatedImage PRIVATE
+    STATUSQ_MODULE_IMPORT_PATH="${STATUSQ_MODULE_IMPORT_PATH}"
+    TEST_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/TestComponents/assets/")
+add_test(NAME TestRoundedAnimatedImage COMMAND TestRoundedAnimatedImage)
+
 add_executable(TestImagePreparation src/tst_imagepreparation.cpp)
 target_link_libraries(TestImagePreparation PRIVATE Qt::Test Qt::Gui Qt::Qml StatusQ)
 target_compile_definitions(TestImagePreparation PRIVATE
