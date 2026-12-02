@@ -42,6 +42,17 @@ Item {
         signalName: "hoverChanged"
     }
 
+    // Beside the message (500 wide): a mouse hover here is not a hover of the message.
+    Item {
+        x: 520
+        width: 80
+        height: 40
+
+        HoverHandler {
+            id: elsewhereHover
+        }
+    }
+
     TestCase {
         id: testCase
         name: "StatusMessageHover"
@@ -50,10 +61,11 @@ Item {
         // Touch taps are expected NOT to produce a hover. Waiting for a fixed amount of time
         // would only make the test slow and flaky, so instead a subsequent real mouse hover is
         // used as a synchronisation point: once it has been reported, any (synthesized) hover
-        // from the preceding touch tap would certainly have been delivered as well.
-        function syncOnMouseHover(control) {
-            mouseMove(control, 50, 10)
-            tryVerify(() => control.hovered, 5000, "the mouse hover was never delivered")
+        // from the preceding touch tap would certainly have been delivered as well. The hover
+        // lands beside the message, since a real mouse hover of the message must be reported.
+        function syncOnMouseHover() {
+            mouseMove(root, 560, 20)
+            tryVerify(() => elsewhereHover.hovered, 5000, "the mouse hover was never delivered")
         }
 
         function createControl() {
@@ -87,7 +99,7 @@ Item {
             const touch = touchEvent(control)
             touch.press(0, control, 50, 10).commit()
             touch.release(0, control, 50, 10).commit()
-            syncOnMouseHover(control)
+            syncOnMouseHover()
 
             compare(hoverSpy.count, 0, "touch tap must not emit hoverChanged")
             compare(control.effectiveHovered, false)

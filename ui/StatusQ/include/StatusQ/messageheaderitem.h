@@ -33,6 +33,8 @@
 // invalidated separately and coalesced in updatePolish(); each text part keeps
 // its layout while its text and font are unchanged, and its scene graph node
 // while it neither changes nor moves.
+class MessageHeaderTouchTracker;
+
 class MessageHeaderItem : public QQuickItem
 {
     Q_OBJECT
@@ -259,6 +261,7 @@ private:
     bool m_clockSubscribed = false;
 
     // Hover and press.
+    QPointer<MessageHeaderTouchTracker> m_touchTracker;
     bool m_hovering = false;
     QPointF m_hoverPoint;
     Region m_hoverRegion = Region::None;
