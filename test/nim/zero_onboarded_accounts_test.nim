@@ -43,6 +43,28 @@ suite "zero-onboarding allowed":
     check zeroOnboardingBlockedBy(flagEnabled = true, testEnvironment = false, coldStart = true,
       profileCount = some(1)) == "a profile exists"
 
+suite "zero-onboarding test switch":
+
+  test "read only where honoured":
+    check zeroOnboardingTestSwitch("0", honoured = true) == some(false)
+    check zeroOnboardingTestSwitch("1", honoured = true) == some(true)
+    check zeroOnboardingTestSwitch("", honoured = true).isNone
+    check zeroOnboardingTestSwitch("yes", honoured = true).isNone
+    check zeroOnboardingTestSwitch("0", honoured = false).isNone
+    check zeroOnboardingTestSwitch("1", honoured = false).isNone
+
+  test "off for one launch":
+    check zeroOnboardingBlockedBy(flagEnabled = true, testEnvironment = false, coldStart = true,
+      profileCount = some(0), testSwitch = some(false)) == "test switch off"
+
+  test "on lifts only the test-mode block":
+    check zeroOnboardingBlockedBy(flagEnabled = true, testEnvironment = true, coldStart = true,
+      profileCount = some(0), testSwitch = some(true)) == ""
+    check zeroOnboardingBlockedBy(flagEnabled = false, testEnvironment = true, coldStart = true,
+      profileCount = some(0), testSwitch = some(true)) == "feature flag off"
+    check zeroOnboardingBlockedBy(flagEnabled = true, testEnvironment = true, coldStart = true,
+      profileCount = some(1), testSwitch = some(true)) == "a profile exists"
+
 suite "removing zero-onboarded profiles":
 
   let accounts = @[
