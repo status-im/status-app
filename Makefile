@@ -114,12 +114,12 @@ endif
 NIM_MATH_LIB := --passL:"-lm"
 
 ifeq ($(mkspecs),macx)
- CFLAGS := -mmacosx-version-min=14.0
+ CFLAGS := -mmacosx-version-min=14.4
  export CFLAGS
- CGO_CFLAGS := -mmacosx-version-min=14.0
+ CGO_CFLAGS := -mmacosx-version-min=14.4
  export CGO_CFLAGS
  LIB_EXT := dylib
- MACOSX_DEPLOYMENT_TARGET := 14.0
+ MACOSX_DEPLOYMENT_TARGET := 14.4
  export MACOSX_DEPLOYMENT_TARGET
  PKG_TARGET := pkg-macos
  RUN_TARGET := run-macos

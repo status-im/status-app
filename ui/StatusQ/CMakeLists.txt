@@ -30,7 +30,7 @@ if(MSVC)
   add_definitions(/MP)
 endif()
 
-find_package(QT 6.11 NAMES Qt6 REQUIRED COMPONENTS Core)
+find_package(QT 6.12 NAMES Qt6 REQUIRED COMPONENTS Core)
 
 find_package(Qt6 COMPONENTS
         Core CorePrivate Qml Gui GuiPrivate Quick QuickPrivate QuickLayoutsPrivate QuickControls2 ShaderTools WebChannel Svg Network Multimedia REQUIRED)

@@ -41,7 +41,7 @@ fi
 
 if [[ "$OS" == "macos" ]]; then
   INSTALL_DIR=${INSTALL_DIR:?"INSTALL_DIR is required for macos builds"}
-  MACOS_MIN_VERSION=${MACOSX_DEPLOYMENT_TARGET:-14.0}
+  MACOS_MIN_VERSION=${MACOSX_DEPLOYMENT_TARGET:-14.4}
   case ${ARCH} in
   "arm64") TARGET="darwin64-arm64-cc" ;;
   "x86_64") TARGET="darwin64-x86_64-cc" ;;
