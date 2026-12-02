@@ -48,10 +48,15 @@ if ($known -contains $Distro) {
     wsl.exe --terminate $Distro | Out-Null
     wsl.exe --unregister $Distro | Out-Null
 }
+# A distro directory left by an interrupted run makes the import fail.
 $distroDir = Join-Path $WorkDir 'distro'
+if (Test-Path $distroDir) { Remove-Item -Recurse -Force $distroDir }
 New-Item -ItemType Directory -Force -Path $distroDir | Out-Null
 wsl.exe --import $Distro $distroDir (Join-Path $WorkDir 'rootfs.tar.gz') --version 1
-if ($LASTEXITCODE -ne 0) { Fail 'cannot import the Linux distribution into WSL1' }
+if ($LASTEXITCODE -ne 0) {
+    @(wsl.exe --status; wsl.exe --list --verbose) -replace "`0", '' | ForEach-Object { [Console]::Error.WriteLine("waku fleet: $_") }
+    Fail 'cannot import the Linux distribution into WSL1'
+}
 
 Push-Location $WorkDir
 try {
