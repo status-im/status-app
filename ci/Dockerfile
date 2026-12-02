@@ -13,7 +13,7 @@ FROM ubuntu:22.04 AS qt-install
 ARG QT_VERSION QT_MODULES
 
 RUN apt update && apt full-upgrade -y \
- && apt install -y --no-install-recommends sudo python3 python3-pip python3-dev build-essential \
+ && apt install -y --no-install-recommends sudo python3 python3-pip python3-dev build-essential git \
  && apt-get -qq clean
 
 RUN chmod -R 777 /opt

@@ -21,7 +21,7 @@ FROM ubuntu:noble AS qt-install
 ARG QT_VERSION QT_MODULES
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 python3-pip python3-venv build-essential \
+    python3 python3-pip python3-venv build-essential git \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN chmod -R 777 /opt
