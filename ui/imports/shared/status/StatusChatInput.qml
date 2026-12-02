@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -336,6 +338,8 @@ Control {
         Keys.onEscapePressed: event => {
             if (root.isReply)
                 root.isReply = false
+            else if (root.isEdit)
+                root.editCancelRequested()
             else
                 event.accepted = false
         }
