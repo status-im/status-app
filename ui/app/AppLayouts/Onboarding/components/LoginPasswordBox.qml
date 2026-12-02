@@ -27,6 +27,7 @@ Control {
     onValidationErrorChanged: if (!validationError) detailedError = ""
 
     property alias password: txtPassword.text
+    property alias belowInputContent: belowInputLayout.data
     signal passwordEditedManually()
 
     signal detailedErrorPopupRequested()
@@ -83,25 +84,32 @@ Control {
                 })
             }
         }
-        StatusBaseText {
-            objectName: "loginPasswordErrorText"
-            Accessible.role: Accessible.StaticText
-            Accessible.name: SQUtils.Utils.formatAccessibleName(SQUtils.StringUtils.plainText(root.validationError), objectName)
+        ColumnLayout {
+            id: belowInputLayout
             Layout.fillWidth: true
-            elide: Text.ElideRight
-            text: root.validationError
-            color: Theme.palette.dangerColor1
-            horizontalAlignment: Qt.AlignRight
-            font.pixelSize: Theme.tertiaryTextFontSize
-            linkColor: hoveredLink ? Theme.palette.hoverColor(color) : color
-            HoverHandler {
-                cursorShape: !!parent.hoveredLink ? Qt.PointingHandCursor : undefined
-            }
-            onLinkActivated: function(link) {
-                if (link.startsWith("#password"))
-                    forgottenPassInstructionsPopupComp.createObject(root).open()
-                else
-                    root.detailedErrorPopupRequested()
+            spacing: Theme.bigPadding
+
+            StatusBaseText {
+                objectName: "loginPasswordErrorText"
+                visible: !!root.validationError
+                Accessible.role: Accessible.StaticText
+                Accessible.name: SQUtils.Utils.formatAccessibleName(SQUtils.StringUtils.plainText(root.validationError), objectName)
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: root.validationError
+                color: Theme.palette.dangerColor1
+                horizontalAlignment: Qt.AlignRight
+                font.pixelSize: Theme.tertiaryTextFontSize
+                linkColor: hoveredLink ? Theme.palette.hoverColor(color) : color
+                HoverHandler {
+                    cursorShape: !!parent.hoveredLink ? Qt.PointingHandCursor : undefined
+                }
+                onLinkActivated: function(link) {
+                    if (link.startsWith("#password"))
+                        forgottenPassInstructionsPopupComp.createObject(root).open()
+                    else
+                        root.detailedErrorPopupRequested()
+                }
             }
         }
         StatusButton {

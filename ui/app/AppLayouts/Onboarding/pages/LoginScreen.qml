@@ -320,17 +320,17 @@ OnboardingPage {
                 onDetailedErrorPopupRequested: detailedErrorPopupComp.createObject(root, {detailedError}).open()
                 onBiometricsRequested: root.biometricsRequested(loginUserSelector.selectedProfileKeyId)
                 onLoginRequested: (password) => d.doPasswordLogin(password)
-            }
 
-            StayLoggedInSectionView {
-                objectName: "loginStayLoggedInSection"
-                Layout.fillWidth: true
-                visible: d.stayLoggedInShown
-                storageAvailable: root.stayLoggedInAvailable
-                profileMigrated: d.selectedProfileMigrated
-                stayLoggedInEnabled: d.stayLoggedInIntent
-                migrationActionAllowed: false
-                onToggleStayLoggedIn: (checked) => d.stayLoggedInIntent = !checked
+                belowInputContent: StayLoggedInSectionView {
+                    objectName: "loginStayLoggedInSection"
+                    Layout.fillWidth: true
+                    visible: d.stayLoggedInShown
+                    storageAvailable: root.stayLoggedInAvailable
+                    profileMigrated: d.selectedProfileMigrated
+                    stayLoggedInEnabled: d.stayLoggedInIntent
+                    migrationActionAllowed: false
+                    onToggleStayLoggedIn: (checked) => d.stayLoggedInIntent = !checked
+                }
             }
 
             LoginKeycardBox {
