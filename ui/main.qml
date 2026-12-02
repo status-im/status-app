@@ -294,15 +294,8 @@ Window {
         onTriggered: applicationWindow.showMinimized()
     }
 
-    Action {
-        shortcut: StandardKey.Quit
-        onTriggered: applicationWindow.quitApp()
-    }
-
-    // StandardKey.Quit is often unbound on Windows; match macOS Cmd+Q with an explicit shortcut.
     Shortcut {
-        enabled: Qt.platform.os === SQUtils.Utils.windows
-        sequences: ["Ctrl+Q"]
+        sequences: [StandardKey.Quit, "Ctrl+Q"]
         onActivated: applicationWindow.quitApp()
     }
 
