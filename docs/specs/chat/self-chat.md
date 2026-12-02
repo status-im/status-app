@@ -149,9 +149,9 @@ altitudes: [e2e, manual]
 altitudes: [component, e2e, manual]
 
 - **Requirement**:
-  - a: In Start chat, a search that matches the user's own display name MUST show the "(You)" row, and when no other contact matches, Enter MUST open the self chat.
-  - b: Typing or pasting the user's own chat key, full or compressed, MUST show the "(You)" row, and MUST NOT open the user's own profile.
-  - c: A compressed chat key typed in the wrong letter case MUST NOT show the "(You)" row.
+  - a: In Start chat, typing the user's own display name MUST show the "(You)" row. If no other contact matches, Enter MUST open the self chat.
+  - b: Typing or pasting the user's own chat key, full or compressed, MUST show the "(You)" row. It MUST NOT open the user's own profile.
+  - c: A compressed chat key with the wrong upper or lower case MUST NOT show the "(You)" row.
 - **Group**: Start chat
 - **Release**: in 2.40
 - **Sources**: #23397 review comments on self-only search and own keys
@@ -165,7 +165,7 @@ altitudes: [component, e2e, manual]
 ### SC-SELF-13: The self contact cannot be combined with other contacts
 altitudes: [component, manual]
 
-- **Requirement**: Once another contact is selected in Start chat, the "(You)" row MUST be hidden.
+- **Requirement**: After the user selects another contact in Start chat, the "(You)" row MUST be hidden.
 - **Group**: Start chat
 - **Release**: in 2.40
 - **Sources**: #23397; inferred from the code; question 12
@@ -173,7 +173,7 @@ altitudes: [component, manual]
 ### SC-SELF-14: The self chat is one chat that keeps its history
 altitudes: [e2e, manual]
 
-- **Requirement**: Closing the self chat and selecting the "(You)" row again MUST open the same chat with its earlier messages.
+- **Requirement**: After the user closes the self chat, selecting the "(You)" row again MUST open the same chat with its earlier messages.
 - **Group**: Start chat
 - **Release**: in 2.40
 - **Sources**: question 2; #23397 how to test 1, 2
@@ -182,8 +182,8 @@ altitudes: [e2e, manual]
 altitudes: [e2e, manual]
 
 - **Requirement**:
-  - a: After the user changes their display name, the self chat's row in the chat list and its header MUST show the new name without reopening the chat.
-  - b: After the user changes or removes their avatar, the self chat's row in the chat list and its header MUST show the change without reopening the chat.
+  - a: When the user changes their display name, the self chat's chat list row and header MUST show the new name while the chat stays open.
+  - b: When the user changes or removes their avatar, the self chat's chat list row and header MUST show the change while the chat stays open.
 - **Group**: Profile changes
 - **Release**: in 2.40
 - **Sources**: #23397 how to test 3
@@ -210,8 +210,8 @@ altitudes: [unit, backend, manual]
 altitudes: [unit, backend, manual]
 
 - **Requirement**:
-  - a: With paired devices, the sending device MUST show a message to yourself as Delivered once one paired device acknowledges it.
-  - b: The sending device MUST keep retrying delivery to every other paired device until that device acknowledges the message.
+  - a: With paired devices, the sending device MUST show a message to yourself as Delivered when the first paired device acknowledges it.
+  - b: The sending device MUST keep retrying for each other paired device until that device acknowledges the message.
 - **Group**: Delivery on paired devices
 - **Release**: in 2.40
 - **Sources**: question 3; #23397 how to test 5; status-im/status-go#8129; status-im/status-go#8128
@@ -221,7 +221,7 @@ altitudes: [unit, backend, manual]
 ### SC-SELF-18: The receiving device stores the message as Delivered and seen
 altitudes: [unit, backend]
 
-- **Requirement**: A paired device that receives a message to yourself MUST store it as Delivered and as already seen.
+- **Requirement**: A paired device that receives a message to yourself MUST save it as Delivered and as seen.
 - **Group**: Delivery on paired devices
 - **Release**: in 2.40
 - **Sources**: question 3; #23397 impact on end user; status-im/status-go#8129
@@ -229,7 +229,9 @@ altitudes: [unit, backend]
 ### SC-SELF-19: A message to yourself keeps one message ID
 altitudes: [unit, backend]
 
-- **Requirement**: A message to yourself MUST have the same message ID on the sending device, on each paired device and after a restore from local backup, and two messages MUST NOT share an ID.
+- **Requirement**:
+  - a: A message to yourself MUST have the same message ID on the sending device, on each paired device, and after a restore from local backup.
+  - b: Two messages MUST NOT have the same ID.
 - **Group**: Delivery on paired devices
 - **Release**: in 2.40
 - **Sources**: status-im/status-go#8129
