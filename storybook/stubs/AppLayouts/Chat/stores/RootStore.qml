@@ -57,6 +57,7 @@ QtObject {
     property string name
     property string ownPublicKey
     property var contactsModel: null
+    property var oneToOneChatContact: null
 
     property UsersStore usersStore: UsersStore {}
     property StickersStore stickersStore: StickersStore {}

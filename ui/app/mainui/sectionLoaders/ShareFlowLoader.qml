@@ -31,7 +31,7 @@ Loader {
     // sendSharedContent, share payment requests
     required property ChatStores.RootStore rootChatStore
 
-    // The user's own 1-1 chat, never offered as a destination
+    // Optional chat ID to omit from the destination list
     required property string excludedChatId
 
     property bool paymentRequestFeatureEnabled: false

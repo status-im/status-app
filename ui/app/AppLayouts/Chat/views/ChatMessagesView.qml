@@ -1223,6 +1223,7 @@ Item {
         // screen, below the newest message.
         header: {
             if (!root.isContactBlocked && root.isOneToOne && root.rootStore
+                    && !root.rootStore.isCurrentUser(root.chatId)
                     && root.rootStore.oneToOneChatContact) {
                 switch (root.rootStore.oneToOneChatContact.contactRequestState) {
                 case Constants.ContactRequestState.None: // no break

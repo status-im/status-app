@@ -3100,7 +3100,7 @@ Item {
 
         rootStore: appMain.rootStore
         rootChatStore: appMain.rootChatStore
-        excludedChatId: d.myPublicKey
+        excludedChatId: ""
         paymentRequestFeatureEnabled: appMain.featureFlagsStore.paymentRequestEnabled
         areTestNetworksEnabled: appMain.networksStore.areTestNetworksEnabled
     }

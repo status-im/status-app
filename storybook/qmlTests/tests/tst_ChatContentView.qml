@@ -152,7 +152,23 @@ Item {
             contentModuleMock.messagesModule.loading = false
             contentModuleMock.markAllMessagesReadCalls = 0
             contentModuleMock.chatDetails.hasUnreadMessages = false
+            rootStoreMock.ownPublicKey = ""
+            rootStoreMock.oneToOneChatContact = null
             messagesModel.clear()
+        }
+
+        function test_selfChatDoesNotShowContactRequestAction() {
+            rootStoreMock.ownPublicKey = "chat-1"
+            rootStoreMock.oneToOneChatContact = {
+                contactRequestState: Constants.ContactRequestState.None
+            }
+
+            const harness = createTemporaryObject(harnessComp, root)
+            verify(!!harness)
+            verify(harness.messagesView.chatLogView.header === null)
+
+            rootStoreMock.ownPublicKey = "another-chat"
+            tryVerify(() => harness.messagesView.chatLogView.header !== null)
         }
 
         function fillMessages(count) {
