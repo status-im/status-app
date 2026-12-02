@@ -34,15 +34,15 @@
       }
     },
     "seaqt": {
-      "version": "#dbfceea994dd4834a74ed9367f57c006363b2e54",
-      "vcsRevision": "dbfceea994dd4834a74ed9367f57c006363b2e54",
+      "version": "#03780b0b9624bdf94cab23a30edad239365ca4ba",
+      "vcsRevision": "03780b0b9624bdf94cab23a30edad239365ca4ba",
       "url": "https://github.com/seaqt/nim-seaqt.git",
       "downloadMethod": "git",
       "dependencies": [
         "nim"
       ],
       "checksums": {
-        "sha1": "eb9a2e69c64825e2d5b5b618716507a7786fa615"
+        "sha1": "738337d4b4a46f32f0671839f9601d5c20fe6432"
       }
     },
     "keycard_go": {
