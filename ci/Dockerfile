@@ -1,4 +1,4 @@
-ARG QT_VERSION="6.11.0"
+ARG QT_VERSION="6.12.1"
 ARG QT_MODULES="qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver"
 ARG LINUXDEPLOYQT_VERSION="20250615-0393b84"
 ARG PCSCLITE_VERSION="2.2.3"
@@ -19,9 +19,10 @@ RUN apt update && apt full-upgrade -y \
 RUN chmod -R 777 /opt
 
 # Install QT
+# FIXME: back to a PyPI aqtinstall once a release supports Qt 6.12 extensions and iOS arches.
 RUN python3 -m pip install setuptools \
  && python3 -m pip install -U pip \
- && python3 -m pip install aqtinstall \
+ && python3 -m pip install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4" \
  && python3 -m aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 -m ${QT_MODULES} -O /opt/qt --timeout 3000
 
 # PCSC Lite Build Image --------------------------------------------------------

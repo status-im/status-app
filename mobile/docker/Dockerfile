@@ -3,11 +3,12 @@
 # =============================================================================
 # Global build arguments
 # =============================================================================
-ARG QT_VERSION="6.11.0"
+ARG QT_VERSION="6.12.1"
 ARG QT_MODULES="qt5compat qtmultimedia qtwebsockets qtpositioning qtshadertools qtimageformats qtwebview qtconnectivity qtlottie qtscxml qtwebchannel"
-ARG JAVA_VERSION=17
-ARG ANDROID_API_LEVEL=36
-ARG ANDROID_NDK_VERSION=27.2.12479018
+ARG JAVA_VERSION=21
+ARG ANDROID_PLATFORM=android-37.0
+ARG ANDROID_BUILD_TOOLS=37.0.0
+ARG ANDROID_NDK_VERSION=30.0.16248370
 ARG GOLANG_VERSION="1.26.5"
 ARG NIMBLE_VERSION="0.26.2"
 ARG NIX_VERSION="2.24.11"
@@ -25,11 +26,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN chmod -R 777 /opt
 
-# Install Qt for Android using aqtinstall 
+# Install Qt for Android using aqtinstall
+# FIXME: back to a PyPI aqtinstall once a release supports Qt 6.12 extensions and iOS arches.
 # --autodesktop installs host Qt (gcc_64) needed for cross-compilation
 # FIXME: Only installing arm64_v8a as the primary architecture (think about other architectures : armv7, x86, x86_64)
 RUN python3 -m venv /tmp/aqt-venv \
- && /tmp/aqt-venv/bin/pip install -U pip setuptools aqtinstall \
+ && /tmp/aqt-venv/bin/pip install -U pip setuptools "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4" \
  && /tmp/aqt-venv/bin/aqt install-qt linux android ${QT_VERSION} android_arm64_v8a -m ${QT_MODULES} -O /opt/qt --autodesktop --timeout 3000 \
  && rm -rf /tmp/aqt-venv
 
@@ -58,7 +60,8 @@ FROM ubuntu:noble
 
 ARG QT_VERSION
 ARG JAVA_VERSION
-ARG ANDROID_API_LEVEL
+ARG ANDROID_PLATFORM
+ARG ANDROID_BUILD_TOOLS
 ARG ANDROID_NDK_VERSION
 ARG GOLANG_VERSION
 ARG NIMBLE_VERSION
@@ -129,9 +132,9 @@ RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
 # Install Android SDK and NDK
 # =============================================================================
 RUN yes | sdkmanager --sdk_root=/opt/android-sdk \
-    "platforms;android-${ANDROID_API_LEVEL}" \
+    "platforms;${ANDROID_PLATFORM}" \
     "platform-tools" \
-    "build-tools;${ANDROID_API_LEVEL}.0.0" \
+    "build-tools;${ANDROID_BUILD_TOOLS}" \
  && yes | sdkmanager --sdk_root=/opt/android-sdk "ndk;${ANDROID_NDK_VERSION}" \
  && yes | sdkmanager --licenses \
  # Clean up NDK unused files (samples, shader-tools, simpleperf) to save ~500MB

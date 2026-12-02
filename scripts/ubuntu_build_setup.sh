@@ -3,7 +3,7 @@ set -eo pipefail
 
 GO_VERSION="1.24.7"
 GO_INSTALL_DIR="/usr/local/go"
-QT_VERSION="6.11.0"
+QT_VERSION="6.12.1"
 QT_INSTALL_DIR="/opt/qt"
 PROTOC_VERSION="36.0"
 NIMBLE_VERSION="0.26.2"
@@ -69,7 +69,7 @@ function install_qt {
   echo "Install QT"
   apt install -y python3-pip
   pip install -U pip
-  pip install aqtinstall
+  pip install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
   aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 -m qtwebchannel \
   qtwebview qtwebsockets qt5compat \
   qtmultimedia qtwebengine qtpositioning qthttpserver \

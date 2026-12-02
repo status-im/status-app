@@ -46,7 +46,7 @@ else
     venv="$qt_cache/aqt-venv"
     if [ ! -x "$venv/bin/aqt" ]; then
       python3 -m venv "$venv"
-      "$venv/bin/pip" install -q aqtinstall
+      "$venv/bin/pip" install -q "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
     fi
     "$venv/bin/aqt" install-qt mac desktop "$qt_version" clang_64 -O "$qt_cache" --timeout 3000
   fi
