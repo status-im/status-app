@@ -24,15 +24,20 @@ Item {
 
         property int notificationCount: 0
         property var notifications: []
+        property var clickedNotificationIds: []
+        property var removedNotificationIds: []
 
         function clearNotifications() {
             notifications = []
             notificationCount = 0
+            clickedNotificationIds = []
+            removedNotificationIds = []
         }
 
         function removeEphemeralNotification(timestamp) {
             for (let i = 0; i < toastModel.count; ++i) {
-                if (toastModel.get(i).timestamp === timestamp) {
+                if (toastModel.get(i).timestamp.toString() === timestamp) {
+                    removedNotificationIds = removedNotificationIds.concat([timestamp])
                     toastModel.remove(i)
                     return
                 }
@@ -40,7 +45,7 @@ Item {
         }
 
         function ephemeralNotificationClicked(timestamp) {
-            // The production handler records the click for analytics.
+            clickedNotificationIds = clickedNotificationIds.concat([timestamp])
         }
 
         function displayEphemeralNotification(title, subTitle, image, icon, iconColor,
@@ -121,7 +126,6 @@ Item {
                 onNotificationClicked: (timestamp) => mockRootStore.ephemeralNotificationClicked(timestamp)
                 onNotificationRemoved: (timestamp) => mockRootStore.removeEphemeralNotification(timestamp)
 
-                // Simulate removal before the link handler continues.
                 onOpenChanged: {
                     if (!open)
                         close()
@@ -262,7 +266,7 @@ Item {
             const articles = [olderArticle, newerArticle]
             for (let i = 0; i < articles.length; ++i) {
                 toastModel.append(Object.assign({}, mockRootStore.notifications[i], {
-                    timestamp: articles[i].timestamp,
+                    timestamp: articles[i].timestamp.toString(),
                     durationInMs: 0
                 }))
             }
@@ -293,6 +297,32 @@ Item {
                 popup.close()
                 tryVerify(() => !popup || !popup.visible)
             }
+        }
+
+        function test_timestampIdsRemainStrings() {
+            const timestamp = "1764611759000"
+            mockRootStore.displayEphemeralNotification(
+                "Toast", "", "", "", "", false,
+                Constants.ephemeralNotificationType.normal,
+                ToastsManager.ActionType.None, "", ""
+            )
+            toastModel.append(Object.assign({}, lastNotification(), {
+                timestamp: timestamp,
+                durationInMs: 0
+            }))
+
+            const toastList = createTemporaryObject(toastListComponent, root)
+            verify(!!toastList)
+            tryVerify(() => !!toastList.itemAtIndex(0))
+            toastList.itemAtIndex(0).clicked()
+
+            compare(mockRootStore.clickedNotificationIds.length, 1)
+            compare(typeof mockRootStore.clickedNotificationIds[0], "string")
+            compare(mockRootStore.clickedNotificationIds[0], timestamp)
+            tryVerify(() => mockRootStore.removedNotificationIds.length === 1)
+            compare(typeof mockRootStore.removedNotificationIds[0], "string")
+            compare(mockRootStore.removedNotificationIds[0], timestamp)
+            tryVerify(() => toastModel.count === 0)
         }
     }
 }

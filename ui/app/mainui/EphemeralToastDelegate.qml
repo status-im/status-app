@@ -8,10 +8,13 @@ StatusToastMessage {
     id: root
 
     required property var model
+    property string timestampId: ""
 
     signal actionRequested(int actionType, var actionData)
-    signal notificationClicked(int timestamp)
-    signal notificationRemoved(int timestamp)
+    signal notificationClicked(string timestamp)
+    signal notificationRemoved(string timestamp)
+
+    Component.onCompleted: timestampId = model.timestamp.toString()
 
     readonly property bool isTokenToast:
         model.actionType === ToastsManager.ActionType.OpenFirstCommunityTokenPopup ||
@@ -35,7 +38,7 @@ StatusToastMessage {
         if (model.actionType === ToastsManager.ActionType.OpenNewsMessagePopup)
             root.actionRequested(model.actionType, model.actionData)
         else
-            root.notificationClicked(model.timestamp)
+            root.notificationClicked(root.timestampId)
         root.open = false
     }
     onLinkActivated: (link) => {
@@ -59,6 +62,6 @@ StatusToastMessage {
             Global.requestOpenLink(link)
     }
     onClose: {
-        root.notificationRemoved(model.timestamp)
+        root.notificationRemoved(root.timestampId)
     }
 }

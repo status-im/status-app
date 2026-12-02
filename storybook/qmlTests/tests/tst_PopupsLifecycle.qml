@@ -45,7 +45,6 @@ Item {
             rootStore: AppLayoutStores.RootStore {}
             communityTokensStore: CommunityTokensStore {}
             networksStore: NetworksStore {}
-            activityCenterStore: AppLayoutStores.ActivityCenterStore {}
         }
     }
 
@@ -53,7 +52,6 @@ Item {
         id: notificationComponent
 
         QtObject {
-            property string id: "1"
             property string newsTitle: "Title"
             property string newsContent: "Content"
             property string newsLink: ""
@@ -81,9 +79,7 @@ Item {
             const popups = createTemporaryObject(popupsComponent, root)
             const notification = createTemporaryObject(notificationComponent, root)
 
-            // pre-existing: Popups passes a notificationId the popup does not declare
-            ignoreWarning(/NewsMessagePopupInstance does not have a property called notificationId/)
-            popups.openNewsMessagePopup(notification, notification.id)
+            popups.openNewsMessagePopup(notification)
             watched = popups.currentPopup
             verify(!!watched)
             tryCompare(watched, "opened", true)
