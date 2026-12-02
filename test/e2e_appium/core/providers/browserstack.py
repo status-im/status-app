@@ -218,6 +218,7 @@ class BrowserStackProvider(Provider):
         "appActivity",
         "appium:appPackage",
         "appium:appActivity",
+        "appium:optionalIntentArguments",
         # Legacy short-form keys that may leak from device_defaults
         "unicodeKeyboard",
         "resetKeyboard",
