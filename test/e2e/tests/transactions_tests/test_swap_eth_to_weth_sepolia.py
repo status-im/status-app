@@ -27,6 +27,7 @@ from helpers.wallet_helper import (
     indirect=['user_data', 'user_account'],
 )
 @pytest.mark.timeout(600)
+@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_swap_eth_to_weth_sepolia(main_screen, user_account):
     skip_post_login_popups_if_visible()
     wallet_account = open_wallet_account(main_screen)

@@ -31,6 +31,7 @@ from helpers.wallet_helper import (
     indirect=['user_data', 'user_account'],
 )
 @pytest.mark.timeout(timeout=360)
+@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_wallet_send_nft(main_screen, user_account):
     receiver_account_address = WalletAddress.RECEIVER_ADDRESS.value
     network_name = random.choice(LAYER2_ETHEREUM_TESTNETS).value
