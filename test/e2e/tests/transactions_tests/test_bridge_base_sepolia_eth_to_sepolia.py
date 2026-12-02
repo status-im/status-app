@@ -27,8 +27,8 @@ from helpers.wallet_helper import (
     indirect=['user_data', 'user_account'],
 )
 @pytest.mark.timeout(600)
+@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_bridge_base_sepolia_eth_to_sepolia(main_screen, user_account):
-    # Sepolia -> Base Sepolia quotes INSUFFICIENT_LIQUIDITY (max $0) as of 2026-11-27.
     skip_post_login_popups_if_visible()
     wallet_account = open_wallet_account(main_screen)
     wait_for_account_assets_loaded(wallet_account)
