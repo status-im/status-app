@@ -404,6 +404,11 @@ proc init*(self: Controller) =
     var args = TrustArgs(e)
     self.delegate.onContactDetailsUpdated(args.publicKey)
 
+  self.events.on(SIGNAL_CONTACT_INFO_REQUEST_FINISHED) do(e: Args):
+    let args = ContactInfoRequestArgs(e)
+    if args.ok and self.isCommunitySection:
+      self.delegate.onContactDetailsUpdated(args.publicKey)
+
   self.events.on(SIGNAL_CHAT_RENAMED) do(e: Args):
     var args = ChatRenameArgs(e)
     self.delegate.onChatRenamed(args.id, args.newName)
