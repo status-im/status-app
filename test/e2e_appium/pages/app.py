@@ -25,6 +25,13 @@ class App(BasePage):
         super().__init__(driver)
         self.locators = AppLocators()
 
+    def is_main_app_displayed(self, timeout: int | None = None) -> bool:
+        """Any main-app section; Welcome and the login screen are not."""
+        return self.is_element_visible(self.locators.MAIN_APP_ANY, timeout=timeout)
+
+    def is_main_app_present(self) -> bool:
+        return self.is_element_present(self.locators.MAIN_APP_ANY)
+
     def has_left_nav(self, timeout: int | None = 1) -> bool:
         return self.is_element_visible(self.locators.LEFT_NAV_ANY, timeout=timeout)
 
@@ -582,6 +589,49 @@ class App(BasePage):
         self.logger.info("Opening profile menu from main navigation")
         self._ensure_main_nav_visible()
         return self.try_click(self.locators.PROFILE_NAV_BUTTON, timeout=5)
+
+    def wait_for_profile_menu(self, timeout: int = 5) -> bool:
+        """True once the profile sheet is open and has finished sliding in."""
+        return self._wait_for_profile_menu(timeout=timeout) is not None
+
+    def close_profile_menu(self, timeout: int = 5) -> bool:
+        """Close the open profile sheet with Back (Android)."""
+        self.driver.press_keycode(4)  # KEYCODE_BACK
+        return self.wait_for_invisibility(self.locators.SETTINGS_ACTION, timeout=timeout)
+
+    def click_invite_contacts_action(self, timeout: int | None = None) -> bool:
+        self.logger.info("Clicking 'Invite contacts' in the profile menu")
+        return self.try_click(self.locators.SHARE_PROFILE_ACTION, timeout=timeout)
+
+    def is_sign_out_action_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(self.locators.SIGN_OUT_ACTION, timeout=timeout)
+
+    def is_sign_out_action_present(self) -> bool:
+        return self.is_element_present(self.locators.SIGN_OUT_ACTION)
+
+    def is_set_password_action_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(self.locators.SET_PASSWORD_ACTION, timeout=timeout)
+
+    def is_set_password_action_present(self) -> bool:
+        return self.is_element_present(self.locators.SET_PASSWORD_ACTION)
+
+    def is_create_or_login_action_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(self.locators.CREATE_OR_LOGIN_ACTION, timeout=timeout)
+
+    def is_create_or_login_action_present(self) -> bool:
+        return self.is_element_present(self.locators.CREATE_OR_LOGIN_ACTION)
+
+    def is_backup_recovery_phrase_banner_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(
+            self.locators.BACKUP_RECOVERY_PHRASE_BANNER, timeout=timeout
+        )
+
+    def backup_recovery_phrase_banner_appears_within(self, window: float) -> bool:
+        return self.element_appears_within(self.locators.BACKUP_RECOVERY_PHRASE_BANNER, window)
+
+    def is_closable_banner_present(self) -> bool:
+        """A banner with a close button holds the global banner's place."""
+        return self.is_element_present(self.locators.CLOSABLE_BANNER)
 
     def copy_profile_link_from_menu(self, timeout: int = 5) -> str | None:
         if not self.open_profile_menu():

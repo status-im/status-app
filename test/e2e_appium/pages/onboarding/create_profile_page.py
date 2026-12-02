@@ -11,6 +11,9 @@ class CreateProfilePage(BasePage):
         self.locators = CreateProfileScreenLocators()
         self.IDENTITY_LOCATOR = self.locators.CREATE_PROFILE_SCREEN
 
+    def is_lets_go_button_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(self.locators.LETS_GO_BUTTON_BY_ID, timeout=timeout)
+
     def click_lets_go(self) -> bool:
         self.logger.info("Clicking 'Let's go!' button")
         return self.try_click(self.locators.LETS_GO_BUTTON_BY_ID)

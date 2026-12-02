@@ -17,6 +17,8 @@ class SettingsLocators(BaseLocators):
     PASSWORD_MENU_ITEM_TEXT = BaseLocators.text_contains("Password")
     MESSAGING_MENU_ITEM = BaseLocators.tid("4-MenuItem")
     CONTACTS_MENU_ITEM = BaseLocators.tid("2-MenuItem")
+    # Constants.settingsSubsection.syncingSettings is 9
+    SYNCING_MENU_ITEM = BaseLocators.tid("9-MenuItem")
 
     SIGN_OUT_MENU_ITEM = BaseLocators.tid("100-MenuItem")
     SIGN_OUT_MENU_ITEM_TEXT = BaseLocators.text_contains("Sign out")

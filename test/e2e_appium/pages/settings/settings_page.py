@@ -11,6 +11,7 @@ from .messaging_page import MessagingSettingsPage
 from .contacts_page import ContactsSettingsPage
 from .profile_page import ProfileSettingsPage
 from .share_profile_dialog import ShareProfileDialog
+from .syncing_page import SyncingSettingsPage
 from .wallet_settings_page import WalletSettingsPage
 
 
@@ -60,6 +61,18 @@ class SettingsPage(BasePage):
 
         page = PasswordChangePage(self.driver)
         return page if page.is_loaded(timeout=10) else None
+
+    def is_password_entry_visible(self, timeout: Optional[int] = None) -> bool:
+        return self.is_element_visible(self.locators.PASSWORD_MENU_ITEM, timeout=timeout)
+
+    def is_password_entry_present(self) -> bool:
+        return self.is_element_present(self.locators.PASSWORD_MENU_ITEM)
+
+    def open_syncing_settings(self, timeout: int = 10) -> Optional[SyncingSettingsPage]:
+        if self.try_click(self.locators.SYNCING_MENU_ITEM, timeout=timeout):
+            page = SyncingSettingsPage(self.driver)
+            return page if page.is_loaded(timeout=timeout) else None
+        return None
 
     def is_backup_entry_removed(self) -> bool:
         return not self.is_element_visible(

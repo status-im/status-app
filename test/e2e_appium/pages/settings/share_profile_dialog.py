@@ -12,6 +12,11 @@ class ShareProfileDialog(BasePage):
     def is_displayed(self, timeout: int | None = 6) -> bool:
         return self.is_element_visible(self.locators.SHARE_PROFILE_DIALOG, timeout=timeout)
 
+    def close(self, timeout: int | None = 6) -> bool:
+        """Close the dialog with Back (Android)."""
+        self.driver.press_keycode(4)  # KEYCODE_BACK
+        return self.wait_for_invisibility(self.locators.PROFILE_LINK_INPUT, timeout=timeout)
+
     def get_profile_link(self) -> str | None:
         """Extract the profile link from the ShareProfileDialog input.
 

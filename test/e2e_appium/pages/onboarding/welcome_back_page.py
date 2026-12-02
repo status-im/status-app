@@ -28,6 +28,12 @@ class WelcomeBackPage(BasePage):
 
         return False
 
+    def is_password_input_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(self.locators.PASSWORD_INPUT, timeout=timeout)
+
+    def is_password_input_present(self) -> bool:
+        return self.is_element_present(self.locators.PASSWORD_INPUT)
+
     def perform_login(self, password: str, timeout: int = 60) -> bool:
         self._activate_screen_if_needed()
 

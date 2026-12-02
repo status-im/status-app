@@ -152,6 +152,73 @@ class AppLifecycleManager:
             self.logger.error("Failed to terminate app: %s", e)
             return False
 
+    def clear_app_data(self, app_package: Optional[str] = None) -> bool:
+        """Clear the stopped app's data through the driver (``mobile: clearApp``).
+
+        Unlike restart_app_with_data_cleared this needs no adb, so it also
+        works on cloud devices. Android only.
+        """
+        package = self._resolve_package(app_package)
+        if not package or self._is_ios:
+            return False
+
+        try:
+            self.driver.execute_script("mobile: clearApp", {"appId": package})
+            self.logger.debug("App data cleared: %s", package)
+            return True
+        except Exception as e:
+            self.logger.error("Failed to clear app data: %s", e)
+            return False
+
+    def start_app_with_extras(self, extras: Optional[list] = None) -> bool:
+        """Start the stopped app's launch activity, with intent extras if given
+        (``mobile: startActivity``). Android only.
+
+        ``extras`` is a list of [type, key, value], e.g. [["s", "KEY", "1"]].
+        """
+        package, activity = self._default_package, self._default_activity
+        if not package or not activity or self._is_ios:
+            return False
+
+        # Only `component`: with a bare intent first, `am start-activity`
+        # ignores the options after it, the extras included.
+        args: dict = {"component": f"{package}/{activity}"}
+        if extras:
+            args["extras"] = extras
+        try:
+            self.driver.execute_script("mobile: startActivity", args)
+            self.logger.debug("App started: %s", args)
+            return True
+        except Exception as e:
+            self.logger.error("Failed to start app: %s", e)
+            return False
+
+    def send_app_to_background(
+        self,
+        app_package: Optional[str] = None,
+        timeout: int = 15,
+        poll_interval: float = 0.5,
+    ) -> bool:
+        """Leave the app as a user does (Home) and wait until the driver
+        reports it RUNNING_IN_BACKGROUND. Android only."""
+        package = self._resolve_package(app_package)
+        if not package or self._is_ios:
+            return False
+
+        try:
+            self.driver.press_keycode(3)  # KEYCODE_HOME
+        except Exception as e:
+            self.logger.error("Failed to press Home: %s", e)
+            return False
+
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self._query_app_state(package) == 3:
+                return True
+            time.sleep(poll_interval)
+        self.logger.warning("Timed out waiting for %s to go to the background", package)
+        return False
+
     def activate_app(
         self, app_package: Optional[str] = None, app_activity: Optional[str] = None
     ) -> bool:

@@ -126,6 +126,29 @@ class WalletLeftPanel(BasePage):
         self.logger.error("Clipboard did not contain a valid address after copy")
         return None
 
+    def click_copy_address_in_context_menu(self, timeout: int | None = 10) -> bool:
+        """Tap Copy address in the open account menu and nothing else; for a
+        test that checks what the tap does to the clipboard itself."""
+        self.logger.info("Clicking 'Copy address' in the account context menu")
+        return self.try_click(self.locators.ACCOUNT_MENU_COPY_ADDRESS, timeout=timeout)
+
+    def set_clipboard(self, text: str) -> None:
+        self.driver.set_clipboard_text(text)
+
+    def clipboard_other_than(
+        self, expected: str, window: float, poll_interval: float = 0.5
+    ) -> str | None:
+        """Watch the clipboard for ``window`` seconds; the first text that is
+        not ``expected``, or None if it never changes. A driver error raises."""
+        deadline = time.monotonic() + window
+        while True:
+            text = self.driver.get_clipboard_text()
+            if text != expected:
+                return text
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(poll_interval)
+
     def open_receive_modal(self, timeout: int | None = 10) -> ReceiveModal | None:
         """Open the receive modal from wallet footer.
 
