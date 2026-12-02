@@ -183,6 +183,17 @@ Item {
             compare(policy.heldDrops, 1)
         }
 
+        function test_theDelayComingDueWhileHeldKeepsTheUi() {
+            const policy = makePolicy({ shown: true, held: true })
+
+            policy.shown = false
+
+            tryVerify(() => policy.heldDrops === 1)
+            verify(policy.keepLoaded)
+            compare(policy.droppings, 0)
+            verify(!policy.dropPending)
+        }
+
         // ---- the app going to the background ----------------------------------
         //
         // Android stops the event loop and then freezes the process: what is
@@ -244,6 +255,34 @@ Item {
 
             verify(policy.keepLoaded)
             verify(policy.dropPending)
+        }
+
+        function test_aHoldEndedInTheBackgroundDoesNotBlockTheNextBackgroundDrop() {
+            const policy = makePolicy({ shown: true, current: true, held: true, dropDelay: 60000 })
+            policy.shown = false
+            policy.current = false
+            policy.inBackground = true
+            compare(policy.heldDrops, 1)
+            policy.held = false
+            policy.inBackground = false
+
+            policy.inBackground = true
+
+            verify(!policy.keepLoaded)
+            compare(policy.droppings, 1)
+        }
+
+        function test_pressureInTheBackgroundIgnoresAHeldSection() {
+            const policy = makePolicy({ shown: true, current: true, held: true, dropDelay: 60000 })
+            policy.shown = false
+            policy.current = false
+            policy.inBackground = true
+            compare(policy.heldDrops, 1)
+
+            policy.memoryPressure()
+
+            compare(policy.heldDrops, 1)
+            verify(policy.keepLoaded)
         }
 
         // a background trim handled on return finds the current section spared

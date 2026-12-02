@@ -55,10 +55,11 @@ QObject {
     onInBackgroundChanged: d.update()
 
     onHeldChanged: {
-        if (!root.held && d.deferred && !root.current && !d.dropped && !root.inBackground) {
-            d.deferred = false
+        if (root.held || !d.deferred)
+            return
+        d.deferred = false
+        if (!root.current && !d.dropped && !root.inBackground)
             timer.restart()
-        }
     }
 
     QtObject {
