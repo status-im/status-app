@@ -74,7 +74,7 @@ altitudes: [component, manual]
 ### SC-SPEL-05: A "Dictionaries" multi-select MUST let the user enable up to five dictionaries
 altitudes: [component, manual]
 
-- **Requirement**: A "Dictionaries" multi-select MUST let the user enable up to five dictionaries. English MUST always be enabled and MUST NOT be deselectable. The control MUST show which are enabled.
+- **Requirement**: A "Dictionaries" multi-select MUST let the user enable up to five dictionaries. English MUST always be enabled and MUST NOT be deselectable. The control MUST show which are enabled. See question 4.
 - **Group**: Settings
 - **Release**: in 2.40
 - **Sources**: #22899 3
@@ -239,4 +239,4 @@ altitudes: [component, manual]
 | Rev | Date       | Change |
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 22 live rows of #22967 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
-| 2   | 2026-12-02 | Question 2: product's answer (all supported languages ship a dictionary) taken as final. S6 drops "when one exists"; S8 becomes a MUST for every app language. |
+| 2   | 2026-12-02 | Question 2: product's answer (all supported languages ship a dictionary) taken as final. S6 drops "when one exists"; S8 becomes a MUST for every app language. S5 points to the new question 4. |
