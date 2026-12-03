@@ -20,6 +20,25 @@ proc asyncGetActiveChatsTask(argEncoded: string) {.gcsafe, nimcall.} =
     })
 
 type
+  AsyncSaveThreadsCollapsedTaskArg = ref object of QObjectTaskArg
+    chatId: string
+    collapsed: bool
+
+  ThreadsCollapseSaveResult = ref object of RootObj
+    chatId: string
+    collapsed: bool
+    error: string
+
+proc asyncSaveThreadsCollapsedTask(argEncoded: string) {.gcsafe, nimcall.} =
+  let arg = decode[AsyncSaveThreadsCollapsedTaskArg](argEncoded)
+  let response = ThreadsCollapseSaveResult(chatId: arg.chatId, collapsed: arg.collapsed)
+  try:
+    discard status_chat.toggleCollapsedChatThreads(arg.chatId, arg.collapsed)
+  except RpcException as e:
+    response.error = e.msg
+  arg.finishTyped(response)
+
+type
   AsyncSectionUnreadCountsTaskArg = ref object of QObjectTaskArg
     includeThreads: bool
 

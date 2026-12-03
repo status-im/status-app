@@ -352,6 +352,7 @@ proc createThreadItem(self: Module, parentItem: ChatItem, parentChatId: string, 
     canView = parentItem.canView,
     canPostReactions = parentItem.canPostReactions,
     viewersCanPostReactions = parentItem.viewersCanPostReactions,
+    hideIfPermissionsNotMet = parentItem.hideIfPermissionsNotMet,
     isThread = true,
     parentChatId = parentChatId,
     sortTimestamp = parentItem.lastMessageTimestamp,
@@ -1312,6 +1313,7 @@ proc getChatItemFromChatDto(
     missingEncryptionKey = missingEncryptionKey,
     permissionsCheckOngoing = false,
   )
+  result.threadsCollapsed = self.chatService.areThreadsCollapsed(chatDto.id)
 
 proc addNewChat(
     self: Module,
@@ -2052,6 +2054,16 @@ method reorderCommunityCategories*(self: Module, categoryId: string, categoryPos
 
 method toggleCollapsedCommunityCategoryAsync*(self: Module, categoryId: string, collapsed: bool) =
   self.controller.toggleCollapsedCommunityCategoryAsync(categoryId, collapsed)
+
+method toggleCollapsedThreads*(self: Module, chatId: string, collapsed: bool) =
+  let model = self.view.chatsModel()
+  let item = model.getItemById(chatId)
+  if item.isNil or item.isCategory or item.isThread or item.threadsCollapsed == collapsed:
+    return
+  self.chatService.saveThreadsCollapsedAsync(chatId, collapsed)
+
+method onThreadsCollapseSaved*(self: Module, chatId: string, collapsed: bool) =
+  self.view.chatsModel().setThreadsCollapsed(chatId, collapsed)
 
 method reorderCommunityChat*(self: Module, categoryId: string, chatId: string, toPosition: int) =
   self.controller.reorderCommunityChat(categoryId, chatId, toPosition + 1)

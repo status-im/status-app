@@ -31,6 +31,12 @@ Item {
         when: windowShown
         property var contactsView: null
 
+        SignalSpy {
+            id: collapseSpy
+            target: harness.mock.sectionModule
+            signalName: "threadsCollapseRequested"
+        }
+
         function init() {
             harness.mock.categoriesCount = 1
             harness.mock.channelsPerCategory = 2
@@ -200,6 +206,15 @@ Item {
             const search = harness.findChildByTypePrefix(column, "SearchBox")
             verify(!!search)
             const visibleRows = list.statusChatListItems.model
+            collapseSpy.clear()
+            list.toggleCollapsedThreads(parentId, true)
+            list.toggleCollapsedThreads(parentId, false)
+            compare(collapseSpy.count, 2)
+            compare(collapseSpy.signalArguments[0][0], parentId)
+            compare(collapseSpy.signalArguments[0][1], true)
+            compare(collapseSpy.signalArguments[1][0], parentId)
+            compare(collapseSpy.signalArguments[1][1], false)
+
             model.setProperty(threadIndex, "hiddenByCollapsedThreads", true)
             tryVerify(() => !threadVisible(visibleRows))
             search.visible = true
