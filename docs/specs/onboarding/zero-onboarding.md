@@ -52,6 +52,8 @@ altitudes: [manual]
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: 1.1.2; #22009
+- **Rulings**:
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 7. The default stands: the zero profile always opens without asking for a password. After the user sets a password, the remember-password choice the user made in the popup applies. Effect: none.
 
 ### SC-ZOB-05: An orange banner MUST read "[Set password] for this profile or [Create / Log in] for anoth
 altitudes: [manual]
@@ -68,6 +70,8 @@ altitudes: [manual]
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: 1.3.3; #19878
+- **Rulings**:
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 4. The default stands: when the user taps Continue and then closes the app without creating a profile or logging in, the zero profile still exists and opens on the next launch. It exists until the user has created a new profile through the normal onboarding. Effect: none.
 
 ### SC-ZOB-09: After the user sets a password, the banner MUST never show again
 altitudes: [manual]
@@ -92,6 +96,8 @@ altitudes: [manual]
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: roadmap; question 1
+- **Rulings**:
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 1. The default stands: mobile and desktop, same flow. Effect: none.
 
 ### SC-ZOB-12: The generated password MUST NOT be shown or reachable anywhere in the UI
 altitudes: [backend, manual]
@@ -108,6 +114,9 @@ altitudes: [manual]
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: 1.4.2
+- **Rulings**:
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 2. Not the default, which was a fixed list of actions. Every flow that asks the user for a password opens the set-password popup at the step where the user would enter the password. Effect: none.
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 11. The default stands: the user can cancel the popup and keep using the app, the action is not done, and the next such action opens the popup again. Effect: none.
 
 ### SC-ZOB-14: Set password MUST open the set-password popup with two toggles: "Save password on this dev
 altitudes: [manual]
@@ -116,6 +125,8 @@ altitudes: [manual]
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: 1.3.2; #22009; #22836
+- **Rulings**:
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 7. The default stands: the zero profile always opens without asking for a password. After the user sets a password, the remember-password choice the user made in the popup applies. Effect: none.
 
 ### SC-ZOB-16: While the profile has a generated password, the profile menu MUST always offer "Set passwo
 altitudes: [manual]
@@ -164,6 +175,8 @@ altitudes: [manual]
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: 1.3.1
+- **Rulings**:
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 3. The default stands: the banner stays collapsed across relaunches until the user opens it. Effect: none.
 
 ### SC-ZOB-22: After the user sets a password from the popup that an action opened, the action MUST conti
 altitudes: [manual]
@@ -193,6 +206,8 @@ altitudes: [manual]
 - **Rulings**:
   - 2026-10-16, product lead (team chat), confirmed by owner: question 10. The recovery phrase banner does not show until the user sets a password or creates or logs in to another profile. Effect: text changed.
   - 2026-10-16, product lead (team chat), confirmed by owner: question 12. The Settings entry stays; backing up the recovery phrase from the zero profile is fine. Effect: none.
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 12. Product confirmed on the test plan the ruling of 16 October: the Settings entry stays, and the user can back up the phrase without setting a password. Effect: none.
+  - 2026-12-03, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7377718691: question 10. Product confirmed on the test plan the ruling of 16 October: the recovery phrase banner does not show until the user sets a password. This replaces product's reply of 2 December, which said the default was correct. Effect: none.
 
 ### SC-ZOB-26: While the profile has a generated password, Copy address MUST open "Set password to copy a
 altitudes: [manual]
@@ -204,6 +219,7 @@ altitudes: [manual]
 - **Rulings**:
   - 2026-10-15, product lead (#20438 1.4.3 and 1.4.4), confirmed by owner, https://github.com/status-im/status-app/issues/20438: question 9. Every place that shows the full address shows it shortened in the middle, every Copy address opens "Set password to copy address" and copies nothing, and the view address popup blurs the QR code. Effect: text changed.
   - 2026-10-15, product lead (#20438 1.4.4), confirmed by owner, https://github.com/status-im/status-app/issues/20438: question 13. The account lists under the key pair in Settings › Wallet and the derivation path screen stay, with every address shortened in the middle; Copy address opens the set-password popup and copies nothing. Effect: text changed.
+  - 2026-12-03, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7377718691: question 13. Product wrote that "View on blockchain explorer" in the wallet settings will be hidden for a zero profile, in a separate development ticket that product will create. This replaces product's reply of 2 December, which said the default (the full address and the explorer link both stay) was correct. The answer does not speak about the shortened addresses; they rest on #20438 1.4.4. Effect: none.
 
 ### SC-ZOB-27: While the profile has a generated password, Settings › "Back up recovery phrase" MUST stay
 altitudes: [manual]
@@ -214,6 +230,7 @@ altitudes: [manual]
 - **Sources**: product lead, 16 October; question 12
 - **Rulings**:
   - 2026-10-16, product lead (team chat), confirmed by owner: question 12. The Settings entry stays; backing up the recovery phrase from the zero profile is fine. Effect: none.
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7347300980: question 12. Product confirmed on the test plan the ruling of 16 October: the Settings entry stays, and the user can back up the phrase without setting a password. Effect: none.
 
 ### SC-ZOB-28: While the profile has a generated password, Settings › Wallet MUST show the list of accoun
 altitudes: [manual]
@@ -225,6 +242,7 @@ altitudes: [manual]
 - **Rulings**:
   - 2026-10-15, product lead (#20438 1.4.3 and 1.4.4), confirmed by owner, https://github.com/status-im/status-app/issues/20438: question 9. Every place that shows the full address shows it shortened in the middle, every Copy address opens "Set password to copy address" and copies nothing, and the view address popup blurs the QR code. Effect: text changed.
   - 2026-10-15, product lead (#20438 1.4.4), confirmed by owner, https://github.com/status-im/status-app/issues/20438: question 13. The account lists under the key pair in Settings › Wallet and the derivation path screen stay, with every address shortened in the middle; Copy address opens the set-password popup and copies nothing. Effect: text changed.
+  - 2026-12-03, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22810#issuecomment-7377718691: question 13. Product wrote that "View on blockchain explorer" in the wallet settings will be hidden for a zero profile, in a separate development ticket that product will create. This replaces product's reply of 2 December, which said the default (the full address and the explorer link both stay) was correct. The answer does not speak about the shortened addresses; they rest on #20438 1.4.4. Effect: none.
 
 ### SC-ZOB-29: While the profile has a generated password, Wallet › Add new account › Derivation path (Ad
 altitudes: [manual]
@@ -453,3 +471,4 @@ altitudes: []
 | Rev | Date       | Change |
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 48 live rows of #22810 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
+| 2   | 2026-12-03 | Answers of 2 and 3 December on the test plan (#22810) are now recorded as Rulings: questions 1, 2, 3, 4, 7, 10, 11, 12 and 13 from product. No existing requirement text changes. No row is added for hiding "View on blockchain explorer": product will create a ticket for it. Answers that were read only in open pull requests are not recorded here. |
