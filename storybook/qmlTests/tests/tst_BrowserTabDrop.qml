@@ -147,6 +147,40 @@ Item {
             compare(String(view.url), "https://status.app/")
         }
 
+        // Save file / Download link on the page shown: the host asked for the
+        // Download, the url never moved to it.
+        function test_savingThePageShownKeepsItAsTheTabsUrl() {
+            const { view, fake } = makeLoadedView()
+
+            view.downloadUrl("https://status.app/", "")
+            fake.downloadRequested({ url: "https://status.app/" }, "")
+
+            compare(String(view.sessionUrl), "https://status.app/")
+        }
+
+        function test_savingASecondPageShownKeepsItAsTheTabsUrl() {
+            const { view, fake } = makeLoadedView()
+            fake.url = "https://status.app/b"
+
+            view.downloadUrl("https://status.app/b", "")
+            fake.downloadRequested({ url: "https://status.app/b" }, "")
+
+            compare(String(view.sessionUrl), "https://status.app/b")
+            view.drop()
+            compare(String(view.url), "https://status.app/b")
+        }
+
+        function test_aNavigationDownloadAfterASaveStillFallsBack() {
+            const { view, fake } = makeLoadedView()
+            view.downloadUrl("https://status.app/a.pdf", "")
+            fake.downloadRequested({ url: "https://status.app/a.pdf" }, "")
+
+            fake.url = "https://status.app/file.bin"
+            fake.downloadRequested({ url: "https://status.app/file.bin" }, "")
+
+            compare(String(view.sessionUrl), "https://status.app/")
+        }
+
         function test_aRealNavigationAfterADownloadIsTheTabsUrl() {
             const { view, fake } = makeLoadedView()
             fake.downloadRequested({ url: "https://status.app/file.bin" }, "")

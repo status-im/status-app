@@ -70,6 +70,10 @@ Item {
         root.url = fileUrl
         root.loadedFiles = root.loadedFiles.concat([[String(fileUrl), String(readAccessUrl)]])
     }
+    property var downloadedUrls: []
+    function downloadUrl(url, suggestedFileName, token) {
+        root.downloadedUrls = root.downloadedUrls.concat([String(url)])
+    }
     function goBack() {}
     function goForward() {}
     function goBackOrForward(offset) {}

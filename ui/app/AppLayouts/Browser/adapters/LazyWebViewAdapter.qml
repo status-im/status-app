@@ -53,6 +53,8 @@ AbstractWebView {
         property url pageUrl: ""
         property url previousPageUrl: ""
         property string downloadUrl: ""
+        // Downloads the host asked for (downloadUrl()): the url never moved.
+        property var hostDownloads: []
 
         function setPage(u) {
             if (u.toString() === d.pageUrl.toString())
@@ -260,6 +262,7 @@ AbstractWebView {
 
     /// Host-side Retry — ensure the Backend is loaded, then forward.
     function downloadUrl(url, suggestedFileName, token) {
+        d.hostDownloads = d.hostDownloads.concat([url.toString()])
         ensureLoaded()
         if (loader.item && loader.item.downloadUrl)
             loader.item.downloadUrl(url, suggestedFileName || "", token || "")
@@ -310,7 +313,14 @@ AbstractWebView {
         function onLinkHovered(hoveredUrl)             { root.linkHovered(hoveredUrl) }
         function onWindowCloseRequested()              { root.windowCloseRequested() }
         function onDownloadRequested(download, token)  {
-            d.downloadUrl = download?.url?.toString() ?? ""
+            const url = download?.url?.toString() ?? ""
+            const hostIndex = d.hostDownloads.indexOf(url)
+            if (hostIndex >= 0) {
+                d.hostDownloads = d.hostDownloads.filter((_, i) => i !== hostIndex)
+                root.downloadRequested(download, token)
+                return
+            }
+            d.downloadUrl = url
             // The url may have moved to the Download before it was announced.
             if (d.downloadUrl && d.pageUrl.toString() === d.downloadUrl)
                 d.pageUrl = d.previousPageUrl
