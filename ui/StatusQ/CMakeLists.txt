@@ -30,7 +30,7 @@ if(MSVC)
   add_definitions(/MP)
 endif()
 
-find_package(QT 6.11 NAMES Qt6 REQUIRED COMPONENTS Core)
+find_package(QT 6.12.1 NAMES Qt6 REQUIRED COMPONENTS Core)
 
 find_package(Qt6 COMPONENTS
         Core CorePrivate Qml Gui GuiPrivate Quick QuickPrivate QuickLayoutsPrivate QuickControls2 ShaderTools WebChannel Svg Network Multimedia REQUIRED)
@@ -499,7 +499,7 @@ if(IOS OR ANDROID OR CMAKE_SYSTEM_NAME MATCHES "Darwin")
       MobileWebView
 
       GIT_REPOSITORY https://github.com/status-im/mobilewebview.git
-      GIT_TAG 6c5599dbd50de05c823fed1b880d537ce61dc651
+      GIT_TAG e3c78e89cdccbdd5ea640ac3c9c4faa4dee5d750
       SOURCE_SUBDIR mobilewebview
     )
     FetchContent_MakeAvailable(MobileWebView)

@@ -3,7 +3,7 @@ set -eo pipefail
 
 GO_VERSION="1.24.7"
 GO_INSTALL_DIR="/usr/local/go"
-QT_VERSION="6.11.0"
+QT_VERSION="6.12.1"
 CMAKE_VERSION="3.31.6"
 CMAKE_BREW_FORMULA_COMMIT_SHA="b4e46db74e74a8c1650b38b1da222284ce1ec5ce"
 CMAKE_FORMULA_URL="https://raw.githubusercontent.com/Homebrew/homebrew-core/${CMAKE_BREW_FORMULA_COMMIT_SHA}/Formula/c/cmake.rb"
@@ -24,7 +24,7 @@ function check_version {
 
 function install_build_dependencies {
   echo "Install build dependencies"
-  brew install pkg-config libtool jq node@22 yarn protobuf aqtinstall xcbeautify
+  brew install pkg-config libtool jq node@22 yarn protobuf pipx xcbeautify
 }
 
 # nimble goes into a directory with no `nim` beside it: a nim there would shadow the pin.
@@ -51,8 +51,13 @@ function install_nimble {
 
 function install_qt {
   echo "Installing QT ${QT_VERSION}"
-  aqt install-qt mac desktop ${QT_VERSION} clang_64 -m all
-  aqt install-qt mac ios ${QT_VERSION} ios -m all
+  pipx install --force "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
+  # The pipx aqt, not an older Homebrew one that predates the Qt 6.12 iOS kits
+  local aqt
+  aqt="${PIPX_BIN_DIR:-${HOME}/.local/bin}/aqt"
+  "${aqt}" install-qt mac desktop ${QT_VERSION} clang_64 -m all
+  "${aqt}" install-qt mac ios ${QT_VERSION} ios_device -m all
+  "${aqt}" install-qt mac ios ${QT_VERSION} ios_simulator_x86_64 -m all
 }
 
 function install_cmake {

@@ -32,6 +32,11 @@ class Setup : public QObject
     QTemporaryDir m_settingsDirectory;
 
 public slots:
+    void applicationAvailable() {
+        // Same as the desktop app (src/nim_status_client.nim); read when a window is created.
+        qputenv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "0"_ba);
+    }
+
     void qmlEngineAvailable(QQmlEngine *engine) {
         Q_INIT_RESOURCE(storybook);
 

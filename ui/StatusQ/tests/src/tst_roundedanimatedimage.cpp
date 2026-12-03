@@ -189,7 +189,8 @@ private slots:
 
         image->setProperty("playing", true);
         QVERIFY(image->property("playing").toBool());
-        QCOMPARE(image->property("currentFrame").toInt(), 0);
+        // Qt >= 6.12 jumps to frame 0 and shows the next one at once
+        QVERIFY(image->property("currentFrame").toInt() <= 1);
         // past the frames read before the stop
         int maxFrame = 0;
         QTRY_VERIFY_WITH_TIMEOUT((maxFrame = qMax(maxFrame, image->property("currentFrame").toInt()))

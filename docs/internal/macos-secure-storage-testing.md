@@ -63,7 +63,7 @@ binary and erases the signature):
 
 ```bash
 # Storybook (the SecureStorage page is the quickest manual test surface):
-scripts/sign-macos-dev.sh storybook/build/Qt6.11.0/bin/Storybook.app \
+scripts/sign-macos-dev.sh storybook/build/Qt6.12.1/bin/Storybook.app \
     8B5X2M6H2Y im.status.storybook ~/.status-dev/status-team-mac.provisionprofile
 ```
 

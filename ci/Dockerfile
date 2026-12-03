@@ -1,4 +1,4 @@
-ARG QT_VERSION="6.11.0"
+ARG QT_VERSION="6.12.1"
 ARG QT_MODULES="qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver"
 ARG LINUXDEPLOYQT_VERSION="20250615-0393b84"
 ARG PCSCLITE_VERSION="2.2.3"
@@ -13,15 +13,16 @@ FROM ubuntu:22.04 AS qt-install
 ARG QT_VERSION QT_MODULES
 
 RUN apt update && apt full-upgrade -y \
- && apt install -y --no-install-recommends sudo python3 python3-pip python3-dev build-essential \
+ && apt install -y --no-install-recommends sudo python3 python3-pip python3-dev build-essential git \
  && apt-get -qq clean
 
 RUN chmod -R 777 /opt
 
 # Install QT
+# FIXME: back to a PyPI aqtinstall once a release supports Qt 6.12 extensions and iOS arches.
 RUN python3 -m pip install setuptools \
  && python3 -m pip install -U pip \
- && python3 -m pip install aqtinstall \
+ && python3 -m pip install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4" \
  && python3 -m aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 -m ${QT_MODULES} -O /opt/qt --timeout 3000
 
 # PCSC Lite Build Image --------------------------------------------------------
@@ -137,12 +138,12 @@ COPY --from=qt-install /opt/qt/$QT_VERSION /opt/qt/$QT_VERSION/.
 RUN sudo sed -i 's#\(mozilla/DST_Root_CA_X3.crt\)#!\1#' /etc/ca-certificates.conf \
  && sudo dpkg-reconfigure -fnoninteractive ca-certificates
 
-# CMake 3.16 or higher is required
-RUN wget https://github.com/Kitware/CMake/releases/download/v3.22.1/cmake-3.22.1-linux-x86_64.sh \
- && chmod +x cmake-3.22.1-linux-x86_64.sh \
+# Qt 6.12 requires CMake 3.25 or higher
+RUN wget https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.sh \
+ && chmod +x cmake-3.31.6-linux-x86_64.sh \
  && sudo mkdir /opt/cmake \
- && sudo sh cmake-3.22.1-linux-x86_64.sh --prefix=/opt/cmake --exclude-subdir --skip-license \
- && rm -f cmake-3.22.1-linux-x86_64.sh
+ && sudo sh cmake-3.31.6-linux-x86_64.sh --prefix=/opt/cmake --exclude-subdir --skip-license \
+ && rm -f cmake-3.31.6-linux-x86_64.sh
 ENV PATH="/opt/cmake/bin:${PATH}"
 
 # Installing Golang

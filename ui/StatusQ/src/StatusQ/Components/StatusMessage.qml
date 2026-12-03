@@ -138,7 +138,12 @@ Control {
 
     HoverHandler {
         acceptedDevices: PointerDevice.TouchScreen
-        onHoveredChanged: if (hovered) d.touchHoverSuppressed = true
+        onHoveredChanged: {
+            if (hovered)
+                d.touchHoverSuppressed = true
+            else if (!root.hovered) // Qt >= 6.12.1 sends no synthesized hover after the tap
+                d.touchHoverSuppressed = false
+        }
     }
 
     hoverEnabled: (!root.isActiveMessage && !root.disableHover)

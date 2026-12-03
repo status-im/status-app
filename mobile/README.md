@@ -38,12 +38,12 @@ sudo apt-get update
 sudo apt install android-sdk-common
 
 sdkmanager --install \
-"build-tools;36.0.0" \
+"build-tools;37.0.0" \
 "emulator" \
 "platform-tools" \
-"platforms;android-36" \
-"ndk;27.2.12479018" \
-"system-images;android-36;google_apis;arm64-v8a"
+"platforms;android-37.0" \
+"ndk;30.0.16248370" \
+"system-images;android-37.0;google_apis;arm64-v8a"
 ```
 
 2. **Verify installation:**
@@ -67,7 +67,7 @@ make -f mobile/ContainerBuilds.mk run
 ```
 
 ### What Happens Behind the Scenes
-- The build process uses the same pre-built Docker image as the CI pipeline (`harbor.status.im/status-im/status-desktop-build:1.0.3-qt6.11.0-android`)
-- All required tools and dependencies (Qt 6.11.0, Android SDK/NDK, Go, nimble) are provided by the container; nimble installs the Nim compiler the manifest pins
+- The build process uses the same pre-built Docker image as the CI pipeline (`harbor.status.im/status-im/status-desktop-build:20261203-qt6.12.1-android`)
+- All required tools and dependencies (Qt 6.12.1, Android SDK/NDK, Go, nimble) are provided by the container; nimble installs the Nim compiler the manifest pins
 - The container runs on linux/amd64 platform for consistency, even on ARM macOS machines
 - The built APK/AAB is available in the `mobile/bin/android/qt6/` directory

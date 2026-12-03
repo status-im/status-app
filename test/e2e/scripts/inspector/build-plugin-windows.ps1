@@ -73,7 +73,7 @@ if ($env:QT_PREFIX) {
         if (-not (Test-Path (Join-Path $aqtVenv 'Scripts\aqt.exe'))) {
             & $python -m venv $aqtVenv
             # Not released yet: 3.3.0 does not know where Qt 6.11 for Windows is.
-            & (Join-Path $aqtVenv 'Scripts\python.exe') -m pip install --quiet 'git+https://github.com/miurahr/aqtinstall@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7'
+            & (Join-Path $aqtVenv 'Scripts\python.exe') -m pip install --quiet 'git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4'
         }
         & (Join-Path $aqtVenv 'Scripts\aqt.exe') install-qt windows desktop $QtVersion win64_msvc2022_64 -O $qtCache --timeout 3000
     }

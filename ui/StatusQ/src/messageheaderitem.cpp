@@ -142,6 +142,59 @@ const char* keyName(Key key)
 
 } // namespace
 
+// While a finger is down, Qt Quick turns it into hover events from the mouse:
+// its moves, and the frame-synchronous replay of its position. One per window:
+// whether a touch sequence is on.
+class MessageHeaderTouchTracker : public QObject
+{
+public:
+    static MessageHeaderTouchTracker* forWindow(QQuickWindow* window)
+    {
+        if (!window)
+            return nullptr;
+        auto tracker = static_cast<MessageHeaderTouchTracker*>(
+                window->findChild<QObject*>(name(), Qt::FindDirectChildrenOnly));
+        if (!tracker) {
+            tracker = new MessageHeaderTouchTracker(window);
+            window->installEventFilter(tracker);
+        }
+        return tracker;
+    }
+
+    bool touching() const { return m_touching; }
+
+protected:
+    bool eventFilter(QObject*, QEvent* event) override
+    {
+        switch (event->type()) {
+        case QEvent::TouchBegin:
+        case QEvent::TouchUpdate: {
+            const QInputDevice* device = static_cast<QTouchEvent*>(event)->device();
+            m_touching = device && device->type() == QInputDevice::DeviceType::TouchScreen;
+            break;
+        }
+        case QEvent::TouchEnd:
+        case QEvent::TouchCancel:
+            m_touching = false;
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+
+private:
+    explicit MessageHeaderTouchTracker(QObject* parent)
+        : QObject(parent)
+    {
+        setObjectName(name());
+    }
+
+    static QString name() { return QStringLiteral("MessageHeaderTouchTracker"); }
+
+    bool m_touching = false;
+};
+
 MessageHeaderItem::MessageHeaderItem(QQuickItem* parent)
     : QQuickItem(parent)
 {
@@ -821,6 +874,7 @@ void MessageHeaderItem::itemChange(ItemChange change, const ItemChangeData& valu
 {
     switch (change) {
     case ItemSceneChange:
+        m_touchTracker = MessageHeaderTouchTracker::forWindow(value.window);
         if (m_services)
             m_services->hideTooltip(this);
         clearHover();
@@ -1013,7 +1067,7 @@ void MessageHeaderItem::hoverMoveEvent(QHoverEvent* event)
     // Ignored, so the hover also reaches the ancestors (the message row's
     // HoverHandler); the item stays hovered and keeps getting moves.
     event->ignore();
-    if (fromTouchScreen(event)) {
+    if (fromTouchScreen(event) || (m_touchTracker && m_touchTracker->touching())) {
         if (m_hovering)
             clearHover();
         return;

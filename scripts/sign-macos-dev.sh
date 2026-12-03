@@ -16,7 +16,7 @@ if [[ $# -lt 4 ]]; then
     cat >&2 <<EOF
 Usage: $(basename "$0") <app-bundle> <team-id> <bundle-id> <provisioning-profile> [signing-identity]
 
-  app-bundle            path to the built .app (e.g. storybook/build/Qt6.11.0/bin/Storybook.app)
+  app-bundle            path to the built .app (e.g. storybook/build/Qt6.12.1/bin/Storybook.app)
   team-id               Apple team id the profile belongs to (e.g. 8B5X2M6H2Y)
   bundle-id             bundle id to stamp into the app (must match the profile's
                         app id — a wildcard profile accepts any, e.g. im.status.storybook)
@@ -25,7 +25,7 @@ Usage: $(basename "$0") <app-bundle> <team-id> <bundle-id> <provisioning-profile
                         keychain identity included in the team's provisioning profile)
 
 Example:
-  scripts/sign-macos-dev.sh storybook/build/Qt6.11.0/bin/Storybook.app \\
+  scripts/sign-macos-dev.sh storybook/build/Qt6.12.1/bin/Storybook.app \\
       8B5X2M6H2Y im.status.storybook ~/.status-dev/status-team-mac.provisionprofile
 EOF
     exit 1

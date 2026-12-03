@@ -646,8 +646,8 @@ QtObject {
                   })
     }
 
-    function openNewsMessagePopup(notification, notificationId) {
-        openPopup(newsMessageComponent, {notification: notification, notificationId: notificationId})
+    function openNewsMessagePopup(notification) {
+        openPopup(newsMessageComponent, {notification: notification})
     }
 
     function openInfoPopup(title, message) {

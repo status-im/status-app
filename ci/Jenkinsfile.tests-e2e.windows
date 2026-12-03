@@ -2,7 +2,7 @@
 
 library 'status-jenkins-lib@v1.10.4'
 
-QT_VERSION = "6.11.0"
+QT_VERSION = "6.12.1"
 
 pipeline {
 

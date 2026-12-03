@@ -28,7 +28,7 @@ defaults:
 
 env:
   GO_VERSION: 1.26.5
-  QT_VERSION: 6.11.0
+  QT_VERSION: 6.12.1
   QT_MODULES: >-
     qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine
     qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver

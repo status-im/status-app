@@ -81,10 +81,10 @@ From `test/e2e`.
    - Windows: `Status\bin\Status.exe`.
 
    A local `bin/nim_status_client` on Linux does not carry its libraries. Before pytest (`$ROOT` is the
-   repo root, `$QT_LIBDIR` is the Qt 6.11.0 `lib` directory):
+   repo root, `$QT_LIBDIR` is the Qt 6.12.1 `lib` directory):
 
    ```bash
-   export LD_LIBRARY_PATH="$QT_LIBDIR:$ROOT/vendor/status-go/build:$ROOT/vendor/status-go/build/bin:$ROOT/vendor/status-keycard-qt/build/linux:$ROOT/bin/StatusQ:$ROOT/ui/StatusQ/build/Qt6.11.0/lib"
+   export LD_LIBRARY_PATH="$QT_LIBDIR:$ROOT/vendor/status-go/build:$ROOT/vendor/status-go/build/bin:$ROOT/vendor/status-keycard-qt/build/linux:$ROOT/bin/StatusQ:$ROOT/ui/StatusQ/build/Qt6.12.1/lib"
    ```
 
    For a local Linux binary built with `USE_SIMULATED_KEYCARD=true`, use

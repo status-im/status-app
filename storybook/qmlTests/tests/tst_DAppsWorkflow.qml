@@ -39,7 +39,7 @@ Item {
         sdk.sessionProposal(sessionProposal)
         // Expect to have calls to getActiveSessions from service initialization
         const prevRequests = sdk.getActiveSessionsCallbacks.length
-        sdk.approveSessionResult(sessionProposal.id, session, null)
+        sdk.approveSessionResult(sessionProposal.id, session, "")
         // Service might trigger a sessionRequest event following the getActiveSessions call
         const callback = sdk.getActiveSessionsCallbacks[prevRequests].callback
         callback({"b536a": session})

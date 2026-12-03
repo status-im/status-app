@@ -597,6 +597,31 @@ Item {
             tryCompare(header, "nameHovered", false)
         }
 
+        // The only hover Qt sends for content moving under a resting mouse is
+        // its frame-synchronous one.
+        function test_nameHoverWhenMovedUnderRestingCursor() {
+            const header = create({ y: 150 })
+            waitForRendering(header)
+            const name = center(header.partRect("name"))
+            mouseMove(root, name.x, name.y)
+            wait(50)
+            compare(header.nameHovered, false)
+            header.y = 0
+            tryCompare(header, "nameHovered", true)
+        }
+
+        function test_touchHoldDoesNotHoverName() {
+            const header = create()
+            waitForRendering(header)
+            const name = center(header.partRect("name"))
+            const touch = touchEvent(header)
+            touch.press(0, header, name.x, name.y).commit()
+            wait(500)
+            const hovered = header.nameHovered
+            touch.release(0, header, name.x, name.y).commit()
+            compare(hovered, false)
+        }
+
         function test_timestampTooltip() {
             const services = createTemporaryObject(servicesComp, root)
             const header = create({ services: services })
