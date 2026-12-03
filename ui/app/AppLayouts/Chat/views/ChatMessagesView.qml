@@ -604,6 +604,9 @@ Item {
             if (!key)
                 return
 
+            chatLogView.stopWheelScroll()
+            chatLogView.cancelFlick()
+
             d.toNewest = false
             d.pendingRestore = null
             d.deferredRecord = null

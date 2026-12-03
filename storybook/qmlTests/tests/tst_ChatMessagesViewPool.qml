@@ -1073,6 +1073,35 @@ Item {
             compare(moduleA.markedMessages, [oldest, newest])
         }
 
+        function test_mentionBadgeStopsOngoingWheelMotion() {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+
+            const mention = receiveMention(-1)
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            mouseWheel(log, log.width / 2, log.height / 2, 0, 120)
+            verify(log.wheelScrolling)
+
+            mouseClick(mentionBadge(view))
+            verify(!log.wheelScrolling)
+            compare(moduleA.markedMessages, [])
+
+            moduleA.answerOwed = false
+            moduleA.messagesModule.moreMessagesLoaded()
+            settle(view)
+
+            tryVerify(() => messageIsOnScreen(log, mention))
+            compare(moduleA.markedMessages, [mention])
+        }
+
         function test_mentionBadgeDuringHistoryFetch_data() {
             return [{ tag: "finish-fetch", action: "finish" },
                     { tag: "empty-page", action: "empty" },

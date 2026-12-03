@@ -340,6 +340,10 @@ Flickable {
                                  offset)
     }
 
+    function stopWheelScroll() {
+        d.stopWheelScroll()
+    }
+
     // The content edge the model's first and last row sit at - the bottom and
     // the top rendering bottom-up, the other way round otherwise. Exact, and
     // needing no row geometry, because the edge is the edge whether or not the
