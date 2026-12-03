@@ -477,11 +477,11 @@ jobs:
           else
             echo "::warning::No ANDROID_PR_KEYSTORE_BASE64 secret: this APK will not install over an earlier one."
             $IN_IMAGE sh -c 'keytool -genkeypair -keystore "$STATUS_APP_KEYSTORE_PATH" -storetype PKCS12 \
-              -storepass "$STATUS_APP_KEYSTORE_PASSWORD" -alias "$STATUS_APP_KEY_ALIAS" \
+              -storepass:env STATUS_APP_KEYSTORE_PASSWORD -alias "$STATUS_APP_KEY_ALIAS" \
               -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Status PR build"'
           fi
           $IN_IMAGE sh -c 'keytool -list -v -keystore "$STATUS_APP_KEYSTORE_PATH" \
-            -storepass "$STATUS_APP_KEYSTORE_PASSWORD" -alias "$STATUS_APP_KEY_ALIAS"' | grep SHA256:
+            -storepass:env STATUS_APP_KEYSTORE_PASSWORD -alias "$STATUS_APP_KEY_ALIAS"' | grep SHA256:
       - name: Build
         env:
           STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
