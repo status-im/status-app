@@ -5,7 +5,7 @@ import AppLayouts.Browser.adapters
 
 import "helpers"
 
-/// Drop (CONTEXT): a Tab gives its Backend back and keeps everything else; the
+/// Drop: a Tab gives its Backend back and keeps everything else; the
 /// next load brings the page back with its history.
 Item {
     id: root

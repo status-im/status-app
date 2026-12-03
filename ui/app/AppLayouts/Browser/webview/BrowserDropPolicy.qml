@@ -2,7 +2,7 @@ import QtQuick
 
 import utils
 
-/// The Browser's Drop (see CONTEXT: Drop, Keep-alive reason), on top of
+/// The Browser's Drop, on top of
 /// SectionDropPolicy. Left for another section, it goes after a delay while
 /// the app is in front (dropGrace without a live page, so a passing state
 /// flicker is no exit, else dropDelay), or at once when the app goes to the

@@ -100,7 +100,7 @@ QtObject {
         return false
     }
 
-    /// A Web View holds a Keep-alive reason (CONTEXT): a non-terminal Download
+    /// A Web View holds a Keep-alive reason: a non-terminal Download
     /// (Retained Views included), a dApp request awaiting its answer, or audible
     /// media.
     readonly property bool hasKeepAliveReason: {
@@ -123,7 +123,7 @@ QtObject {
                 && downloadsStore.viewHasNonTerminalDownloads(view))
     }
 
-    /// Drop (CONTEXT) every Tab's Web View that holds no Keep-alive reason.
+    /// Drop every Tab's Web View that holds no Keep-alive reason.
     function dropIdleViews() {
         for (let i = 0; i < tabsModel.count; ++i) {
             const view = getWebView(i)

@@ -164,7 +164,7 @@ AbstractWebView {
         return d.pendingState
     }
 
-    /// Drop (CONTEXT: Drop): destroy the Backend, keep the Tab. The next
+    /// Drop: destroy the Backend, keep the Tab. The next
     /// ensureLoaded() brings the page back with its history.
     function drop() {
         if (!loader.item)

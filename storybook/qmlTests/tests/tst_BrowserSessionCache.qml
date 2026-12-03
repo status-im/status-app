@@ -3,7 +3,7 @@ import QtTest
 
 import AppLayouts.Browser.webview
 
-/// The in-memory Tab set that outlives the Browser layout (CONTEXT: Drop):
+/// The in-memory Tab set that outlives the Browser layout:
 /// captured on the way out, restored on the way back, whatever the Session
 /// setting, with each Tab's back/forward history.
 Item {

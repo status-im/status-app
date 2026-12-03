@@ -66,7 +66,7 @@ StatusSectionLayout {
     readonly property bool hasLivePage: webViewContext.hasLivePage
     readonly property bool keepAlive: webViewContext.hasKeepAliveReason
 
-    /// Drop (CONTEXT) every idle Web View; the Tabs stay.
+    /// Drop every idle Web View; the Tabs stay.
     function dropIdleTabs() {
         webViewContext.dropIdleViews()
     }

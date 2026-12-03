@@ -4,7 +4,7 @@ import QtTest
 import AppLayouts.Browser.adapters
 import AppLayouts.Browser.webview
 
-/// Keep-alive reasons and Drop on the Tab set (CONTEXT): which Web Views a
+/// Keep-alive reasons and Drop on the Tab set: which Web Views a
 /// Drop spares, and the two facts BrowserDropPolicy reads.
 Item {
     id: root

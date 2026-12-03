@@ -3,7 +3,7 @@ import QtTest
 
 import AppLayouts.Browser.webview
 
-/// The Browser-specific part of its Drop (CONTEXT: Drop, Keep-alive reason):
+/// The Browser-specific part of its Drop:
 /// the no-live-page grace and Keep-alive reasons. The generic timing is
 /// tst_SectionDropPolicy's.
 Item {
