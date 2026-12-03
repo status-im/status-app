@@ -47,6 +47,7 @@ DAppsModel {
                 return
             }
 
+            d.appendSession(session)
             d.updateDappsModel()
             root.connected(proposalId, session.topic, session.peer.metadata.url)
         }
@@ -79,6 +80,29 @@ DAppsModel {
     SQUtils.QObject {
         id: d
 
+        function sessionToDApp(session, sessionID) {
+            const dapp = session.peer.metadata
+            if (!!dapp.icons && dapp.icons.length > 0) {
+                dapp.iconUrl = dapp.icons[0]
+            } else {
+                dapp.iconUrl = ""
+            }
+            const accounts = DAppsHelpers.getAccountsInSession(session)
+            dapp.accountAddresses = accounts.filter(account => !!account).map(account => ({address: account}))
+            dapp.topic = sessionID
+            dapp.rawSessions = [session]
+            dapp.connectorId = root.connectorId
+            dapp.clientId = root.clientId
+            return dapp
+        }
+
+        function appendSession(session) {
+            if (!session || !session.topic || root.getByTopic(session.topic)) {
+                return
+            }
+            root.append(d.sessionToDApp(session, session.topic))
+        }
+
         function updateDappsModel()
         {
             function refreshFromConnector() {
@@ -89,23 +113,10 @@ DAppsModel {
                     }
 
                     root.clear();
-                    
+
                     const sessions = DAppsHelpers.filterActiveSessionsForKnownAccounts(allSessionsAllProfiles, root.supportedAccountsModel)
                     for (const sessionID in sessions) {
-                        const session = sessions[sessionID]
-                        const dapp = session.peer.metadata
-                        if (!!dapp.icons && dapp.icons.length > 0) {
-                            dapp.iconUrl = dapp.icons[0]
-                        } else {
-                            dapp.iconUrl = ""
-                        }
-                        const accounts = DAppsHelpers.getAccountsInSession(session)
-                        dapp.accountAddresses = accounts.filter(account => (!!account)).map(account => ({address: account}))
-                        dapp.topic = sessionID
-                        dapp.rawSessions = [session]
-                        dapp.connectorId = root.connectorId
-                        dapp.clientId = root.clientId
-                        root.append(dapp)
+                        root.append(d.sessionToDApp(sessions[sessionID], sessionID))
                     }
                 });
             }

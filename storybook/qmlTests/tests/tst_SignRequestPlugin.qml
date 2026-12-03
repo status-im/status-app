@@ -207,12 +207,24 @@ Item {
 
         function test_signMessage() {
             const signEvent = {"id":1730896110928724,"params":{"chainId":"eip155:1","request":{"method":"personal_sign","params":["0x4578616d706c652060706572736f6e616c5f7369676e60206d657373616765","0x123","Example password"]}},"topic":"43a74a4c6c71e3ab67ef80283dc43f392445642c8dce3dabe63f89ab83cfcfc3","verifyContext":{"verified":{"origin":"https://metamask.github.io/test-dapp/","validation":"UNKNOWN","verifyUrl":"https://verify.walletconnect.org"}}}
-            // Case 1: DApp not found
-            ignoreWarning(`Error finding dapp for topic ${signEvent.topic} id ${signEvent.id}`)
+            // Case 1: DApp missing — wait for model before reject
+            init()
             componentUnderTest.sdk.sessionRequestEvent(signEvent)
-            compare(componentUnderTest.sdk.rejectSessionRequestCalls.length, 1, "Reject session request should not be called")
+            compare(componentUnderTest.sdk.rejectSessionRequestCalls.length, 0)
+            compare(componentUnderTest.requests.count, 0)
+            populateDAppData(signEvent.topic)
+            tryVerify(() => componentUnderTest.requests.count === 1)
+            compare(componentUnderTest.sdk.rejectSessionRequestCalls.length, 0)
 
-            // Case 2: DApp found
+            // Case 2: DApp missing — reject after lookup timeout
+            init()
+            ignoreWarning(`Error finding dapp for topic ${signEvent.topic} id ${signEvent.id}`)
+            componentUnderTest.dappLookupTimeoutMs = 100
+            componentUnderTest.sdk.sessionRequestEvent(signEvent)
+            tryVerify(() => componentUnderTest.sdk.rejectSessionRequestCalls.length === 1)
+
+            // Case 3: DApp found
+            init()
             executeRequest(signEvent)
             compare(componentUnderTest.store.signMessageCalls.length, 1, "Sign message should be called")
             componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, null)
