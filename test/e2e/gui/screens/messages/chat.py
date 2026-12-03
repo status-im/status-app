@@ -394,6 +394,7 @@ class CreateChatView(QObject):
         self._confirm_button = Button(messaging_names.createChatView_confirmBtn)
         self._cancel_button = Button(messaging_names.mainWindow_Cancel_StatusButton)
         self._create_chat_contacts_list = List(messaging_names.createChatView_contactsList)
+        self._self_contact = QObject(messaging_names.createChatView_selfContact)
         self.recipient_input = QObject(messaging_names.createChatViewRecipientInput)
 
     @property
@@ -419,6 +420,17 @@ class CreateChatView(QObject):
             time.sleep(0.2)
             self.select_contact(member)
         self._confirm_button.click()
+        return ChatMessagesView().wait_until_appears()
+
+    @property
+    @allure.step('Get the own profile row name')
+    def self_contact_name(self) -> str:
+        self._self_contact.wait_until_appears()
+        return str(self._self_contact.object.userName)
+
+    @allure.step('Open the chat with the own profile')
+    def open_self_chat(self):
+        self._self_contact.wait_until_appears().click()
         return ChatMessagesView().wait_until_appears()
 
     @allure.step('Create chat by sending a chat key')

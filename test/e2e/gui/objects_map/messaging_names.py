@@ -33,6 +33,7 @@ chatLogView_chatMessageViewDelegate_MessageView = {"container": mainWindow_chatL
 mainWindow_CreateChatView = {"container": statusDesktop_mainWindow, "type": "CreateChatView", "unnamed": 1, "visible": True}
 createChatView_confirmBtn = {"container": statusDesktop_mainWindow, "objectName": "inlineSelectorConfirmButton", "type": "StatusButton"}
 createChatView_contactsList = {"container": statusDesktop_mainWindow, "objectName": "createChatContactsList", "type": "StatusListView", "visible": True}
+createChatView_selfContact = {"container": mainWindow_CreateChatView, "objectName": "createChatSelfContact", "type": "StatusMemberListItem", "visible": True}
 mainWindow_Cancel_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow, "text": "Cancel", "type": "StatusButton", "unnamed": 1, "visible": True}
 createChatViewRecipientInput = {"container": statusDesktop_mainWindow, "objectName": "chatRecipientInput", "type": "TextInput", "visible": True}
 
