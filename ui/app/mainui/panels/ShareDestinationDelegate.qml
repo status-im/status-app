@@ -11,8 +11,8 @@ import utils
   * One destination row of the share picker: avatar, name, per-type subtitle
   * (contact: elided compressed key + online dot; group: members count;
   * community channel: "#name" + community name) and a trailing checkbox.
-  * Row click and checkbox click both emit toggled(chatId); the checked state
-  * is owned by the host.
+  * A tap anywhere on the row, checkbox included, emits toggled(chatId) once;
+  * the checked state is owned by the host.
   */
 StatusListItem {
     id: root
@@ -89,6 +89,12 @@ StatusListItem {
             checkable: false
             checked: root.checked
             leftSide: false
+            // Display-only: pointer input falls through to the row, the single tap target.
+            // A touch drag leaves a Control hovered, which drew a faded tick on unticked rows.
+            hoverEnabled: false
+            containmentMask: QtObject {
+                function contains(point: point): bool { return false }
+            }
             onClicked: root.toggled(root.chatId)
         }
     ]
