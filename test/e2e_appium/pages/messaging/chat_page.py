@@ -728,6 +728,8 @@ class ChatPage(BasePage):
         lowest bottom edge. Bodies the list reports with a zero rect are wholly
         off the display and are skipped.
         """
+        # XCUITest has no "content-desc"; the message text is the element's label.
+        text_attribute = "label" if is_ios(self.driver) else "content-desc"
         newest_bottom, newest_text = -1, None
         for element in self.driver.find_elements(*self.locators.MESSAGE_BODY):
             rect = element.rect
@@ -736,7 +738,7 @@ class ChatPage(BasePage):
             bottom = rect["y"] + rect["height"]
             if bottom > newest_bottom:
                 newest_bottom = bottom
-                newest_text = element.get_attribute("content-desc")
+                newest_text = element.get_attribute(text_attribute)
         return None if newest_text is None else self.normalise_body(newest_text)
 
     def wait_for_newest_message_body(self, expected: str, timeout: int = 10) -> bool:
