@@ -170,10 +170,13 @@ Item {
         // the category menu activates the same lazy way via its button
         function test_selfChatListNameSuffix() {
             chatList.selfChatId = "chat-0"
-            const own = findChild(chatList, "Contact 0")
-            const other = findChild(chatList, "Contact 1")
-            verify(!!own)
-            verify(!!other)
+            const list = findChild(chatList, "chatListItems")
+            verify(!!list)
+            tryVerify(() => !!list.itemAtIndex(0)?.item && !!list.itemAtIndex(1)?.item)
+            const own = list.itemAtIndex(0).item
+            const other = list.itemAtIndex(1).item
+            compare(own.chatId, "chat-0")
+            compare(other.chatId, "chat-1")
             compare(own.name, "Contact 0 (You)")
             compare(own.objectName, "Contact 0")
             compare(other.name, "Contact 1")
