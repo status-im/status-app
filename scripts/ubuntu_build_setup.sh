@@ -8,6 +8,8 @@ QT_INSTALL_DIR="/opt/qt"
 PROTOC_VERSION="36.0"
 NIMBLE_VERSION="0.26.2"
 NIMBLE_INSTALL_DIR="/opt/nimble"
+CMAKE_VERSION="3.31.6"
+CMAKE_INSTALL_DIR="/opt/cmake"
 
 function check_version {
   source /etc/os-release
@@ -22,6 +24,17 @@ function install_build_dependencies {
     cmake extra-cmake-modules pkg-config unzip \
     mesa-common-dev unixodbc-dev libpq-dev libglu1-mesa-dev libpcsclite-dev \
     libssl-dev libpulse-mainloop-glib0 libxkbcommon-x11-dev libsecret-1-dev
+}
+
+# Qt 6.12 needs CMake >= 3.25; apt has 3.22 on 22.04
+function install_cmake {
+  echo "Install CMake ${CMAKE_VERSION}"
+  CMAKE_INSTALLER="cmake-${CMAKE_VERSION}-linux-$(uname -m).sh"
+  wget -q "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/${CMAKE_INSTALLER}"
+  mkdir -p "${CMAKE_INSTALL_DIR}"
+  sh "${CMAKE_INSTALLER}" --prefix="${CMAKE_INSTALL_DIR}" --exclude-subdir --skip-license
+  rm "${CMAKE_INSTALLER}"
+  ln -sf "${CMAKE_INSTALL_DIR}"/bin/* /usr/local/bin
 }
 
 function install_protoc {
@@ -146,6 +159,7 @@ export PATH=\$QTDIR:\$QTDIR/bin:\$(go env GOPATH)\bin:$PATH
 if [ "$0" = "$BASH_SOURCE" ]; then
     check_version
     install_build_dependencies
+    install_cmake
     install_protoc
     install_release_dependencies
     install_flatpak_dependencies
