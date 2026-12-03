@@ -48,6 +48,13 @@ Item {
             return { view: view, fake: fake }
         }
 
+        // The Backend takes its history as the view hides (or loses its
+        // renderer), at the url it shows then.
+        function takeHistory(view, fake, state) {
+            view.visible = false
+            fake.savedState = state
+        }
+
         function test_dropDestroysTheBackendAndKeepsTheTab() {
             const { view } = makeLoadedView()
 
@@ -61,7 +68,7 @@ Item {
 
         function test_theNextLoadRestoresTheHistory() {
             const { view, fake } = makeLoadedView()
-            fake.savedState = "history"
+            takeHistory(view, fake, "history")
 
             view.drop()
             view.ensureLoaded()
@@ -75,7 +82,7 @@ Item {
         // The url set first would load before the history it is meant to back up.
         function test_theRestoreReachesTheBackendBeforeTheUrl() {
             const { view, fake } = makeLoadedView()
-            fake.savedState = "history"
+            takeHistory(view, fake, "history")
 
             view.drop()
             view.ensureLoaded()
@@ -83,9 +90,34 @@ Item {
             compare(view.adapterItem.calls, ["restore", "url:https://status.app/"])
         }
 
+        // A hidden page that moved on (a redirect, a script) is past the
+        // history taken at the hide: the Tab comes back to its url instead.
+        function test_historyTakenBeforeTheTabMovedOnIsNotRestored() {
+            const { view, fake } = makeLoadedView()
+            takeHistory(view, fake, "history")
+            fake.url = "https://status.app/later"
+
+            view.drop()
+            view.ensureLoaded()
+
+            compare(view.adapterItem.restoredStates, [])
+            compare(String(view.adapterItem.url), "https://status.app/later")
+        }
+
+        function test_historyTakenAtARendererLossIsRestored() {
+            const { view, fake } = makeLoadedView()
+            fake.simulateKill(true)
+            fake.savedState = "history"
+
+            view.drop()
+            view.ensureLoaded()
+
+            compare(view.adapterItem.restoredStates, ["history"])
+        }
+
         function test_aPendingStateIsUsedOnce() {
             const { view, fake } = makeLoadedView()
-            fake.savedState = "history"
+            takeHistory(view, fake, "history")
             view.drop()
             view.ensureLoaded()
             view.adapterItem.savedState = null
@@ -111,7 +143,7 @@ Item {
             view.setPendingState("old")
             compare(view.saveState(), "old", "nothing captured yet")
 
-            fake.savedState = "new"
+            takeHistory(view, fake, "new")
             compare(view.saveState(), "new")
         }
 
@@ -192,7 +224,7 @@ Item {
         // A new url replaces the history the Tab was dropped with.
         function test_aNewUrlOnADroppedTabLoadsThatUrl() {
             const { view, fake } = makeLoadedView()
-            fake.savedState = "history"
+            takeHistory(view, fake, "history")
             view.drop()
 
             view.loadUrl("https://example.org/")

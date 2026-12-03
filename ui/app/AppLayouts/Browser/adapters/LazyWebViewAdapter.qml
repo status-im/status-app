@@ -53,6 +53,9 @@ AbstractWebView {
         property url pageUrl: ""
         property url previousPageUrl: ""
         property string downloadUrl: ""
+        // The url shown when the Backend last took its history: as the view
+        // hid or lost its renderer.
+        property string stateUrl: ""
         // Downloads the host asked for (downloadUrl()): the url never moved.
         property var hostDownloads: []
 
@@ -70,7 +73,10 @@ AbstractWebView {
         }
     }
 
+    onVisibleChanged: if (!visible && loader.item) d.stateUrl = root.url.toString()
+
     function _handleRenderProcessTerminated(willRevive) {
+        d.stateUrl = root.url.toString()
         // No Tab left to show a crashed page in (ADR 0006 §6).
         if (root.retained || willRevive)
             return
@@ -157,11 +163,12 @@ AbstractWebView {
     }
 
     /// The newest back/forward history: the live Backend's, else a pending one.
+    /// None once the page has moved on from where the Backend took it.
     function saveState() {
         if (loader.item && typeof loader.item.saveState === "function") {
             const state = loader.item.saveState()
             if (state && (state.byteLength ?? state.length) > 0)
-                return state
+                return root.url.toString() === d.stateUrl ? state : null
         }
         return d.pendingState
     }
