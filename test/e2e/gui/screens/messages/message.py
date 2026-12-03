@@ -362,6 +362,9 @@ class Message:
         from gui.screens.messages.chat import MessageQuickActions
         return MessageQuickActions(self, mode='right_click')
 
+    def copy_link(self) -> str:
+        return self.open_context_menu().copy_link()
+
     @allure.step('Hover message')
     def hover_message(self):
         from gui.screens.messages.chat import MessageQuickActions

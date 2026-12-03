@@ -136,6 +136,7 @@ chatMessageViewDelegate_messageContextMenuReplyButton = {"container": messageCon
 chatMessageViewDelegate_messageContextMenuReplyMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_replyTo", "type": "StatusMenuItem", "visible": True}
 chatMessageViewDelegate_messageContextMenuOpenThreadMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_openThread", "type": "StatusMenuItem", "visible": True}
 chatMessageViewDelegate_messageContextMenuCopyMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_copy", "type": "StatusMenuItem", "visible": True}
+chatMessageViewDelegate_messageContextMenuCopyLinkMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_copyLink", "type": "StatusMenuItem", "visible": True}
 mainWindow_replyPanel_StatusChatInputReplyPanel = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputReplyArea", "type": "StatusChatInputReplyPanel", "visible": True}
 closeThreadPanelButton = {"container": statusDesktop_mainWindow, "objectName": "closeThreadPanelButton", "type": "StatusToolBarButton", "visible": True}
 layout_recentMessagesButton_AnchorButton = {"checkable": False, "container": mainWindow_ChatMessagesView, "id": "recentMessagesButton", "type": "AnchorButton", "unnamed": 1, "visible": True}

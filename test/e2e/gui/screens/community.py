@@ -46,6 +46,22 @@ class CommunityScreen(QObject):
         super().wait_until_appears(timeout_msec, check_interval)
         return self
 
+    @property
+    @allure.step('Get community id')
+    def community_id(self) -> str:
+        # Obj.id is the QML id. A section row has none, so that read is empty.
+        # The community id is the model's id property.
+        data = self.object.communityData
+        if isinstance(data, dict):
+            value = data.get("id", "")
+        else:
+            props = data._properties()
+            value = props["id"] if "id" in props else data._eval("id")
+        community_id = "" if value is None else str(value).strip()
+        if not community_id:
+            raise LookupError("The open community has no id")
+        return community_id
+
     def is_content_loaded(self) -> bool:
         """True when the channel list and active channel UI are ready."""
         try:
