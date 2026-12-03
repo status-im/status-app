@@ -103,6 +103,9 @@ Item {
             verify(gap <= 32, `self-contact row is ${gap}px below the Contacts label`)
             verify(selfRow.height <= selfRow.implicitHeight + 1,
                    `self-contact row height is ${selfRow.height}px, expected ${selfRow.implicitHeight}px`)
+            const emptyContacts = findChild(page, "createChatEmptyContacts")
+            verify(!!emptyContacts)
+            compare(emptyContacts.visible, false)
         }
 
         function test_search() {

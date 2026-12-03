@@ -168,6 +168,19 @@ Item {
         }
 
         // the category menu activates the same lazy way via its button
+        function test_selfChatListNameSuffix() {
+            chatList.selfChatId = "chat-0"
+            const own = findChild(chatList, "Contact 0")
+            const other = findChild(chatList, "Contact 1")
+            verify(!!own)
+            verify(!!other)
+            compare(own.name, "Contact 0 (You)")
+            compare(own.objectName, "Contact 0")
+            compare(other.name, "Contact 1")
+            chatList.selfChatId = ""
+            compare(own.name, "Contact 0")
+        }
+
         function test_03_categoryMenuLazyOnButton() {
             const category = findChild(chatList, "A Category")
             verify(!!category)

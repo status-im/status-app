@@ -238,6 +238,7 @@ Page {
         }
 
         StatusBaseText {
+            objectName: "createChatEmptyContacts"
             anchors.centerIn: parent
             width: Math.min(553, parent.width - 2 * Theme.padding)
             visible: !root.selfContact?.publicKey && root.mutualContactsModel.ModelCount.empty
