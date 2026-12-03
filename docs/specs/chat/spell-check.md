@@ -79,15 +79,15 @@ altitudes: [component, manual]
 - **Release**: in 2.40
 - **Sources**: #22899 3
 
-### SC-SPEL-06: By default English is enabled, plus the dictionary of the app language when one exists
+### SC-SPEL-06: By default English is enabled, plus the dictionary of the app language
 altitudes: [unit, manual]
 
-- **Requirement**: By default English is enabled, plus the dictionary of the app language when one exists. Changing the app language MUST swap that second dictionary for the new language's, when one exists. See question 2.
+- **Requirement**: By default English is enabled, plus the dictionary of the app language. Changing the app language MUST swap that second dictionary for the new language's.
 - **Group**: Settings
 - **Release**: in 2.40
 - **Sources**: #22899 3
 - **Rulings**:
-  - 2026-11-04, @sunleos, answered by someone else, not confirmed (@caybro), https://github.com/status-im/status-app/issues/22967: question 2. 2.40 ships the dictionaries for all supported languages; the rows still test the default (the dictionaries in the build) until this is recorded on the plan. Effect: none.
+  - 2026-11-04, @sunleos, answered by someone else, not confirmed (@caybro), https://github.com/status-im/status-app/issues/22967: question 2. 2.40 ships the dictionaries for all supported languages. QA takes product's answer as final (2 December 2026): every language the app can be set to has a dictionary. Effect: text changed.
 
 ### SC-SPEL-07: Every enabled dictionary MUST be used at the same time: a word in any of them is not flagg
 altitudes: [component, manual]
@@ -97,17 +97,17 @@ altitudes: [component, manual]
 - **Release**: in 2.40
 - **Sources**: #22899 3
 - **Rulings**:
-  - 2026-11-04, @sunleos, answered by someone else, not confirmed (@caybro), https://github.com/status-im/status-app/issues/22967: question 2. 2.40 ships the dictionaries for all supported languages; the rows still test the default (the dictionaries in the build) until this is recorded on the plan. Effect: none.
+  - 2026-11-04, @sunleos, answered by someone else, not confirmed (@caybro), https://github.com/status-im/status-app/issues/22967: question 2. 2.40 ships the dictionaries for all supported languages. QA takes product's answer as final (2 December 2026): S7 is tested with any mix of them. Effect: none.
 
-### SC-SPEL-08: The available dictionaries SHOULD cover the languages Status supports
+### SC-SPEL-08: There MUST be a dictionary for every language the app can be set to
 altitudes: [unit, manual]
 
-- **Requirement**: The available dictionaries SHOULD cover the languages Status supports. See question 2.
+- **Requirement**: There MUST be a dictionary for every language the app can be set to.
 - **Group**: Settings
 - **Release**: in 2.40
 - **Sources**: #22899 3
 - **Rulings**:
-  - 2026-11-04, @sunleos, answered by someone else, not confirmed (@caybro), https://github.com/status-im/status-app/issues/22967: question 2. 2.40 ships the dictionaries for all supported languages; the rows still test the default (the dictionaries in the build) until this is recorded on the plan. Effect: none.
+  - 2026-11-04, @sunleos, answered by someone else, not confirmed (@caybro), https://github.com/status-im/status-app/issues/22967: question 2. 2.40 ships the dictionaries for all supported languages. QA takes product's answer as final (2 December 2026): every language the app can be set to has a dictionary. Effect: text changed.
 
 ### SC-SPEL-09: The three preferences MUST persist across restarts and MUST be per profile: two profiles o
 altitudes: [e2e, manual]
@@ -239,3 +239,4 @@ altitudes: [component, manual]
 | Rev | Date       | Change |
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 22 live rows of #22967 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
+| 2   | 2026-12-02 | Question 2: product's answer (all supported languages ship a dictionary) taken as final. S6 drops "when one exists"; S8 becomes a MUST for every app language. |
