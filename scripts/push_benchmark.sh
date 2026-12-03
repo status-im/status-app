@@ -148,6 +148,10 @@ ${PYTHON_CMD} scripts/benchmark.py --config ./scripts/tests_config.toml graphs \
 echo -e "${GRN}Committing changes${RST}"
 rm -f machine_info.json
 git add .
+export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Anastasiya}"
+export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-82375995+anastasiyaig@users.noreply.github.com}"
+export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-${GIT_AUTHOR_NAME}}"
+export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-${GIT_AUTHOR_EMAIL}}"
 git commit -m "Add ${channel} benchmark results for ${build_label}"
 
 echo -e "${GRN}Pushing changes${RST}"
