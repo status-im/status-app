@@ -172,7 +172,8 @@ The build system uses several environment variables to control the build process
 #### Qt6
 - iOS minimum deployment target: iOS 18
 - iOS simulator: iPad Pro
-- Android target: API 37 (Android 17)
+- Android compile SDK: API 37 (Android 17)
+- Android target SDK: API 36
 - Android NDK: 30.0.16248370
 - Android API: 28
 - JDK: 21
