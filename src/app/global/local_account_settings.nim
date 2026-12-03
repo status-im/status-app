@@ -1,7 +1,7 @@
 ## Per-profile settings file `qt/<keyUid>`. Replaces the legacy `qt/<display name>` and
 ## `qt/<public key>` files, each merged into it once.
 
-import nimqml, os, json, chronicles
+import nimqml, os, json, chronicles, strutils
 import app/global/qt_settings
 import app/global/local_app_settings
 
@@ -19,6 +19,9 @@ const LS_VALUE_NEVER* = "never"
 const LS_KEY_DISPLAY_NAME_FILE_MERGED* = "migration/displayNameFileMerged"
 const LS_KEY_PUBLIC_KEY_FILE_MERGED* = "migration/publicKeyFileMerged"
 const LS_KEY_PUBLIC_KEY_FILE_STALE* = "migration/publicKeyFileStale"
+const COLLAPSED_CATEGORIES_IMPORTED = "migration/collapsedCategoriesImported"
+const COLLAPSED_GROUPS_PREFIX = "collapsedGroups/"
+const CATEGORY_COLLAPSE_PREFIX = "category/"
 
 const LSS_KEY_CHAT_SPLIT_VIEW* = "chatSplitView"
 const LSS_KEY_WALLET_SPLIT_VIEW* = "walletSplitView"
@@ -146,6 +149,12 @@ proc removeLegacyFile(path: string) =
     removeFile(path)
   except OSError as e:
     warn "failed to remove a merged legacy settings file", path, msg = e.msg
+
+proc categoryCollapseKey*(communityId, categoryId: string): string =
+  CATEGORY_COLLAPSE_PREFIX & communityId & "/" & categoryId
+
+proc threadsCollapseKey*(chatId: string): string =
+  "threads/" & chatId
 
 QtObject:
   type LocalAccountSettings* = ref object of QObject
@@ -411,6 +420,32 @@ QtObject:
     self.settings.beginGroup(group)
     self.settings.remove(key)
     self.settings.endGroup()
+
+  proc needsCollapsedCategoryImport*(self: LocalAccountSettings): bool =
+    not self.settings.isNil and
+      not self.getSettingsPropBool(COLLAPSED_CATEGORIES_IMPORTED, newQVariant(false))
+
+  proc isCollapsed*(self: LocalAccountSettings, key: string): bool =
+    self.getSettingsPropBool(COLLAPSED_GROUPS_PREFIX & key, newQVariant(false))
+
+  proc setCollapsed*(self: LocalAccountSettings, key: string, collapsed: bool) =
+    if self.settings.isNil:
+      return
+    let path = COLLAPSED_GROUPS_PREFIX & key
+    # Keep explicit expansions until import succeeds so a retry cannot undo them.
+    if collapsed or (key.startsWith(CATEGORY_COLLAPSE_PREFIX) and self.needsCollapsedCategoryImport()):
+      self.settings.setValue(path, newQVariant(collapsed))
+    else:
+      self.settings.remove(path)
+
+  proc importCollapsedCategories*(self: LocalAccountSettings, keys: openArray[string]) =
+    if not self.needsCollapsedCategoryImport():
+      return
+    for key in keys:
+      let path = COLLAPSED_GROUPS_PREFIX & key
+      if not self.settings.contains(path):
+        self.settings.setValue(path, newQVariant(true))
+    discard self.commitMarker(COLLAPSED_CATEGORIES_IMPORTED)
 
   proc getSectionLastOpenChat*(self: LocalAccountSettings, sectionId: string): string =
     getSettingsGroupProp[string](self, LAST_SECTION_CHAT, sectionId, newQVariant(DEFAULT_ACTIVE_CHAT))

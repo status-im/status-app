@@ -954,6 +954,7 @@ QtObject:
         tptr: asyncLoadCommunitiesDataTask,
         vptr: cast[uint](self.vptr),
         slot: "asyncCommunitiesDataLoaded",
+        importCollapsedCategories: singletonInstance.localAccountSettings.needsCollapsedCategoryImport(),
       )
       self.threadpool.start(arg)
     except Exception as e:
@@ -971,15 +972,19 @@ QtObject:
       toUgly(resultTags, responseObj["tags"]["result"])
       self.communityTags = resultTags
 
-      # Categories
-      var categories: seq[Category]
-      let collapsedCommunityCategories = responseObj["collapsedCommunityCategories"]
-      if collapsedCommunityCategories{"result"}.kind != JNull:
-        for jsonCategory in collapsedCommunityCategories["result"]:
-          categories.add(jsonCategory.toCollapsedCategoryDto())
+      if responseObj.hasKey("collapsedCommunityCategories"):
+        let legacy = responseObj["collapsedCommunityCategories"]
+        if legacy.kind in {JArray, JNull}:
+          var keys: seq[string]
+          for category in legacy.getElems():
+            let communityId = category{"communityId"}.getStr()
+            let categoryId = category{"categoryId"}.getStr()
+            if communityId.len > 0 and categoryId.len > 0:
+              keys.add(categoryCollapseKey(communityId, categoryId))
+          singletonInstance.localAccountSettings.importCollapsedCategories(keys)
 
       # All communities
-      let communities = parseCommunities(responseObj["communities"], categories)
+      let communities = parseCommunities(responseObj["communities"])
       for community in communities:
         self.communities[community.id] = community
 
@@ -1614,29 +1619,6 @@ QtObject:
             CommunityCategoryArgs(communityId: communityId, category: category, chats: chats))
     except Exception as e:
       error "Error creating community category", msg = e.msg, communityId, name
-
-  proc toggleCollapsedCommunityCategoryAsync*(self: Service, communityId: string, categoryId: string, collapsed: bool) =
-    let arg = AsyncCollapseCategory(
-      tptr: asyncCollapseCategoryTask,
-      vptr: cast[uint](self.vptr),
-      slot: "onAsyncCollapseCategoryDone",
-      communityId: communityId,
-      categoryId: categoryId,
-      collapsed: collapsed,
-    )
-    self.threadpool.start(arg)
-
-  proc onAsyncCollapseCategoryDone*(self: Service, rpcResponse: string) {.slot.} =
-    try:
-      let rpcResponseObj = rpcResponse.parseJson
-      if rpcResponseObj{"error"}.kind != JNull and rpcResponseObj{"error"}.getStr != "":
-        raise newException(CatchableError, rpcResponseObj["error"].getStr)
-
-      if rpcResponseObj["response"]{"error"}.kind != JNull:
-        let error = Json.decode(rpcResponseObj["response"]["error"].getStr, RpcError)
-        raise newException(RpcException, error.message)
-    except Exception as e:
-      error "Error toggling collapsed community category", msg = e.msg
 
   proc editCommunityCategory*(
       self: Service,

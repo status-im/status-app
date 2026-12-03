@@ -31,6 +31,12 @@ Item {
         when: windowShown
         property var contactsView: null
 
+        SignalSpy {
+            id: collapseSpy
+            target: harness.mock.sectionModule
+            signalName: "threadsCollapseRequested"
+        }
+
         function init() {
             harness.mock.categoriesCount = 1
             harness.mock.channelsPerCategory = 2
@@ -200,7 +206,12 @@ Item {
             const search = harness.findChildByTypePrefix(column, "SearchBox")
             verify(!!search)
             const visibleRows = list.statusChatListItems.model
-            model.setProperty(threadIndex, "hiddenByCollapsedThreads", true)
+            collapseSpy.clear()
+            list.toggleCollapsedThreads(parentId, true)
+            compare(collapseSpy.count, 1)
+            compare(collapseSpy.signalArguments[0][0], parentId)
+            compare(collapseSpy.signalArguments[0][1], true)
+            model.setProperty(threadIndex, "hidden", true)
             tryVerify(() => !threadVisible(visibleRows))
             search.visible = true
             search.text = "Searchable followed thread"
@@ -231,8 +242,7 @@ Item {
                 compare(model.get(threadIndex).categoryOpened, false)
                 harness.mock.setCategoryOpened(categoryId, true)
             }
-            compare(model.get(threadIndex).hiddenByCollapsedThreads, true)
-            model.setProperty(threadIndex, "hiddenByCollapsedThreads", false)
+            model.setProperty(threadIndex, "hidden", false)
             tryVerify(() => threadVisible(visibleRows))
 
             // Archived threads stay hidden even when followed

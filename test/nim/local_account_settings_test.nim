@@ -112,6 +112,52 @@ suite "LocalAccountSettings binding":
     check s.isFreshProfile()
     check s.getStoreToKeychainValue() == LS_VALUE_STORE
 
+  test "collapse state survives reopening and is scoped to the profile":
+    let category = categoryCollapseKey("community", "chat")
+    let threads = threadsCollapseKey("chat")
+    block:
+      let s = newLocalAccountSettings(dir)
+      s.bindAccount(aliceUid)
+      s.setCollapsed(category, true)
+      s.setCollapsed(threads, true)
+      s.flush()
+
+    let s = newLocalAccountSettings(dir)
+    s.bindAccount(aliceUid)
+    check s.isCollapsed(category)
+    check s.isCollapsed(threads)
+    s.setCollapsed(threads, false)
+
+    s.bindAccount(bobUid)
+    check not s.isCollapsed(category)
+    check not s.isCollapsed(threads)
+    s.bindAccount(aliceUid)
+    check s.isCollapsed(category)
+    check not s.isCollapsed(threads)
+
+  test "legacy categories import once per profile and preserve local changes":
+    let category = categoryCollapseKey("community-a", "same-id")
+    let expanded = categoryCollapseKey("community-b", "same-id")
+    let keys = [category, expanded]
+    block:
+      let s = newLocalAccountSettings(dir)
+      s.bindAccount(aliceUid)
+      check s.needsCollapsedCategoryImport()
+      s.setCollapsed(expanded, false)
+      s.importCollapsedCategories(keys)
+      check s.isCollapsed(category)
+      check not s.isCollapsed(expanded)
+      s.setCollapsed(category, false)
+      s.flush()
+
+    let s = newLocalAccountSettings(dir)
+    s.bindAccount(aliceUid)
+    check not s.needsCollapsedCategoryImport()
+    s.importCollapsedCategories(keys)
+    check not s.isCollapsed(category)
+    s.bindAccount(bobUid)
+    check s.needsCollapsedCategoryImport()
+
   test "binding the bound profile again keeps it":
     let s = newLocalAccountSettings(dir)
     s.bindAccount(aliceUid)

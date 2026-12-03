@@ -3,6 +3,7 @@ include ../../../app/core/tasks/common
 
 type
   AsyncLoadCommunitiesDataTaskArg = ref object of QObjectTaskArg
+    importCollapsedCategories: bool
 
 proc asyncLoadCommunitiesDataTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncLoadCommunitiesDataTaskArg](argEncoded)
@@ -11,16 +12,20 @@ proc asyncLoadCommunitiesDataTask(argEncoded: string) {.gcsafe, nimcall.} =
     let responseCommunities = status_go.getAllCommunities()
     let responseSettings = status_go.getCommunitiesSettings()
     let responseNonApprovedRequestsToJoin = status_go.allNonApprovedCommunitiesRequestsToJoin()
-    let responseCollapsedCommunityCategories = status_go.collapsedCommunityCategories()
-
-    arg.finish(%* {
+    let response = %* {
       "tags": responseTags,
       "communities": responseCommunities,
       "settings": responseSettings,
       "nonAprrovedRequestsToJoin": responseNonApprovedRequestsToJoin,
-      "collapsedCommunityCategories": responseCollapsedCommunityCategories,
       "error": "",
-    })
+    }
+    if arg.importCollapsedCategories:
+      try:
+        let legacy = status_go.collapsedCommunityCategories().result
+        response["collapsedCommunityCategories"] = if legacy.isNil: newJNull() else: legacy
+      except RpcException as e:
+        error "failed to read legacy collapsed categories", msg = e.msg
+    arg.finish(response)
   except Exception as e:
     arg.finish(%* {
       "error": e.msg,
@@ -307,29 +312,6 @@ proc asyncReevaluateCommunityMembersPermissionsTask(argEncoded: string) {.gcsafe
   except Exception as e:
     arg.finish(%* {
       "communityId": arg.communityId,
-      "error": e.msg,
-    })
-
-type
-  AsyncCollapseCategory = ref object of QObjectTaskArg
-    communityId: string
-    categoryId: string
-    collapsed: bool
-
-proc asyncCollapseCategoryTask(argEncoded: string) {.gcsafe, nimcall.} =
-  let arg = decode[AsyncCollapseCategory](argEncoded)
-  try:
-    let response = status_go.toggleCollapsedCommunityCategory(
-      arg.communityId,
-      arg.categoryId,
-      arg.collapsed,
-    )
-    arg.finish(%* {
-      "response": response,
-      "error": "",
-    })
-  except Exception as e:
-    arg.finish(%* {
       "error": e.msg,
     })
 

@@ -210,7 +210,7 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: d.listContentLeftMargin
                 draggableItems: root.isSectionAdmin
-                ignoreCategoryCollapse: searchField.isSearching
+                ignoreCollapse: searchField.isSearching
 
                 // banners live below the channels and scroll with them
                 footer: root.isSectionAdmin ? bannerFooterComponent : null
@@ -241,11 +241,6 @@ Item {
                                 }
                             }
                         },
-                        ValueFilter {
-                            roleName: "hiddenByCollapsedThreads"
-                            value: false
-                            enabled: !searchField.isSearching
-                        },
                         SQUtils.SearchFilter {
                             roleName: "name"
                             searchPhrase: searchField.text
@@ -274,7 +269,7 @@ Item {
                 onCategoryAddButtonClicked: id => Global.openPopup(createChannelPopup, {categoryId: id})
 
                 onToggleCollapsedCommunityCategory: (categoryId, collapsed) => root.store.toggleCollapsedCommunityCategory(categoryId, collapsed)
-                onToggleCollapsedThreads: (chatId, collapsed) => root.communitySectionModule.model.setThreadsCollapsed(chatId, collapsed)
+                onToggleCollapsedThreads: (chatId, collapsed) => root.communitySectionModule.toggleCollapsedThreads(chatId, collapsed)
 
                 popupMenu: adminPopupMenuComp
 

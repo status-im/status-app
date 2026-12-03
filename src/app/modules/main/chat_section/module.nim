@@ -393,7 +393,8 @@ proc addCategoryItem(self: Module, category: Category, memberRole: MemberRole, c
         position = -1, # Set position as -1, so that the Category Item is on top of its Channels
         category.id,
         category.position,
-        categoryOpened = not category.collapsed,
+        categoryOpened = not singletonInstance.localAccountSettings.isCollapsed(
+          categoryCollapseKey(communityId, category.id)),
         hideIfPermissionsNotMet = false,
         missingEncryptionKey = false,
         permissionsCheckOngoing = false,
@@ -1248,7 +1249,8 @@ proc getChatItemFromChatDto(
     if category.id == "":
       error "No category found for chat", chatName=chatDto.name, categoryId=chatDto.categoryId
     else:
-      categoryOpened = not category.collapsed
+      categoryOpened = not singletonInstance.localAccountSettings.isCollapsed(
+        categoryCollapseKey(communityId, category.id))
       categoryPosition = category.position
 
   var canPost = true
@@ -1312,6 +1314,7 @@ proc getChatItemFromChatDto(
     missingEncryptionKey = missingEncryptionKey,
     permissionsCheckOngoing = false,
   )
+  result.threadsCollapsed = singletonInstance.localAccountSettings.isCollapsed(threadsCollapseKey(chatDto.id))
 
 proc addNewChat(
     self: Module,
@@ -1391,6 +1394,8 @@ method onCommunityCategoryCreated*(self: Module, cat: Category, chats: seq[ChatD
   self.view.chatsModel().reorderChats(chats)
 
 method onCommunityCategoryDeleted*(self: Module, cat: Category, chats: seq[ChatDto]) =
+  singletonInstance.localAccountSettings.setCollapsed(
+    categoryCollapseKey(self.controller.getMySectionId(), cat.id), false)
   self.view.chatsModel().removeCategory(cat.id, chats)
 
 method setFirstChannelAsActive*(self: Module) =
@@ -1428,6 +1433,8 @@ proc removeThreadsForParent(self: Module, parentChatId: string) =
     self.threadChatIds.excl(threadId)
 
 method onCommunityChannelDeletedOrChatLeft*(self: Module, chatId: string) =
+  if not self.isChatThread(chatId):
+    singletonInstance.localAccountSettings.setCollapsed(threadsCollapseKey(chatId), false)
   if self.view.chatsModel().getItemById(chatId).isNil:
     return
   let savedThread = parseLastSectionThread(singletonInstance.localAccountSettings.getSectionLastOpenThread(
@@ -2053,8 +2060,19 @@ method reorderCommunityCategories*(self: Module, categoryId: string, categoryPos
 
   self.controller.reorderCommunityCategories(categoryId, finalPosition)
 
-method toggleCollapsedCommunityCategoryAsync*(self: Module, categoryId: string, collapsed: bool) =
-  self.controller.toggleCollapsedCommunityCategoryAsync(categoryId, collapsed)
+method setCollapsed*(self: Module, itemId: string, collapsed: bool) =
+  let model = self.view.chatsModel()
+  let item = model.getItemById(itemId)
+  if item.isNil or item.isThread:
+    return
+
+  let key = if item.isCategory:
+    model.changeCategoryOpened(itemId, not collapsed)
+    categoryCollapseKey(self.controller.getMySectionId(), itemId)
+  else:
+    model.setThreadsCollapsed(itemId, collapsed)
+    threadsCollapseKey(itemId)
+  singletonInstance.localAccountSettings.setCollapsed(key, collapsed)
 
 method reorderCommunityChat*(self: Module, categoryId: string, chatId: string, toPosition: int) =
   self.controller.reorderCommunityChat(categoryId, chatId, toPosition + 1)

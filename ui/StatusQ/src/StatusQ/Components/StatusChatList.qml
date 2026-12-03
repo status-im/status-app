@@ -35,7 +35,7 @@ Item {
     property bool highlightItem: true
     property bool showCategoryActionButtons: false
     property bool showThreads: true
-    property bool ignoreCategoryCollapse: false
+    property bool ignoreCollapse: false
     property bool isMobile: Utils.isMobile
 
     property alias statusChatListItems: statusChatListItems
@@ -66,17 +66,14 @@ Item {
         width: parent.width
         height: parent.height
         objectName: "chatListItems"
-        // Rows hidden by their collapsed category (model-computed "hidden"
-        // role) are filtered out entirely — a zero-height delegate would
-        // still be instantiated by the ListView. The "hidden" role is part
-        // of the model contract: rows without it are filtered out too.
+        // Filter collapsed rows before instantiating delegates.
         model: SortFilterProxyModel {
             sourceModel: root.model
             filters: [
                 ValueFilter {
                     roleName: "hidden"
                     value: false
-                    enabled: !root.ignoreCategoryCollapse
+                    enabled: !root.ignoreCollapse
                 },
                 ValueFilter {
                     roleName: "isThread"

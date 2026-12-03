@@ -41,8 +41,7 @@ type
     hideIfPermissionsNotMet: bool
     missingEncryptionKey: bool
     permissionsCheckOngoing: bool
-    hidden: bool # cached category visibility (see recomputeHidden)
-    hiddenByCollapsedThreads: bool
+    hidden: bool # cached collapse visibility (see recomputeHidden)
     isThread: bool
     parentChatId: string
     archived: bool
@@ -54,8 +53,8 @@ type
 proc recomputeHidden(self: ChatItem) =
   let canHide = not self.active and self.notificationsCount == 0 and
     (self.muted or not self.hasUnreadMessages)
-  self.hidden = self.`type` != CATEGORY_TYPE and not self.categoryOpened and canHide
-  self.hiddenByCollapsedThreads = self.isThread and self.followed and self.threadsCollapsed and canHide
+  let collapsed = not self.categoryOpened or (self.isThread and self.followed and self.threadsCollapsed)
+  self.hidden = self.`type` != CATEGORY_TYPE and collapsed and canHide
 
 proc initChatItem*(
     id,
@@ -386,9 +385,6 @@ proc isCategory*(self: ChatItem): bool =
 
 proc hidden*(self: ChatItem): bool =
   self.hidden
-
-proc hiddenByCollapsedThreads*(self: ChatItem): bool =
-  self.hiddenByCollapsedThreads
 
 proc hasFollowedThreads*(self: ChatItem): bool =
   self.hasFollowedThreads

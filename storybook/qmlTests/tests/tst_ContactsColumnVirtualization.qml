@@ -71,7 +71,6 @@ Item {
                     sortTimestamp: 1000000 - i,
                     categoryOpened: true,
                     hidden: false,
-                    hiddenByCollapsedThreads: false,
                     usesDefaultName: false,
                     onlineStatus: 1,
                     requiresPermissions: false,
@@ -122,8 +121,7 @@ Item {
                     hasUnreadMessages: false,
                     notificationsCount: 0,
                     muted: false,
-                    hidden: false,
-                    hiddenByCollapsedThreads: isThread
+                    hidden: isThread
                 })
             }
 
@@ -131,7 +129,7 @@ Item {
             tryCompare(list, "count", 2)
             for (const index of [1, 3]) {
                 chatsModel.setProperty(index, "hasUnreadMessages", true)
-                chatsModel.setProperty(index, "hiddenByCollapsedThreads", false)
+                chatsModel.setProperty(index, "hidden", false)
             }
             tryCompare(list, "count", 4)
             compare([0, 1, 2, 3].map(i => SQUtils.ModelUtils.get(list.model, i, "itemId")),

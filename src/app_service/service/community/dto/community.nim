@@ -466,14 +466,6 @@ proc toCommunityMembershipRequestDto*(jsonObj: JsonNode): CommunityMembershipReq
   if(jsonObj.getProp("revealedAccounts", revealedAccountObj)):
     result.revealedAccounts = toRevealedAccounts(revealedAccountObj)
 
-proc toCollapsedCategoryDto*(jsonObj: JsonNode, isCollapsed: bool = false): Category =
-  result = Category()
-  discard jsonObj.getProp("categoryId", result.id)
-  # The CollapsedCommunityCategories API only returns **collapsed** categories.
-  # So if a category is **not** collapsed, it's not in the list
-  # The collapsed property on the json is always false
-  result.collapsed = true
-
 proc toCommunityDto*(jsonObj: JsonNode): CommunityDto =
   result = CommunityDto()
   discard jsonObj.getProp("id", result.id)
@@ -571,18 +563,9 @@ proc toCommunitySettingsDto*(jsonObj: JsonNode): CommunitySettingsDto =
   discard jsonObj.getProp("communityId", result.id)
   discard jsonObj.getProp("historyArchiveSupportEnabled", result.historyArchiveSupportEnabled)
 
-proc parseCommunities*(response: JsonNode, categories: seq[Category]): seq[CommunityDto] =
-  var categoryCollapsedMap = initTable[string, bool]()
-  for category in categories:
-    categoryCollapsedMap[category.id] = true
-
+proc parseCommunities*(response: JsonNode): seq[CommunityDto] =
   for communityNode in response["result"].getElems():
-    var community = communityNode.toCommunityDto()
-
-    for category in community.categories.mitems:
-      if categoryCollapsedMap.hasKey(category.id):
-        category.collapsed = true
-    result.add(community)
+    result.add(communityNode.toCommunityDto())
 
 proc parseKnownCuratedCommunities(jsonCommunities: JsonNode): seq[CommunityDto] =
   for _, communityJson in jsonCommunities.pairs():

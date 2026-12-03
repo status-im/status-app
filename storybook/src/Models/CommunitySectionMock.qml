@@ -226,6 +226,8 @@ QtObject {
             d.applyChatReorder(categoryId, chatId, position)
         }
         function toggleCollapsedCommunityCategory(categoryId, collapsed) { root.setCategoryOpened(categoryId, !collapsed) }
+        signal threadsCollapseRequested(string chatId, bool collapsed)
+        function toggleCollapsedThreads(chatId, collapsed) { threadsCollapseRequested(chatId, collapsed) }
         function removeUserFromCommunity(pubKey) {}
         function banUserFromCommunity(pubKey, deleteAllMessages) {}
         function unbanUserFromCommunity(pubKey) {}
@@ -478,7 +480,6 @@ QtObject {
                 highlight: false,
                 categoryOpened: true,
                 hidden: false,
-                hiddenByCollapsedThreads: false,
                 trustStatus: 0,
                 onlineStatus: 1,
                 isCategory: isCategory,

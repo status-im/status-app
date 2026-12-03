@@ -108,6 +108,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.leftMargin: d.listContentLeftMargin
+            ignoreCollapse: searchInput.isSearching
             model: SortFilterProxyModel {
                 sourceModel: root.chatSectionModule.model
                 filters: [
@@ -133,11 +134,6 @@ Item {
                                 }
                             }
                         }
-                    },
-                    ValueFilter {
-                        roleName: "hiddenByCollapsedThreads"
-                        value: false
-                        enabled: !searchInput.isSearching
                     },
                     SQUtils.SearchFilter {
                         roleName: "name"
@@ -174,7 +170,7 @@ Item {
             }
             onChatItemClicked: (id) => root.chatItemClicked(id)
             onChatItemUnmuted: (id) => root.chatSectionModule.unmuteChat(id)
-            onToggleCollapsedThreads: (chatId, collapsed) => root.chatSectionModule.model.setThreadsCollapsed(chatId, collapsed)
+            onToggleCollapsedThreads: (chatId, collapsed) => root.chatSectionModule.toggleCollapsedThreads(chatId, collapsed)
 
             threadPopupMenu: root.threadContextMenu
 

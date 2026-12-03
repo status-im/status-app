@@ -395,32 +395,40 @@ suite "hidden role (chat list virtualization)":
 
     model.setActiveItem(selected.id)
     model.setThreadsCollapsed("0xc", true)
-    check not selected.hiddenByCollapsedThreads
-    check sibling.hiddenByCollapsedThreads
-    check not other.hiddenByCollapsedThreads
+    check not selected.hidden
+    check sibling.hidden
+    check not other.hidden
     check not model.getItemById("0xc").hidden
 
     model.setActiveItem("0xa")
-    check selected.hiddenByCollapsedThreads
+    check selected.hidden
     model.updateNotificationsForItemById(sibling.id, hasUnreadMessages = true, notificationsCount = 0)
-    check not sibling.hiddenByCollapsedThreads
+    check not sibling.hidden
     model.changeMutedOnItemById(sibling.id, true)
-    check sibling.hiddenByCollapsedThreads
+    check sibling.hidden
     model.changeMutedOnItemByCategoryId("0xcatA", false)
-    check not sibling.hiddenByCollapsedThreads
+    check not sibling.hidden
     model.changeMutedOnItemByCategoryId("0xcatA", true)
     model.changeCategoryOpened("0xcatA", false)
     check sibling.hidden
     model.updateNotificationsForItemById(sibling.id, hasUnreadMessages = false, notificationsCount = 1)
     check not sibling.hidden
-    check not sibling.hiddenByCollapsedThreads
     model.updateNotificationsForItemById(sibling.id, hasUnreadMessages = false, notificationsCount = 0)
-    check sibling.hiddenByCollapsedThreads
+    check sibling.hidden
     model.changeCategoryOpened("0xcatA", true)
-    check not sibling.hidden
-    check sibling.hiddenByCollapsedThreads
+    check sibling.hidden
     model.setThreadsCollapsed("0xc", false)
-    check not sibling.hiddenByCollapsedThreads
+    check not sibling.hidden
+
+  test "new thread rows inherit their parent's restored collapse state":
+    var parent = createTestChatItem("restored-parent")
+    parent.threadsCollapsed = true
+    model.setData(@[parent])
+
+    var thread = createTestChatItem("restored-thread", isThread = true, parentChatId = parent.id)
+    thread.followed = true
+    model.appendItemsAfterParent(@[thread], parent.id)
+    check thread.hidden
 
   test "followed thread availability updates for late arrivals, archive and removal":
     let parent = model.getItemById("0xc")
@@ -430,8 +438,8 @@ suite "hidden role (chat list virtualization)":
     second.followed = true
     model.setThreadsCollapsed(parent.id, true)
     model.appendItemsAfterParent(@[first, second], parent.id)
-    check first.hiddenByCollapsedThreads
-    check second.hiddenByCollapsedThreads
+    check first.hidden
+    check second.hidden
     check parent.hasFollowedThreads
     model.updateArchivedById(first.id, true)
     check parent.hasFollowedThreads
