@@ -18,13 +18,18 @@ This section is for developers who want full control over the build environment.
 pip3 install -U pip
 pip3 install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
 
-# Install Qt 6.12.1
+# Install Qt 6.12.1. Qt 6.12 has one kit per target: ios_device for IPHONE_SDK=iphoneos,
+# ios_simulator_x86_64 for IPHONE_SDK=iphonesimulator (the default; the simulator build is x86_64)
 aqt install-qt mac ios 6.12.1 ios_device -O $HOME/qt -m all --autodesktop
+aqt install-qt mac ios 6.12.1 ios_simulator_x86_64 -O $HOME/qt -m all
 
-# If the above fails on arm64, try:
-arch -x86_64 aqt install-qt mac ios 6.12.1 ios_device -O $HOME/qt -m all --autodesktop
-export PATH=$HOME/qt/6.12.1/ios_device/bin:$HOME/qt/6.12.1/macos/libexec:$HOME/qt/6.12.1/macos/bin:${PATH}
-export QTDIR=$HOME/qt/6.12.1/ios_device
+# If the above fails on arm64, prefix the commands with: arch -x86_64
+
+# Simulator (IPHONE_SDK=iphonesimulator)
+export QTDIR=$HOME/qt/6.12.1/ios_simulator_x86_64
+# Device (IPHONE_SDK=iphoneos)
+# export QTDIR=$HOME/qt/6.12.1/ios_device
+export PATH=$QTDIR/bin:$HOME/qt/6.12.1/macos/libexec:$HOME/qt/6.12.1/macos/bin:${PATH}
 ```
 
 2. **Build and run:**
@@ -68,13 +73,13 @@ To verify: build and run on a simulator or device, share some text from Notes/Sa
 
 #### Prerequisites - can be installed using the Android Studio
 - JDK 21
-  - Settings > Build, Execution, Deployment > Build Tools > Gradle: Gradle JDK - Download JDK - Select 17 
+  - Settings > Build, Execution, Deployment > Build Tools > Gradle: Gradle JDK - Download JDK - Select 21 
 - Android SDK
-  - Settings > Languages & Framework > Android SDK - Select Android 16 - Apply
+  - Settings > Languages & Framework > Android SDK - Select Android 17 - Apply
 - Android NDK 30.0.16248370
   - Settings > Languages & Framework > Android SDK > SDK Tools tab - Check Show Package Details - NDK (Side by side) > Select 30.0.16248370 - Apply
 - Platform android-37.0
-	- Installed with Android 16
+	- Installed with Android 17
 - Android emulator (optional)
   - Installed with Android Studio
 - Android command-line tools
@@ -119,7 +124,7 @@ export PATH="$QTDIR/6.12.1/$QTTARGET/bin:$QTDIR/6.12.1/$QTTARGET/libexec:$QTDIR/
 3. **Validate the environment**
 ```
 qmake --version # prints qmake for android
-java --version # 17.0.14
+java --version # 21.x
 emulator --version # execution works
 echo $ANDROID_NDK_ROOT # points to 30.0.16248370
 ls -l $ANDROID_SDK_ROOT/platforms/android-37.0 # android-37.0 is installed
@@ -159,18 +164,18 @@ The build system uses several environment variables to control the build process
 
 #### iOS-specific Variables
 - `IPHONE_SDK`: iOS SDK to use (`iphoneos` or `iphonesimulator`)
-- `IOS_TARGET`: Minimum iOS version (17 for Qt6)
+- `IOS_TARGET`: Minimum iOS version (18 for Qt 6.12)
 - `FLAG_SHARE_EXTENSION_ENABLED`: Build + embed the share extension (default: 1; set 0 to skip)
 
 ### Qt Version Compatibility
 
 #### Qt6
-- iOS minimum deployment target: iOS 26
+- iOS minimum deployment target: iOS 18
 - iOS simulator: iPad Pro
-- Android target: Android 36
+- Android target: API 37 (Android 17)
 - Android NDK: 30.0.16248370
 - Android API: 28
-- JDK: 17
+- JDK: 21
 
 ### Directory Structure
 - `mobile/bin`: Final build outputs

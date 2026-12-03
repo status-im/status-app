@@ -51,7 +51,7 @@ if hostOS == "macosx":
   # warnings): on arm64 most functions only have compact unwind info, so it
   # left C++ code linked into the app unable to throw/catch (ZXing aborted the
   # app on a damaged QR code). test/nim/qrscan_zxing_errors_test.nim guards it.
-  # set the minimum supported macOS version to 14.0
+  # set the minimum supported macOS version to 14.4
   switch("passC", "-mmacosx-version-min=14.4")
 elif hostOS == "windows":
   echo "Building for Windows"

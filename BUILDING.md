@@ -221,7 +221,7 @@ Install **Qt 6.12.1** using the [Qt Online Installer](https://download.qt.io/off
 
 ### Linux (Alternative)
 
-You can use any newer 6.11.x version available in your system's package manager.
+You can use Qt 6.12.1 or a newer 6.12.x available in your system's package manager.
 
 #### Ubuntu
 

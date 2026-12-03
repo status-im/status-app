@@ -52,8 +52,12 @@ function install_nimble {
 function install_qt {
   echo "Installing QT ${QT_VERSION}"
   pipx install --force "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
-  aqt install-qt mac desktop ${QT_VERSION} clang_64 -m all
-  aqt install-qt mac ios ${QT_VERSION} ios_device -m all
+  # The pipx aqt, not an older Homebrew one that predates the Qt 6.12 iOS kits
+  local aqt
+  aqt="${PIPX_BIN_DIR:-${HOME}/.local/bin}/aqt"
+  "${aqt}" install-qt mac desktop ${QT_VERSION} clang_64 -m all
+  "${aqt}" install-qt mac ios ${QT_VERSION} ios_device -m all
+  "${aqt}" install-qt mac ios ${QT_VERSION} ios_simulator_x86_64 -m all
 }
 
 function install_cmake {
