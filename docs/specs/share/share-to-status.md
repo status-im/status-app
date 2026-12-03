@@ -513,6 +513,7 @@ altitudes: [manual]
 - **Platforms**: iOS, Android
 - **Rulings**:
   - 2026-09-25, epic #20439 items 6.1 and 6.4, confirmed by owner (@Rsttskyy), https://github.com/status-im/status-app/issues/20439: question 10. The tabs are All, Contacts, Groups and Communities, with All first. Effect: none.
+  - 2026-12-02, @sunleos, answered by someone else, not confirmed (@Rsttskyy), https://github.com/status-im/status-app/issues/22522#issuecomment-7348108640: question 10. Product wrote: "the name of the App tab is replaced with the Grid icon". Effect: none.
 - **Preconditions**:
   - The user has at least one 1:1 chat, one group chat and one channel
 - **Action**: Open the share screen and change tabs
@@ -532,6 +533,7 @@ altitudes: [manual]
 - **Platforms**: iOS, Android
 - **Rulings**:
   - 2026-09-25, epic #20439 items 6.1 and 6.4, confirmed by owner (@Rsttskyy), https://github.com/status-im/status-app/issues/20439: question 10. The tabs are All, Contacts, Groups and Communities, with All first. Effect: none.
+  - 2026-12-02, @sunleos, answered by someone else, not confirmed (@Rsttskyy), https://github.com/status-im/status-app/issues/22522#issuecomment-7348108640: question 10. Product wrote: "the name of the App tab is replaced with the Grid icon". Effect: none.
 - **Preconditions**:
   - The share screen is open with several chats listed
 - **Action**: Select two chats, turn the Selected switch on, then off
@@ -664,6 +666,7 @@ altitudes: [component, manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@alexjba), https://github.com/status-im/status-app/issues/22522#issuecomment-6180467832: question 14. After 120 seconds the iOS share extension passes on only the images it has copied so far. Effect: none.
   - 2026-10-23, team chat and #22833, confirmed by owner (@sunleos), https://github.com/status-im/status-app/issues/22833: question 12. More than six images and five chats ship in 2.40; one share attaches up to 30 images, with the image limit tooltip. Earlier answers (25 September: yes; 14 October: 10 images) are replaced. Effect: text changed.
   - 2026-10-24, @alexjba, confirmed by owner, https://github.com/status-im/status-app/issues/22522#issuecomment-6380455844: question 18. When the user shares more than 30 images, the first 30 in the order the other app hands them over are attached. Effect: none.
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22522#issuecomment-7348108640: question 19. The default stands: the limit of 30 includes the images shared from the other app and the images the user adds with the image button. Images are still sent six per message. Effect: none.
 - **Preconditions**:
   - Status includes the image limit from status-im/status-app#22956
   - The user selects images in another app in a known order. The first 30
@@ -809,6 +812,8 @@ altitudes: []
 - **Sources**: PRD stories 13, 14; #21685
 - **Priority**: Low
 - **Platforms**: Android
+- **Rulings**:
+  - 2026-12-02, @sunleos, meaning open, https://github.com/status-im/status-app/issues/22522#issuecomment-7348108640: question 8. Product wrote: "as of this comment both #21685 and #21564 are done, hence, they will be in v2.40". The pull requests for these two rows, #21770 and #21772, closed without merging on 24 September, when product limited the share sheet to the Status app (question 3). QA asked product on the test plan which of the two holds. Until product answers, the row stays out of 2.40. Effect: none.
 - **Preconditions**:
   - Out of scope for 2.40: the share sheet shows only the Status app (see
     SC-SHARE-34). Kept so the numbering matches the test plan.
@@ -825,6 +830,8 @@ altitudes: []
 - **Sources**: #21564
 - **Priority**: Low
 - **Platforms**: iOS
+- **Rulings**:
+  - 2026-12-02, @sunleos, meaning open, https://github.com/status-im/status-app/issues/22522#issuecomment-7348108640: question 8. Product wrote: "as of this comment both #21685 and #21564 are done, hence, they will be in v2.40". The pull requests for these two rows, #21770 and #21772, closed without merging on 24 September, when product limited the share sheet to the Status app (question 3). QA asked product on the test plan which of the two holds. Until product answers, the row stays out of 2.40. Effect: none.
 - **Preconditions**:
   - Out of scope for 2.40: the share sheet shows only the Status app (see
     SC-SHARE-34). Kept so the numbering matches the test plan.
@@ -971,3 +978,4 @@ The extension code was not read, so the iOS platform row is unverified.
 | 4   | 2026-12-01 | Spec first: moved to `docs/specs/` in status-app and reconciled with the 41 live rows of #22522 (read 1 December 2026). Each scenario carries the row's Requirement, Group, Release and Sources word for word, and the answered questions as Rulings; blocks follow the plan's display order. SC-SHARE-15 follows the 2 November ruling (sent-first). SC-SHARE-01, SC-SHARE-02 and SC-SHARE-30 drop the wider intake, and SC-SHARE-36 to SC-SHARE-39 are out of 2.40 (question 20). SC-SHARE-40, SC-SHARE-41 and the many-images edge case come from an earlier draft of this spec; SC-SHARE-33 no longer claims there is no limit in a chat. Edge cases renumbered EC-SHARE-01 to EC-SHARE-42, EC-SHARE-02 to EC-SHARE-43, and the new one is EC-SHARE-44, so no number is shared with a scenario. |
 | 5   | 2026-12-01 | SC-SHARE-30 says it is about the share sheet: master `75762ca7` (30 November) offers Status in "Open with" for audio and video files, which is opening files by type and not part of this feature. Its Expected no longer mentions generic data, which went with #22656. |
 | 6   | 2026-12-01 | Trimmed to what only the spec holds: the short Requirements list, Regression Notes, the Sources table's Verified column and the `automation` and `last_verified` keys are gone. Bugs and test results per requirement are on the test plan. Two notes moved into blocks: chats from before 2.40 (SC-SHARE-15) and counting the images that arrive (EC-SHARE-43). |
+| 7   | 2026-12-03 | Answers of 2 December on the test plan (#22522) are now recorded as Rulings: question 19 on SC-SHARE-40, question 10 on SC-SHARE-13 and SC-SHARE-31, and question 8 on SC-SHARE-20 and SC-SHARE-21, where the meaning is open. No existing requirement text changes. Answers that were read only in the code are not recorded here. |
