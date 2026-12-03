@@ -325,8 +325,8 @@ Loader {
         function onTermsOfUseRequested() {
             root.invoke(() => root.item.openTermsOfUsePopup())
         }
-        function onOpenNewsMessagePopupRequested(notification, notificationId) {
-            root.invoke(() => root.item.openNewsMessagePopup(notification, notificationId))
+        function onOpenNewsMessagePopupRequested(notification) {
+            root.invoke(() => root.item.openNewsMessagePopup(notification))
         }
         function onSignOutRequested() {
             root.invoke(() => root.item.openSignOutConfirmPopup())
