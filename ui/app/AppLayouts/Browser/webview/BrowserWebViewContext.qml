@@ -101,8 +101,8 @@ QtObject {
     }
 
     /// A Web View holds a Keep-alive reason: a non-terminal Download
-    /// (Retained Views included), a dApp request awaiting its answer, or audible
-    /// media.
+    /// (Retained Views included), a dApp request awaiting its answer, audible
+    /// media, or a private Tab (its profile, cookies included, goes with it).
     readonly property bool hasKeepAliveReason: {
         if (downloadsStore?.hasNonTerminalDownloads ?? false)
             return true
@@ -118,6 +118,7 @@ QtObject {
         if (!view)
             return false
         return !!view.playingAudio
+            || (!!view.offTheRecord && !!view.adapterItem)
             || !!view.bridge?.connectorManager.hasPendingRequests
             || (!!downloadsStore && typeof downloadsStore.viewHasNonTerminalDownloads === "function"
                 && downloadsStore.viewHasNonTerminalDownloads(view))

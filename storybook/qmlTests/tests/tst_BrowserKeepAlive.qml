@@ -25,6 +25,7 @@ Item {
             property url url: ""
             property var adapterItem: null
             property bool playingAudio: false
+            property bool offTheRecord: false
             property bool retained: false
             property int dropCalls: 0
             property int terminateCalls: 0
@@ -149,6 +150,27 @@ Item {
             store.busyViews = [tabs[2]]
             verify(context.hasKeepAliveReason, "a non-terminal Download")
             store.busyViews = []
+
+            tabs[0].offTheRecord = true
+            verify(context.hasKeepAliveReason, "a private Tab: its profile goes with its Web View")
+            tabs[0].offTheRecord = false
+
+            verify(!context.hasKeepAliveReason)
+        }
+
+        function test_dropSparesAPrivateTab() {
+            tabs[1].offTheRecord = true
+
+            context.dropIdleViews()
+
+            compare(tabs[0].dropCalls, 1)
+            compare(tabs[1].dropCalls, 0)
+            compare(tabs[2].dropCalls, 1)
+        }
+
+        function test_aDroppedPrivateTabHoldsNothing() {
+            tabs[1].offTheRecord = true
+            tabs[1].adapterItem = null
 
             verify(!context.hasKeepAliveReason)
         }
