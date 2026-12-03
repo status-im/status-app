@@ -159,6 +159,9 @@ QtObject {
                 offTheRecord: !!view.offTheRecord,
                 localPreview: localPreview,
                 readAccessUrl: localPreview ? (view.fileReadAccessUrl ?? "") : "",
+                openedFilePath: view.openedFilePath ?? "",
+                openFailed: !!view.openFailed,
+                zoomFactor: view.zoomFactor ?? 1.0,
                 state: !localPreview && typeof view.saveState === "function" ? view.saveState() : null
             })
         }
@@ -200,6 +203,12 @@ QtObject {
                 return
             if (record.localPreview && "fileReadAccessUrl" in view)
                 view.fileReadAccessUrl = record.readAccessUrl
+            if (record.openedFilePath) {
+                view.openedFilePath = record.openedFilePath
+                view.openFailed = !!record.openFailed
+            }
+            if (record.zoomFactor && record.zoomFactor !== 1.0 && typeof view.changeZoomFactor === "function")
+                view.changeZoomFactor(record.zoomFactor)
             if (record.state && typeof view.setPendingState === "function")
                 view.setPendingState(record.state)
         })

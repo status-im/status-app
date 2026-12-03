@@ -23,7 +23,11 @@ Item {
             property string fileReadAccessUrl: ""
             property var state: null
             property var pendingState: null
+            property string openedFilePath: ""
+            property bool openFailed: false
+            property real zoomFactor: 1.0
 
+            function changeZoomFactor(f) { zoomFactor = f }
             function saveState() { return state }
             function setPendingState(s) { pendingState = s }
         }
@@ -192,6 +196,47 @@ Item {
 
             compare(webViewContext.created[0].profileParams, "preview")
             compare(webViewContext.views[0].fileReadAccessUrl, "file:///tmp/")
+        }
+
+        function test_anOpenedFileStaysAnOpenedFile() {
+            const { tabs, webViewContext, cache, context } = makeAll()
+            webViewContext.views = [
+                fakeViewComponent.createObject(root, { uid: "p", url: "content://files/doc/1",
+                                                       profileParams: { localPreview: true },
+                                                       fileReadAccessUrl: "content://files/doc/1",
+                                                       openedFilePath: "content://files/doc/1" }),
+                fakeViewComponent.createObject(root, { uid: "f", url: "",
+                                                       profileParams: { localPreview: true },
+                                                       openedFilePath: "file:///tmp/gone.pdf",
+                                                       openFailed: true })
+            ]
+            tabs.count = 2
+            context.captureToCache()
+            webViewContext.views = []
+            tabs.count = 0
+
+            context.restoreSession()
+
+            compare(webViewContext.views[0].openedFilePath, "content://files/doc/1")
+            verify(!webViewContext.views[0].openFailed)
+            compare(webViewContext.views[1].openedFilePath, "file:///tmp/gone.pdf")
+            verify(webViewContext.views[1].openFailed)
+        }
+
+        function test_aTabKeepsItsZoom() {
+            const { tabs, webViewContext, cache, context } = makeAll()
+            webViewContext.views = [
+                fakeViewComponent.createObject(root, { uid: "a", url: "https://a.example/",
+                                                       zoomFactor: 1.5 })
+            ]
+            tabs.count = 1
+            context.captureToCache()
+            webViewContext.views = []
+            tabs.count = 0
+
+            context.restoreSession()
+
+            compare(webViewContext.views[0].zoomFactor, 1.5)
         }
 
         // Never downgraded to the default profile, where its url would persist.
