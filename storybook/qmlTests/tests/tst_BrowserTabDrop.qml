@@ -213,6 +213,47 @@ Item {
             compare(String(view.sessionUrl), "https://status.app/")
         }
 
+        // Where the url never moves to a Download, one the engine starts for
+        // the page shown (a PDF viewer's download button) keeps that page.
+        function test_aDownloadOfThePageShownKeepsItWhereDownloadsDoNotMoveTheUrl() {
+            const { view, fake } = makeLoadedView()
+            fake.navigationDownloadMovesUrl = false
+            fake.url = "https://status.app/doc.pdf"
+
+            fake.downloadRequested({ url: "https://status.app/doc.pdf" }, "")
+
+            compare(String(view.sessionUrl), "https://status.app/doc.pdf")
+        }
+
+        // The Download names where the redirect ended, not the link opened.
+        function test_aRedirectedNavigationDownloadFallsBackToThePage() {
+            const { view, fake } = makeLoadedView()
+            fake.htmlPageLoaded = false
+            fake.loading = true
+            view.loadUrl("https://status.app/get")
+
+            fake.downloadRequested({ url: "https://cdn.example/file.bin" }, "")
+            fake.loading = false
+
+            compare(String(view.sessionUrl), "https://status.app/")
+            view.drop()
+            compare(String(view.url), "https://status.app/")
+        }
+
+        // The Backend that was asked is gone: its Download will not come.
+        function test_aHostDownloadNeverAnnouncedIsForgottenAtADrop() {
+            const { view } = makeLoadedView()
+            view.downloadUrl("https://status.app/file.bin", "")
+            view.drop()
+            view.ensureLoaded()
+            const fake = view.adapterItem
+
+            view.loadUrl("https://status.app/file.bin")
+            fake.downloadRequested({ url: "https://status.app/file.bin" }, "")
+
+            compare(String(view.sessionUrl), "https://status.app/")
+        }
+
         function test_aRealNavigationAfterADownloadIsTheTabsUrl() {
             const { view, fake } = makeLoadedView()
             fake.downloadRequested({ url: "https://status.app/file.bin" }, "")
@@ -268,11 +309,69 @@ Item {
             compare(String(view.sessionUrl), "https://status.app/")
         }
 
+        function makeLoadedPreview() {
+            const { view, fake } = makeLoadedView()
+            view.loadFileUrl("file:///docs/a.pdf", "file:///docs/")
+            compare(String(view.url), "file:///docs/a.pdf")
+            return { view: view, fake: fake }
+        }
+
         // A local preview comes back through its read grant, not a plain load.
         function test_aDroppedLocalFileReloadsWithItsReadGrant() {
+            const { view } = makeLoadedPreview()
+
+            view.drop()
+            view.ensureLoaded()
+
+            compare(view.adapterItem.fileLoads, ["file:///docs/a.pdf|file:///docs/"])
+        }
+
+        // Its history holds no read grant: the restored view could not show it.
+        function test_aDroppedLocalFileWithHistoryReloadsWithItsReadGrant() {
+            const { view, fake } = makeLoadedPreview()
+            takeHistory(view, fake, "history")
+
+            view.drop()
+            view.ensureLoaded()
+
+            compare(view.adapterItem.restoredStates, [])
+            compare(view.adapterItem.fileLoads, ["file:///docs/a.pdf|file:///docs/"])
+        }
+
+        function test_aDroppedContentFileReloadsWithItsReadGrant() {
+            const { view } = makeLoadedView()
+            view.loadFileUrl("content://media/doc/1", "content://media/doc/1")
+
+            view.drop()
+            view.ensureLoaded()
+
+            compare(view.adapterItem.fileLoads, ["content://media/doc/1|content://media/doc/1"])
+        }
+
+        function test_aDropKeepsTheZoom() {
+            const { view } = makeLoadedView()
+            view.changeZoomFactor(1.5)
+
+            view.drop()
+            compare(view.zoomFactor, 1.5)
+            view.ensureLoaded()
+
+            compare(view.adapterItem.zoomFactor, 1.5)
+        }
+
+        function test_aZoomSetOnADroppedTabReachesTheNextBackend() {
+            const { view } = makeLoadedView()
+            view.drop()
+
+            view.changeZoomFactor(2)
+            view.ensureLoaded()
+
+            compare(view.adapterItem.zoomFactor, 2)
+        }
+
+        function test_aLocalFileOpenedBeforeTheFirstLoadUsesItsReadGrant() {
             const view = createTemporaryObject(lazyViewComponent, root)
             view.loadFileUrl("file:///docs/a.pdf", "file:///docs/")
-            view.drop()
 
             view.ensureLoaded()
 

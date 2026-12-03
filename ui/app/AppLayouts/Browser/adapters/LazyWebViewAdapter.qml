@@ -1,5 +1,6 @@
 import QtQuick
 
+import StatusQ
 import StatusQ.Core.Utils as SQUtils
 
 // Thin AbstractWebView that loads a per-platform WebViewAdapter on demand via
@@ -58,6 +59,8 @@ AbstractWebView {
         property string stateUrl: ""
         // Downloads the host asked for (downloadUrl()): the url never moved.
         property var hostDownloads: []
+        // Kept across a Drop: the next Backend starts at 100%.
+        property real zoomFactor: 1.0
 
         function setPage(u) {
             if (u.toString() === d.pageUrl.toString())
@@ -113,7 +116,7 @@ AbstractWebView {
     readonly property bool canGoBack: loader.item ? loader.item.canGoBack : false
     readonly property bool canGoForward: loader.item ? loader.item.canGoForward : false
     readonly property real loadProgress: loader.item ? loader.item.loadProgress : 0
-    readonly property real zoomFactor: loader.item ? loader.item.zoomFactor : 1.0
+    readonly property real zoomFactor: loader.item ? loader.item.zoomFactor : d.zoomFactor
     readonly property var history: loader.item ? loader.item.history : null
     readonly property var scrollPosition: loader.item ? loader.item.scrollPosition : Qt.point(0, 0)
 
@@ -181,6 +184,8 @@ AbstractWebView {
         const comesBackTo = root.sessionUrl
         d.pendingUrl = comesBackTo.toString()
         d.pendingState = root.saveState()
+        d.zoomFactor = loader.item.zoomFactor
+        d.hostDownloads = []
         loader.item.detachView()
         loader.source = ""
         // Loading a Download url again would download it again.
@@ -249,7 +254,11 @@ AbstractWebView {
     function findText(text, flags){ if (loader.item) loader.item.findText(text, flags) }
     function showFindPanel()      { if (loader.item) loader.item.showFindPanel() }
     function hideFindPanel()      { if (loader.item) loader.item.hideFindPanel() }
-    function changeZoomFactor(f)  { if (loader.item) loader.item.changeZoomFactor(f) }
+    function changeZoomFactor(f) {
+        d.zoomFactor = f
+        if (loader.item)
+            loader.item.changeZoomFactor(f)
+    }
     function acceptAsNewWindow(req){ if (loader.item) loader.item.acceptAsNewWindow(req) }
     function triggerWebAction(a)  { if (loader.item) loader.item.triggerWebAction(a) }
     function grabToImage(callback, targetSize) {
@@ -291,14 +300,17 @@ AbstractWebView {
         onLoaded: {
             const file = d.pendingFile
             d.pendingFile = null
-            const isFile = root.url.toString().startsWith("file:")
+            const isLocal = UrlUtils.isLocalUrl(root.url.toString())
+            if (d.zoomFactor !== 1.0 && typeof loader.item.changeZoomFactor === "function")
+                loader.item.changeZoomFactor(d.zoomFactor)
+            // A local file's history holds no read grant: the grant goes first.
             // A restore loads its own current entry; the url only backs it up.
             if (file)
                 root.loadFileUrl(file[0], file[1])
+            else if (isLocal && root.fileReadAccessUrl && typeof loader.item.loadFileUrl === "function")
+                loader.item.loadFileUrl(root.url, root.fileReadAccessUrl)
             else if (d.pendingState && typeof loader.item.restoreState === "function")
                 loader.item.restoreState(d.pendingState, root.url)
-            else if (isFile && root.fileReadAccessUrl && typeof loader.item.loadFileUrl === "function")
-                loader.item.loadFileUrl(root.url, root.fileReadAccessUrl)
             else if (root.url.toString())
                 loader.item.url = root.url
             d.pendingState = null
@@ -327,9 +339,15 @@ AbstractWebView {
                 root.downloadRequested(download, token)
                 return
             }
-            d.downloadUrl = url
+            // Elsewhere the url never moves to a Download: one of the page
+            // shown (a PDF viewer's download button) keeps it as the page.
+            const moves = !!loader.item.navigationDownloadMovesUrl
+            // The url moved off the page shown is what turned into the
+            // Download, also when the Download names where a redirect ended.
+            const moved = moves && root.url.toString() !== d.pageUrl.toString()
+            d.downloadUrl = moved ? root.url.toString() : url
             // The url may have moved to the Download before it was announced.
-            if (d.downloadUrl && d.pageUrl.toString() === d.downloadUrl)
+            if (moves && d.downloadUrl && d.pageUrl.toString() === d.downloadUrl)
                 d.pageUrl = d.previousPageUrl
             root.downloadRequested(download, token)
         }

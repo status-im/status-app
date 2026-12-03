@@ -31,6 +31,7 @@ AbstractWebView {
     supportsHistory: true
     hasNativeFindPanel: backend.hasNativeFindPanel
     clearSiteDataSupported: backend.clearSiteDataSupported
+    navigationDownloadMovesUrl: true
     clearing: backend.clearing
 
     MobileWebViewBackend {

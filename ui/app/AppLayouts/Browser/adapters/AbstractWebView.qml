@@ -65,6 +65,10 @@ Item {
     // Desktop: always true (JS path). Mobile: reflects native capability.
     property bool clearSiteDataSupported: false
 
+    // A navigation that turns into a Download moves url to it before the
+    // Download is announced.
+    property bool navigationDownloadMovesUrl: false
+
     // Mobile-only: pauses native webview updates (no-op on desktop)
     property bool freeze: false
 

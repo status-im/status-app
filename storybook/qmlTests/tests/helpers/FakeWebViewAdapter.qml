@@ -26,6 +26,7 @@ Item {
     property bool canGoForward: false
     property real loadProgress: 0
     property real zoomFactor: 1.0
+    property bool navigationDownloadMovesUrl: true
     property var history: null
     property var scrollPosition: Qt.point(0, 0)
     property bool clearing: false
@@ -74,6 +75,7 @@ Item {
     function downloadUrl(url, suggestedFileName, token) {
         root.downloadedUrls = root.downloadedUrls.concat([String(url)])
     }
+    function changeZoomFactor(factor) { root.zoomFactor = factor }
     function goBack() {}
     function goForward() {}
     function goBackOrForward(offset) {}
