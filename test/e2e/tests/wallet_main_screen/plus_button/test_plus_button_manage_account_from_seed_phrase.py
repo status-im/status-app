@@ -1,11 +1,9 @@
 import allure
-import pyperclip
-import pytest
 from allure_commons._allure import step
 
 import driver
 from constants import RandomWalletAccount
-from constants.wallet import WalletSeedPhrase
+from constants.wallet import DerivationPathValue, WalletSeedPhrase
 from helpers.wallet_helper import authenticate_with_password
 from scripts.utils.generators import random_mnemonic, random_wallet_acc_keypair_name
 
@@ -65,7 +63,8 @@ def test_plus_button_manage_account_from_seed_phrase(main_screen: MainWindow, us
     with step('Verify derivation path'):
         wallet.left_panel.click()
         edit_account_popup = wallet.left_panel.open_edit_account_popup_from_context_menu(wallet_account.name)
-        edit_account_popup.copy_derivation_path_button.click()
-        derivation_path = pyperclip.paste()
-        assert derivation_path.endswith('0')
+        derivation_path = edit_account_popup.get_derivation_path()
+        assert derivation_path == DerivationPathValue.ETHEREUM_DEFAULT_ACCOUNT.value, (
+            f'Unexpected derivation path: {derivation_path!r}'
+        )
 
