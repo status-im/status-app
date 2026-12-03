@@ -11,6 +11,9 @@ Item {
 
     readonly property url stillSource: Qt.resolvedUrl("../../testData/image_example.png")
     readonly property url gifSource: Qt.resolvedUrl("../../testData/image_example.gif")
+    readonly property int gifWidth: 320
+    readonly property int gifHeight: 180
+    readonly property url portraitGifSource: Qt.resolvedUrl("../../testData/image_example_portrait.gif")
 
     Component {
         id: componentUnderTest
@@ -25,7 +28,7 @@ Item {
         when: windowShown
 
         function decodeWidthFor(imageWidth) {
-            return Math.ceil(imageWidth * Screen.devicePixelRatio / 128) * 128
+            return Math.max(1, Math.ceil(imageWidth * Screen.devicePixelRatio / 128)) * 128
         }
 
         // a still decodes as StatusImage: sourceSize is logical
@@ -41,18 +44,21 @@ Item {
             verify(control.imageAlias.width <= 300)
         }
 
-        function test_gifBuildsOnlyABoundedAnimatedImage() {
+        // image_example.gif is 320x180: within the bound it decodes at its
+        // own size
+        function test_gifBuildsOnlyAnAnimatedImageAtItsOwnSize() {
             const control = createTemporaryObject(componentUnderTest, root,
                                                   { source: root.gifSource, cacheImage: true })
             verify(control)
             tryVerify(() => control.imageAlias !== null)
             verify(control.imageAlias instanceof AnimatedImage)
-            compare(control.imageAlias.sourceSize.width, decodeWidthFor(300))
-            compare(control.imageAlias.sourceSize.height, decodeWidthFor(300))
             compare(control.imageAlias.cache, true)
             tryCompare(control, "imageLoaded", true)
-            verify(control.imageAlias.width > 0)
-            verify(control.imageAlias.paintedHeight > 0)
+            compare(control.imageAlias.keepNetworkData, true)
+            compare(control.imageAlias.implicitWidth, root.gifWidth)
+            compare(control.imageAlias.implicitHeight, root.gifHeight)
+            compare(control.imageAlias.width, 300)
+            compare(control.imageAlias.height, Math.round(300 * root.gifHeight / root.gifWidth))
             verify(control.width > 0)
             verify(control.height > 0)
         }
@@ -69,16 +75,49 @@ Item {
             compare(control.imageAlias.sourceSize.width, 310)
         }
 
-        // a gif's decode is in pixels, in 128 px steps
-        function test_gifDecodeWidthIsStepped() {
+        // a gif wider than the bound is scaled down to it, keeping its aspect
+        function test_largeGifDecodesAtTheBound() {
             const control = createTemporaryObject(componentUnderTest, root,
-                                                  { source: root.gifSource, asynchronous: false })
+                                                  { source: root.gifSource, imageWidth: 50 })
             verify(control)
-            verify(control.imageAlias)
+            const decodeWidth = decodeWidthFor(50)
+            verify(decodeWidth < root.gifWidth)
+            compare(decodeWidth % 128, 0)
+            tryCompare(control, "imageLoaded", true)
+            compare(control.imageAlias.maxSourceSize, Qt.size(decodeWidth, decodeWidth))
+            tryCompare(control.imageAlias, "implicitWidth", decodeWidth)
+            compare(control.imageAlias.implicitHeight, Math.round(decodeWidth * root.gifHeight / root.gifWidth))
+        }
 
-            control.imageWidth = 310
-            compare(control.imageAlias.sourceSize.width, decodeWidthFor(310))
-            compare(decodeWidthFor(310) % 128, 0)
+        function test_gifBoundFollowsImageWidth() {
+            const control = createTemporaryObject(componentUnderTest, root,
+                                                  { source: root.gifSource, imageWidth: 50 })
+            verify(control)
+            tryCompare(control, "imageLoaded", true)
+            compare(control.imageAlias.implicitWidth, decodeWidthFor(50))
+
+            control.imageWidth = 300
+            verify(decodeWidthFor(300) >= root.gifWidth)
+            tryCompare(control.imageAlias, "implicitWidth", root.gifWidth)
+            compare(control.imageAlias.implicitHeight, root.gifHeight)
+        }
+
+        // image_example_portrait.gif is 64x512: it fits inside imageWidth x
+        // imageWidth, whatever the device pixel ratio
+        function test_portraitGifFitsInsideImageWidth() {
+            const control = createTemporaryObject(componentUnderTest, root, { source: root.portraitGifSource })
+            verify(control)
+            tryCompare(control, "imageLoaded", true)
+            compare(control.imageAlias.height, 300)
+            compare(control.imageAlias.width, Math.round(300 * 64 / 512))
+        }
+
+        function test_gifIsBoundedBeforeItsWidthIsKnown() {
+            const control = createTemporaryObject(componentUnderTest, root,
+                                                  { source: root.gifSource, imageWidth: 0 })
+            verify(control)
+            tryVerify(() => control.imageAlias !== null)
+            compare(control.imageAlias.maxSourceSize, Qt.size(128, 128))
         }
     }
 }

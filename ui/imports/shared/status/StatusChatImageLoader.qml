@@ -21,13 +21,13 @@ Item {
     property bool isAnimated: !!source && source.toString().endsWith('.gif')
     // The rounded image: a StatusRoundedImage, or a RoundedAnimatedImage for
     // a gif. Both decode at a bounded size (a chat can hold dozens of photos
-    // and a full decode of each exhausts memory).
+    // and a full decode of each exhausts memory); a gif no larger than the
+    // bound decodes at its own size.
     readonly property Item imageAlias: imageLoader.item
     property bool allCornersRounded: false
     property bool isOnline: true // TODO: mark as required when migrating to 5.15 or above
     property bool imageLoaded: d.imageStatus === Image.Ready
     property bool asynchronous: true
-    // GIFs only loop properly with the frame cache on
     property bool cacheImage: false
     property bool leftTail: true
 
@@ -49,10 +49,11 @@ Item {
         id: d
 
         readonly property int imageStatus: root.imageAlias ? root.imageAlias.status : Image.Loading
-        // A gif's decode width, in pixels: in 128px steps so a layout-driven
-        // imageWidth doesn't re-decode every visible gif on rotation. A
-        // still decodes for imageWidth in StatusImage's own steps.
-        readonly property int decodeWidth: Math.ceil(root.imageWidth * Screen.devicePixelRatio / 128) * 128
+        // A gif's maximum decode width and height, in pixels: in 128px steps so a
+        // layout-driven imageWidth doesn't re-decode every visible gif on
+        // rotation, and bounded before imageWidth is known. A still decodes for
+        // imageWidth in StatusImage's own steps.
+        readonly property int decodeWidth: Math.max(1, Math.ceil(root.imageWidth * Screen.devicePixelRatio / 128)) * 128
 
         // the bubble's tail is the small corner
         readonly property real bottomLeftRadius: root.leftTail && !root.allCornersRounded ? 4 : 16
@@ -142,8 +143,12 @@ Item {
         RoundedAnimatedImage {
             id: imageMessage // e2e tests find the image by this id
 
-            width: Math.min(implicitWidth, root.imageWidth)
-            height: implicitWidth > 0 ? Math.round(width * implicitHeight / implicitWidth) : 0
+            // fitted inside imageWidth x imageWidth, as its decode is bounded
+            // by the same box in pixels
+            readonly property real fitScale: Math.min(1, root.imageWidth / Math.max(implicitWidth, implicitHeight, 1))
+
+            width: Math.round(implicitWidth * fitScale)
+            height: Math.round(implicitHeight * fitScale)
 
             radius: 16
             bottomLeftRadius: d.bottomLeftRadius
@@ -151,7 +156,8 @@ Item {
 
             playing: root.playing
             fillMode: Image.PreserveAspectFit
-            sourceSize: Qt.size(d.decodeWidth, d.decodeWidth)
+            maxSourceSize: Qt.size(d.decodeWidth, d.decodeWidth)
+            keepNetworkData: true
             asynchronous: root.asynchronous
             cache: root.cacheImage
             source: root.source
