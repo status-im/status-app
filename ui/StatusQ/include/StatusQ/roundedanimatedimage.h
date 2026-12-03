@@ -4,6 +4,7 @@
 
 #include <QtQuick/private/qquickanimatedimage_p.h>
 
+class QMovie;
 class QNetworkReply;
 class QQuickAnimatedImagePrivate;
 
@@ -15,7 +16,8 @@ class QQuickAnimatedImagePrivate;
     \c keepNetworkData keeps a network source's data in memory, so it loops
     and restarts with \c cache off. \c maxSourceSize, when set, replaces
     \c sourceSize: an image larger than it is scaled down to fit inside it,
-    keeping its aspect ratio, and a smaller one decodes at its own size.
+    keeping its aspect ratio, and a smaller one decodes at its own size. A
+    zero width or height leaves that dimension unbounded.
 */
 class RoundedAnimatedImage : public QQuickAnimatedImage, public RoundedImageBase
 {
@@ -57,6 +59,8 @@ public:
     QSize maxSourceSize() const;
     void setMaxSourceSize(const QSize& size);
 
+    void setCurrentFrame(int frame) override;
+
 signals:
     // any of the rounding's properties
     void shapeChanged();
@@ -70,9 +74,15 @@ protected:
 
 private:
     QQuickAnimatedImagePrivate* animatedImagePrivate();
+    bool hasMaxSourceSize() const;
+    QSize boundedSize(const QSize& imageSize) const;
     void boundSourceSize(const QSize& imageSize);
+    bool boundFromFirstFrame();
     void replyFinished(QNetworkReply* reply);
+    void startMovie();
+    void rebuildMovie();
 
     bool m_keepNetworkData = false;
     QSize m_maxSourceSize;
+    QSize m_imageSize;
 };

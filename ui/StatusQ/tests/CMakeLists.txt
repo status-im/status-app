@@ -131,6 +131,8 @@ target_compile_definitions(TestRoundedAnimatedImage PRIVATE
     STATUSQ_MODULE_IMPORT_PATH="${STATUSQ_MODULE_IMPORT_PATH}"
     TEST_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/TestComponents/assets/")
 add_test(NAME TestRoundedAnimatedImage COMMAND TestRoundedAnimatedImage)
+add_test(NAME TestRoundedAnimatedImage2x COMMAND TestRoundedAnimatedImage localGifUsesThe2xFileSize)
+set_tests_properties(TestRoundedAnimatedImage2x PROPERTIES ENVIRONMENT "QT_SCALE_FACTOR=2")
 
 add_executable(TestImagePreparation src/tst_imagepreparation.cpp)
 target_link_libraries(TestImagePreparation PRIVATE Qt::Test Qt::Gui Qt::Qml StatusQ)

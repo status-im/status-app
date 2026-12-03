@@ -5,6 +5,7 @@
 #include <QQuickItem>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTemporaryDir>
 #include <QtQuick/private/qquickimagebase_p.h>
 
 #include <StatusQ/typesregistration.h>
@@ -16,6 +17,7 @@ class GifServer : public QTcpServer
 {
 public:
     QByteArray gif;
+    int requests = 0;
 
     GifServer()
     {
@@ -26,6 +28,7 @@ public:
                     request->append(socket->readAll());
                     if (!request->contains("\r\n\r\n"))
                         return;
+                    ++requests;
                     socket->write("HTTP/1.1 200 OK\r\nContent-Type: image/gif\r\n"
                                   "Content-Length: " + QByteArray::number(gif.size())
                                   + "\r\nConnection: close\r\n\r\n");
@@ -64,6 +67,24 @@ QByteArray withLeadingComment(const QByteArray& gif, int commentSize)
     return result;
 }
 
+// The gif with its logical screen set to the given size, the first frame
+// unchanged
+QByteArray withLogicalScreen(const QByteArray& gif, const QSize& size)
+{
+    QByteArray result = gif;
+    result[6] = char(size.width() & 0xFF);
+    result[7] = char(size.width() >> 8);
+    result[8] = char(size.height() & 0xFF);
+    result[9] = char(size.height() >> 8);
+    return result;
+}
+
+bool writeFile(const QString& path, const QByteArray& data)
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+}
+
 } // namespace
 
 class TestRoundedAnimatedImage : public QObject
@@ -75,7 +96,7 @@ class TestRoundedAnimatedImage : public QObject
     QByteArray m_animatedGif; // 256x256
 
     // A RoundedAnimatedImage playing the served gif
-    std::unique_ptr<QObject> createImage(const QString& properties)
+    std::unique_ptr<QObject> createImage(const QString& properties, const QUrl& source = {})
     {
         QQmlComponent component(m_engine);
         component.setData(QStringLiteral(R"(
@@ -91,8 +112,9 @@ class TestRoundedAnimatedImage : public QObject
             qWarning() << component.errorString();
             return image;
         }
-        image->setProperty("source",
-                           QUrl(QStringLiteral("http://127.0.0.1:%1/a.gif").arg(m_server.serverPort())));
+        image->setProperty("source", source.isEmpty() ? QUrl(QStringLiteral("http://127.0.0.1:%1/a.gif")
+                                                                  .arg(m_server.serverPort()))
+                                                       : source);
         return image;
     }
 
@@ -121,6 +143,7 @@ private slots:
     void init()
     {
         m_server.gif = m_animatedGif;
+        m_server.requests = 0;
     }
 
     void remoteGifLoopsWithoutFrameCache()
@@ -141,19 +164,48 @@ private slots:
         QVERIFY(image->property("playing").toBool());
     }
 
+    void remoteGifRestartsAfterStop_data()
+    {
+        QTest::addColumn<bool>("cache");
+        QTest::newRow("cache off") << false;
+        QTest::newRow("cache on") << true;
+    }
+
     // Stopped mid-animation, a network gif plays again from its start
     void remoteGifRestartsAfterStop()
     {
+        QFETCH(bool, cache);
         auto image = createImage(QStringLiteral("keepNetworkData: true"));
         QVERIFY(image);
+        image->setProperty("cache", cache);
         QTRY_VERIFY(isReady(image.get()));
-        QTRY_VERIFY(image->property("currentFrame").toInt() >= 3);
+        const int lastFrame = image->property("frameCount").toInt() - 1;
+        QVERIFY(lastFrame > 2);
+        QTRY_VERIFY(image->property("currentFrame").toInt() >= 2);
+        QVERIFY(image->property("currentFrame").toInt() < lastFrame);
 
         image->setProperty("playing", false);
         QVERIFY(!image->property("playing").toBool());
 
         image->setProperty("playing", true);
         QVERIFY(image->property("playing").toBool());
+        QCOMPARE(image->property("currentFrame").toInt(), 0);
+        // past the frames read before the stop
+        int maxFrame = 0;
+        QTRY_VERIFY_WITH_TIMEOUT((maxFrame = qMax(maxFrame, image->property("currentFrame").toInt()))
+                                     == lastFrame, 10000);
+        QVERIFY(image->property("playing").toBool());
+    }
+
+    // Sent back to its first frame while playing, a network gif plays on
+    void remoteGifPlaysOnFromFrameZero()
+    {
+        auto image = createImage(QStringLiteral("keepNetworkData: true"));
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        QTRY_VERIFY(image->property("currentFrame").toInt() >= 3);
+
+        image->setProperty("currentFrame", 0);
         QCOMPARE(image->property("currentFrame").toInt(), 0);
         QTRY_VERIFY(image->property("currentFrame").toInt() >= 3);
         QVERIFY(image->property("playing").toBool());
@@ -221,6 +273,105 @@ private slots:
         QVERIFY(image);
         QTRY_VERIFY(isReady(image.get()));
         QCOMPARE(implicitSize(image.get()), QSize(100, 100));
+    }
+
+    // A gif's decoded frames can be larger than its reported size: Qt's gif
+    // reader reports the first frame's size when the logical screen is much
+    // larger, but decodes the whole logical screen
+    void largeLogicalScreenIsScaledDown_data()
+    {
+        QTest::addColumn<QString>("keepNetworkData");
+        QTest::addColumn<bool>("local");
+        QTest::newRow("streamed") << QStringLiteral("false") << false;
+        QTest::newRow("kept") << QStringLiteral("true") << false;
+        QTest::newRow("local") << QStringLiteral("false") << true;
+    }
+
+    void largeLogicalScreenIsScaledDown()
+    {
+        QFETCH(QString, keepNetworkData);
+        QFETCH(bool, local);
+        m_server.gif = withLogicalScreen(m_animatedGif, QSize(4000, 4000));
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("screen.gif"));
+        QVERIFY(writeFile(file, m_server.gif));
+
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(300, 300); keepNetworkData: ")
+                                     + keepNetworkData,
+                                 local ? QUrl::fromLocalFile(file) : QUrl());
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        QCOMPARE(implicitSize(image.get()), QSize(300, 300));
+    }
+
+    void zeroDimensionLeavesThatAxisUnbounded_data()
+    {
+        QTest::addColumn<QString>("asset");
+        QTest::addColumn<QSize>("maxSourceSize");
+        QTest::addColumn<QSize>("expected");
+        QTest::newRow("width") << QStringLiteral("animated.gif") << QSize(100, 0) << QSize(100, 100);
+        QTest::newRow("height") << QStringLiteral("portrait.gif") << QSize(0, 128) << QSize(16, 128);
+        QTest::newRow("neither") << QStringLiteral("animated.gif") << QSize(0, 0) << QSize(256, 256);
+    }
+
+    void zeroDimensionLeavesThatAxisUnbounded()
+    {
+        QFETCH(QString, asset);
+        QFETCH(QSize, maxSourceSize);
+        QFETCH(QSize, expected);
+        m_server.gif = readAsset(asset);
+
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(%1, %2); keepNetworkData: true")
+                                     .arg(maxSourceSize.width())
+                                     .arg(maxSourceSize.height()));
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        QCOMPARE(implicitSize(image.get()), expected);
+    }
+
+    // A kept gif is re-decoded from its data, not fetched again, and not at
+    // all when the bound doesn't change its size
+    void maxSourceSizeChangeReusesKeptData()
+    {
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(512, 512); keepNetworkData: true"));
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        QCOMPARE(m_server.requests, 1);
+
+        int statusChanges = 0;
+        connect(qobject_cast<QQuickImageBase*>(image.get()), &QQuickImageBase::statusChanged, this,
+                [&statusChanges] { ++statusChanges; });
+
+        image->setProperty("maxSourceSize", QSize(1024, 1024));
+        QCOMPARE(statusChanges, 0);
+        QCOMPARE(implicitSize(image.get()), QSize(256, 256));
+
+        image->setProperty("maxSourceSize", QSize(128, 128));
+        QTRY_COMPARE(implicitSize(image.get()), QSize(128, 128));
+        QVERIFY(isReady(image.get()));
+        QCOMPARE(statusChanges, 0);
+        QTRY_VERIFY(image->property("currentFrame").toInt() >= 3);
+
+        image->setProperty("maxSourceSize", QSize());
+        QTRY_COMPARE(implicitSize(image.get()), QSize(256, 256));
+        QCOMPARE(m_server.requests, 1);
+    }
+
+    // At a device pixel ratio of 2 (QT_SCALE_FACTOR=2) the size is read from
+    // the @2x file loaded
+    void localGifUsesThe2xFileSize()
+    {
+        QTemporaryDir dir;
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("a.gif")), readAsset(QStringLiteral("portrait.gif"))));
+        QVERIFY(writeFile(dir.filePath(QStringLiteral("a@2x.gif")), m_animatedGif));
+
+        auto image = createImage(QStringLiteral("maxSourceSize: Qt.size(128, 128)"),
+                                 QUrl::fromLocalFile(dir.filePath(QStringLiteral("a.gif"))));
+        QVERIFY(image);
+        QTRY_VERIFY(isReady(image.get()));
+        if (qApp->devicePixelRatio() != 2)
+            QSKIP("needs a device pixel ratio of 2");
+        QCOMPARE(image->property("sourceSize").toSize(), QSize(128, 128));
     }
 };
 

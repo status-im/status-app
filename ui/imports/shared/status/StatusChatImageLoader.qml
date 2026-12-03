@@ -51,8 +51,9 @@ Item {
         readonly property int imageStatus: root.imageAlias ? root.imageAlias.status : Image.Loading
         // A gif's maximum decode width and height, in pixels: in 128px steps so a
         // layout-driven imageWidth doesn't re-decode every visible gif on
-        // rotation. A still decodes for imageWidth in StatusImage's own steps.
-        readonly property int decodeWidth: Math.ceil(root.imageWidth * Screen.devicePixelRatio / 128) * 128
+        // rotation, and bounded before imageWidth is known. A still decodes for
+        // imageWidth in StatusImage's own steps.
+        readonly property int decodeWidth: Math.max(1, Math.ceil(root.imageWidth * Screen.devicePixelRatio / 128)) * 128
 
         // the bubble's tail is the small corner
         readonly property real bottomLeftRadius: root.leftTail && !root.allCornersRounded ? 4 : 16
@@ -142,8 +143,12 @@ Item {
         RoundedAnimatedImage {
             id: imageMessage // e2e tests find the image by this id
 
-            width: Math.min(implicitWidth, root.imageWidth)
-            height: implicitWidth > 0 ? Math.round(width * implicitHeight / implicitWidth) : 0
+            // fitted inside imageWidth x imageWidth, as its decode is bounded
+            // by the same box in pixels
+            readonly property real fitScale: Math.min(1, root.imageWidth / Math.max(implicitWidth, implicitHeight, 1))
+
+            width: Math.round(implicitWidth * fitScale)
+            height: Math.round(implicitHeight * fitScale)
 
             radius: 16
             bottomLeftRadius: d.bottomLeftRadius
