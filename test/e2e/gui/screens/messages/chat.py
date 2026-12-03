@@ -3,6 +3,7 @@ import time
 import typing
 
 import allure
+import pyperclip
 
 import configs
 import driver
@@ -734,6 +735,8 @@ class MessageQuickActions(QObject):
         self._reply_menu_item = Button(messaging_names.chatMessageViewDelegate_messageContextMenuReplyMenuItem)
         self._open_thread_menu_item = Button(
             messaging_names.chatMessageViewDelegate_messageContextMenuOpenThreadMenuItem)
+        self._copy_link_menu_item = Button(
+            messaging_names.chatMessageViewDelegate_messageContextMenuCopyLinkMenuItem)
         self._reply_panel = QObject(messaging_names.mainWindow_replyPanel_StatusChatInputReplyPanel)
         self._edit_message_field = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
         self._message_input_area = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
@@ -822,6 +825,13 @@ class MessageQuickActions(QObject):
         self.expand()
         self._delete_button.click()
         ConfirmationMessagePopup().wait_until_appears().delete_button.click()
+
+    @allure.step('Copy link to message')
+    def copy_link(self) -> str:
+        self._open_context_menu()
+        self._expand_collapsed_menu()
+        self._copy_link_menu_item.wait_until_appears().click()
+        return str(pyperclip.paste())
 
     @allure.step('Create thread from message')
     def create_thread(self):
