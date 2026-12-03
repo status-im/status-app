@@ -33,8 +33,6 @@ Item {
         if (warningsIgnored)
             return
         warningsIgnored = true
-        testCase.ignoreWarning(/Popups\.qml:\d+: TypeError: Cannot read property 'communityFetch.*' of null/)
-        testCase.ignoreWarning(/Popups\.qml:\d+: TypeError: Cannot read property 'communityFetch.*' of null/)
         testCase.ignoreWarning(/AuthenticationStore\.qml:\d+: ReferenceError: mainModule is not defined/)
         testCase.ignoreWarning(/SigningStore\.qml:\d+: ReferenceError: mainModule is not defined/)
         testCase.ignoreWarning(/KeycardManagementStore\.qml:\d+: ReferenceError: mainModule is not defined/)
