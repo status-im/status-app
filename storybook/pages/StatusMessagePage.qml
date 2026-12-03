@@ -331,6 +331,9 @@ Some other comment there`
                 spacing: 16
                 model: d.messagesModel
                 delegate: StatusMessage {
+                    required property int index
+                    required property var model
+
                     textAppearance: root.textAppearance
                     previewAppearance: root.previewAppearance
                     headerServices: root.messageHeaderServices

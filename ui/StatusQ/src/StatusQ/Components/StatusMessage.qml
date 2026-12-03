@@ -153,7 +153,7 @@ Control {
             if (root.editMode)
                 return Theme.palette.baseColor2;
 
-            if (root.hovered || root.isActiveMessage) {
+            if (root.effectiveHovered || root.isActiveMessage) {
                 if (root.hasMention)
                     return Theme.palette.mentionColor3;
                 if (root.isPinned)
@@ -508,8 +508,9 @@ Control {
         // TextEdits rendering the message text take the exclusive grab on any touch point, which
         // would keep a PointHandler at this level from ever becoming active.
         property bool touchHoverSuppressed: false
-        readonly property bool effectiveHovered: root.hovered && !d.touchHoverSuppressed
+        readonly property bool effectiveHovered: (root.hovered || d.textHovered) && !d.touchHoverSuppressed
         onEffectiveHoveredChanged: root.hoverChanged(root.messageId, d.effectiveHovered)
+        property bool textHovered
     }
 
     component StatusTextMessageCommon: StatusTextMessage {
@@ -525,6 +526,7 @@ Control {
         appearance: root.textAppearance
         onMessageLinkActivated: link => root.linkActivated(link)
         onHoveredLinkChanged: root.hoveredLink = hoveredLink
+        onHoveredChanged: hovered => d.textHovered = hovered
         onSelectionChanged: d.selectedText = selectedText
     }
 }
