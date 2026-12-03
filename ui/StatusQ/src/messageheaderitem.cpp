@@ -142,8 +142,9 @@ const char* keyName(Key key)
 
 } // namespace
 
-// While a finger is down, Qt Quick turns its moves into hover events from the
-// mouse, with a real timestamp. One per window: whether a touch sequence is on.
+// While a finger is down, Qt Quick turns it into hover events from the mouse:
+// its moves, and the frame-synchronous replay of its position. One per window:
+// whether a touch sequence is on.
 class MessageHeaderTouchTracker : public QObject
 {
 public:
@@ -1054,14 +1055,6 @@ bool fromTouchScreen(const QHoverEvent* event)
     const QPointingDevice* device = event->pointingDevice();
     return device && device->type() == QInputDevice::DeviceType::TouchScreen;
 }
-
-// Qt Quick's periodic frame-synchronous hover (timestamp 0) replays the last
-// pointer position as a core-pointer hover, also while a finger is down, where
-// that position is the touch point.
-bool frameSynchronous(const QHoverEvent* event)
-{
-    return event->timestamp() == 0;
-}
 }
 
 void MessageHeaderItem::hoverEnterEvent(QHoverEvent* event)
@@ -1079,10 +1072,6 @@ void MessageHeaderItem::hoverMoveEvent(QHoverEvent* event)
             clearHover();
         return;
     }
-    // Synthetic hover may follow content moving under a hovering mouse, but
-    // never starts a hover.
-    if (frameSynchronous(event) && !m_hovering)
-        return;
     updateHover(event->position());
 }
 
