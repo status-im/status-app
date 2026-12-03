@@ -154,7 +154,7 @@ Control {
         areTestNetworksEnabled: root.areTestNetworksEnabled
         paymentRequestModel: root.paymentRequestModel
         formatBalance: root.formatBalance
-        usersModel: ListModel {}
+        mentionsEnabled: false
 
         onOpenPaymentRequestModal: callback => root.paymentRequestModalRequested(callback)
         onRemovePaymentRequestPreview: index => root.paymentRequestRemoveRequested(index)

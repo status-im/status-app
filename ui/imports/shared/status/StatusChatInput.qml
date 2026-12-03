@@ -41,6 +41,8 @@ Control {
     signal linkClicked(string link)
     signal editCancelRequested()
 
+    // When false, "@" is plain text: no suggestions, no mention button, no pills.
+    property bool mentionsEnabled: true
     property var usersModel
     property bool usersModelIncludeAtEveryone: true
 
@@ -980,6 +982,7 @@ Control {
                         id: messageInputField
                         objectName: "messageInputField"
 
+                        mentionsEnabled: root.mentionsEnabled
                         Keys.forwardTo: [keyEventsFilter]
 
                         readonly property int basePadding: Theme.padding + 12
@@ -1287,6 +1290,7 @@ Control {
                     d.openEmojiPopup()
             }
 
+            mentionButton.visible: root.mentionsEnabled
             mentionButton.checkable: false
             mentionButton.checked: !suggestionsBox.shouldHide && messageInputField.enteringSuggestion
 

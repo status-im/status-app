@@ -846,6 +846,21 @@ Item {
             compare(signalSpy.count, 0)
         }
 
+        function test_mentionsDisabled_noButtonNoSuggestionsEnterSends() {
+            appendContact("Alice")
+            controlUnderTest.mentionsEnabled = false
+            verify(!getToolBar().mentionButton.visible)
+
+            controlUnderTest.textInput.forceActiveFocus()
+            typeText("@Al")
+            compare(controlUnderTest.textInput.enteringSuggestion, false)
+            verify(!findChild(controlUnderTest, "suggestionsBox").visible)
+
+            signalSpy.setup(controlUnderTest, "sendMessageRequested")
+            keyClick(Qt.Key_Return)
+            compare(signalSpy.count, 1)
+        }
+
         function test_mentionSuggestions_membersNotMaterializedBeforeEntry() {
             appendContact("JohnDoe")
             waitForRendering(controlUnderTest)

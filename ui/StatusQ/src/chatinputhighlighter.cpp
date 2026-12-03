@@ -679,7 +679,7 @@ QAbstractListModel* ChatInputHighlighter::mentionsModel() const
 void ChatInputHighlighter::insertMention(int position, const QString& name,
                                          const QString& pubKey)
 {
-    if (!document())
+    if (!document() || !m_mentionsEnabled)
         return;
 
     QTextCharFormat fmt;
@@ -772,7 +772,7 @@ void ChatInputHighlighter::pasteFromClipboard(int selectionStart, int selectionE
     }
 
     cursor.beginEditBlock();
-    if (mime->hasFormat(kChatInputMimeType)) {
+    if (m_mentionsEnabled && mime->hasFormat(kChatInputMimeType)) {
         QByteArray data = mime->data(kChatInputMimeType);
         QDataStream stream(&data, QIODevice::ReadOnly);
         stream.setVersion(QDataStream::Qt_6_0);
@@ -906,7 +906,8 @@ void ChatInputHighlighter::setTextWithMentions(const QString& text, const QVaria
         return;
 
     QVector<TextMentionSpan> spans;
-    collectMentionSpans(Markdown::parse(text, optionsFor(m_formatUnclosedCodeFence)), spans);
+    if (m_mentionsEnabled)
+        collectMentionSpans(Markdown::parse(text, optionsFor(m_formatUnclosedCodeFence)), spans);
     std::sort(spans.begin(), spans.end(),
               [](const TextMentionSpan& a, const TextMentionSpan& b) { return a.start < b.start; });
 
@@ -1122,6 +1123,18 @@ void ChatInputHighlighter::setFullLineHeightEmojis(bool enabled)
     m_cachedText.clear();
     rehighlight();
     emit fullLineHeightEmojisChanged();
+}
+
+bool ChatInputHighlighter::mentionsEnabled() const
+{
+    return m_mentionsEnabled;
+}
+
+void ChatInputHighlighter::setMentionsEnabled(bool enabled)
+{
+    if (m_mentionsEnabled == enabled) return;
+    m_mentionsEnabled = enabled;
+    emit mentionsEnabledChanged();
 }
 
 void ChatInputHighlighter::replaceText(int start, int end, const QString& text)
