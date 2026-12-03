@@ -702,9 +702,12 @@ mainWallet_AddEditAccountPopup_AccountWatchOnlyAddressComponent = {"container": 
 mainWallet_AddEditAccountPopup_AccountWatchOnlyAddress = {
     "container": mainWallet_AddEditAccountPopup_AccountWatchOnlyAddressComponent, "type": "TextEdit", "unnamed": 1,
     "visible": True}
-mainWallet_AddEditAccountPopup_CopyDerivationPathButton = {"container": statusDesktop_mainWindow,
-                                                           "objectName": "copy-icon", "type": "CopyButton",
-                                                           "visible": True}
+mainWallet_AddEditAccountPopup_DerivationPathDisplay = {
+    "container": statusDesktop_mainWindow_overlay,
+    "objectName": "AddAccountPopup-DerivationPathDisplay",
+    "type": "StatusInput",
+    "visible": True,
+}
 mainWallet_AddEditAccountPopup_EditDerivationPathButton = {"container": statusDesktop_mainWindow,
                                                            "objectName": "AddAccountPopup-EditDerivationPath",
                                                            "type": "StatusButton", "visible": True}

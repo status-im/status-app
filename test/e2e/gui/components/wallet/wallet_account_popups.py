@@ -1,3 +1,5 @@
+import allure
+
 from constants.wallet import *
 from gui.screens.settings_wallet import *
 from gui.components.emoji_popup import EmojiPopup
@@ -34,7 +36,7 @@ class AccountPopup(QObject):
         # derivation
         self._address_text_edit = TextEdit(names.mainWallet_AddEditAccountPopup_AccountWatchOnlyAddress)
         self._add_save_account_confirmation_button = Button(names.mainWallet_AddEditAccountPopup_PrimaryButton)
-        self.copy_derivation_path_button = Button(names.mainWallet_AddEditAccountPopup_CopyDerivationPathButton)
+        self._derivation_path_display = QObject(names.mainWallet_AddEditAccountPopup_DerivationPathDisplay)
         self._edit_derivation_path_button = Button(names.mainWallet_AddEditAccountPopup_EditDerivationPathButton)
         self._derivation_path_combobox_button = Button(
             names.mainWallet_AddEditAccountPopup_PreDefinedDerivationPathsButton)
@@ -43,6 +45,12 @@ class AccountPopup(QObject):
         self._derivation_path_text_edit = TextEdit(names.mainWallet_AddEditAccountPopup_DerivationPathInput)
         self._address_combobox_button = Button(names.mainWallet_AddEditAccountPopup_GeneratedAddressComponent)
         self._non_eth_checkbox = CheckBox(names.mainWallet_AddEditAccountPopup_NonEthDerivationPathCheckBox)
+
+    @allure.step('Get derivation path from edit account popup')
+    def get_derivation_path(self) -> str:
+        self._scroll.vertical_scroll_down(self._derivation_path_display)
+        self._derivation_path_display.wait_until_appears()
+        return str(self._derivation_path_display.object.text)
 
     def verify_add_account_popup_present(self, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC):
         driver.wait_until(lambda: self._popup_header_title.is_visible, timeout_msec)

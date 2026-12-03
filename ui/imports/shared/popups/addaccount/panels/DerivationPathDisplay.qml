@@ -51,6 +51,7 @@ GridLayout {
     }
 
     ReadonlyInputWithCopyButton {
+        objectName: "AddAccountPopup-DerivationPathDisplay"
         Layout.preferredWidth: d.oneHalfWidth
         text: root.store.addAccountModule.derivationPath
         textToCopy: root.store.addAccountModule.derivationPath
