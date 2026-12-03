@@ -401,5 +401,52 @@ Item {
             compare(copyShareEntry.enabled, false)
             menu.close()
         }
+
+        function test_06_copy_share_click_skips_success_state_on_mobile() {
+            const menu = createMenu({
+                isMobile: true,
+                threadLinkToCopyShare: "https://acme.org/link-to-this-thread"
+            })
+
+            const copyShareEntry = findEntry(menu, "threadContextMenu_copyShare")
+            verify(!!copyShareEntry)
+
+            const successSpy = createTemporaryQmlObject(
+                'import QtTest; SignalSpy { signalName: "successChanged" }',
+                menu
+            )
+            successSpy.target = copyShareEntry
+
+            ClipboardUtils.setText("sentinel-not-copied")
+            mouseClick(copyShareEntry)
+
+            compare(successSpy.count, 0, "mobile share must never enter the Copied success state")
+            compare(copyShareEntry.success, false)
+            compare(copyShareEntry.text, qsTr("Share link"))
+            compare(menu.opened, false, "mobile share must dismiss the menu immediately")
+            compare(ClipboardUtils.text, menu.threadLinkToCopyShare)
+        }
+
+        function test_07_copy_share_click_shows_success_state_and_auto_dismisses_on_desktop() {
+            const menu = createMenu({
+                isMobile: false,
+                threadLinkToCopyShare: "https://acme.org/link-to-this-thread"
+            })
+
+            const copyShareEntry = findEntry(menu, "threadContextMenu_copyShare")
+            verify(!!copyShareEntry)
+            copyShareEntry.timeout = 100
+
+            ClipboardUtils.setText("sentinel-not-copied")
+            mouseClick(copyShareEntry)
+
+            compare(copyShareEntry.success, true)
+            compare(copyShareEntry.text, qsTr("Copied"))
+            compare(menu.opened, true)
+            compare(ClipboardUtils.text, menu.threadLinkToCopyShare)
+
+            tryCompare(menu, "opened", false, 1000)
+            compare(copyShareEntry.success, false)
+        }
     }
 }
