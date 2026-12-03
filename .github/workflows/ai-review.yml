@@ -16,6 +16,8 @@
 # - Allowed actions: actions/checkout, actions/upload-artifact, actions/download-artifact,
 #   anthropics/claude-code-action, and its nested oven-sh/setup-bun action.
 # Turn it off: unset AI_REVIEW_ENABLED or set it to 'false'. To skip one PR, add no-ai-review.
+# Conflicting PRs: GitHub starts no pull_request run while a PR has merge conflicts, so a
+# label added then is lost. Resolve the conflicts, then remove and re-add ai-review.
 name: AI review
 
 on:
