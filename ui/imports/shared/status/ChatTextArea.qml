@@ -68,6 +68,10 @@ StatusTextArea {
     // what to do (e.g. read ClipboardUtils.imageBase64 and add it to the input's image area).
     signal pasteImageRequested()
 
+    // When false, "@" is plain text: no mention is ever entered, and neither paste nor
+    // loadText() turns anything into a mention pill.
+    property bool mentionsEnabled: true
+
     readonly property alias linksModel: highlighter.linksModel
     readonly property alias mentionsModel: highlighter.mentionsModel
 
@@ -261,6 +265,7 @@ StatusTextArea {
         id: highlighter
 
         quickTextDocument: root.textDocument
+        mentionsEnabled: root.mentionsEnabled
         textColor: root.color
         delimiterColor: root.Theme.palette.baseColor1
         linkColor: root.Theme.palette.primaryColor1
@@ -347,6 +352,7 @@ StatusTextArea {
             root.text
             root.cursorPosition
             root.preeditText
+            root.mentionsEnabled
             return d.computeMentionContext()
         }
 
@@ -369,6 +375,8 @@ StatusTextArea {
         function computeMentionContext() {
             const { text, caret, cursor } = d.composeWithPreedit()
             const none = { entering: false, filter: "" }
+            if (!root.mentionsEnabled)
+                return none
 
             // Walk back from the caret: only non-whitespace may precede it, and we must
             // reach an "@". Whitespace before any "@" means no mention in progress.

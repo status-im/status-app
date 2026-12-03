@@ -76,6 +76,11 @@ class ChatInputHighlighter : public QSyntaxHighlighter
     Q_PROPERTY(bool fullLineHeightEmojis
                READ fullLineHeightEmojis WRITE setFullLineHeightEmojis
                NOTIFY fullLineHeightEmojisChanged)
+    // When false, nothing creates mention pills: insertMention is a no-op, pasting the private
+    // clipboard MIME inserts its plain-text flavor and setTextWithMentions keeps "@0x…" as text.
+    Q_PROPERTY(bool mentionsEnabled
+               READ mentionsEnabled WRITE setMentionsEnabled
+               NOTIFY mentionsEnabledChanged)
     Q_PROPERTY(QAbstractListModel* linksModel READ linksModel CONSTANT)
     Q_PROPERTY(QAbstractListModel* mentionsModel READ mentionsModel CONSTANT)
     Q_PROPERTY(SpellChecker* spellChecker READ spellChecker CONSTANT)
@@ -113,6 +118,9 @@ public:
 
     bool fullLineHeightEmojis() const;
     void setFullLineHeightEmojis(bool enabled);
+
+    bool mentionsEnabled() const;
+    void setMentionsEnabled(bool enabled);
 
     QAbstractListModel* linksModel() const;
     QAbstractListModel* mentionsModel() const;
@@ -270,6 +278,7 @@ signals:
     void spellCheckUnderlineColorChanged();
     void formatUnclosedCodeFenceChanged();
     void fullLineHeightEmojisChanged();
+    void mentionsEnabledChanged();
 
 protected:
     void highlightBlock(const QString& text) override;
@@ -311,6 +320,7 @@ private:
     QColor m_spellCheckUnderlineColor{Qt::red};
     bool m_formatUnclosedCodeFence{false};
     bool m_fullLineHeightEmojis{true};
+    bool m_mentionsEnabled{true};
     ChatInputLinksModel* m_linksModel{nullptr};
     ChatInputMentionsModel* m_mentionsModel{nullptr};
     int m_mentionCounter{0};

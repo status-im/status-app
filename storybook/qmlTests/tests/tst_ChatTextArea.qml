@@ -884,6 +884,54 @@ Item {
             compare(mentionsRepeater.itemAt(0).pubKey, "0xabc")
         }
 
+        // ── mentionsEnabled: false ──────────────────────────────────────────────
+
+        function test_mentionsDisabled_atNeverStartsAMention() {
+            control.mentionsEnabled = false
+            control.text = "hi @ab"
+            control.forceActiveFocus()
+            control.cursorPosition = 6
+            compare(control.enteringSuggestion, false)
+            compare(control.mentionsFilter, "")
+        }
+
+        function test_mentionsDisabled_pastingPillMimeInsertsPlainText() {
+            makeMentionDoc()
+            control.forceActiveFocus()
+            control.selectAll()
+            keyClick(Qt.Key_C, Qt.ControlModifier)
+
+            control.mentionsEnabled = false
+            control.text = ""
+            control.cursorPosition = 0
+            keyClick(Qt.Key_V, Qt.ControlModifier)
+
+            tryCompare(control, "text", "A@aliceB")
+            compare(mentionsRepeater.count, 0)
+        }
+
+        function test_mentionsDisabled_loadTextKeepsTextualMentions() {
+            const key = "0x" + "a".repeat(130)
+            const names = {}
+            names[key] = "Alice"
+            const wire = "hi @" + key + " and @0x00001 done"
+
+            control.mentionsEnabled = false
+            control.loadText(wire, names)
+
+            compare(control.text, wire)
+            compare(mentionsRepeater.count, 0)
+            compare(control.textWithMentions(), wire)
+        }
+
+        function test_mentionsDisabled_insertMentionIsNoOp() {
+            control.mentionsEnabled = false
+            control.text = "A"
+            control.insertMention(1, "@alice", "0xabc")
+            compare(control.text, "A")
+            compare(mentionsRepeater.count, 0)
+        }
+
         // Cut removes the selection (and its mention); a subsequent paste restores it.
         function test_cut_removesSelectionThenPasteRestores() {
             const M = makeMentionDoc()

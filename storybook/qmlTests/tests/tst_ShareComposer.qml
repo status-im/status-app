@@ -199,6 +199,23 @@ Item {
             verify(!chatInput.stickersButtonVisible)
         }
 
+        // The composer has no mentions: "@" is plain text, no button, no suggestions.
+        function test_mentionsDisabled() {
+            const drawer = create({ text: "" })
+            const chatInput = findChild(drawer, "statusChatInput")
+            verify(!findChild(chatInput, "statusChatInputToolBar").mentionButton.visible)
+
+            chatInput.textInput.forceActiveFocus()
+            keyClick("@")
+            keyClick("a")
+            compare(chatInput.textInput.enteringSuggestion, false)
+            verify(!findChild(chatInput, "suggestionsBox").visible)
+
+            chatInput.tryFinalizeMessage()
+            tryCompare(sendSpy, "count", 1)
+            compare(plainText(sendSpy.signalArguments[0][0]), "@a")
+        }
+
         function test_paymentRequestButtonFollowsFeatureFlagAndTestNetworks() {
             const drawer = create()
             const tokenButton = findChild(drawer, "statusChatInputTokenButton")
