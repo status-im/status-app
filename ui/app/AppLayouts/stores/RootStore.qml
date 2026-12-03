@@ -46,19 +46,18 @@ QtObject {
     // being handled locally in the UI layer.
     readonly property bool navToMsgDetails: internal.forceNavToMsgDetails
     readonly property bool navToMsgList: internal.forceNavToMsgList
+    // Each request to navigate is a rising edge, even if an earlier request was
+    // never reset: re-emitting the notify signal doesn't reach bound consumers
+    // when the value stays the same.
     function setNavToMsgDetailsFlag(navigate) {
+        if (navigate)
+            internal.forceNavToMsgDetails = false
         internal.forceNavToMsgDetails = navigate
-
-        // force actions even if the value is not changed to support deep navigation
-        // within swipe view if necessary (portrait mode)
-        internal.forceNavToMsgDetailsChanged()
     }
     function setNavToMsgListFlag(navigate) {
+        if (navigate)
+            internal.forceNavToMsgList = false
         internal.forceNavToMsgList = navigate
-
-        // force actions even if the value is not changed to support deep navigation
-        // within swipe view if necessary (portrait mode)
-        internal.forceNavToMsgListChanged()
     }
 
     // Here define the needed properties that access to `Context Properties`:
