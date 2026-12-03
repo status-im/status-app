@@ -175,7 +175,7 @@ Item {
             verify(!!header)
             compare(header.parentChatName, "# " + parentName)
             tryCompare(layout, "geometryTransitionOngoing", false)
-            verify(waitForPolish(view.headerContent))
+            verify(waitForPolish(backButton.parent))
             mouseClick(backButton)
             tryCompare(view, "activeItemId", parentId)
             tryCompare(backButton, "visible", data.portrait)
