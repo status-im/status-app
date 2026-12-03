@@ -274,7 +274,7 @@ Item {
                 onCategoryAddButtonClicked: id => Global.openPopup(createChannelPopup, {categoryId: id})
 
                 onToggleCollapsedCommunityCategory: (categoryId, collapsed) => root.store.toggleCollapsedCommunityCategory(categoryId, collapsed)
-                onToggleCollapsedThreads: (chatId, collapsed) => root.communitySectionModule.model.setThreadsCollapsed(chatId, collapsed)
+                onToggleCollapsedThreads: (chatId, collapsed) => root.communitySectionModule.toggleCollapsedThreads(chatId, collapsed)
 
                 popupMenu: adminPopupMenuComp
 

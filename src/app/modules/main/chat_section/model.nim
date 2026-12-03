@@ -356,7 +356,7 @@ QtObject:
 
     self.insertItems(indexToInsertTo, items, parentIndex)
 
-  proc setThreadsCollapsed*(self: Model, parentId: string, collapsed: bool) {.slot.} =
+  proc setThreadsCollapsed*(self: Model, parentId: string, collapsed: bool) =
     let parentIndex = self.getItemIdxById(parentId)
     if parentIndex == -1:
       return
@@ -528,17 +528,26 @@ QtObject:
     if ind == -1:
       return
 
+    let hidePolicyChanged = self.items[ind].hideIfPermissionsNotMet != hideIfPermissionsNotMet
     var rolesChanged = false
     updateRolesAndNotify rolesChanged:
       updateRole(name)
       updateRole(description)
       updateRole(emoji)
       updateRole(color)
-      if self.items[ind].hideIfPermissionsNotMet != hideIfPermissionsNotMet:
+      if hidePolicyChanged:
         roles.add(ModelRole.ShouldBeHiddenBecausePermissionsAreNotMet.int)
       updateRole(hideIfPermissionsNotMet)
       if roles.len > 0:
         result = roles # return roles so that we can use it in tests
+
+    if hidePolicyChanged:
+      for ind, item in self.items:
+        if item.isThread and item.parentChatId == id:
+          updateRolesAndNotify:
+            updateRoleWithValue(hideIfPermissionsNotMet, hideIfPermissionsNotMet)
+            if roles.len > 0:
+              roles.add(ModelRole.ShouldBeHiddenBecausePermissionsAreNotMet.int)
 
     if rolesChanged:
       self.updateHiddenFlagForCategory(self.items[ind].categoryId)

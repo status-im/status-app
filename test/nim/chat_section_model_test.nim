@@ -185,6 +185,33 @@ suite "updating chat items":
     # Two roles because hideIfPermissionsNotMet has a collateral role update
     check(updatedRoles.len() == 2)
 
+  test "channel hide policy updates existing threads and their visibility role":
+    let parent = createTestChatItem("channel")
+    let thread = createTestChatItem("thread", isThread = true, parentChatId = parent.id)
+    let unrelatedThread = createTestChatItem("other-thread", isThread = true, parentChatId = "other-channel")
+    model.setData(@[parent, thread, unrelatedThread])
+    discard model.changeCanPostValues(parent.id, false, false, false, false)
+
+    var visibilityRole: cint
+    for role, name in model.roleNames():
+      if name == "shouldBeHiddenBecausePermissionsAreNotMet":
+        visibilityRole = role.cint
+    require visibilityRole != 0
+    let qtModel = gen_qabstractitemmodel_types.QAbstractItemModel(h: model.vptr, owned: false)
+    var visibilityUpdates = 0
+    gen_qabstractitemmodel.onDataChanged(qtModel,
+      proc(topLeft, bottomRight: gen_qabstractitemmodel_types.QModelIndex, roles: openArray[cint]) =
+        if visibilityRole in roles:
+          inc visibilityUpdates)
+
+    for hide in [true, false]:
+      visibilityUpdates = 0
+      discard model.updateCommunityItemDetailsById(parent.id, "", "", "", "", hide)
+      check model.itemShouldBeHiddenBecauseNotPermitted(parent) == hide
+      check model.itemShouldBeHiddenBecauseNotPermitted(thread) == hide
+      check not unrelatedThread.hideIfPermissionsNotMet
+      check visibilityUpdates == 2
+
   test "append a chat to category and change the opened state":
     # Append a chat to a category
     model.appendItem(chatC)
@@ -421,6 +448,23 @@ suite "hidden role (chat list virtualization)":
     check sibling.hiddenByCollapsedThreads
     model.setThreadsCollapsed("0xc", false)
     check not sibling.hiddenByCollapsedThreads
+
+  test "restored collapse state applies to threads arriving after section load":
+    var parent = createTestChatItem("restored-parent")
+    let expandedParent = createTestChatItem("expanded-parent")
+    parent.threadsCollapsed = true
+    model.setData(@[parent, expandedParent])
+
+    var followed = createTestChatItem("restored-thread", isThread = true, parentChatId = parent.id)
+    var other = createTestChatItem("expanded-thread", isThread = true, parentChatId = expandedParent.id)
+    followed.followed = true
+    other.followed = true
+    model.appendItemsAfterParent(@[followed], parent.id)
+    model.appendItemsAfterParent(@[other], expandedParent.id)
+
+    check model.getItemById(parent.id).threadsCollapsed
+    check followed.hiddenByCollapsedThreads
+    check not other.hiddenByCollapsedThreads
 
   test "followed thread availability updates for late arrivals, archive and removal":
     let parent = model.getItemById("0xc")
