@@ -1,5 +1,7 @@
 from allure_commons._allure import step
+import pytest
 
+from configs.system import get_platform
 from driver.aut import AUT
 from gui.main_window import MainWindow
 from gui.screens.onboarding import ReturningLoginView
@@ -13,7 +15,13 @@ from helpers.onboarding_helper import (
 
 from . import marks
 
-pytestmark = marks
+pytestmark = [
+    marks,
+    pytest.mark.skipif(
+        get_platform() == 'Darwin',
+        reason='Ad-hoc macOS builds have no keychain; stayLoggedInAvailable is false',
+    ),
+]
 
 
 def test_stay_logged_in_opt_in_survives_sign_out(aut: AUT, main_window: MainWindow, user_account):
