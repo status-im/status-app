@@ -210,6 +210,7 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: d.listContentLeftMargin
                 draggableItems: root.isSectionAdmin
+                ignoreCategoryCollapse: searchField.isSearching
 
                 // banners live below the channels and scroll with them
                 footer: root.isSectionAdmin ? bannerFooterComponent : null
