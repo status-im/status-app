@@ -16,6 +16,15 @@ class WelcomePage(BasePage):
         self.locators = WelcomeScreenLocators()
         self.IDENTITY_LOCATOR = self.locators.WELCOME_PAGE
 
+    def is_create_profile_button_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(self.locators.CREATE_PROFILE_BUTTON, timeout=timeout)
+
+    def is_create_profile_button_present(self) -> bool:
+        return self.is_element_present(self.locators.CREATE_PROFILE_BUTTON)
+
+    def is_login_button_visible(self, timeout: int | None = None) -> bool:
+        return self.is_element_visible(self.locators.LOGIN_BUTTON_BY_ID, timeout=timeout)
+
     def click_create_profile(self) -> bool:
         self.logger.info("Clicking 'Create profile' button")
         return self.try_click(self.locators.CREATE_PROFILE_BUTTON)

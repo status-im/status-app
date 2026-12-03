@@ -47,6 +47,29 @@ class AppInitializationManager:
         self.logger.error("⚠ App activation timeout - UI never surfaced")
         raise RuntimeError("App activation timed out before UI became available")
 
+    def activate_from_navigation_bar(
+        self, timeout: float = 120.0, interval: float = 2.0
+    ) -> bool:
+        """Wake the accessibility tree with taps on the strip under the app
+        until a screen of the app shows; False if none shows within ``timeout``.
+
+        The app's screens reach the accessibility tree only after a touch.
+        perform_initial_activation taps the upper right of the window; on a
+        zero onboarding profile that spot is a banner (the tap opened the
+        Privacy Policy from the terms banner). The strip under the app, on the
+        system navigation bar, belongs to no control of the app.
+        """
+        size = self.driver.get_window_size()
+        x, y = size["width"] // 2, size["height"] - 25
+        deadline = time.monotonic() + timeout
+        while self._should_perform_activation_tap():
+            if time.monotonic() >= deadline:
+                self.logger.error("No screen of the app shown within %s s", timeout)
+                return False
+            self.gestures.tap(x, y)
+            time.sleep(interval)  # poll interval inside the timeout
+        return True
+
     def _wait_for_session_ready(
         self, timeout: float = 2.0, poll_interval: float = 0.2
     ) -> None:

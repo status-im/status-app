@@ -505,6 +505,23 @@ class OnboardingFlow:
             self.logger.debug("Corner tap on %s failed: %s", object_name, e)
             return False
 
+    def dismiss_post_onboarding_overlays(self, expected: bool = True) -> None:
+        """Answer the overlays a new profile gets on top of the main app
+        ("Enable notifications", then the navigation hint); they take every
+        tap until they are answered.
+
+        For a test that reaches the main app without this flow (a zero
+        onboarding profile gets the same overlays). ``expected`` waits for
+        them; otherwise only overlays already on screen are answered. Raises
+        OnboardingFlowError when one is left on top.
+        """
+        if not expected and not any(
+            self.app.is_element_present(overlay_locator(name))
+            for name in (PushNotificationsLocators.DIALOG_ID, NAV_EDUCATION_ID)
+        ):
+            return
+        self._dismiss_push_notifications()
+
     def _dismiss_push_notifications(self):
         """Dismiss post-onboarding overlays (EnablePushNotificationsPopup +
         NavigationEducationDialog) that block the UI after the wallet

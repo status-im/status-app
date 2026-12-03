@@ -310,6 +310,27 @@ class BasePage:
         except Exception:
             return None
 
+    def is_element_present(self, locator: tuple) -> bool:
+        """One lookup, no waiting. An empty result means absent; a driver
+        error raises instead of reading as "absent"."""
+        return bool(self.driver.find_elements(*locator))
+
+    def element_appears_within(
+        self, locator: tuple, window: float, poll_interval: float = 0.5
+    ) -> bool:
+        """Watch for ``window`` seconds; True as soon as the element is found.
+
+        For "must not show" checks: unlike is_element_visible, a driver error
+        raises, so a broken session never reads as "did not show".
+        """
+        deadline = time.monotonic() + window
+        while True:
+            if self.is_element_present(locator):
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(poll_interval)
+
     def hide_keyboard(self) -> bool:
         return self.keyboard.hide_keyboard()
 
