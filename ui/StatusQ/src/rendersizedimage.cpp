@@ -65,29 +65,18 @@ bool isVectorFileName(const QString& fileName)
 class RenderSizedImagePrivate : public QQuickImagePrivate
 {
 public:
-    // Private Qt hook, verified against Qt 6.11.0 (tested), 6.11.1, 6.12.0 and 6.12.1 (source);
+    // Private Qt hook, verified against Qt 6.12.1 (tested);
     // tst_StatusImage::test_privateDprHookActive fails if it stops being called.
     // Called by QQuickImageBase::load() when sourceSize is valid or the source is scalable,
     // and again by QQuickImageBase::itemChange() after a DPR change reload.
-#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 1)
     bool updateDevicePixelRatio(qreal targetDevicePixelRatio, bool scalable) override
     {
-        const auto updateBase = [this, targetDevicePixelRatio, scalable] {
-            return QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio, scalable);
-        };
-#else
-    bool updateDevicePixelRatio(qreal targetDevicePixelRatio) override
-    {
-        const auto updateBase = [this, targetDevicePixelRatio] {
-            return QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio);
-        };
-#endif
         providerOptions.setPreserveAspectRatioFit(fillMode == QQuickImage::PreserveAspectFit);
         providerOptions.setPreserveAspectRatioCrop(fillMode == QQuickImage::PreserveAspectCrop);
 
         if (!inLoad)
-            return updateBase();
-        if (updateBase())
+            return QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio, scalable);
+        if (QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio, scalable))
             return true;
 
         if (!sourcesize.isValid() || !isRenderSizedFillMode(fillMode))
