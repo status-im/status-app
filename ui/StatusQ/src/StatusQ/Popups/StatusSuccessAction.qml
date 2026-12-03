@@ -54,6 +54,8 @@ StatusMenuItem {
     /*!
        \qmlproperty int StatusSuccessAction::timeout
        This property controls how long success state is showed.
+       When set to \c 0 or less, the success state is skipped and the menu
+       is dismissed immediately if \l{autoDismissMenu} is enabled.
     */
     property int timeout: 2000
 
@@ -82,13 +84,17 @@ StatusMenuItem {
         cursorShape: containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
             root.triggered()
-            root.success = true
+            if (root.timeout > 0) {
+                root.success = true
+            } else if (root.autoDismissMenu && root.menu) {
+                root.menu.dismiss()
+            }
         }
     }
     Timer {
         id: debounceTimer
         interval: root.timeout
-        running: root.success
+        running: root.success && root.timeout > 0
         onTriggered: {
             root.success = false
             if (root.autoDismissMenu && root.menu) {
