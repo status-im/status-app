@@ -49,10 +49,11 @@ env:
   CCACHE_DIR: ${{ github.workspace }}/.ci-cache/ccache
   CCACHE_MAXSIZE: 2G
   # Runs a command in the container the container action starts. A step that
-  # sets the three keys passes them on: the Nim compiler reads them from its environment.
+  # sets these keys passes them on: the Nim compiler and Gradle read them from their environment.
   IN_IMAGE: >-
     docker exec --env STATUS_BUILD_LIFI_API_KEY --env STATUS_BUILD_RELAY_API_KEY
-    --env STATUS_BUILD_KLIPY_API_KEY build
+    --env STATUS_BUILD_KLIPY_API_KEY --env STATUS_APP_KEYSTORE_PASSWORD
+    --env STATUS_APP_KEY_ALIAS --env STATUS_APP_KEY_PASSWORD build
 
 jobs:
   # Tells the jobs whether a pull request touches anything but documentation.
@@ -432,10 +433,7 @@ jobs:
             QMAKE_EXTRA_CONFIG=ccache
             BUILD_VARIANT=pr
             STATUSQ_TESTMODE=true
-            STATUS_APP_KEYSTORE_PATH=/tmp/throwaway.keystore
-            STATUS_APP_KEYSTORE_PASSWORD=throwaway
-            STATUS_APP_KEY_ALIAS=throwaway
-            STATUS_APP_KEY_PASSWORD=throwaway
+            STATUS_APP_KEYSTORE_PATH=/tmp/pr.keystore
       - *cache-keys
       - *restore-go
       - *restore-ccache
@@ -460,14 +458,33 @@ jobs:
         run: touch -c mobile/lib/*/*/libssl_3.* mobile/lib/*/*/libcrypto_3.*
       - name: QML lint
         run: $IN_IMAGE make qml-lint-mobile "QTDIR=/opt/qt/$QT_VERSION/gcc_64" "QT_MOBILE_DIR=/opt/qt/$QT_VERSION/android_arm64_v8a"
-      # The release build must be signed; this key lives for one run.
+      # The release build must be signed. One key from the ANDROID_PR_* secrets
+      # lets each APK update the last; without them, as in a fork, the key lives for one run.
       - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_PR_KEYSTORE_BASE64 }}
+          STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
+          STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
+          STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
         run: |
-          $IN_IMAGE sh -c 'keytool -genkeypair -keystore "$STATUS_APP_KEYSTORE_PATH" -storetype PKCS12 \
-            -storepass "$STATUS_APP_KEYSTORE_PASSWORD" -alias "$STATUS_APP_KEY_ALIAS" \
-            -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Status PR build"'
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | docker exec -i build sh -c 'base64 -d > "$STATUS_APP_KEYSTORE_PATH"'
+          else
+            echo "::warning::No ANDROID_PR_KEYSTORE_BASE64 secret: this APK will not install over an earlier one."
+            $IN_IMAGE sh -c 'keytool -genkeypair -keystore "$STATUS_APP_KEYSTORE_PATH" -storetype PKCS12 \
+              -storepass "$STATUS_APP_KEYSTORE_PASSWORD" -alias "$STATUS_APP_KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Status PR build"'
+          fi
+          $IN_IMAGE sh -c 'keytool -list -v -keystore "$STATUS_APP_KEYSTORE_PATH" \
+            -storepass "$STATUS_APP_KEYSTORE_PASSWORD" -alias "$STATUS_APP_KEY_ALIAS"' | grep SHA256:
       - name: Build
-        env: *build-keys
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+          STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
+          STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
+          STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
         run: |
           $IN_IMAGE make mobile-build PACKAGE_TYPE=apk
           ls -l mobile/bin/android/qt6/StatusPR.apk mobile/bin/android/qt6/StatusPR-mapping.txt
