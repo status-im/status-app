@@ -158,8 +158,7 @@ QtObject {
             function sendReply() {
                 phase = "sending"
                 // Keep the draft until the correlated persistence result arrives.
-                const replyTo = asThread ? parentMessageId : ""
-                if (!inputModule.sendTextMessage(text, contentType, requestId, replyTo) && phase === "sending") {
+                if (!inputModule.sendTextMessage(text, contentType, requestId) && phase === "sending") {
                     fail(qsTr("Couldn't send message. Try again."))
                 }
             }
