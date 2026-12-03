@@ -4,8 +4,9 @@ set -euo pipefail
 # Upload APK to BrowserStack and output JSON response to stdout
 # Usage: ./upload_browserstack_apk.sh <apk_path_or_url>
 # URLs must be publicly accessible (BrowserStack fetches directly)
-# Diagnostics go to stderr: Jenkins parses stdout as JSON.
-# With the defaults, 3 attempts of at most 180 s plus the waits fit the 15-minute stage timeout.
+# Diagnostics go to stderr: callers parse stdout as JSON.
+# With the defaults, 3 attempts of at most 180 s plus the waits take at most 13 minutes.
+# BROWSERSTACK_CUSTOM_ID sets the app's custom_id; the default is the APK file name.
 
 APK_SOURCE="${1:?Usage: $0 <apk_path_or_url>}"
 : "${BROWSERSTACK_USERNAME:?required}"
@@ -21,7 +22,7 @@ ATTEMPTS=$(( 10#${ATTEMPTS} ))
 RETRY_DELAY=$(( 10#${RETRY_DELAY} ))
 
 APK_NAME=$(basename "${APK_SOURCE%%\?*}")
-CUSTOM_ID=$(printf '%s' "${APK_NAME}" | tr -cs '[:alnum:]._-' '-' | cut -c1-100)
+CUSTOM_ID="${BROWSERSTACK_CUSTOM_ID:-$(printf '%s' "${APK_NAME}" | tr -cs '[:alnum:]._-' '-' | cut -c1-100)}"
 
 if [[ "${APK_SOURCE}" == http* ]]; then
   FORM_KEY="url="
