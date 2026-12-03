@@ -396,6 +396,8 @@ altitudes: [unit, e2e, manual]
 - **Group**: Rules and performance
 - **Release**: in 2.40
 - **Sources**: #22479; #22552
+- **Rulings**:
+  - 2026-12-03, QA, answered by someone else, not confirmed (@jrainville), https://github.com/status-im/status-app/pull/22244: question 2. #22244, merged on 26 November, turns Threads on by default on master. Effect: none.
 
 ### SC-THRD-35: A 2.39 client in a chat with threads MUST show thread replies as normal messages in the ch
 altitudes: [manual]
@@ -427,3 +429,4 @@ altitudes: [backend, manual]
 | Rev | Date       | Change |
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 41 live rows of #22527 (read 1 December 2026), word for word, with the answered questions as Rulings. Scenario numbers are the plan's requirement numbers. |
+| 2   | 2026-12-03 | Question 2 of the test plan (#22527) is now recorded as a Ruling on T31: #22244 turns Threads on by default. No existing requirement text changes. |
