@@ -149,11 +149,14 @@ QtObject {
             if (!view)
                 continue
             const localPreview = !!view.profileParams?.localPreview
+            if (view.openedFilePath)
+                view.openedFileOutlivesView = true
             if (i === tabs.currentIndex)
                 currentIndex = records.length
             records.push({
                 uuid: view.uid,
-                url: (view.sessionUrl ?? view.url).toString(),
+                url: localPreview && view.localFileUrl ? view.localFileUrl
+                                                       : (view.sessionUrl ?? view.url).toString(),
                 title: view.title || "",
                 icon: BrowserSessionUtils.normalizeIcon(view.icon),
                 offTheRecord: !!view.offTheRecord,
@@ -201,8 +204,8 @@ QtObject {
                                                        record.title, record.icon, record.uuid)
             if (!view)
                 return
-            if (record.localPreview && "fileReadAccessUrl" in view)
-                view.fileReadAccessUrl = record.readAccessUrl
+            if (record.localPreview && record.readAccessUrl && typeof view.loadFileUrl === "function")
+                view.loadFileUrl(record.url, record.readAccessUrl)
             if (record.openedFilePath) {
                 view.openedFilePath = record.openedFilePath
                 view.openFailed = !!record.openFailed

@@ -32,15 +32,26 @@ AbstractWebView {
     // forever. Cleared when the next navigation starts, whatever asked for it.
     crashed: d.crashed
     onLoadingChanged: {
-        if (loading)
+        if (loading) {
             d.crashed = false
-        else
+            // A Download the host asked for comes before the next navigation.
+            d.hostDownloads = []
+            // The url moved to what is now loading: no page was shown there.
+            if (d.pageByUrlMove && d.pageUrl.toString() === root.url.toString())
+                d.pageUrl = d.previousPageUrl
+            d.pageByUrlMove = false
+        } else {
             d.recordPage()
+        }
     }
 
     /// A local file shown with a read grant to this directory (loadFileUrl):
     /// every later load of the Tab's url goes through the grant again.
     property string fileReadAccessUrl: ""
+    /// The url to load the Tab's file through its read grant, as loadFileUrl()
+    /// was given it (a content:// grant matches only the same encoding).
+    readonly property string localFileUrl: root.url.toString() === d.fileUrl.toString() && d.fileUrlText
+        ? d.fileUrlText : root.url.toString()
 
     readonly property QtObject d: QtObject {
         property bool crashed: false
@@ -53,6 +64,9 @@ AbstractWebView {
         // The last committed page, and the last url that became a Download.
         property url pageUrl: ""
         property url previousPageUrl: ""
+        // pageUrl came from a url move with no load: a same-document move, or
+        // the url a Backend moves to just before it starts loading it.
+        property bool pageByUrlMove: false
         property string downloadUrl: ""
         // The url shown when the Backend last took its history: as the view
         // hid or lost its renderer.
@@ -61,6 +75,11 @@ AbstractWebView {
         property var hostDownloads: []
         // Kept across a Drop: the next Backend starts at 100%.
         property real zoomFactor: 1.0
+        // Set on the next page loaded: a Backend may zoom only the page it shows.
+        property bool zoomPending: false
+        // The file loadFileUrl() was given, as given.
+        property url fileUrl: ""
+        property string fileUrlText: ""
 
         function setPage(u) {
             if (u.toString() === d.pageUrl.toString())
@@ -70,9 +89,11 @@ AbstractWebView {
         }
 
         // Settled on a page (also a same-document move): what the Tab shows.
-        function recordPage() {
-            if (root.htmlPageLoaded && !root.loading && root.url.toString() !== d.downloadUrl)
+        function recordPage(byUrlMove) {
+            if (root.htmlPageLoaded && !root.loading && root.url.toString() !== d.downloadUrl) {
                 d.setPage(root.url)
+                d.pageByUrlMove = !!byUrlMove
+            }
         }
     }
 
@@ -106,6 +127,11 @@ AbstractWebView {
             return
         root.pristinePopup = false
         d.setPage(root.url)
+        d.pageByUrlMove = false
+        if (d.zoomPending && loader.item) {
+            d.zoomPending = false
+            loader.item.changeZoomFactor(d.zoomFactor)
+        }
     }
 
     /// What the Tab comes back to: its url, unless that url turned into a
@@ -203,6 +229,7 @@ AbstractWebView {
 
     function loadUrl(u) {
         root.fileReadAccessUrl = ""
+        d.fileUrlText = ""
         root.url = u
         if (u && u.toString())
             ensureLoaded()
@@ -212,6 +239,8 @@ AbstractWebView {
     function loadFileUrl(fileUrl, readAccessUrl) {
         d.pendingState = null
         root.fileReadAccessUrl = readAccessUrl || ""
+        d.fileUrlText = String(fileUrl)
+        d.fileUrl = fileUrl
         if (!loader.item) {
             d.pendingFile = [fileUrl, readAccessUrl || ""]
             root.url = fileUrl
@@ -291,7 +320,7 @@ AbstractWebView {
             d.pendingState = null
         if (loader.item && loader.item.url !== url)
             loader.item.url = url
-        d.recordPage()
+        d.recordPage(true)
     }
 
     Loader {
@@ -301,14 +330,16 @@ AbstractWebView {
             const file = d.pendingFile
             d.pendingFile = null
             const isLocal = UrlUtils.isLocalUrl(root.url.toString())
-            if (d.zoomFactor !== 1.0 && typeof loader.item.changeZoomFactor === "function")
+            if (d.zoomFactor !== 1.0 && typeof loader.item.changeZoomFactor === "function") {
                 loader.item.changeZoomFactor(d.zoomFactor)
+                d.zoomPending = true
+            }
             // A local file's history holds no read grant: the grant goes first.
             // A restore loads its own current entry; the url only backs it up.
             if (file)
                 root.loadFileUrl(file[0], file[1])
             else if (isLocal && root.fileReadAccessUrl && typeof loader.item.loadFileUrl === "function")
-                loader.item.loadFileUrl(root.url, root.fileReadAccessUrl)
+                loader.item.loadFileUrl(root.localFileUrl, root.fileReadAccessUrl)
             else if (d.pendingState && typeof loader.item.restoreState === "function")
                 loader.item.restoreState(d.pendingState, root.url)
             else if (root.url.toString())

@@ -26,8 +26,15 @@ Item {
             property string openedFilePath: ""
             property bool openFailed: false
             property real zoomFactor: 1.0
+            property string localFileUrl: ""
+            property bool openedFileOutlivesView: false
+            property string fileLoad: ""
 
             function changeZoomFactor(f) { zoomFactor = f }
+            function loadFileUrl(fileUrl, readAccessUrl) {
+                fileLoad = fileUrl + "|" + readAccessUrl
+                fileReadAccessUrl = readAccessUrl
+            }
             function saveState() { return state }
             function setPendingState(s) { pendingState = s }
         }
@@ -221,6 +228,43 @@ Item {
             verify(!webViewContext.views[0].openFailed)
             compare(webViewContext.views[1].openedFilePath, "file:///tmp/gone.pdf")
             verify(webViewContext.views[1].openFailed)
+        }
+
+        // A content:// grant matches only the url as it was given.
+        function test_aLocalPreviewComesBackWithItsEncodedUrl() {
+            const { tabs, webViewContext, cache, context } = makeAll()
+            const uri = "content://files/doc/My%20Report.pdf"
+            webViewContext.views = [
+                fakeViewComponent.createObject(root, { uid: "p", url: uri, localFileUrl: uri,
+                                                       profileParams: { localPreview: true },
+                                                       fileReadAccessUrl: uri })
+            ]
+            tabs.count = 1
+            context.captureToCache()
+            webViewContext.views = []
+            tabs.count = 0
+
+            context.restoreSession()
+
+            compare(webViewContext.views[0].fileLoad, uri + "|" + uri)
+        }
+
+        // The view goes with the layout; its Opened File goes to the Tab that
+        // comes back.
+        function test_aDropKeepsTheOpenedFile() {
+            const { tabs, webViewContext, context } = makeAll()
+            webViewContext.views = [
+                fakeViewComponent.createObject(root, { uid: "p", url: "content://files/doc/1",
+                                                       profileParams: { localPreview: true },
+                                                       openedFilePath: "content://files/doc/1" }),
+                fakeViewComponent.createObject(root, { uid: "a", url: "https://a.example/" })
+            ]
+            tabs.count = 2
+
+            context.captureToCache()
+
+            verify(webViewContext.views[0].openedFileOutlivesView)
+            verify(!webViewContext.views[1].openedFileOutlivesView)
         }
 
         function test_aTabKeepsItsZoom() {

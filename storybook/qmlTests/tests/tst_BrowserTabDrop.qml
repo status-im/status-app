@@ -240,6 +240,32 @@ Item {
             compare(String(view.url), "https://status.app/")
         }
 
+        // A Backend moves the url to the link before it starts loading it.
+        function test_aRedirectedNavigationDownloadFallsBackToThePageWhenTheUrlMovesFirst() {
+            const { view, fake } = makeLoadedView()
+            fake.url = "https://status.app/get"
+            fake.loading = true
+
+            fake.downloadRequested({ url: "https://cdn.example/file.bin" }, "")
+            fake.loading = false
+
+            compare(String(view.sessionUrl), "https://status.app/")
+            view.drop()
+            compare(String(view.url), "https://status.app/")
+        }
+
+        function test_aHostDownloadNeverAnnouncedIsForgottenAtTheNextNavigation() {
+            const { view, fake } = makeLoadedView()
+            view.downloadUrl("https://status.app/file.bin", "")
+
+            fake.url = "https://status.app/file.bin"
+            fake.loading = true
+            fake.downloadRequested({ url: "https://status.app/file.bin" }, "")
+            fake.loading = false
+
+            compare(String(view.sessionUrl), "https://status.app/")
+        }
+
         // The Backend that was asked is gone: its Download will not come.
         function test_aHostDownloadNeverAnnouncedIsForgottenAtADrop() {
             const { view } = makeLoadedView()
@@ -346,6 +372,36 @@ Item {
             view.ensureLoaded()
 
             compare(view.adapterItem.fileLoads, ["content://media/doc/1|content://media/doc/1"])
+        }
+
+        // A content:// grant matches only the url as it was given.
+        function test_aDroppedContentFileKeepsItsEncodedUrl() {
+            const { view } = makeLoadedView()
+            const uri = "content://media/doc/My%20Report.pdf"
+            view.loadFileUrl(uri, uri)
+
+            view.drop()
+            view.ensureLoaded()
+
+            compare(view.adapterItem.fileLoads, [uri + "|" + uri])
+            compare(view.localFileUrl, uri)
+        }
+
+        // A Backend may zoom only the page it shows, not the one it loads next.
+        function test_theZoomIsAppliedAgainOnceTheRestoredPageLoads() {
+            const { view } = makeLoadedView()
+            view.changeZoomFactor(1.5)
+            view.drop()
+            view.ensureLoaded()
+            const fake = view.adapterItem
+            compare(fake.zoomCalls, [1.5])
+
+            fake.htmlPageLoaded = true
+            compare(fake.zoomCalls, [1.5, 1.5])
+
+            fake.htmlPageLoaded = false
+            fake.htmlPageLoaded = true
+            compare(fake.zoomCalls, [1.5, 1.5], "once")
         }
 
         function test_aDropKeepsTheZoom() {

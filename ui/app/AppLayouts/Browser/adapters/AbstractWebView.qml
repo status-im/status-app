@@ -47,9 +47,12 @@ Item {
     // The Opened File a Preview Tab shows, or failed to show; "" otherwise.
     property string openedFilePath: ""
     property bool openFailed: false
+    // The Opened File outlives this view: a Drop handed it to the Tab that
+    // comes back.
+    property bool openedFileOutlivesView: false
 
     Component.onDestruction: {
-        if (openedFilePath)
+        if (openedFilePath && !openedFileOutlivesView)
             SystemUtils.releaseOpenedFile(openedFilePath)
     }
 

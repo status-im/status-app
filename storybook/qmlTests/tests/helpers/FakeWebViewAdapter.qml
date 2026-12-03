@@ -75,7 +75,11 @@ Item {
     function downloadUrl(url, suggestedFileName, token) {
         root.downloadedUrls = root.downloadedUrls.concat([String(url)])
     }
-    function changeZoomFactor(factor) { root.zoomFactor = factor }
+    property var zoomCalls: []
+    function changeZoomFactor(factor) {
+        root.zoomFactor = factor
+        root.zoomCalls = root.zoomCalls.concat([factor])
+    }
     function goBack() {}
     function goForward() {}
     function goBackOrForward(offset) {}
