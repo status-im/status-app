@@ -468,7 +468,12 @@ jobs:
           STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | docker exec -i build sh -c 'base64 -d > "$STATUS_APP_KEYSTORE_PATH"'
+            keystore="$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')"
+            if ! printf '%s' "$keystore" | grep -qE '^[A-Za-z0-9+/]+={0,2}$'; then
+              echo "::error::ANDROID_PR_KEYSTORE_BASE64 is not base64; set it to the output of base64 -i pr.keystore (macOS) or base64 -w0 pr.keystore (Linux)."
+              exit 1
+            fi
+            printf '%s' "$keystore" | base64 -d | docker exec -i build sh -c 'cat > "$STATUS_APP_KEYSTORE_PATH"'
           else
             echo "::warning::No ANDROID_PR_KEYSTORE_BASE64 secret: this APK will not install over an earlier one."
             $IN_IMAGE sh -c 'keytool -genkeypair -keystore "$STATUS_APP_KEYSTORE_PATH" -storetype PKCS12 \
