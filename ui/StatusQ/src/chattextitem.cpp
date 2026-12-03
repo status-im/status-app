@@ -1606,6 +1606,7 @@ void ChatTextItem::setPersistentSelection(bool persistent)
 
 void ChatTextItem::hoverEnterEvent(QHoverEvent* event)
 {
+    emit hoveredChanged(true);
     hoverMoveEvent(event);
 }
 
@@ -1625,6 +1626,7 @@ void ChatTextItem::hoverMoveEvent(QHoverEvent* event)
 
 void ChatTextItem::hoverLeaveEvent(QHoverEvent* event)
 {
+    emit hoveredChanged(false);
     clearHover();
     event->accept();
 }

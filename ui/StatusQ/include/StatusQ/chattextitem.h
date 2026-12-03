@@ -190,6 +190,8 @@ signals:
     void emojiOnlyChanged();
     void linkActivated(const QString& link);
 
+    void hoveredChanged(bool hovered);
+
 protected:
     QSGNode* updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*) override;
     void geometryChange(const QRectF& newGeometry, const QRectF& oldGeometry) override;
