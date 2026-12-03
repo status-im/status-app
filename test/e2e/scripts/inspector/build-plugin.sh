@@ -31,6 +31,8 @@ docker run --rm -e OWNER="$(id -u):$(id -g)" -e QT_VERSION="$qt_version" \
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends build-essential git ninja-build python3-pip \
       ca-certificates libgl1-mesa-dev libxkbcommon-dev libvulkan-dev libfontconfig1 libdbus-1-3 > /dev/null
+    # setuptools from apt is too old to build aqtinstall from git
+    python3 -m pip install --quiet -U pip setuptools
     # Qt 6.12 needs CMake >= 3.25; apt has 3.22 on 22.04
     python3 -m pip install --quiet "cmake==3.31.6" "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
     [ -d "/qt/$QT_VERSION/gcc_64" ] || python3 -m aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O /qt --timeout 3000

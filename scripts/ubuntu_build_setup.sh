@@ -81,7 +81,7 @@ function install_runtime_dependencies {
 function install_qt {
   echo "Install QT"
   apt install -y python3-pip
-  pip install -U pip
+  pip install -U pip setuptools
   pip install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
   aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 -m qtwebchannel \
   qtwebview qtwebsockets qt5compat \
