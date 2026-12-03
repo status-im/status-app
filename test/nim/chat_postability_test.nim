@@ -21,6 +21,12 @@ suite "chat postability":
   test "a 1:1 chat with a mutual contact is postable":
     check canPostInChat(oneToOne(), ContactRequestState.Mutual, me)
 
+  test "self-chat is postable without a mutual contact request":
+    let selfChat = ChatDto(id: me, chatType: ChatType.OneToOne)
+    check canPostInChat(selfChat, ContactRequestState.None, me)
+    check canPostInOneToOne(ContactRequestState.None, me, me)
+    check not canPostInOneToOne(ContactRequestState.None, "", "")
+
   test "a 1:1 chat with a removed contact is not postable":
     check not canPostInChat(oneToOne(), ContactRequestState.None, me)
 

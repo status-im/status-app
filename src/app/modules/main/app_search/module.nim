@@ -578,7 +578,7 @@ method contactUpdated*(self: Module, contactId: string) =
   self.view.chatSearchModel().updateChatItem(contactId, contactDetails.defaultDisplayName, color = "",
     contactDetails.icon, emoji = "")
   self.view.chatSearchModel().updateCanPostOnChatItem(contactId,
-    canPostInOneToOne(contactDetails.dto.contactRequestState))
+    canPostInOneToOne(contactDetails.dto.contactRequestState, contactId, singletonInstance.userProfile.getPubKey()))
 
 method communityEdited*(self: Module, community: CommunityDto) =
   self.refreshSwitcherParents()
