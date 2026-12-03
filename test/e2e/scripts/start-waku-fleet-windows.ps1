@@ -67,9 +67,13 @@ try {
 }
 
 # Started through WMI: a child of this script would stop with the CI step that runs it.
+# Invoke-CimMethod cannot pass Win32_ProcessStartup (Type mismatch). The WMI class can.
+# ShowWindow=0 (SW_HIDE) so the wsl.exe consoles do not cover Status during e2e.
 foreach ($service in $services) {
-    $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create `
-        -Arguments @{ CommandLine = "wsl.exe -d $Distro -- bash /opt/waku/$service.sh" }
+    $startup = ([wmiclass]'Win32_ProcessStartup').CreateInstance()
+    $startup.ShowWindow = 0
+    $created = ([wmiclass]'Win32_Process').Create(
+        "wsl.exe -d $Distro -- bash /opt/waku/$service.sh", $null, $startup)
     if ($created.ReturnValue -ne 0) { Fail "cannot start $service (WMI error $($created.ReturnValue))" }
     [Console]::Error.WriteLine("waku fleet: started $service")
 }
