@@ -129,6 +129,7 @@ QtObject {
             }
             root.downloadModel = restored.concat(kept)
             root.enforceHistoryCap()
+            return restored
         }
 
         // A Record that is running again, or no longer retryable, can no longer be
@@ -606,15 +607,21 @@ QtObject {
         for (let i = 0; i < downloadModel.length; ++i) {
             const record = downloadModel[i]
             if (record)
-                records.push(Object.assign(serializeRecord(record), { offTheRecord: !!record.offTheRecord }))
+                records.push(Object.assign(serializeRecord(record), {
+                    offTheRecord: !!record.offTheRecord,
+                    onStrip: downloadStripModel.indexOf(record) >= 0
+                }))
         }
         return records
     }
 
     /// Replaces the list with captureRecords() of an earlier store.
     function restoreRecords(records) {
-        if (Array.isArray(records))
-            d.restore(records)
+        if (!Array.isArray(records))
+            return
+        const dtos = records.filter(dto => !!dto)
+        const restored = d.restore(dtos) ?? []
+        downloadStripModel = restored.filter((record, i) => record && !!dtos[i].onStrip)
     }
 
     /// Clear Download History Records only — files on disk are left alone (ADR 0006).

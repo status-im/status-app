@@ -517,6 +517,27 @@ Item {
             compare(JSON.parse(next.preferencesStore.getDownloadHistoryRaw() || "[]").length, 0)
         }
 
+        function test_restoreRecords_bringsBackTheStrip() {
+            const store = createStoreWithPrefs()
+            const first = createTemporaryObject(fakeDownloadComponent, root)
+            const dismissed = store.addDownload(first)
+            store.acceptLiveDownload(first, dismissed)
+            first.complete()
+            const second = createTemporaryObject(fakeDownloadComponent, root)
+            const shown = store.addDownload(second)
+            store.acceptLiveDownload(second, shown)
+            second.complete()
+            store.dismissRecordFromStrip(dismissed)
+
+            const next = createStoreWithPrefs()
+            next.preferencesStore = store.preferencesStore
+            next.restoreRecords(store.captureRecords())
+
+            compare(next.downloadModel.length, 2)
+            compare(next.downloadStripModel.length, 1)
+            compare(next.downloadStripModel[0], next.downloadModel[store.downloadModel.indexOf(shown)])
+        }
+
         function test_history_restore_incompleteBecomesInterrupted() {
             const prefs = createTemporaryObject(fakePreferencesComponent, root)
             prefs.setDownloadHistoryRaw(JSON.stringify([{
