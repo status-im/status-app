@@ -8,6 +8,7 @@ import StatusQ
 import StatusQ.Components
 import StatusQ.Core.Utils
 import StatusQ.Core.Theme
+import AppLayouts.Chat.popups
 import AppLayouts.Profile.helpers
 import utils
 
@@ -15,9 +16,8 @@ import utils
 QObject {
     id: root
 
-    // Required: a default instance would be created for every resolver even
-    // when, as in MessageView, the message's own details are supplied.
-    required property StatusMessageDetails messageDetails
+    // The links to resolve, as Utils.embeddedStatusUrls() picks them.
+    required property list<string> urls
     property alias contactsModel: profiles.contactsModel
     property alias profileUrlResolver: profiles.profileUrlResolver
     // (url) -> destination metadata, or null for an unsupported/invalid URL.
@@ -51,15 +51,34 @@ QObject {
         return links[url] || null
     }
 
+    // Opens an inline link once its access is checked again: its destination,
+    // or a dialog under popupParent explaining why it can't be opened. False
+    // when url is no inline link, for the caller to open like any other.
+    function activateLink(url, popupParent) {
+        const link = refreshLink(url)
+        if (!link)
+            return false
+        if (link.error)
+            errorDialog.createObject(popupParent, {noAccess: link.error === "noAccess", destroyOnClose: true}).open()
+        else
+            Global.activateDeepLink(Utils.canonicalStatusUrl(url))
+        return true
+    }
+
+    onUrlsChanged: Qt.callLater(d.refresh)
     onParseLinkChanged: Qt.callLater(d.reset)
     onResolveLinkChanged: Qt.callLater(d.refresh)
     onRevisionChanged: Qt.callLater(d.reset)
     Component.onCompleted: Qt.callLater(d.refresh)
 
+    Component {
+        id: errorDialog
+        DeepLinkErrorDialog {}
+    }
+
     ProfileLinkResolver {
         id: profiles
-        messageDetails: root.messageDetails
-        onEmbeddedUrlsChanged: Qt.callLater(d.refresh)
+        urls: root.urls
     }
 
     QtObject {
@@ -141,7 +160,7 @@ QObject {
 
     Instantiator {
         id: entries
-        model: profiles.embeddedUrls.filter(url => !/\/u(?:\/|#)/.test(url))
+        model: root.urls.filter(url => !/\/u(?:\/|#)/.test(url))
         delegate: ModelEntry {
             id: entry
             required property string modelData

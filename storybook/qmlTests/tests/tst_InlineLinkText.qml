@@ -4,6 +4,7 @@ import QtTest
 import StatusQ
 import StatusQ.Components
 import StatusQ.Core.Theme
+import StatusQ.Core.Utils as SQUtils
 import utils
 
 import Storybook.Testing
@@ -322,6 +323,69 @@ Item {
             compare(item.inlineIconRects.length, 2)
             item.selectAll()
             compare(item.selectedText, "Before " + root.url + " after")
+        }
+    }
+
+    TestCase {
+        name: "InlineLinkUtils"
+
+        function test_definition_data() {
+            return [
+                {tag: "no title", link: {image: "a.png"}, expected: null},
+                {tag: "avatar", link: {title: "Alice", image: "a.png"},
+                    expected: {text: "Alice", offsets: [0], icons: [{avatar: true, name: "Alice", image: "a.png"}]}},
+                {tag: "emoji, one line", link: {title: "No\naccess", emoji: "🔒"},
+                    expected: {text: "No access", offsets: [0], icons: [{emoji: "🔒"}]}},
+                {tag: "path and trailing icons", link: {title: "Status", path: [{text: "# general"}, {text: "Topic", icon: "thread"}],
+                                                        trailingIcons: ["message", {image: "m.svg"}]},
+                    expected: {text: "Status › # general › Topic ›  ", offsets: [0, 21, 29, 30],
+                        icons: [{avatar: true, name: "Status", image: ""}, {icon: "thread"},
+                                {icon: "message", filled: true}, {image: "m.svg"}]}}
+            ]
+        }
+
+        function test_definition(data) {
+            compare(SQUtils.InlineLinkUtils.definition(data.link), data.expected)
+        }
+    }
+
+    Component {
+        id: iconHostComponent
+        Item {
+            readonly property alias linkIcon: linkIcon
+            width: 16
+            height: 16
+            StatusInlineLinkIcon {
+                id: linkIcon
+                anchors.fill: parent
+            }
+        }
+    }
+
+    TestCase {
+        name: "InlineLinkIcon"
+        when: windowShown
+
+        function test_viewsFollowTheirTheme_data() {
+            return [{tag: "light", style: Theme.Style.Light}, {tag: "dark", style: Theme.Style.Dark}]
+        }
+
+        // The views are created from a shared singleton, yet each takes the
+        // theme of the item it is shown in.
+        function test_viewsFollowTheirTheme(data) {
+            const host = createTemporaryObject(iconHostComponent, root)
+            host.Theme.style = data.style
+            host.linkIcon.icon = {avatar: true, name: "Alice", image: ""}
+            const letter = findChild(host, "inlineLinkAvatar")
+            verify(letter instanceof StatusLetterIdenticon)
+            compare(letter.Theme.style, data.style)
+            compare(letter.letterIdenticonColor, host.Theme.palette.miscColor5)
+            compare(letter.width, 16)
+
+            host.linkIcon.icon = {icon: "thread"}
+            const glyph = findChild(host, "inlineLinkIcon")
+            verify(!!glyph)
+            compare(glyph.linkColor, host.Theme.palette.primaryColor1)
         }
     }
 }

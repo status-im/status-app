@@ -153,6 +153,37 @@ Item {
             compare([pill.x, pill.y, pill.width, pill.height], before)
         }
 
+        function test_pastedMentionsKeepWidth() {
+            control.spellCheckEnabled = false
+            control.anchors.fill = undefined
+            const findPills = (item) => {
+                let found = []
+                for (const child of item.children) {
+                    if (child.objectName === "chatTextAreaMentionPill")
+                        found.push(child)
+                    found = found.concat(findPills(child))
+                }
+                return found
+            }
+            control.width = 200
+            // Pasted copies of a mention fill lines and wrap: each pill keeps
+            // the mention's width, whether it ends a line or joins one.
+            control.insertMention(0, "@alice", "0xabc")
+            control.selectAll()
+            control.copySelection()
+            control.cursorPosition = control.length
+            for (let i = 0; i < 5; ++i)
+                control.pasteText()
+            let pills = []
+            tryVerify(() => (pills = findPills(control)).length === 6)
+            pills.sort((a, b) => a.position - b.position)
+            verify(pills[5].y > pills[0].y)
+            verify(pills[0].width > 0)
+            for (const pill of pills)
+                tryVerify(() => Math.abs(pill.width - pills[0].width) < 1, 5000,
+                          "pill at %1 is %2 wide".arg(pill.position).arg(pill.width))
+        }
+
         function test_spellCheck_preservesQuoteBarGeometry() {
             control.text = "> hello world\n> breaksss "
             control.cursorPosition = control.length
@@ -1087,6 +1118,17 @@ Item {
         }
 
         // ── paste URL over selection: link wrapping ──────────────────────────────
+
+        // A link typed right before a mention ends there: the mention's object
+        // character is not part of the URL.
+        function test_linkEndsBeforeMention() {
+            const url = "https://status.im/about"
+            control.loadText("see " + url)
+            control.insertMention(control.length, "@alice", "0xabc")
+            tryCompare(linksRepeater, "count", 1)
+            compare(linksRepeater.itemAt(0).text, url)
+            compare(linksRepeater.itemAt(0).length, url.length)
+        }
 
         // Pasting a URL while plain text is selected wraps the selection as the link's label
         // ("[selection](url)") instead of replacing it, with the caret left just after the ")".

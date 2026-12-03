@@ -2,7 +2,7 @@ import QtQuick
 import QtQml.Models
 import QtTest
 
-import StatusQ.Components
+import StatusQ
 import AppLayouts.Chat.controls
 import utils
 
@@ -27,9 +27,8 @@ Item {
         id: messages
         model: 200
         delegate: InlineLinkResolver {
-            messageDetails: StatusMessageDetails {
-                unparsedText: root.variant === "plain" ? "Hello team" : "Before " + root.url + " after"
-            }
+            urls: Utils.embeddedStatusUrls(MarkdownUtils.toChatTextSegments(
+                root.variant === "plain" ? "Hello team" : "Before " + root.url + " after", {}))
             previewModel: root.variant === "preview" ? previews : null
             revision: root.revision
             parseLink: url => ({url, communityId: "community"})

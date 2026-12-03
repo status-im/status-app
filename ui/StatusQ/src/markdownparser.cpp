@@ -88,10 +88,12 @@ bool overlapsRange(const Ranges& ranges, qsizetype start, qsizetype end)
     return it != ranges.cend() && it->first < end;
 }
 
+// A link ends at an embedded object (U+FFFC: a mention or inline link in the
+// chat input), which is never part of a URL.
 const QRegularExpression& kLinkRegex()
 {
     static const QRegularExpression re(
-        QStringLiteral(R"(\b(?:https?://[a-zA-Z0-9](?:[a-zA-Z0-9\-.]*[a-zA-Z0-9])?(?:/[^\s<>()\[\]{}'"]*)?|status-app://[a-zA-Z0-9][^\s<>()\[\]{}'"]*)(?<![.,;:!?*~]))"),
+        QStringLiteral(R"(\b(?:https?://[a-zA-Z0-9](?:[a-zA-Z0-9\-.]*[a-zA-Z0-9])?(?:/[^\s<>()\[\]{}'"\x{FFFC}]*)?|status-app://[a-zA-Z0-9][^\s<>()\[\]{}'"\x{FFFC}]*)(?<![.,;:!?*~]))"),
         QRegularExpression::CaseInsensitiveOption
     );
     return re;
@@ -1047,6 +1049,13 @@ Node makeParagraph(const QString& full, qsizetype s, qsizetype e, bool detectLin
 } // namespace
 
 namespace Markdown {
+
+qsizetype bareLinkLength(QStringView text)
+{
+    const QRegularExpressionMatch match = kLinkRegex().matchView(
+        text, 0, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
+    return match.hasMatch() ? match.capturedLength() : 0;
+}
 
 Node parse(const QString& text, const Options& options)
 {

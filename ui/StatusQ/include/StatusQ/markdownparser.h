@@ -20,6 +20,10 @@ struct Options {
 // multiple lines. Pure function, no Qt GUI dependencies.
 Node parse(const QString& text, const Options& options = {});
 
+// The length of the bare link `text` starts with, as parse() detects links, or
+// 0 when it doesn't start with one.
+qsizetype bareLinkLength(QStringView text);
+
 // Returns the start position of the first unclosed ``` triple-backtick run, or
 // -1 if every fence is paired. Independent of Options::formatUnclosedCodeFence.
 qsizetype findUnclosedCodeFence(const QString& text);
