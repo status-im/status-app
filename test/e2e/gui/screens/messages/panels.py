@@ -54,6 +54,12 @@ class LeftPanel(QObject):
     def wait_until_row_muted(self, chat_name: str):
         wait_for_messages_list_row_muted(self._chat_list_item.real_name, chat_name)
 
+    @allure.step('Visible name of chat list item {chat_name}')
+    def visible_name(self, chat_name: str) -> str:
+        self._chat_list_item.real_name['objectName'] = chat_name
+        self._chat_list_item.wait_until_appears()
+        return str(self._chat_list_item.object.name)
+
     @allure.step('Click chat item')
     def click_chat_by_name(self, chat_name: str, attempts: int = 4):
         self._chat_list_item.real_name['objectName'] = chat_name
