@@ -109,10 +109,12 @@ StatusSectionLoader {
 
         property var pendingUrls: []
 
-        // The Tab set and back/forward histories across layout unloads.
+        // The Tab set, back/forward histories and Download Records (private
+        // ones are in no History) across layout unloads.
         readonly property QtObject sessionCache: QtObject {
             property var tabs: []
             property int currentIndex: 0
+            property var downloads: null
         }
     }
 
@@ -159,7 +161,12 @@ StatusSectionLoader {
         const browserRootStore = browserRootStoreComp.createObject(d.storeParent)
         const browserPreferencesStore = browserPreferencesStoreComp.createObject(d.storeParent)
         downloadsStore.preferencesStore = browserPreferencesStore
-        downloadsStore.restoreDownloadHistory()
+        if (d.sessionCache.downloads) {
+            downloadsStore.restoreRecords(d.sessionCache.downloads)
+            d.sessionCache.downloads = null
+        } else {
+            downloadsStore.restoreDownloadHistory()
+        }
 
         setSource(d.targetUrl, {
             isMobile:                   SQUtils.Utils.isMobile,

@@ -71,9 +71,12 @@ StatusSectionLayout {
         webViewContext.dropIdleViews()
     }
 
-    /// Keep the Tabs in sessionCache for the next layout.
+    /// Keep the Tabs and the Download Records in sessionCache for the next
+    /// layout.
     function captureSession() {
         savedSessionContext.captureToCache()
+        if (root.sessionCache)
+            root.sessionCache.downloads = root.downloadsStore.captureRecords()
     }
 
     /// The layout goes with nothing kept alive: no renderer has to stay.
