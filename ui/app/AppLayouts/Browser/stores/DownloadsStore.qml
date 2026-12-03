@@ -609,7 +609,7 @@ QtObject {
             if (record)
                 records.push(Object.assign(serializeRecord(record), {
                     offTheRecord: !!record.offTheRecord,
-                    onStrip: downloadStripModel.indexOf(record) >= 0
+                    stripIndex: downloadStripModel.indexOf(record)
                 }))
         }
         return records
@@ -621,7 +621,11 @@ QtObject {
             return
         const dtos = records.filter(dto => !!dto)
         const restored = d.restore(dtos) ?? []
-        downloadStripModel = restored.filter((record, i) => record && !!dtos[i].onStrip)
+        downloadStripModel = restored
+            .map((record, i) => ({ record, at: dtos[i].stripIndex ?? -1 }))
+            .filter(entry => entry.record && entry.at >= 0)
+            .sort((a, b) => a.at - b.at)
+            .map(entry => entry.record)
     }
 
     /// Clear Download History Records only — files on disk are left alone (ADR 0006).

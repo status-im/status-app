@@ -538,6 +538,26 @@ Item {
             compare(next.downloadStripModel[0], next.downloadModel[store.downloadModel.indexOf(shown)])
         }
 
+        // The strip shows the newest first.
+        function test_restoreRecords_keepsTheStripOrder() {
+            const store = createStoreWithPrefs()
+            const first = createTemporaryObject(fakeDownloadComponent, root)
+            const older = store.addDownload(first)
+            store.acceptLiveDownload(first, older)
+            const second = createTemporaryObject(fakeDownloadComponent, root)
+            const newer = store.addDownload(second)
+            store.acceptLiveDownload(second, newer)
+            compare(store.downloadStripModel, [newer, older])
+
+            const next = createStoreWithPrefs()
+            next.preferencesStore = store.preferencesStore
+            next.restoreRecords(store.captureRecords())
+
+            compare(next.downloadStripModel.length, 2)
+            compare(next.downloadStripModel[0], next.downloadModel[store.downloadModel.indexOf(newer)])
+            compare(next.downloadStripModel[1], next.downloadModel[store.downloadModel.indexOf(older)])
+        }
+
         function test_history_restore_incompleteBecomesInterrupted() {
             const prefs = createTemporaryObject(fakePreferencesComponent, root)
             prefs.setDownloadHistoryRaw(JSON.stringify([{
