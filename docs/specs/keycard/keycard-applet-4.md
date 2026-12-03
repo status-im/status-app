@@ -164,6 +164,7 @@ altitudes: [unit, component, manual]
 - **Sources**: #22984; status-im/status-keycard-qt#40; status-im/keycard-qt#16
 - **Rulings**:
   - 2026-10-30, @saledjenic, meaning open, https://github.com/status-im/status-app/issues/23000#issuecomment-6520160289: question 11. The reply asks why this matters; if another key signed a card, its owner sees the warning after the update. Release check: #22999. Effect: none.
+  - 2026-11-12, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/23000#issuecomment-6823123956: question 11. Every Keycard produced so far is signed with the same CA key, `029AB99EE1E7A71BDF45B3F9C58C99866FF1294D2C1E304E228A86E10C3343501C`, the one the library trusts. Effect: none.
   - 2026-10-30, @saledjenic, confirmed by owner (@sunleos), https://github.com/status-im/status-app/issues/23000#issuecomment-6520160289: question 4. The app checks which CA signed the certificate and still shows the PIN field for an uncertified card, as the default said. Effect: none.
 
 ### SC-APLT-16: A blank 3.x card has no card ID, so the app learns whether it is certified only after the
@@ -187,12 +188,13 @@ altitudes: [unit, component, manual]
 ### SC-APLT-18: A card made by Keycard, 3.x or 4.x, MUST show no warning
 altitudes: [unit, component, manual]
 
-- **Requirement**: A card made by Keycard, 3.x or 4.x, MUST show no warning. The library trusts one CA key; the production list is still to be confirmed (#22999). Simulator builds also trust the simulator's test CA. See question 11.
+- **Requirement**: A card made by Keycard, 3.x or 4.x, MUST show no warning. The library trusts one CA key, which signed every Keycard produced so far; the release check is #22999. Simulator builds also trust the simulator's test CA. See question 11.
 - **Group**: Card trust
 - **Release**: in 2.40
 - **Sources**: status-im/keycard-qt#16; status-im/status-keycard-qt#40; question 11
 - **Rulings**:
   - 2026-10-30, @saledjenic, meaning open, https://github.com/status-im/status-app/issues/23000#issuecomment-6520160289: question 11. The reply asks why this matters; if another key signed a card, its owner sees the warning after the update. Release check: #22999. Effect: none.
+  - 2026-11-12, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/23000#issuecomment-6823123956: question 11. Every Keycard produced so far is signed with the same CA key, `029AB99EE1E7A71BDF45B3F9C58C99866FF1294D2C1E304E228A86E10C3343501C`, the one the library trusts. Effect: text changed.
 
 ### SC-APLT-19: Every Keycard flow with a 3.x card MUST work as in 2.39: create, login, wrong PIN, unblock
 altitudes: [manual]
@@ -203,6 +205,7 @@ altitudes: [manual]
 - **Sources**: #22984; spec KCON; spec AUTH
 - **Rulings**:
   - 2026-10-30, @saledjenic, meaning open, https://github.com/status-im/status-app/issues/23000#issuecomment-6520160289: question 11. The reply asks why this matters; if another key signed a card, its owner sees the warning after the update. Release check: #22999. Effect: none.
+  - 2026-11-12, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/23000#issuecomment-6823123956: question 11. Every Keycard produced so far is signed with the same CA key, `029AB99EE1E7A71BDF45B3F9C58C99866FF1294D2C1E304E228A86E10C3343501C`, the one the library trusts. Effect: none.
 
 ### SC-APLT-20: A profile created in 2.39 with a 3.x card MUST log in after the update to 2.40, with its s
 altitudes: [backend, manual]
@@ -230,6 +233,7 @@ altitudes: [manual]
 - **Sources**: status-im/keycard-qt#16; question 5
 - **Rulings**:
   - 2026-10-30, @saledjenic, meaning open, https://github.com/status-im/status-app/issues/23000#issuecomment-6520160289: question 5. A reset does not change the applet version; what the app does with a reset card that keeps its instance UID is still open. Effect: none.
+  - 2026-11-12, @saledjenic, meaning open, https://github.com/status-im/status-app/issues/23000#issuecomment-6823123956: question 5. A 4.x card has no stored instance UID: the library derives it from the identity public key, which is written once when the applet is installed and cannot be changed. Whether the app sets up a reset card as a new card is still open. Effect: none.
 
 ### SC-APLT-23: On Android and iOS, a 4.x card over NFC MUST behave as on desktop (A1 to A18)
 altitudes: [manual]
@@ -271,3 +275,4 @@ altitudes: [manual]
 | Rev | Date       | Change |
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 26 live rows of #23000 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
+| 2   | 2026-12-02 | SC-APLT-18: the "still to be confirmed" clause replaced, now that the owner of question 11 confirmed on 12 November that every Keycard produced so far is signed with the one CA key the library trusts. That ruling is also on SC-APLT-15 and SC-APLT-19, and the 12 November note on question 5 is on SC-APLT-22. |
