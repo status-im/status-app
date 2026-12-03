@@ -13,6 +13,7 @@ Item {
 
     property alias highlightItem: statusChatList.highlightItem
     property alias footer: statusChatList.footer
+    property alias ignoreCategoryCollapse: statusChatList.ignoreCategoryCollapse
 
     property var model: []
     property bool showCategoryActionButtons: false

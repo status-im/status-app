@@ -142,7 +142,7 @@ Item {
             let threadIndex = -1
             let parentId = ""
             for (let i = 0; i < model.count; ++i) {
-                if (!model.get(i).isCategory) {
+                if (!model.get(i).isCategory && (data.contacts || !!model.get(i).categoryId)) {
                     if (!parentId)
                         parentId = model.get(i).itemId
                     else {
@@ -177,11 +177,15 @@ Item {
                 list = findChild(chatView, "statusChatListAndCategoriesChatList")
             }
             verify(!!list)
-            function threadVisible(rows = list.model) {
+            function rowVisible(id, rows) {
                 for (let i = 0; i < rows.ModelCount.count; ++i)
-                    if (SQUtils.ModelUtils.get(rows, i, "itemId") === threadId)
+                    if (SQUtils.ModelUtils.get(rows, i, "itemId") === id)
                         return true
                 return false
+            }
+
+            function threadVisible(rows = list.model) {
+                return rowVisible(threadId, rows)
             }
 
             // Not followed and not opened: hidden
@@ -201,12 +205,32 @@ Item {
             search.visible = true
             search.text = "Searchable followed thread"
             tryVerify(() => threadVisible(visibleRows))
-            model.setProperty(threadIndex, "hidden", true)
-            tryVerify(() => !threadVisible(visibleRows))
-            model.setProperty(threadIndex, "hidden", false)
-            tryVerify(() => threadVisible(visibleRows))
+
+            const categoryId = model.get(threadIndex).categoryId
+            if (!data.contacts) {
+                harness.mock.setActiveChat("channel-u-0")
+                harness.mock.setCategoryOpened(categoryId, false)
+                verify(model.get(threadIndex).hidden)
+                tryVerify(() => threadVisible(visibleRows))
+
+                model.setProperty(threadIndex, "shouldBeHiddenBecausePermissionsAreNotMet", true)
+                tryVerify(() => !threadVisible(visibleRows))
+                model.setProperty(threadIndex, "shouldBeHiddenBecausePermissionsAreNotMet", false)
+                tryVerify(() => threadVisible(visibleRows))
+
+                search.text = "channel-0-0"
+                tryVerify(() => rowVisible(parentId, visibleRows))
+                search.text = "Category 0"
+                tryVerify(() => rowVisible(categoryId, visibleRows))
+            }
+
             search.visible = false
             tryVerify(() => !threadVisible(visibleRows))
+            if (!data.contacts) {
+                tryVerify(() => !rowVisible(parentId, visibleRows))
+                compare(model.get(threadIndex).categoryOpened, false)
+                harness.mock.setCategoryOpened(categoryId, true)
+            }
             compare(model.get(threadIndex).hiddenByCollapsedThreads, true)
             model.setProperty(threadIndex, "hiddenByCollapsedThreads", false)
             tryVerify(() => threadVisible(visibleRows))
