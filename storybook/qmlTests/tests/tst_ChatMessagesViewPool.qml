@@ -798,6 +798,33 @@ Item {
             compare(module.jumpCalls.length, 0)
         }
 
+        // a live jump while the deferred one waits for its page: the latest wins
+        function test_aLiveJumpBeatsADeferredOne() {
+            prewarmedPool()
+            const module = moduleA.messagesModule
+            module.loading = true
+            module.readingPositions.jump = "a-200"
+
+            const view = createTemporaryObject(viewComp, root, { rowPool: pool })
+            verify(!!view)
+            const lv = view.chatLogView
+
+            module.scrollToMessage(150)
+            messagesA.append(makeMessage("a", 200))
+            module.loading = false
+
+            tryVerify(() => {
+                if (lv.busy)
+                    return false
+                const row = lv.rowForKey("a-150")
+                const offset = row >= 0 ? lv.viewportOffsetToRow(row) : NaN
+                return !isNaN(offset) && Math.abs(offset) < lv.height
+            }, 5000, "the live jump target is on screen")
+            const row = lv.rowForKey("a-200")
+            verify(row < 0 || Math.abs(lv.viewportOffsetToRow(row)) >= lv.height,
+                   "the deferred jump did not win")
+        }
+
         // the target left the model before the view was built: the backend
         // is asked to bring it back
         function test_aJumpToAMessageNoLongerLoadedAsksTheBackend() {

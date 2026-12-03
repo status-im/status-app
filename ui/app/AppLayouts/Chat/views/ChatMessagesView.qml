@@ -600,6 +600,9 @@ Item {
 
             d.toNewest = false
             d.jumpKey = key
+            d.deferredJump = ""
+            d.deferredRecord = null
+            d.pendingRestore = null
 
             if (chatLogView.rowForKey(key) < 0)
                 d.moveWindowAsBatch(() => messageWindow.moveToKey(key))
