@@ -35,6 +35,7 @@ Item {
     property bool highlightItem: true
     property bool showCategoryActionButtons: false
     property bool showThreads: true
+    property bool ignoreCategoryCollapse: false
     property bool isMobile: Utils.isMobile
 
     property alias statusChatListItems: statusChatListItems
@@ -75,6 +76,7 @@ Item {
                 ValueFilter {
                     roleName: "hidden"
                     value: false
+                    enabled: !root.ignoreCategoryCollapse
                 },
                 ValueFilter {
                     roleName: "isThread"
