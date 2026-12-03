@@ -152,7 +152,6 @@ Item {
             store.curatedCommunitiesRefreshError = Constants.CuratedCommunitiesRefreshError.None
             store.curatedCommunitiesLoading = false
             compare(loader.active, true)
-            waitForRendering(layout)
             verify(gridY(layout) > hiddenGridY)
 
             tryCompare(loader, "active", false)
@@ -373,7 +372,7 @@ Item {
         }
 
         function test_refreshIndicatorIsNotShownWhenTheRequestedRefreshDoesNotStart() {
-            const { layout, store } = createLoadedLayout()
+            const { layout, store } = createLoadedLayout({ pullToRefreshEnabled: true })
             store.curatedCommunitiesRefreshError = Constants.CuratedCommunitiesRefreshError.Full
             const pill = errorPill(layout)
             waitForRendering(pill)

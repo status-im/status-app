@@ -2,6 +2,7 @@ import options, unittest
 
 import app/core/eventemitter
 import app/core/signals/signals_manager
+import app/core/signals/signal_type_scan
 import app/core/signals/remote_signals/signal_type
 import app/core/signals/remote_signals/community
 
@@ -120,8 +121,10 @@ suite "curated communities refresh signals":
     check finished[1].runId.isNone
 
   test "the removed per community signal is not a known signal":
+    check not isKnownSignalType("curated.communities.refresh.resolved")
+
     var received = 0
-    emitter.on("curated.communities.refresh.resolved") do(a: Args):
+    emitter.on("signal:curated.communities.refresh.resolved") do(a: Args):
       inc received
 
     manager.processSignal(

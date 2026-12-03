@@ -29,6 +29,10 @@ Item {
             marketEnabled = false
             browserEnabled = false
             showEnabledSectionsOnly = true
+            const portal = SQUtils.ModelUtils.indexOf(sectionsModel, "sectionType",
+                                                      Constants.appSection.communitiesPortal)
+            if (portal >= 0)
+                sectionsModel.setProperty(portal, "hasNotification", false)
         }
     }
 

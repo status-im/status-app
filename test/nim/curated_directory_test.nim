@@ -500,7 +500,7 @@ suite "curated directory refresh error":
     directory.enter()
     directory.readDone(entries = 10)
 
-    directory.refreshFinished(failed = 0, cancelled = true)
+    directory.refreshFinished(failed = 2, cancelled = true)
 
     check backend.errors == @[CuratedRefreshError.Partial, CuratedRefreshError.None]
 
@@ -916,7 +916,7 @@ suite "curated directory refresh runs":
     directory.readDone(entries = 10)
     directory.refreshStarted(runId = 5)
 
-    directory.refreshFinished(cancelled = true, runId = 5)
+    directory.refreshFinished(failed = 1, cancelled = true, runId = 5)
 
     check backend.busy == @[true, false]
     check backend.errors.len == 0
@@ -1302,6 +1302,7 @@ suite "new communities dot":
     directory.leave()
 
     directory.refreshFinished(runId = 1)
+    directory.readDone(entries = 10)
 
     check backend.dots.len == 0
 

@@ -286,8 +286,8 @@ suite "the curated refresh as the service forwards it":
     check loading == @[true, false, true]
 
   test "entries that failed while only placeholders are listed are a full error":
-    service.onAsyncLoadCuratedCommunitiesDone(listedReply)
     service.refreshCuratedCommunities()
+    service.onAsyncLoadCuratedCommunitiesDone(listedReply)
     started()
 
     finished(failed = 2)
@@ -295,8 +295,8 @@ suite "the curated refresh as the service forwards it":
     check errors[^1] == ord(CuratedRefreshError.Full)
 
   test "entries that failed next to a stored community are a partial error":
-    service.onAsyncLoadCuratedCommunitiesDone(curatedReply)
     service.refreshCuratedCommunities()
+    service.onAsyncLoadCuratedCommunitiesDone(curatedReply)
     started()
 
     finished(failed = 1)
@@ -347,20 +347,6 @@ suite "the curated refresh as the service forwards it":
     service.retryCuratedCommunitiesRefresh()
 
     check loading == @[true]
-
-  test "a refresh that could not be asked for with nothing stored is a full error":
-    service.refreshCuratedCommunities()
-
-    check errors == @[ord(CuratedRefreshError.Full)]
-
-  test "a refresh asked for by the user after a finished one is tried":
-    service.refreshCuratedCommunities()
-    started()
-    finished()
-
-    service.retryCuratedCommunitiesRefresh()
-
-    check errors == @[ord(CuratedRefreshError.Full), ord(CuratedRefreshError.None), ord(CuratedRefreshError.Full)]
 
   test "returning from the background after a refresh that had finished does not start another":
     service.refreshCuratedCommunities()

@@ -505,7 +505,8 @@ private slots:
         QVERIFY(decodeBucket(bannerSize.width() * 2.0) < decodeBucket(bannerSize.width() * 3.0));
 
         // the same capped decode at 3x: no reload
-        QSignalSpy reloaded(banner, SIGNAL(statusChanged(QQuickImageBase::Status)));
+        QSignalSpy reloaded(qobject_cast<QQuickImageBase*>(banner), &QQuickImageBase::statusChanged);
+        QVERIFY(reloaded.isValid());
         setDevicePixelRatio(window, 3.0);
         QCOMPARE(window->devicePixelRatio(), 3.0);
         QTest::qWait(50);
