@@ -1467,7 +1467,7 @@ Item {
 
         browserEnabled: d.isBrowserEnabled
         thirdpartyServicesEnabled: appMain.rootStore.thirdpartyServicesEnabled
-        browserFn: () => browserLayoutContainer.item
+        browserFn: () => browserLayoutContainer
         showBrowserFn: () => globalConns.onAppSectionBySectionTypeChanged(Constants.appSection.browser)
         releaseFn: fileUrl => SystemUtils.releaseOpenedFileUrl(fileUrl)
         notifyFn: message => Global.displayToastMessage(message, "", "info", false,

@@ -204,13 +204,6 @@ StatusSectionLayout {
         }
     }
 
-    Connections {
-        target: typeof browserSection !== "undefined" ? browserSection : null
-        function onOpenUrl(url: string) {
-            root.openUrlInNewTab(url);
-        }
-    }
-
     QtObject {
         id: _internal
 

@@ -52,11 +52,12 @@ StatusSectionLoader {
     /// Opens `url` in a new Tab, now or as soon as the layout is there (it may
     /// be dropped, or not loaded until the app comes to the front).
     function openUrlInNewTab(url) {
-        if (root.item && root.status === Loader.Ready) {
-            root.item.openUrlInNewTab?.(url)
-            return
-        }
-        d.pendingUrls = d.pendingUrls.concat([url])
+        d.open({ url: url })
+    }
+
+    /// Opens an Opened File in a Tab, now or as soon as the layout is there.
+    function openOpenedFile(fileUrl, refused) {
+        d.open({ fileUrl: fileUrl, refused: refused })
     }
 
     active: root.keepLoaded
@@ -107,7 +108,25 @@ StatusSectionLoader {
         // Holder for the per-load store instances; rebuilt on each privacy-wall toggle.
         property QtObject storeParent: null
 
-        property var pendingUrls: []
+        // Urls and Opened Files waiting for the layout, in arrival order.
+        property var pendingOpens: []
+
+        function open(request) {
+            if (root.item && root.status === Loader.Ready)
+                d.deliver(root.item, request)
+            else
+                d.pendingOpens = d.pendingOpens.concat([request])
+        }
+
+        // BrowserPrivacyWall (privacy mode) opens nothing.
+        function deliver(layout, request) {
+            if (request.fileUrl === undefined)
+                layout.openUrlInNewTab?.(request.url)
+            else if (layout.openOpenedFile)
+                layout.openOpenedFile(request.fileUrl, request.refused)
+            else
+                SystemUtils.releaseOpenedFileUrl(request.fileUrl)
+        }
 
         // The Tab set, back/forward histories and Download Records (private
         // ones are in no History) across layout unloads.
@@ -208,16 +227,19 @@ StatusSectionLoader {
     }
     onLoaded: {
         item.visible = true
-        const urls = d.pendingUrls
-        d.pendingUrls = []
-        // BrowserPrivacyWall (privacy mode) opens no Tabs.
-        if (item.openUrlInNewTab)
-            urls.forEach(url => item.openUrlInNewTab(url))
+        const requests = d.pendingOpens
+        d.pendingOpens = []
+        requests.forEach(request => d.deliver(item, request))
     }
 
     Connections {
         target: root.rootStore
         function onThirdpartyServicesEnabledChanged() { root.loadSection() }
+    }
+
+    Connections {
+        target: typeof browserSection !== "undefined" ? browserSection : null
+        function onOpenUrl(url: string) { root.openUrlInNewTab(url) }
     }
 
     Connections {

@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 
+import AppLayouts.Browser
 import AppLayouts.stores as AppStores
 
 import mainui.sectionLoaders
@@ -38,9 +39,38 @@ Item {
         }
     }
 
+    Component {
+        id: deliveryComp
+
+        OpenedFileDelivery {}
+    }
+
     TestCase {
         name: "BrowserLoader"
         when: windowShown
+
+        // The layout loads only once the Browser is in front: an Opened File
+        // arriving before that waits for it instead of being refused.
+        function test_anOpenedFileWaitsForTheLayout() {
+            const loader = createTemporaryObject(loaderComp, root, { sectionCurrent: true,
+                                                                      appInBackground: true })
+            const released = []
+            const messages = []
+            const delivery = createTemporaryObject(deliveryComp, root, {
+                browserFn: () => loader,
+                releaseFn: fileUrl => released.push(fileUrl),
+                notifyFn: message => messages.push(message)
+            })
+
+            delivery.deliver("file:///tmp/a.pdf", false)
+            let delivered = false
+            Qt.callLater(() => delivered = true)
+            tryVerify(() => delivered)
+
+            verify(!loader.item)
+            compare(released, [])
+            compare(messages, [])
+        }
 
         function test_nothingLoadsBeforeTheFirstVisit() {
             const loader = createTemporaryObject(loaderComp, root, { sectionEnabled: true })
