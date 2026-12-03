@@ -36,6 +36,12 @@ proc getActiveChats*(): RpcResponse[JsonNode] =
   let payload = %* []
   result = callPrivateRPC("activeChats".prefix, payload)
 
+proc collapsedChatThreads*(): RpcResponse[JsonNode] =
+  callPrivateRPC("collapsedChatThreads".prefix)
+
+proc toggleCollapsedChatThreads*(chatId: string, collapsed: bool): RpcResponse[JsonNode] =
+  callPrivateRPC("toggleCollapsedChatThreads".prefix, %* [{"chatId": chatId, "collapsed": collapsed}])
+
 proc sectionUnreadCounts*(includeThreads: bool): RpcResponse[JsonNode] =
   callPrivateRPC("sectionUnreadCounts".prefix, %* [{"includeThreads": includeThreads}])
 

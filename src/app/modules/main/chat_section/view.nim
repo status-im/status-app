@@ -383,6 +383,9 @@ QtObject:
     self.model.changeCategoryOpened(categoryId, not collapsed)
     self.delegate.toggleCollapsedCommunityCategoryAsync(categoryId, collapsed)
 
+  proc toggleCollapsedThreads*(self: View, chatId: string, collapsed: bool) {.slot.} =
+    self.delegate.toggleCollapsedThreads(chatId, collapsed)
+
   proc reorderCommunityChat*(self: View, categoryId: string, chatId: string, position: int) {.slot} =
     self.delegate.reorderCommunityChat(categoryId, chatId, position)
 

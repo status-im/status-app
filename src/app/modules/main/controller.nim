@@ -288,6 +288,8 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_COMMUNITY_LEFT) do(e:Args):
     let args = CommunityIdArgs(e)
+    for chat in self.chatService.getChatsForCommunity(args.communityId):
+      self.chatService.forgetThreadsCollapsed(chat.id)
     self.delegate.communityLeft(args.communityId)
 
   self.events.on(SIGNAL_COMMUNITY_EDITED) do(e:Args):
@@ -394,7 +396,14 @@ proc init*(self: Controller) =
 
   self.events.on(chat_service.SIGNAL_CHAT_LEFT) do(e: Args):
     let args = chat_service.ChatArgs(e)
+    self.chatService.forgetThreadsCollapsed(args.chatId)
     self.delegate.onChatLeft(args.chatId)
+
+  self.events.on(SIGNAL_COMMUNITY_CHANNEL_DELETED) do(e: Args):
+    self.chatService.forgetThreadsCollapsed(CommunityChatIdArgs(e).chatId)
+
+  self.events.on(SIGNAL_CONTACT_BLOCKED) do(e: Args):
+    self.chatService.forgetThreadsCollapsed(contacts_service.ContactArgs(e).contactId)
 
   self.events.on(SIGNAL_COMMUNITY_MY_REQUEST_ADDED) do(e: Args):
     self.delegate.onMyRequestAdded();

@@ -1,5 +1,5 @@
 import nimqml, tables, json, sequtils, chronicles, os, strutils, uuids, base64
-import std/[times, os]
+import std/[times, os, sets]
 import ../../common/utils as common_utils
 
 import app/core/tasks/[qt, threadpool]
@@ -127,6 +127,10 @@ type
   ThreadMetadataArgs* = ref object of Args
     threads*: seq[thread_dto.ThreadDto]
 
+  ThreadsCollapseSavedArgs* = ref object of Args
+    chatId*: string
+    collapsed*: bool
+
   SectionUnreadCountsUpdatedArgs* = ref object of Args
     counts*: Table[string, SectionUnreadCounts]
 
@@ -143,6 +147,7 @@ const SIGNAL_SENDING_SUCCESS* = "messageSendingSuccess"
 const SIGNAL_SENDING_STARTED* = "sendingStarted"
 const SIGNAL_SENDING_FINISHED* = "sendingFinished"
 const SIGNAL_CHAT_THREADS_UPDATED* = "chatThreadsUpdated"
+const SIGNAL_THREADS_COLLAPSE_SAVED* = "threadsCollapseSaved"
 const SIGNAL_MESSAGE_REMOVE* = "messageRemove"
 const SIGNAL_CHAT_MUTED* = "chatMuted"
 const SIGNAL_CHAT_UNMUTED* = "chatUnmuted"
@@ -169,6 +174,9 @@ QtObject:
     events: EventEmitter
     chats: Table[string, ChatDto] # [chat_id, ChatDto]
     contactService: contact_service.Service
+    collapsedThreadChatIds: HashSet[string]
+    # Keep one write in flight per chat. False means it was invalidated by a close.
+    pendingThreadsCollapseSaves: Table[string, bool]
     # In-flight sends by token, so a chat that loads after the announcement
     # can still echo them.
     pendingSends: OrderedTable[string, SendingStartedArgs]
@@ -196,6 +204,8 @@ QtObject:
     result.threadpool = threadpool
     result.contactService = contactService
     result.chats = initTable[string, ChatDto]()
+    result.collapsedThreadChatIds = initHashSet[string]()
+    result.pendingThreadsCollapseSaves = initTable[string, bool]()
     result.sectionCountsTimer = QTimer.create()
     result.sectionCountsTimer.setSingleShot(true)
     let svc = result
@@ -347,8 +357,66 @@ QtObject:
       error "error get active chats: ", msg = e.msg
       self.events.emit(SIGNAL_CHATS_LOADING_FAILED, Args())
 
+  proc loadCollapsedChatThreads(self: Service) =
+    try:
+      let response = status_chat.collapsedChatThreads()
+      self.collapsedThreadChatIds.clear()
+      if not response.result.isNil and response.result.kind == JArray:
+        for entry in response.result:
+          let chatId = entry{"chatId"}.getStr()
+          if chatId.len > 0:
+            self.collapsedThreadChatIds.incl(chatId)
+    except RpcException as e:
+      error "failed to load collapsed chat threads", msg = e.msg
+
+  proc areThreadsCollapsed*(self: Service, chatId: string): bool =
+    chatId in self.collapsedThreadChatIds
+
+  proc forgetThreadsCollapsed*(self: Service, chatId: string) =
+    self.collapsedThreadChatIds.excl(chatId)
+    if self.pendingThreadsCollapseSaves.hasKey(chatId):
+      self.pendingThreadsCollapseSaves[chatId] = false
+
+  proc startThreadsCollapseSave(self: Service, chatId: string, collapsed, publishResult: bool) =
+    self.pendingThreadsCollapseSaves[chatId] = publishResult
+    self.threadpool.start(AsyncSaveThreadsCollapsedTaskArg(
+      tptr: asyncSaveThreadsCollapsedTask,
+      vptr: cast[uint](self.vptr),
+      slot: "onThreadsCollapseSaveDone",
+      chatId: chatId,
+      collapsed: collapsed,
+    ))
+
+  proc saveThreadsCollapsedAsync*(self: Service, chatId: string, collapsed: bool) =
+    if not self.pendingThreadsCollapseSaves.hasKey(chatId):
+      self.startThreadsCollapseSave(chatId, collapsed, publishResult = true)
+
+  proc onThreadsCollapseSaveDone(self: Service, payload: string) {.slot.} =
+    let response = takeTyped[ThreadsCollapseSaveResult](payload)
+    if response.isNil:
+      return
+    var publishResult: bool
+    if not self.pendingThreadsCollapseSaves.pop(response.chatId, publishResult):
+      return
+    if not publishResult:
+      # A queued write can reach Go after the chat has already been reopened.
+      if response.collapsed and response.error.len == 0:
+        self.startThreadsCollapseSave(response.chatId, collapsed = false, publishResult = false)
+      return
+    if response.error.len > 0:
+      error "failed to save collapsed chat threads", chatId = response.chatId, msg = response.error
+      return
+
+    if response.collapsed:
+      self.collapsedThreadChatIds.incl(response.chatId)
+    else:
+      self.collapsedThreadChatIds.excl(response.chatId)
+    self.events.emit(SIGNAL_THREADS_COLLAPSE_SAVED,
+      ThreadsCollapseSavedArgs(chatId: response.chatId, collapsed: response.collapsed))
+
   proc init*(self: Service) =
     self.doConnect()
+    self.loadCollapsedChatThreads()
 
     self.sectionCountsEnabled = true
     self.asyncGetActiveChats()

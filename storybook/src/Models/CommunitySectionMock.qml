@@ -181,6 +181,7 @@ QtObject {
 
         signal openNoPermissionsToJoinPopup(string communityName, string chatName, string communityId, string chatId)
         signal permissionSavedSuccessfully()
+        signal threadsCollapseRequested(string chatId, bool collapsed)
 
         function isCommunity() { return true }
         function setActiveItem(id) { root.setActiveChat(id) }
@@ -225,6 +226,7 @@ QtObject {
             lastReorder = ({ categoryId: categoryId, chatId: chatId, to: position })
             d.applyChatReorder(categoryId, chatId, position)
         }
+        function toggleCollapsedThreads(chatId, collapsed) { threadsCollapseRequested(chatId, collapsed) }
         function toggleCollapsedCommunityCategory(categoryId, collapsed) { root.setCategoryOpened(categoryId, !collapsed) }
         function removeUserFromCommunity(pubKey) {}
         function banUserFromCommunity(pubKey, deleteAllMessages) {}
