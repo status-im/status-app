@@ -42,6 +42,21 @@ block with a new number that supersedes the old one. QA then refreshes the issue
 posts a revision comment saying what changed, who decided it and which tests to re-check. An edit
 to the generated table on the issue is read as a proposal and decided the same way.
 
+## Reading a Ruling
+
+A Ruling is one line: the date, who answered, a state, a link, the question number on the test plan,
+what was decided, and the effect on the requirement's words. The state is one of four:
+
+- `confirmed by owner`: the person the question names answered it.
+- `answered by someone else, not confirmed (@x)`: someone else answered, or QA read the answer in a
+  document or a merged pull request. @x owns the question and has not confirmed yet; a comment from
+  @x on the test plan changes the ruling.
+- `default applied`: nobody answered, and QA uses the default written on the question.
+- `meaning open`: the answers disagree, and QA has asked on the test plan.
+
+`Effect: none` means the requirement's words did not change. `Effect: text changed` means they did,
+or that the row is new.
+
 ## Format and numbers
 
 The Status spec template, extended with `Requirement`, `Group`, `Release`, `Sources` and `Rulings`
