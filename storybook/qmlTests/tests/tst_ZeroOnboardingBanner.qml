@@ -60,6 +60,21 @@ Item {
             verify(setPassword.mapToItem(banner, 0, 0).x < createOrLogin.mapToItem(banner, 0, 0).x)
         }
 
+        // The border encloses the padding: no style inset draws it over the text
+        function test_buttonBorderEnclosesThePadding_data() {
+            return [
+                { tag: "set password", banner: passwordBannerComponent, button: "setPasswordButton" },
+                { tag: "create or log in", banner: passwordBannerComponent, button: "createOrLoginButton" },
+                { tag: "ok", banner: termsBannerComponent, button: "okButton" },
+            ]
+        }
+        function test_buttonBorderEnclosesThePadding(data) {
+            const button = findChild(createBanner(data.banner), data.button)
+            compare(button.background.y, 0)
+            compare(button.background.height, button.height)
+            verify(button.contentItem.y >= button.topPadding)
+        }
+
         function test_passwordBannerCollapses() {
             const banner = createBanner(passwordBannerComponent)
             verify(banner.collapsible)

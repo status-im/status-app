@@ -129,7 +129,7 @@ Item {
         function test_titleDefaultsAndOverrides() {
             const handler = createTemporaryObject(handlerComponent, root)
             let p = require(handler)
-            compare(p.title, qsTr("Create profile password"))
+            compare(p.title, qsTr("Create password"))
             p.close()
             tryVerify(() => !popup())
 
@@ -173,7 +173,7 @@ Item {
             compare(keychainStub.saveCalls.length, 0)
         }
 
-        function test_cancelCancelsTheAction() {
+        function test_cancelButtonCancelsTheAction() {
             const handler = createTemporaryObject(handlerComponent, root)
             const p = require(handler)
             mouseClick(findChild(p, "createPasswordCancelButton"))

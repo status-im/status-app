@@ -33,6 +33,11 @@ ColumnLayout {
     property string recoverText: qsTr("You will not be able to recover this password if it is lost.")
     property string strengthenText: qsTr("Minimum %n character(s)", "", Constants.minPasswordLength)
     property bool highSizeIntro: false
+    // false leaves the fields to their placeholders
+    property bool fieldLabelsVisible: true
+    // On the left of the minimum-length hint, above the first field
+    property Item leadingHint: null
+    property real componentHintsTopMargin: 0
 
     property int contentAlignment: Qt.AlignHCenter
 
@@ -173,6 +178,7 @@ ColumnLayout {
     ColumnLayout {
         id: introColumn
 
+        visible: !!root.introText || !!root.recoverText
         Layout.fillWidth: true
         Layout.topMargin: -6
         Layout.alignment: root.contentAlignment
@@ -190,6 +196,7 @@ ColumnLayout {
 
         StatusBaseText {
             Layout.fillWidth: true
+            visible: !!text
             text: root.recoverText
             horizontalAlignment: root.contentAlignment
             font.pixelSize: root.highSizeIntro ? Theme.primaryTextFontSize : Theme.tertiaryTextFontSize
@@ -249,10 +256,15 @@ ColumnLayout {
         RowLayout {
             StatusBaseText {
                 Layout.fillWidth: true
+                visible: root.fieldLabelsVisible
                 text: qsTr("Choose password")
                 elide: Text.ElideRight
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
+            }
+            LayoutItemProxy {
+                visible: !!root.leadingHint
+                target: root.leadingHint
             }
             Item { Layout.fillWidth: true }
 
@@ -319,6 +331,7 @@ ColumnLayout {
         RowLayout {
             StatusBaseText {
                 Layout.fillWidth: true
+                visible: root.fieldLabelsVisible
                 text: qsTr("Repeat password")
                 elide: Text.ElideRight
                 wrapMode: Text.Wrap
@@ -344,7 +357,7 @@ ColumnLayout {
             z: root.zFront
             Layout.fillWidth: true
             Layout.alignment: root.contentAlignment
-            placeholderText: qsTr("Type password")
+            placeholderText: root.fieldLabelsVisible ? qsTr("Type password") : qsTr("Repeat password")
             echoMode: showPassword ? TextInput.Normal : TextInput.Password
             rightPadding: showHideConfirmIcon.width + showHideConfirmIcon.anchors.rightMargin + Theme.padding / 2
 
@@ -398,6 +411,7 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
+        Layout.topMargin: root.componentHintsTopMargin
         implicitHeight: indicators.implicitHeight
 
         Flow {

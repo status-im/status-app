@@ -5256,8 +5256,16 @@ Envía una solicitud de contacto a la persona con la que quieres chatear, podrá
 <context>
     <name>CreatePasswordForm</name>
     <message>
-        <source>This password can’t be recovered</source>
-        <translation type="unfinished">Esta contraseña no se puede recuperar</translation>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your password is local to this device. Status doesn&apos;t know it and cannot recover or reset it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>≥%1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5290,31 +5298,23 @@ Recuerda tu contraseña y no la compartas con nadie.</translation>
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create profile password</source>
-        <translation type="unfinished">Crear contraseña de perfil</translation>
-    </message>
-    <message>
-        <source>Can’t be recovered</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The password used for this profile can&apos;t be recovered,&lt;br/&gt;to adopt this profile you need to set a new password.</source>
-        <translation type="unfinished"></translation>
+        <source>Create password</source>
+        <translation type="unfinished">Crear contraseña</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation type="unfinished">Cancelar</translation>
     </message>
     <message>
-        <source>Set password</source>
-        <translation type="unfinished"></translation>
+        <source>Confirm</source>
+        <translation type="unfinished">Confirmar</translation>
     </message>
 </context>
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create profile password</source>
-        <translation type="unfinished">Crear contraseña de perfil</translation>
+        <source>Create password</source>
+        <translation type="unfinished">Crear contraseña</translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>

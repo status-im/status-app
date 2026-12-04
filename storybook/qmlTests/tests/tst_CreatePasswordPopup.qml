@@ -56,7 +56,7 @@ Item {
 
         function test_defaultTitle() {
             const popup = createPopup()
-            compare(popup.title, qsTr("Create profile password"))
+            compare(popup.title, qsTr("Create password"))
         }
 
         function test_customTitle() {
@@ -77,7 +77,21 @@ Item {
             compare(findChild(popup, "createPasswordIntroText").text, qsTr("Can’t be recovered"))
             const info = findChild(popup, "createPasswordInfoButton")
             verify(info.visible)
-            compare(info.tooltip.text, qsTr("The password used for this profile can't be recovered,<br/>to adopt this profile you need to set a new password."))
+            compare(info.tooltip.text, qsTr("Your password is local to this device. Status doesn't know it and cannot recover or reset it"))
+        }
+
+        // One line above the first field: the intro on the left, the length hint on the right
+        function test_introSharesTheLengthHintRow() {
+            const popup = createPopup()
+            const intro = findChild(popup, "createPasswordIntroText")
+            const hint = findChild(popup, "passwordViewMinCharsText")
+            const field = findChild(popup, "passwordViewNewPassword")
+            compare(hint.text, "≥10")
+            const introBox = intro.mapToItem(popup.contentItem, 0, 0)
+            const hintBox = hint.mapToItem(popup.contentItem, 0, 0)
+            compare(introBox.y + intro.height / 2, hintBox.y + hint.height / 2)
+            verify(introBox.x + intro.width < hintBox.x)
+            verify(hintBox.y + hint.height <= field.mapToItem(popup.contentItem, 0, 0).y)
         }
 
         function test_togglesOnByDefault() {
@@ -131,6 +145,28 @@ Item {
             compare(submittedSpy.count, 1)
             compare(submittedSpy.signalArguments[0][1], false)
             compare(submittedSpy.signalArguments[0][2], false)
+        }
+
+        // The fields carry no labels, only placeholders
+        function test_fieldsUsePlaceholders() {
+            const popup = createPopup()
+            const form = findChild(popup, "createPasswordForm")
+            compare(form.fieldLabelsVisible, false)
+            compare(findChild(popup, "passwordViewNewPassword").placeholderText, qsTr("Type password"))
+            compare(findChild(popup, "passwordViewNewPasswordConfirm").placeholderText, qsTr("Repeat password"))
+            compare(confirmButton(popup).text, qsTr("Confirm"))
+        }
+
+        function test_cancelButtonCloses() {
+            const popup = createPopup()
+            const cancel = findChild(popup, "createPasswordCancelButton")
+            compare(cancel.text, qsTr("Cancel"))
+            // Side by side, Cancel first
+            compare(cancel.parent, confirmButton(popup).parent)
+            verify(cancel.x < confirmButton(popup).x)
+            mouseClick(cancel)
+            tryCompare(popup, "opened", false)
+            compare(submittedSpy.count, 0)
         }
 
         function test_loadingBlocksSubmitAndClose() {
@@ -199,6 +235,48 @@ Item {
             tryCompare(info.tooltip, "opened", true)
             mouseMove(popup.contentItem, 2, 2)
             tryCompare(info.tooltip, "opened", false)
+        }
+
+        // In portrait it fills the window, and its header stays below the status bar
+        function test_fullHeightSheetClearsTheStatusBar() {
+            const window = root.Window.window
+            const size = Qt.size(window.width, window.height)
+            window.width = 412
+            window.height = 880
+            // The status bar is there before the popup opens
+            const statusBar = 40
+            root.Overlay.overlay.SafeArea.additionalMargins.top = statusBar
+            const popup = createPopup()
+            const overlay = popup.parent
+            tryVerify(() => popup.bottomSheet)
+            tryCompare(popup, "height", overlay.Window.height)
+            tryCompare(popup, "y", 0)
+            const close = findChild(popup.header, "headerActionsCloseButton")
+            tryVerify(() => close.mapToItem(overlay, 0, 0).y >= statusBar)
+            overlay.SafeArea.additionalMargins.top = 0
+            window.width = size.width
+            window.height = size.height
+        }
+
+        function test_headerCloseButtonCloses() {
+            const popup = createPopup()
+            mouseClick(findChild(popup.header, "headerActionsCloseButton"))
+            tryCompare(popup, "opened", false)
+        }
+
+        // The keyboard comes as a bottom safe area on the overlay; the buttons and the first field stay above it
+        function test_keyboardKeepsTheFormInView() {
+            const popup = createPopup()
+            const overlay = popup.parent
+            const keyboard = 330
+            overlay.SafeArea.additionalMargins.bottom = keyboard
+            const confirm = confirmButton(popup)
+            const field = findChild(popup, "passwordViewNewPassword")
+            const keyboardTop = overlay.height - keyboard
+            tryVerify(() => confirm.mapToItem(overlay, 0, confirm.height).y <= keyboardTop)
+            verify(field.mapToItem(overlay, 0, field.height).y <= keyboardTop)
+            verify(field.mapToItem(overlay, 0, 0).y >= 0)
+            overlay.SafeArea.additionalMargins.bottom = 0
         }
 
         // With the keyboard open the error at the end of the content is out of view

@@ -7,6 +7,8 @@ import StatusQ.Core
 import StatusQ.Core.Theme
 import StatusQ.Components
 
+import shared.controls
+
 Control {
     id: root
 
@@ -50,15 +52,9 @@ Control {
                        : Theme.palette.baseColor1
                 wrapMode: Text.WordWrap
             }
-            StatusFlatRoundButton {
+            InfoTipButton {
                 objectName: "stayLoggedInInfoButton"
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 24
-                implicitHeight: 24
-                icon.width: 16
-                icon.height: 16
-                icon.name: "info"
-                type: StatusFlatRoundButton.Type.Tertiary
                 tooltip.text: qsTr("Your password is stored using your<br/>system's default secure storage")
             }
             StatusSwitch {

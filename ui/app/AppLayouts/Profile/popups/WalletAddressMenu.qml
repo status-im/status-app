@@ -38,21 +38,36 @@ StatusMenu {
     readonly property string displayAddress: WalletUtils.preferredAddress(root.selectedAccount)
 
     function openMenu(delegate) {
+        d.delegate = delegate
         const x = delegate.width - 40
         const y = delegate.height / 2 + 20
         root.popup(delegate, x, y)
     }
 
+    QtObject {
+        id: d
+        property Item delegate
+    }
+
     BlockchainExplorersMenu {
         id: blockchainExplorersMenu
+        objectName: "walletAddressMenuExplorers"
+        enabled: !root.revealNeedsPassword
         flatNetworks: root.flatNetworks
-        onNetworkClicked: {
-            const link = Utils.getUrlForAddressOnNetwork(shortname, isTestnet, root.selectedAccount.address ?? "")
-            if (root.revealNeedsPassword)
-                Global.openOwnAddressLinkRequested(link)
-            else
-                Global.requestOpenLink(link)
-        }
+        onNetworkClicked: Global.requestOpenLink(Utils.getUrlForAddressOnNetwork(shortname, isTestnet,
+                                                                                  root.selectedAccount.address ?? ""))
+    }
+
+    // Stands in for the explorers until the password is set, then the menu reopens with them
+    StatusAction {
+        objectName: "walletAddressMenuExplorerGateAction"
+        enabled: root.revealNeedsPassword
+        text: blockchainExplorersMenu.title
+        icon.name: "link"
+        onTriggered: Global.passwordRequiredFor(() => {
+            if (d.delegate)
+                root.openMenu(d.delegate)
+        }, null)
     }
 
     StatusSuccessAction {

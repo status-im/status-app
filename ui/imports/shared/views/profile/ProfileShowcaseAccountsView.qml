@@ -53,6 +53,7 @@ Item {
         model: root.accountsModel
         delegate: InfoCard {
             id: accountInfoDelegate
+            objectName: "showcaseAccountDelegate"
             implicitWidth: GridView.view.cellWidth - Theme.padding
             implicitHeight: GridView.view.cellHeight - Theme.padding
             title: model.name
@@ -104,6 +105,7 @@ Item {
         id: delegatesActionsMenu
         StatusMenu {
             id: contextMenu
+            objectName: "showcaseAccountMenu"
             property string accountAddress: ""
             property string accountName: ""
             property string accountColorId: ""
@@ -155,13 +157,23 @@ Item {
             
             BlockchainExplorersMenu {
                 id: blockchainExplorersMenu
+                objectName: "showcaseAccountExplorers"
+                enabled: !contextMenu.revealNeedsPassword
                 flatNetworks: root.networksStore.activeNetworks
                 onNetworkClicked: (shortname, isTestnet) => {
-                    const link = Utils.getUrlForAddressOnNetwork(shortname, isTestnet, contextMenu.accountAddress)
-                    if (contextMenu.revealNeedsPassword)
-                        Global.openOwnAddressLinkRequested(link)
-                    else
-                        Global.requestOpenLink(link)
+                    Global.requestOpenLink(Utils.getUrlForAddressOnNetwork(shortname, isTestnet, contextMenu.accountAddress))
+                }
+            }
+
+            // Stands in for the explorers until the password is set, then the menu reopens with them
+            StatusAction {
+                objectName: "showcaseAccountExplorerGateAction"
+                enabled: contextMenu.revealNeedsPassword
+                text: blockchainExplorersMenu.title
+                icon.name: "link"
+                onTriggered: {
+                    const delegate = contextMenu.parent
+                    Global.passwordRequiredFor(() => delegate?.createMenu().popup(), null)
                 }
             }
         }

@@ -73,16 +73,10 @@ Item {
             tryVerify(() => !!fixture.popups.item)
         }
 
-        // Buying crypto and payment requests reveal an own address: a password comes first
-        function test_gatedPopupsAskForPasswordFirst_data() {
-            return [ { tag: "buy crypto", buy: true }, { tag: "payment request", buy: false } ]
-        }
-        function test_gatedPopupsAskForPasswordFirst(data) {
+        // A payment request reveals an own address: a password comes first
+        function test_paymentRequestAsksForPasswordFirst() {
             privacyStoreStub.zeroOnboarded = true
-            if (data.buy)
-                Global.openBuyCryptoModalRequested(buyParams)
-            else
-                Global.openPaymentRequestModalRequested(() => {}, () => {})
+            Global.openPaymentRequestModalRequested(() => {}, () => {})
             waitForPopups()
             compare(passwordRequiredSpy.count, 1)
             compare(fixture.popups.item.activePopupComponents.length, 0)
@@ -99,31 +93,31 @@ Item {
             compare(popups[0], null)
         }
 
-        function test_gatedPopupsOpenAfterPassword_data() {
-            return [ { tag: "buy crypto", buy: true }, { tag: "payment request", buy: false } ]
-        }
-        function test_gatedPopupsOpenAfterPassword(data) {
+        function test_paymentRequestOpensAfterPassword() {
             privacyStoreStub.zeroOnboarded = true
-            if (data.buy)
-                Global.openBuyCryptoModalRequested(buyParams)
-            else
-                Global.openPaymentRequestModalRequested(() => {}, () => {})
+            Global.openPaymentRequestModalRequested(() => {}, () => {})
             waitForPopups()
             passwordRequiredSpy.signalArguments[0][1]("ValidPass1!")
             compare(fixture.popups.item.activePopupComponents.length, 1)
         }
 
-        function test_gatedPopupsOpenAtOnceForRegularProfile_data() {
-            return [ { tag: "buy crypto", buy: true }, { tag: "payment request", buy: false } ]
+        // Buy crypto asks only when a provider link is requested
+        function test_popupsOpenAtOnce_data() {
+            return [
+                { tag: "buy crypto, zero-onboarded", buy: true, zeroOnboarded: true },
+                { tag: "buy crypto, regular profile", buy: true, zeroOnboarded: false },
+                { tag: "payment request, regular profile", buy: false, zeroOnboarded: false },
+            ]
         }
-        function test_gatedPopupsOpenAtOnceForRegularProfile(data) {
+        function test_popupsOpenAtOnce(data) {
+            privacyStoreStub.zeroOnboarded = data.zeroOnboarded
             if (data.buy)
                 Global.openBuyCryptoModalRequested(buyParams)
             else
                 Global.openPaymentRequestModalRequested(() => {}, () => {})
             waitForPopups()
             compare(passwordRequiredSpy.count, 0)
-            compare(fixture.popups.item.activePopupComponents.length, 1)
+            tryCompare(fixture.popups.item.activePopupComponents, "length", 1)
         }
     }
 }

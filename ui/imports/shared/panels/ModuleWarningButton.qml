@@ -12,8 +12,14 @@ Button {
 
     leftPadding: Theme.halfPadding
     rightPadding: Theme.halfPadding
-    topPadding: 4
-    bottomPadding: 4
+    // Taller on touch, for an easier tap
+    topPadding: SQUtils.Utils.isMobile ? Theme.halfPadding : 4
+    bottomPadding: topPadding
+    // The background is this button's own: a style's insets (Material: 6 above and below) would draw it into the padding
+    topInset: 0
+    bottomInset: 0
+    leftInset: 0
+    rightInset: 0
 
     focusPolicy: SQUtils.Utils.isMobile ? Qt.NoFocus : Qt.TabFocus
 
