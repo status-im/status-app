@@ -55,9 +55,12 @@ proc toLoginSeq*(jsonObj: JsonNode): uint64 =
 
 # seq: the login sequence number of the current or last login, also on its node.login
 # error: the read failed (e.g. the Android IPC to status-go), the state is unknown
+# endingLoggedOut: none, but a logged-out login is still tearing down: every login is
+# refused as in progress until it ends
 type LoginStateDto* = object
   state*: LoginState
   seq*: uint64
+  endingLoggedOut*: bool
   account*: AccountDto
   error*: string
 
@@ -71,6 +74,7 @@ proc toLoginStateDto*(jsonObj: JsonNode): LoginStateDto =
     return
   result.state = parseEnum[LoginState](jsonObj{"state"}.getStr, LoginState.None)
   result.seq = jsonObj{"seq"}.getBiggestInt.uint64
+  result.endingLoggedOut = jsonObj{"endingLoggedOut"}.getBool(false)
   if result.state != LoginState.LoggedIn:
     return
   let accountObj = jsonObj{"account"}
