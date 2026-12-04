@@ -31,8 +31,6 @@ Item {
     required property var consumeLoginInterrupted
 
     readonly property bool userLoggedIn: appMainLoader.item !== null
-    // Taken once at the session's creation, so a later session (a sign-out) never sees it
-    readonly property bool loginInterrupted: d.loginInterrupted
 
     signal contentLoaded()
     signal storeAppStateRequested()
