@@ -105,6 +105,7 @@ RowLayout {
         StatusToolBarButton {
             id: searchButton
             icon.name: "search"
+            visible: !messageStore.threadId
             onClicked: root.searchButtonClicked()
             tooltip.text: qsTr("Search")
         }

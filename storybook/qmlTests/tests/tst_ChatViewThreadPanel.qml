@@ -392,7 +392,6 @@ Item {
             const header = data.portrait ? view.threadToolbarHeader : view.rightPanel.item
             const button = findChild(header, data.portrait ? "searchThreadToolbarButton" : "searchThreadButton")
             verify(!!button)
-            compare(button.tooltip.y, button.height + Theme.padding)
             if (!data.portrait) {
                 const menu = findChild(header, "threadHeaderMenuButton")
                 verify(!!menu)

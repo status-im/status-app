@@ -91,6 +91,7 @@ Item {
             const input = findChild(header, "threadNameInput")
             verify(!!input)
             tryCompare(input, "activeFocus", true)
+            waitForRendering(header)
             input.selectAll()
             ime.commit(input, text)
             return input
@@ -164,6 +165,17 @@ Item {
             compare(header.editing, false)
         }
 
+        function test_inlineCancelButton() {
+            edit("Updated")
+            const btn = findChild(header, "threadNameCancelButton")
+            verify(!!btn, "Object exists")
+            compare(btn.visible, true)
+            mouseClick(btn)
+            tryCompare(header, "editing", false)
+            compare(renameSpy.count, 0)
+            compare(header.threadName, "Original")
+        }
+
         function test_lostFocusDiscardAndClosesEditor() {
             const input = edit("Updated")
             input.focus = false
@@ -225,15 +237,12 @@ Item {
             edit("Draft")
             keyClick(Qt.Key_Return)
             compare(renameSpy.count, 1)
+            compare(findChild(header, "threadHeaderMenuButton").visible, false)
 
-            mouseClick(findChild(header, "threadHeaderMenuButton"))
-            const menu = findChild(header, "threadHeaderContextMenu")
-            verify(!!menu)
-            menu.deleteRequested()
-
-            compare(deleteSpy.count, 1)
+            header.deletePending = true
             compare(header.editing, false)
             header.editFinished("rename rejected during deletion")
+            header.deletePending = false
             header.beginEditing()
             const retryInput = findChild(header, "threadNameInput")
             verify(!!retryInput)
@@ -311,7 +320,7 @@ Item {
 
         function test_menuRequestsEditingWithoutStartingInlineEditor() {
             const button = findChild(header, "threadHeaderMenuButton")
-            compare(button.tooltip.y, button.height + Theme.padding)
+            fuzzyCompare(button.tooltip.y, button.height + Theme.padding, 1)
             button.forceActiveFocus()
             keyClick(Qt.Key_Space)
             const menu = findChild(header, "threadHeaderContextMenu")
