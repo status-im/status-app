@@ -658,10 +658,9 @@ proc abandonRequest[T](self: Module[T]) =
 # own: the flow's own login's session.
 proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   info "adopting the logged-in session", keyUid = account.keyUid
-  self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, own)
+  self.sessionFlow.sessionAdopted(own, zeroOnboarded = self.startupLogin.adoptsZeroOnboardedSession)
   # Never opened without its generated password saved, whichever flow's request was rejected
   if self.startupLogin.adoptsZeroOnboardedSession:
-    self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
     self.postLoginTasks.resumeZeroOnboardedSession()
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)

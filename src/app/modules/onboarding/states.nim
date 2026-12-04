@@ -63,6 +63,15 @@ proc loggedOut*(self: var SessionFlow) =
 proc marksProfileFresh*(self: SessionFlow): bool =
   self.loggedIn.createsFreshProfile()
 
+# A session adopted directly, with no node.login for the UI: like nodeLoggedIn.
+# own: the flow's own login's session; zeroOnboarded: the zero-onboarded creation's.
+proc sessionAdopted*(self: var SessionFlow, own: bool, zeroOnboarded: bool) =
+  if zeroOnboarded:
+    self.requested = OnboardingFlow.CreateProfileWithPassword
+  elif not own:
+    self.loginRequested()
+  self.nodeLoggedIn()
+
 type LoginMethod* {.pure} = enum
   Unknown = 0,
   Password,

@@ -2,7 +2,8 @@ import unittest, json, options
 
 import app_service/service/accounts/dto/accounts
 import app/modules/onboarding/startup_login
-from app/modules/onboarding/states import LoginMethod
+from app/modules/onboarding/states import LoginMethod, OnboardingFlow, SessionFlow,
+  loginRequested, sessionAdopted, marksProfileFresh
 
 proc reader(dto: LoginStateDto): proc(): LoginStateDto =
   proc(): LoginStateDto = dto
@@ -940,3 +941,70 @@ suite "startup login: the zero-onboarded profile's creation request":
     startup.requestSent(silent = false)
     check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(5, "0xother")) == LoginAdoption.AdoptedSession
     check not startup.adoptsZeroOnboardedSession
+
+suite "startup login: a session adopted directly takes its own flow only":
+
+  proc loggedIn(seq: uint64, keyUid: string): proc(): LoginStateDto =
+    proc(): LoginStateDto =
+      LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid))
+
+  proc adopt(flow: var SessionFlow, startup: StartupLogin, adoption: LoginAdoption) =
+    flow.sessionAdopted(own = adoption == LoginAdoption.OwnSession,
+      zeroOnboarded = startup.adoptsZeroOnboardedSession)
+
+  # The creation logged in, its messenger start failed; "Create profile" again is rejected.
+  test "a creation's own session, its retry rejected: fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2'u64)
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xnew"))
+    check adoption == LoginAdoption.OwnSession
+    flow.adopt(startup, adoption)
+    check flow.marksProfileFresh()
+
+  test "a creation's own session found by the gate re-check: fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2'u64)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR,
+      proc(): LoginStateDto = ending(2)) == LoginAdoption.WaitForGate
+    let recheck = startup.recheckWaitingLogin(loggedIn(2, "0xnew")())
+    check recheck == LoginRecheck.OwnSession
+    flow.sessionAdopted(own = true, zeroOnboarded = startup.adoptsZeroOnboardedSession)
+    check flow.marksProfileFresh()
+
+  test "a creation rejected by another profile's session: not fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(5, "0xother"))
+    check adoption == LoginAdoption.AdoptedSession
+    flow.adopt(startup, adoption)
+    check not flow.marksProfileFresh()
+
+  # A plain login rejected by the zero-onboarded creation's session: that session is fresh.
+  test "the zero-onboarded creation's session adopted by another request: fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 2)
+    var flow = SessionFlow()
+    startup.zeroOnboardingRequestSent()
+    startup.requestAccepted(3'u64)
+    flow.loginRequested()
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(3, "0xzero"))
+    flow.adopt(startup, adoption)
+    check flow.marksProfileFresh()
+
+  test "a plain login's own session: not fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var flow = SessionFlow()
+    flow.loginRequested()
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2'u64)
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xme"))
+    flow.adopt(startup, adoption)
+    check not flow.marksProfileFresh()
