@@ -15,6 +15,8 @@ Item {
             id: refresh
 
             property int reloginCalls: 0
+            property int holdIntakeCalls: 0
+            property int holdCallsAtRelogin: -1
 
             enabled: true
             secureStorage: SecureStorage {
@@ -41,7 +43,11 @@ Item {
                 resumeAfterRestartEnabled: true
             }
 
-            onReloginNeeded: reloginCalls++
+            onReloginNeeded: {
+                reloginCalls++
+                holdCallsAtRelogin = holdIntakeCalls
+            }
+            onIntakeHoldNeeded: holdIntakeCalls++
         }
     }
 
@@ -71,6 +77,18 @@ Item {
             compare(refresh.reloginStarted, true)
         }
 
+        function test_theReloginHoldsTheIntakeBeforeItIsRequested() {
+            const refresh = createRefresh(true)
+
+            refresh.keepCurrent(root.record)
+            refresh.startRelogin()
+            compare(refresh.holdIntakeCalls, 1)
+
+            refresh.adoptFinished()
+            compare(refresh.holdCallsAtRelogin, 1)
+            compare(refresh.holdIntakeCalls, 1)
+        }
+
         function test_noReloginCandidate_data() {
             return [
                 { tag: "this version", enabled: true, fromOtherVersion: false },
@@ -86,6 +104,7 @@ Item {
             compare(refresh.secureStorage.writtenRecords, [root.record])
             refresh.adoptFinished()
             compare(refresh.reloginCalls, 0)
+            compare(refresh.holdIntakeCalls, 0)
             compare(refresh.reloginStarted, false)
         }
 

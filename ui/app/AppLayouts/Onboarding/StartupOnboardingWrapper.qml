@@ -25,6 +25,8 @@ Item {
     property bool autoLoginEnabled
     property string lastSelectedProfileKeyUid
     property bool biometricFlowPending
+    // Set once at load: this session started for a relogin the user didn't request
+    property bool unrequestedRelogin: false
 
     // The profile a silent login at start targets
     readonly property string autoLoginKeyUid: root.onboardingStore.zeroOnboardedKeyUid
@@ -231,6 +233,8 @@ Item {
             // fresh credential. Consume-once with the RECORDED key UID: a later
             // manual-login error (possibly on another profile) finds nothing to
             // delete.
+            // The silent login of an unrequested relogin used the credential the session
+            // just ran with: only a wrong password makes it stale.
             // An interrupted silent login (IPC transport error) keeps the credential and the
             // record, with no retry: a login that kills the service would loop.
             // The silent profile's credential is its only key, and a wrong key looks like a
@@ -239,8 +243,13 @@ Item {
             const interrupted = staleAutoLoginKeyUid !== "" && d.isIpcTransportError(error)
             if (staleAutoLoginKeyUid !== "" && !interrupted && root.secureStorage
                     && staleAutoLoginKeyUid !== root.onboardingStore.zeroOnboardedKeyUid) {
-                root.secureStorage.deleteCredential(staleAutoLoginKeyUid)
-                d.deleteBootLoginRecordFor(staleAutoLoginKeyUid)
+                if (root.unrequestedRelogin && !wrongPassword) {
+                    console.info("auto-login: the unrequested relogin's silent login failed, keeping the credential of",
+                                 staleAutoLoginKeyUid)
+                } else {
+                    root.secureStorage.deleteCredential(staleAutoLoginKeyUid)
+                    d.deleteBootLoginRecordFor(staleAutoLoginKeyUid)
+                }
             }
 
             d.returnToLoginScreen()

@@ -16183,6 +16183,18 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
         <translation>Finalisation des tâches en arrière-plan…</translation>
     </message>
     <message>
+        <source>Still logging in again…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Logging in again did not complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status could not log in again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Still signing out…</source>
         <translation>Déconnexion toujours en cours…</translation>
     </message>
@@ -16203,8 +16215,16 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
         <translation>Cela prend plus de temps que d’habitude. Status continuera de lui-même une fois terminé, ou vous pouvez le fermer maintenant.</translation>
     </message>
     <message>
+        <source>The previous session may still be running. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Your account may still be signed in. Try again, or close Status.</source>
         <translation>Votre compte est peut-être encore connecté. Réessayez ou fermez Status.</translation>
+    </message>
+    <message>
+        <source>The login screen could not be prepared. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Your account is signed out, but the login screen could not be prepared. Try again, or close Status.</source>

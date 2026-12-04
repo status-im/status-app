@@ -336,12 +336,28 @@ suite "external_intake pending slot":
     let capture = Capture()
     let intake = newCapturingIntake(capture)
     intake.setReady()
-    intake.setNotReady()
+    intake.detachSession()
 
     intake.submit(urlIntake("status-app://c/community-id"))
     check capture.deepLinks.len == 0
     check intake.hasPending()
 
+    intake.attachSession()
+    intake.setReady()
+    check capture.deepLinks == @["status-app://c/community-id"]
+    check not intake.hasPending()
+
+  test "ready without a session holds the pending intake for the next session":
+    let capture = Capture()
+    let intake = newCapturingIntake(capture)
+    intake.submit(urlIntake("status-app://c/community-id"))
+
+    intake.detachSession()
+    intake.setReady()
+    check capture.deepLinks.len == 0
+    check intake.hasPending()
+
+    intake.attachSession()
     intake.setReady()
     check capture.deepLinks == @["status-app://c/community-id"]
     check not intake.hasPending()
@@ -468,3 +484,44 @@ suite "external_intake opened files":
 
     check capture.discardedImagePaths == @[@["/cache/a.jpg"]]
     check capture.openedFiles == @["file:///doc.pdf"]
+
+suite "external_intake held during the boot-login record refresh":
+  # The adopt of a session holds the intake (detach) before that session's appReady:
+  # a link or share arriving then reaches the next session, started by the relogin or,
+  # when the relogin is ignored, by the transition already running. Never the adopted one.
+
+  test "held, relogin: the next session receives it once":
+    let capture = Capture()
+    let intake = newCapturingIntake(capture)
+    intake.detachSession()  # hold, at adopt
+    intake.setReady()       # the adopted session's appReady
+    intake.submit(urlIntake("status-app://c/community-id"))
+    check capture.deepLinks.len == 0
+
+    intake.detachSession()  # relogin: releaseUi
+    intake.detachSession()  # relogin: dispose
+    intake.attachSession()  # next session built
+    check capture.deepLinks.len == 0
+    intake.setReady()       # next session's appReady
+    intake.setReady()
+    check capture.deepLinks == @["status-app://c/community-id"]
+    check not intake.hasPending()
+
+  test "held, ignored relogin: the running transition's next session receives it once":
+    let capture = Capture()
+    let intake = newCapturingIntake(capture)
+    intake.detachSession()  # hold, at adopt
+    intake.setReady()       # the adopted session's appReady
+    intake.submit(shareIntake("hello", @[]))
+    check capture.shares.len == 0
+
+    intake.detachSession()  # the running transition: dispose
+    intake.attachSession()  # next session built
+    check capture.shares.len == 0
+    intake.setReady()       # next session's appReady
+    intake.setReady()
+    check capture.shares.len == 1
+    check not intake.hasPending()
+
+    intake.submit(urlIntake("status-app://c/community-id"))
+    check capture.deepLinks == @["status-app://c/community-id"]

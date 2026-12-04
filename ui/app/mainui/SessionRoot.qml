@@ -31,6 +31,9 @@ Item {
     // (keyUid) => bool
     required property var allowsAutoLogin
     required property BootLoginRecordGuard bootLoginRecordGuard
+    // The session started for a relogin the user didn't request (the boot-login record
+    // refresh); read once, when the login / onboarding flow loads
+    required property bool unrequestedRelogin
     // Replaced by tests: neither loads in the storybook
     property url startupOnboardingFlowUrl: Qt.resolvedUrl("../AppLayouts/Onboarding/StartupOnboardingWrapper.qml")
     property url appMainUrl: QmlCompiler.appMainUrl
@@ -47,6 +50,8 @@ Item {
     signal signOutRequested()
     // End the session for one silent relogin the user didn't request (AutoLoginPolicy.AllowOnce)
     signal reloginRequested()
+    // Links, shares and notification taps wait for the next session
+    signal intakeHoldRequested()
     // Within the adopt, before Nim loads the app: the session ends for the relogin, so Nim
     // doesn't load the app, start the messenger or deliver the intake for it
     signal appLoadSkipRequested()
@@ -168,6 +173,7 @@ Item {
         secureStorage: root.secureStorage
         bootLoginRecordGuard: root.bootLoginRecordGuard
 
+        onIntakeHoldNeeded: root.intakeHoldRequested()
         onReloginNeeded: root.reloginRequested()
     }
 
@@ -279,6 +285,7 @@ Item {
             item.keychain = appKeychain
             // Before the storage: assigning it may already create a zero-onboarded profile
             item.loginInterrupted = d.takeLoginInterrupted()
+            item.unrequestedRelogin = root.unrequestedRelogin
             item.secureStorage = root.secureStorage
             item.lastSelectedProfileKeyUid = Qt.binding(() => root.selectedProfileKeyUid)
             item.biometricFlowPending = Qt.binding(() => d.biometricFlowPending)

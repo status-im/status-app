@@ -9,10 +9,14 @@ Item {
     property var languageStore
     property var keychain
     property var secureStorage
+    // unrequestedRelogin when the storage arrived (assigning it may start the silent login)
+    property bool unrequestedReloginAtStorage
+    onSecureStorageChanged: unrequestedReloginAtStorage = unrequestedRelogin
     property string lastSelectedProfileKeyUid
     property bool biometricFlowPending
     property bool loginInterrupted
     property bool autoLoginEnabled
+    property bool unrequestedRelogin
     property string zeroOnboardedKeyUid
     readonly property string autoLoginKeyUid: zeroOnboardedKeyUid || lastSelectedProfileKeyUid
     property var loginAccountsModel: ListModel {

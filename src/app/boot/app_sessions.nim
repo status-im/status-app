@@ -138,6 +138,7 @@ proc exitAtSafePoint(self: AppSessions, backendLoggedOut: bool) =
 proc newAppSessions*(host: SessionHost, urlsManager: UrlsManager): AppSessions =
   let self = AppSessions(host: host, urlsManager: urlsManager)
   self.view = newSessionView(host,
+    holdIntake = proc() = self.urlsManager.detachSession(),
     skipAppLoad = proc() =
       if self.current.isNil:
         warn "boot-login record refresh relogin requested without a session: app load not skipped"

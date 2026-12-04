@@ -17,6 +17,8 @@ QtObject {
     // From startRelogin() on: the session ends and must not load the app
     readonly property bool reloginStarted: d.reloginStarted
 
+    // Links, shares and notification taps wait for the next session's appReady
+    signal intakeHoldNeeded()
     // End the session for the relogin
     signal reloginNeeded()
 
@@ -40,6 +42,7 @@ QtObject {
     function startRelogin() : void {
         d.reloginStarted = true
         d.reloginPending = true
+        root.intakeHoldNeeded()
     }
 
     // Once the adopt has finished, never from within it

@@ -27,7 +27,9 @@ Item {
     property int credentialReadStatus: SecureStorage.StatusSuccess
     property string storedCredential: "dek:" + "a".repeat(64)
     property int reloginCalls: 0
+    property int holdIntakeCalls: 0
     property int appLoadSkipCalls: 0
+    property bool unrequestedRelogin: false
 
     // Like the JNI one: true once per process, then false
     property bool loginInterruptedPending: true
@@ -78,9 +80,11 @@ Item {
             appMainUrl: Qt.resolvedUrl("helpers/FakeAppMain.qml")
             selectedProfileKeyUid: root.localAppSettings.selectedProfileKeyUid
             allowsAutoLogin: (keyUid) => true
+            unrequestedRelogin: root.unrequestedRelogin
             consumeLoginInterrupted: () => root.consumeLoginInterrupted()
 
             onReloginRequested: root.reloginCalls++
+            onIntakeHoldRequested: root.holdIntakeCalls++
             onAppLoadSkipRequested: root.appLoadSkipCalls++
         }
     }
@@ -98,10 +102,12 @@ Item {
             root.skipOnboardingContextProperty = true
             root.fromOtherVersion = true
             root.reloginCalls = 0
+            root.holdIntakeCalls = 0
             root.appLoadSkipCalls = 0
             root.credentialReadStatus = SecureStorage.StatusSuccess
             root.storedCredential = "dek:" + "a".repeat(64)
             root.localAppSettings.selectedProfileKeyUid = "uid_1"
+            root.unrequestedRelogin = false
             root.loginInterruptedPending = true
             root.consumeCalls = 0
         }
@@ -119,6 +125,7 @@ Item {
         // once it has finished, and the session never moves to the app
         function test_loggedInAtStartRecordFromOtherVersionRelogsInAfterTheAdopt() {
             const session = createTemporaryObject(sessionComponent, root)
+            compare(root.holdIntakeCalls, 1)
             compare(root.appLoadSkipCalls, 1)
             compare(root.reloginCalls, 0)
             compare(session.appMainRequested, false)
@@ -131,6 +138,7 @@ Item {
             root.fromOtherVersion = false
             const session = createTemporaryObject(sessionComponent, root)
             compare(session.appMainRequested, true)
+            compare(root.holdIntakeCalls, 0)
             compare(root.appLoadSkipCalls, 0)
             compare(root.reloginCalls, 0)
         }
@@ -155,6 +163,7 @@ Item {
             ignoreWarning(/no relogin: the silent login can't log in this profile/)
             const session = createTemporaryObject(sessionComponent, root)
             compare(session.appMainRequested, true)
+            compare(root.holdIntakeCalls, 0)
             compare(root.appLoadSkipCalls, 0)
             compare(root.reloginCalls, 0)
         }
@@ -165,6 +174,7 @@ Item {
             const { session, flow } = createInProgressAdopt()
 
             flow.bootLoginRecordKeepCurrentRequested(root.record)
+            compare(root.holdIntakeCalls, 1)
             compare(root.appLoadSkipCalls, 1)
             Qt.callLater(() => flow.requestMoveToAppMain())
 
@@ -195,6 +205,7 @@ Item {
 
             ignoreWarning(/no relogin: the silent login can't log in this profile/)
             flow.bootLoginRecordKeepCurrentRequested(root.record)
+            compare(root.holdIntakeCalls, 0)
             compare(root.appLoadSkipCalls, 0)
             flow.requestMoveToAppMain()
             compare(session.appMainRequested, true)
@@ -208,6 +219,7 @@ Item {
             flow.zeroOnboardedKeyUid = "uid_1"
 
             flow.bootLoginRecordKeepCurrentRequested(root.record)
+            compare(root.holdIntakeCalls, 1)
             compare(root.appLoadSkipCalls, 1)
             Qt.callLater(() => flow.requestMoveToAppMain())
 
@@ -215,11 +227,32 @@ Item {
             compare(session.appMainRequested, false)
         }
 
+        // Fixed at load: the window's flag is cleared once the login screen is shown,
+        // before the silent login's result arrives
+        function test_onboardingFlowKnowsItsSessionIsAnUnrequestedRelogin_data() {
+            return [
+                { tag: "unrequested relogin", unrequested: true },
+                { tag: "any other session", unrequested: false }
+            ]
+        }
+
+        function test_onboardingFlowKnowsItsSessionIsAnUnrequestedRelogin(data) {
+            root.unrequestedRelogin = data.unrequested
+            const { flow } = createInProgressAdopt()
+            compare(flow.unrequestedRelogin, data.unrequested)
+            // Before the storage, whose assignment may already start the silent login
+            compare(flow.unrequestedReloginAtStorage, data.unrequested)
+
+            root.unrequestedRelogin = !data.unrequested
+            compare(flow.unrequestedRelogin, data.unrequested)
+        }
+
         function test_inProgressAdoptRecordFromThisVersionMovesToTheAppWhenAsked() {
             root.fromOtherVersion = false
             const { session, flow } = createInProgressAdopt()
 
             flow.bootLoginRecordKeepCurrentRequested(root.record)
+            compare(root.holdIntakeCalls, 0)
             compare(root.appLoadSkipCalls, 0)
             compare(session.appMainRequested, false)
             flow.requestMoveToAppMain()
