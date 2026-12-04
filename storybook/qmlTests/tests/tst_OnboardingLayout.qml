@@ -779,12 +779,17 @@ Item {
         }
 
         // A typed login dropped by a declined session was never tried: "try again" on
-        // the login screen.
+        // the login screen, also after a silent attempt that session declined first.
         function test_declinedSession_dropsTheTypedLogin() {
             controlUnderTest.onboardingStore.loginAccountsModel = loginAccountsModel
             controlUnderTest.restartFlow()
             const page = getCurrentPage(controlUnderTest.stack, LoginScreen)
             findChild(page, "loginUserSelector").setSelection("uid_1")
+
+            controlUnderTest.simulateLoginResult = false
+            setupAutoLogin("uid_1", "dek:" + dummyDekHex)
+            tryCompare(loginSpy, "count", 1)
+            controlUnderTest.onboardingStore.adoptedLoginFailed("")
 
             controlUnderTest.onboardingStore.loginCredentialUnverified()
             controlUnderTest.onboardingStore.accountLoginError("Please try again", false)
