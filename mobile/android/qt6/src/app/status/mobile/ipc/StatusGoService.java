@@ -204,20 +204,40 @@ public final class StatusGoService extends Service {
                 }
             });
 
+    private final ServiceStop.Service serviceStop = new ServiceStop.Service() {
+        @Override
+        public boolean stopSelfResult(int startId) {
+            return StatusGoService.this.stopSelfResult(startId);
+        }
+
+        @Override
+        public void stopSelf() {
+            StatusGoService.this.stopSelf();
+        }
+
+        @Override
+        public void leaveForeground() {
+            try {
+                stopForeground(true);
+            } catch (Throwable ignored) {}
+            foregroundStarted = false;
+        }
+
+        @Override
+        public void killProcess() {
+            // Mirrors the force-kill of the UI process in StatusQtActivity.onDestroy.
+            android.os.Process.killProcess(android.os.Process.myPid());
+        }
+    };
+
     /** Nothing to resume after a restart: leave the foreground and stop. */
     private void stopBootLoginService() {
-        if (!stopSelfResult(bootLoginStartId)) return;
-        try {
-            stopForeground(true);
-        } catch (Throwable ignored) {}
-        foregroundStarted = false;
+        ServiceStop.stopForStart(serviceStop, bootLoginStartId);
     }
 
     /** Leaves the foreground, stops and ends the service process. */
     private void stopAndEndProcess() {
-        stopBootLoginService();
-        // Mirrors the force-kill of the UI process in StatusQtActivity.onDestroy.
-        android.os.Process.killProcess(android.os.Process.myPid());
+        ServiceStop.stopAndEndProcess(serviceStop);
     }
 
     private final SignalTypeResolver signalTypes = new SignalTypeResolver(
