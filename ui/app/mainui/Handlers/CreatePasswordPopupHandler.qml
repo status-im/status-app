@@ -16,7 +16,6 @@ QtObject {
     required property ProfileStores.PrivacyStore privacyStore
     required property SecureStorage secureStorage
     required property Keychain keychain
-    property bool resumesAfterRestart: false
 
     // onSuccess(password) runs after the popup has closed; onCancel when it closes without a password.
     // A request arriving while the popup is open waits for the same password.
@@ -92,7 +91,6 @@ QtObject {
             passwordStrengthScoreFunction: root.passwordStrengthScoreFunction
             stayLoggedInAvailable: root.secureStorage.available
             biometricsAvailable: root.keychain.available
-            resumesAfterRestart: root.resumesAfterRestart
 
             onSubmitted: (password, stayLoggedIn, enableBiometrics) => {
                 popup.password = password
