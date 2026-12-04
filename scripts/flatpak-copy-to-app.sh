@@ -46,11 +46,13 @@ cp -r "$QT_SRC"/translations "$PREFIX/translations"
 # native-libs/ in this sandbox source dir.
 cp -P native-libs/*.so* "$PREFIX/lib/"
 
-# System libs the runtime doesn't ship: krb5 chain and NSS PKCS#11 modules.
+# System libs the runtime doesn't ship: krb5 chain, libsecret (Secret Service
+# storage) and NSS PKCS#11 modules.
 # Read straight from the host's /usr/lib via the host-os mount.
 cp -P "$HOST_USR_LIB"/libgssapi_krb5.so* "$HOST_USR_LIB"/libkrb5.so*       \
       "$HOST_USR_LIB"/libk5crypto.so*    "$HOST_USR_LIB"/libkrb5support.so* \
       "$HOST_USR_LIB"/libcom_err.so*     "$HOST_USR_LIB"/libkeyutils.so*    \
+      "$HOST_USR_LIB"/libsecret-1.so.*                                      \
       "$PREFIX/lib/"
 cp -r "$HOST_USR_LIB"/nss "$PREFIX/lib/"
 
