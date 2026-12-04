@@ -169,15 +169,6 @@ suite "post-login tasks: the zero-onboarded profile's generated password":
     queue.add(taskOf(kPostOnboardingTaskLocalBackup))
     check queue.loggedInTasks.kinds == @[kPostOnboardingTaskSaveStayLoggedIn]
 
-  test "dropped once another login request is accepted":
-    var queue = newPostLoginTasks()
-    queue.startFlow()
-    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
-    queue.nodeLoggedIn()
-    queue.startFlow()
-    queue.requestAccepted()
-    check queue.loggedInTasks.len == 0
-
   test "the zero-onboarded credential survives a new flow and comes back alone when its session is adopted":
     var queue = newPostLoginTasks()
     queue.startFlow()

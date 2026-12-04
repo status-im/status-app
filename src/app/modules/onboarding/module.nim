@@ -533,8 +533,8 @@ proc createZeroOnboardedProfile[T](self: Module[T]): string =
     let reported = resentRequestError(module.createZeroOnboardedProfile())
     if reported.len > 0:
       module.onAccountLoginError(reported)
-  # Created here like any password profile, so it is marked fresh too
-  self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
+  # Marked fresh once its creation is accepted, never for a session this request adopts
+  self.onboardingFlow = OnboardingFlow.Unknown
   self.controller.selectLoginAccount("")
 
   # Never stored or shown: the stored DEK reopens the profile until the user sets a password.
@@ -558,6 +558,8 @@ proc createZeroOnboardedProfile[T](self: Module[T]): string =
     if busyError.len == 0:
       self.loginRequestFailedEarly()
     return err
+  # Created here like any password profile, so it is marked fresh too
+  self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
   # Preference ON: with it OFF, the next DEK login would delete the credential.
   self.postLoginTasks.addZeroOnboardedCredential(
     newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
@@ -659,6 +661,7 @@ proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, own)
   # Never opened without its generated password saved, whichever flow's request was rejected
   if self.startupLogin.adoptsZeroOnboardedSession:
+    self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
     self.postLoginTasks.resumeZeroOnboardedSession()
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
@@ -789,6 +792,7 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
     return
   info "account logged in", keyUid = account.keyUid
   if self.startupLogin.isZeroOnboardedLogin(loginSeq):
+    self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
     self.postLoginTasks.zeroOnboardedLoggedIn()
   else:
     self.postLoginTasks.nodeLoggedIn()
