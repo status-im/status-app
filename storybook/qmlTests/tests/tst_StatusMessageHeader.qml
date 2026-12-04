@@ -57,6 +57,9 @@ Item {
         StatusMessageHeaderAppearance { theme: root.Theme }
     }
 
+    FontMetrics { id: detailFontMetrics }
+    TextMetrics { id: capMetrics; text: "H" }
+
     SignalSpy { id: clickSpy; signalName: "clicked" }
     SignalSpy { id: resendSpy; signalName: "resendClicked" }
     SignalSpy { id: dataSpy; signalName: "headerDataChanged" }
@@ -687,6 +690,50 @@ Item {
             compare(header.displayData.statusIcon, "tiny/tiny-exclamation")
             compare(header.displayData.statusLabel,
                     qsTranslate("StatusMessageHeader", "Failed to resend: %1").arg("boom"))
+        }
+
+        // INTENT: the status label shares a cell with the taller status icon,
+        // but sits level with the timestamp, as every other text does.
+        function test_statusLabelAlignedWithTimestamp_data() {
+            return [1, 2, 3, 4, 5].map(status => ({ tag: "status " + status, status: status }))
+        }
+
+        function test_statusLabelAlignedWithTimestamp(row) {
+            const header = create({ headerData: data({ amISender: true, outgoingStatus: row.status,
+                                                       resendError: row.status === 5 ? "boom" : "" }) })
+            header.showOutgoingStatusLabel = true
+            header.applyPendingChanges()
+            const label = header.partRect("statusLabel")
+            const ts = header.partRect("timestamp")
+            verify(label.height > 0)
+            compare(label.height, ts.height)
+            compare(label.y, ts.y)
+        }
+
+        // INTENT: icons are centred on the detail text's cap height, not on
+        // the taller row, so they sit level with the timestamp's digits.
+        function test_iconsCentredOnDetailText_data() {
+            return [
+                { tag: "contact", icon: "contactIcon", fields: { isContact: true } },
+                { tag: "untrusted", icon: "trustIcon", fields: { trustIndicator: 2 } },
+                { tag: "sending", icon: "statusIcon", fields: { amISender: true, outgoingStatus: 1 } },
+                { tag: "delivered", icon: "statusIcon", fields: { amISender: true, outgoingStatus: 3 } },
+                { tag: "expired", icon: "statusIcon", fields: { amISender: true, outgoingStatus: 4 } },
+            ]
+        }
+
+        function test_iconsCentredOnDetailText(row) {
+            const header = create({ headerData: data(row.fields) })
+            header.showOutgoingStatusLabel = true
+            header.applyPendingChanges()
+            const icon = header.partRect(row.icon)
+            const ts = header.partRect("timestamp")
+            verify(icon.height > 0)
+            detailFontMetrics.font = headerAppearance.detailFont
+            capMetrics.font = headerAppearance.detailFont
+            const capCentre = ts.y + detailFontMetrics.ascent - capMetrics.tightBoundingRect.height / 2
+            verify(Math.abs(icon.y + icon.height / 2 - capCentre) <= 0.5,
+                   `icon centre ${icon.y + icon.height / 2}, cap centre ${capCentre}`)
         }
 
         function test_statusFlagSkippedForIncoming() {

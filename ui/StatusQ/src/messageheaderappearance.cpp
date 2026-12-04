@@ -1,6 +1,8 @@
 #include "StatusQ/messageheaderappearance.h"
 
+#include <QFontMetricsF>
 #include <QQmlEngine>
+#include <QTextLayout>
 
 #include <atomic>
 
@@ -31,6 +33,21 @@ MessageHeaderAppearance* MessageHeaderAppearance::defaults()
         return defaults;
     }();
     return appearance;
+}
+
+const MessageHeaderAppearance::DetailMetrics& MessageHeaderAppearance::detailMetrics() const
+{
+    if (m_detailMetricsRevision != m_fontRevision) {
+        // A line laid out like MessageHeaderShapedText's, so the height and
+        // ascent match the detail parts exactly.
+        QTextLayout layout(QStringLiteral("0"), m_detailFont);
+        layout.beginLayout();
+        const QTextLine line = layout.createLine();
+        layout.endLayout();
+        m_detailMetrics = {line.height(), line.ascent(), QFontMetricsF(m_detailFont).capHeight()};
+        m_detailMetricsRevision = m_fontRevision;
+    }
+    return m_detailMetrics;
 }
 
 void MessageHeaderAppearance::emitChange(void (MessageHeaderAppearance::*signal)())
