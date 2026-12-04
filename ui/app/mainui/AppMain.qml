@@ -1377,7 +1377,6 @@ Item {
         buyCryptoStore: appMain.buyCryptoStore
         networkConnectionStore: appMain.networkConnectionStore
         networksStore: appMain.networksStore
-        activityCenterStore: appMain.activityCenterStore
         advancedStore: appMain.advancedStore
         aboutStore: appMain.aboutStore
         contactsStore: appMain.contactsStore
@@ -3168,58 +3167,11 @@ Item {
         model: appMain.rootStore.ephemeralNotificationModel
         clip: false
 
-        delegate: StatusToastMessage {
-            readonly property bool isSquare : isSquareShape(model.actionData)
-
-            // Specific method to calculate image radius depending on if the toast represents some info about a collectible or an asset
-            function isSquareShape(data) {
-                // It expects the data is a JSON file containing `tokenType`
-                if(data) {
-                    var parsedData = JSON.parse(data)
-                    var tokenType = parsedData.tokenType
-                    return tokenType === Constants.TokenType.ERC721
-                }
-                return false
-            }
-
-            objectName: "statusToastMessage"
+        delegate: EphemeralToastDelegate {
             width: ListView.view.width
-            primaryText: model.title
-            secondaryText: model.subTitle
-            image: model.image
-            imageRadius: model.image && isSquare ? 8 : imageSize / 2
-            icon.name: model.icon
-            iconColor: model.iconColor
-            loading: model.loading
-            type: model.ephNotifType
-            linkUrl: model.url
-            actionRequired: model.actionType !== ToastsManager.ActionType.None
-            duration: model.durationInMs
-            onClicked: {
-                appMain.rootStore.ephemeralNotificationClicked(model.timestamp)
-                this.open = false
-            }
-            onLinkActivated: {
-                this.open = false
-                if(actionRequired) {
-                    if (toastsManager)
-                        toastsManager.doAction(model.actionType, model.actionData)
-                    return
-                }
-
-                if (link.startsWith("#") && link !== "#") { // internal link to section
-                    const sectionArgs = link.substring(1).split("/")
-                    const section = sectionArgs[0]
-                    let subsection = sectionArgs.length > 1 ? sectionArgs[1] : 0
-                    let subsubsection = sectionArgs.length > 2 ? sectionArgs[2] : -1
-                    Global.changeAppSectionBySectionType(section, subsection, subsubsection)
-                }
-                else
-                    Global.requestOpenLink(link)
-            }
-            onClose: {
-                appMain.rootStore.removeEphemeralNotification(model.timestamp)
-            }
+            onActionRequested: (actionType, actionData) => appMain.toastsManager.doAction(actionType, actionData)
+            onNotificationClicked: (timestamp) => appMain.rootStore.ephemeralNotificationClicked(timestamp)
+            onNotificationRemoved: (timestamp) => appMain.rootStore.removeEphemeralNotification(timestamp)
         }
     }
 

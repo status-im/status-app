@@ -45,7 +45,6 @@ Item {
             rootStore: AppLayoutStores.RootStore {}
             communityTokensStore: CommunityTokensStore {}
             networksStore: NetworksStore {}
-            activityCenterStore: AppLayoutStores.ActivityCenterStore {}
         }
     }
 
@@ -53,7 +52,6 @@ Item {
         id: notificationComponent
 
         QtObject {
-            property string id: "1"
             property string newsTitle: "Title"
             property string newsContent: "Content"
             property string newsLink: ""
