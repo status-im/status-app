@@ -1,7 +1,11 @@
 # AI review: Claude Code reviews a pull request when someone adds the `ai-review` label.
-# It runs on the job's own GITHUB_TOKEN; no GitHub App is installed. `pull_request_target`
-# runs in this repository's context, so the checkout is the base commit and the PR's changes
-# are read only as a diff (`gh pr diff`). Nothing from the PR is executed.
+# It runs on the job's own GITHUB_TOKEN; no GitHub App is installed. It uses `pull_request`
+# because GitHub blocks `pull_request_target` on public repositories by default. The checkout
+# is still the base commit and the PR's code is read only as a diff (`gh pr diff`). This
+# workflow file and the review tools (.github/ai-review.py and the prompt) come from the PR's
+# merge commit, so a PR that changes them runs its own version. That is no new exposure: only
+# branches in this repository run, and pushing one already needs write access. PRs from forks
+# get no secrets and a read-only token, so the job skips them.
 #
 # Setup:
 # - Secret: ANTHROPIC_API_KEY.
@@ -12,10 +16,12 @@
 # - Allowed actions: actions/checkout, actions/upload-artifact, actions/download-artifact,
 #   anthropics/claude-code-action, and its nested oven-sh/setup-bun action.
 # Turn it off: unset AI_REVIEW_ENABLED or set it to 'false'. To skip one PR, add no-ai-review.
+# Conflicting PRs: GitHub starts no pull_request run while a PR has merge conflicts, so a
+# label added then is lost. Resolve the conflicts, then remove and re-add ai-review.
 name: AI review
 
 on:
-  pull_request_target:
+  pull_request:
     types: [labeled]
 
 permissions: {}
@@ -32,6 +38,7 @@ jobs:
     if: >-
       vars.AI_REVIEW_ENABLED == 'true'
       && github.event.pull_request.draft == false
+      && github.event.pull_request.head.repo.full_name == github.repository
       && !contains(github.event.pull_request.labels.*.name, 'no-ai-review')
       && github.event.label.name == 'ai-review'
       && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
