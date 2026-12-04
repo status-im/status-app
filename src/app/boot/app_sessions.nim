@@ -87,7 +87,8 @@ proc initializeSession(self: AppSessions): Result[SessionReceivers, string] =
     # Retrying after a failed attempt: its partly built session goes first.
     self.disposeSession()
   try:
-    # Before start(): skipAppLoad, emitted within start(), reaches self.current.
+    # A later session's skipAppLoad comes after start() (its SessionRoot loads on
+    # sessionReady, or a post-login task asks for it) and reaches self.current.
     self.current = newAppSession(self.urlsManager)
     # A failed start keeps self.current: Retry disposes it, quitting deletes it.
     ? self.current.controller.start(firstSession = false)
