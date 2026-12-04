@@ -10,6 +10,7 @@ import app/core/eventemitter
 import app_service/common/account_constants
 import app_service/service/general/service as general_service
 import app_service/service/accounts/service as accounts_service
+from app_service/service/accounts/login_error import loginCallError
 import app_service/service/wallet_account/service as wallet_account_service
 import app_service/service/devices/service as devices_service
 import app_service/service/keycardV2/service as keycard_serviceV2
@@ -416,7 +417,7 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
     return err
   except Exception as e:
     error "Error finishing Onboarding Flow", msg = e.msg
-    return e.msg
+    return loginCallError("finishOnboardingFlow", e)
 
 method startZeroOnboarding*[T](self: Module[T]): string =
   if not self.zeroOnboardingAllowed:
