@@ -1,7 +1,8 @@
 [Desktop Entry]
 Name=Status
 Comment=Decentralised messaging, crypto wallet, and Web3 browser
-Exec=nim_status_client_wrapped
+Exec=nim_status_client_wrapped %U
 Icon=app.status.desktop
 Type=Application
 Categories=Network;InstantMessaging;Chat;
+MimeType=x-scheme-handler/status-app;

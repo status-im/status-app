@@ -14,6 +14,10 @@ export PATH="${APPDIR}/usr/bin:${PATH}"
 #    file's `Exec=nim_status_client` is rewritten to point at the AppImage.
 #  * StartupWMClass (shipped in nim-status.desktop) must match the WM_CLASS
 #    instance name Qt sets, so the shell can map a running window back here.
+#  * %U hands files and status-app: links to the app. The entry declares no
+#    file type, so Status never becomes the default for one on its own; file
+#    managers offer it in "Open With" among the other applications that take
+#    files.
 #
 # Rewritten on every run, which keeps the entry correct when the AppImage is
 # moved or replaced by a newer version.
@@ -36,7 +40,7 @@ install_desktop_entry() {
     [[ "${line}" == Exec=* ]] && continue
     contents+="${line}"$'\n'
   done <"${template}"
-  contents+="Exec=\"${APPIMAGE}\""$'\n'
+  contents+="Exec=\"${APPIMAGE}\" %U"$'\n'
 
   # Only write when the entry would actually change; every write wakes the
   # desktop shell's file monitor.
