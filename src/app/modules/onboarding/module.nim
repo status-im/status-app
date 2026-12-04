@@ -115,6 +115,8 @@ proc newModule*[T](
 proc finishAppLoading2*[T](self: Module[T])
 proc recheckWaitingLogin[T](self: Module[T])
 proc handleLoginRequestFailed[T](self: Module[T], error: string): LoginAdoption
+proc sendLoginRequest[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string,
+  continued: bool)
 
 # Deleted, not only stopped: its slot closure holds the module. Later: it may be the
 # timer's own timeout running.
@@ -432,11 +434,12 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
         ))
         # 2. Set InProgress state
         self.view.setConvertKeycardAccountState(ProgressState.InProgress)
-        # 3. Call LoginAccount with `mnemonic` set
-        self.loginRequested(
+        # 3. Call LoginAccount with `mnemonic` set, as this flow's request
+        self.sendLoginRequest(
           keyUid = keyUid,
           LoginMethod.Mnemonic.int,
           $ %*{ "mnemonic": mnemonic },
+          continued = true,
         )
         # Re-sent, the whole flow runs again: a re-sent loginRequested drops the
         # biometrics and "stay logged in" tasks queued below.
@@ -553,6 +556,10 @@ method setSelectedLoginAccount*[T](self: Module[T], keyUid: string) =
   self.controller.selectLoginAccount(keyUid)
 
 method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string) =
+  self.sendLoginRequest(keyUid, loginFlow, dataJson, continued = false)
+
+proc sendLoginRequest[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string,
+    continued: bool) =
   try:
     self.tmpKeyUid = keyUid
     self.loginFlow = LoginMethod(loginFlow)
@@ -562,7 +569,7 @@ method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJ
 
     let data = parseJson(dataJson)
     let account = self.controller.getAccountByKeyUid(keyUid)
-    self.startupLogin.loginRequestSent(self.loginFlow, data)
+    self.startupLogin.loginRequestSent(self.loginFlow, data, continued)
     let module = self
     # A keycard request is never held: its PIN isn't kept.
     self.heldLoginRequest = nil

@@ -101,19 +101,22 @@ const GATE_RECHECK_LIMIT* = 6
 
 # holdable: the request may be held and re-sent after a logged-out login's teardown. Not a
 # keycard request: re-sending it reads the card and checks the PIN again with no user action.
-proc requestSent*(self: var StartupLogin, silent: bool, holdable = true) =
+# continued: sent by a request already sent (the lost-keycard flow's login), the same request.
+proc requestSent*(self: var StartupLogin, silent: bool, holdable = true, continued = false) =
   self.silentRequest = silent
-  self.resent = self.resendPending
-  self.resendPending = false
+  if not continued:
+    self.resent = self.resendPending
+    self.resendPending = false
   self.atGate = false
   self.holdable = holdable
   self.requestHeld = holdable
   self.shortRecheckDue = false
 
 # Only the password method's auto-login is silent.
-proc loginRequestSent*(self: var StartupLogin, loginMethod: LoginMethod, data: JsonNode) =
+proc loginRequestSent*(self: var StartupLogin, loginMethod: LoginMethod, data: JsonNode,
+    continued = false) =
   self.requestSent(silent = loginMethod == LoginMethod.Password and isSilentLoginRequest(data),
-    holdable = loginMethod != LoginMethod.Keycard)
+    holdable = loginMethod != LoginMethod.Keycard, continued)
 
 proc requestAccepted*(self: var StartupLogin, seq: uint64) =
   self.adoptedByRequest = false

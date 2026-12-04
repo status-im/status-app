@@ -851,3 +851,18 @@ suite "startup login: the held request during a logged-out login's teardown":
     var startup = waitingAtGate()
     startup.requestAccepted(6'u64)
     check not startup.takeShortRecheck
+
+  # The lost-keycard flow sends its login through the module's login request: one request.
+  test "a re-sent lost-keycard flow: its nested login request is still the re-sent one":
+    var startup = waitingAtGate()
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = false)
+    startup.loginRequestSent(LoginMethod.Mnemonic, %*{"mnemonic": "m"}, continued = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(6))) == LoginAdoption.TryAgain
+
+  test "a lost-keycard flow sent first: its nested login request may still wait at the gate":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    startup.loginRequestSent(LoginMethod.Mnemonic, %*{"mnemonic": "m"}, continued = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+
