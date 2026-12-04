@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 
+import StatusQ.Core.Theme
 import StatusQ.Core.Utils
 
 import utils
@@ -151,6 +152,29 @@ Item {
             compare(findChild(picker, "shareDestinationPickerTabBar").currentIndex, ShareDestinationTabBar.Tab.All)
             compare(findChild(picker, "statusChatInput").getPlainText(), "https://status.app")
             verify(findChild(picker, "shareDestinationPickerTabBar").visible)
+        }
+
+        function test_rowSpansTabBarWithInnerInsets_data() {
+            return [
+                { tag: "default padding", paddingFactor: 1 },
+                { tag: "portrait padding", paddingFactor: 0.4 }
+            ]
+        }
+
+        function test_rowSpansTabBarWithInnerInsets(data) {
+            const picker = createPicker()
+            picker.Theme.padding = picker.Theme.defaultPadding * data.paddingFactor
+            waitForRendering(picker)
+            const tabBar = findChild(picker, "shareDestinationPickerTabBar")
+            const row = findChild(currentList(picker), "shareDestinationDelegate_0x04alice")
+            const barX = tabBar.mapToItem(picker, 0, 0).x
+            const rowX = row.mapToItem(picker, 0, 0).x
+            compare(barX, 8)
+            compare(rowX, barX)
+            compare(row.width, tabBar.width)
+            compare(row.statusListItemIcon.mapToItem(row, 0, 0).x, 8)
+            const indicator = findChild(row, "indicator")
+            compare(row.width - indicator.mapToItem(row, indicator.width, 0).x, 12)
         }
 
         function openSearch(picker) {

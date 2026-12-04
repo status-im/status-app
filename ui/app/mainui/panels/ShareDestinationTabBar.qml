@@ -5,8 +5,8 @@ import StatusQ.Core
 import StatusQ.Core.Theme
 
 /**
-  * The share picker's tab switcher: All (text) + Contacts / Groups /
-  * Communities (icons). One highlight pill slides under the tabs; the host
+  * The share picker's tab switcher: All / Contacts / Groups / Communities,
+  * shown as icons. One highlight pill slides under the tabs; the host
   * binds `position` to the swipe progress so the pill moves with the pages.
   */
 Control {
@@ -45,7 +45,7 @@ Control {
             id: tab
 
             required property int index
-            property string iconName
+            required property string iconName
 
             x: index * track.tabStride
             width: track.tabWidth
@@ -57,18 +57,8 @@ Control {
 
             background: null
             contentItem: Item {
-                StatusBaseText {
-                    anchors.centerIn: parent
-                    visible: tab.iconName === ""
-                    text: tab.text
-                    font.pixelSize: Theme.additionalTextSize
-                    font.weight: Font.Medium
-                    color: tab.checked ? Theme.palette.statusSwitchTab.selectedTextColor
-                                       : Theme.palette.statusSwitchTab.textColor
-                }
                 StatusIcon {
                     anchors.centerIn: parent
-                    visible: tab.iconName !== ""
                     width: 24
                     height: 24
                     icon: tab.iconName
@@ -78,7 +68,7 @@ Control {
             }
         }
 
-        TabItem { objectName: "shareTabAll"; index: 0; text: qsTr("All") }
+        TabItem { objectName: "shareTabAll"; index: 0; iconName: "grid"; text: qsTr("All") }
         TabItem { objectName: "shareTabContacts"; index: 1; iconName: "contact"; text: qsTr("Contacts") }
         TabItem { objectName: "shareTabGroups"; index: 2; iconName: "group-chat"; text: qsTr("Groups") }
         TabItem { objectName: "shareTabCommunities"; index: 3; iconName: "communities"; text: qsTr("Communities") }
