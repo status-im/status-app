@@ -73,6 +73,46 @@ Item {
             }
             d.removingCredentials = false
         }
+
+        // The Android IPC transport's own errors: the request never reached status-go, or its
+        // answer never came back
+        readonly property var ipcTransportErrors: [
+            "status-go service died",
+            "status-go service not connected",
+            "status-go service call failed",
+            "status-go service returned null",
+            "status-go transaction too large",
+            "shared memory request failed",
+            "status-go stub not initialized",
+            "StatusGoStub not initialized",
+            "java exception in status-go stub",
+            "unreadable status-go response",
+            "request transfer failed",
+            "shared memory transfer failed",
+            "null response"
+        ]
+
+        // Also behind the onboarding requests' prefixes ("<request> failed: <error>")
+        function isIpcTransportError(error) {
+            return d.ipcTransportErrors.some(e => error === e || error.endsWith(": " + e))
+        }
+
+        // Pops back to the existing login screen: recreating it would discard its error state
+        function returnToLoginScreen() {
+            const loginScreen = onboardingLayout.stack.loginScreen
+            if (loginScreen) {
+                if (onboardingLayout.stack.currentItem !== loginScreen)
+                    onboardingLayout.stack.pop(loginScreen, StackView.Immediate)
+            } else {
+                onboardingLayout.unwindToLoginScreen()
+            }
+        }
+
+        function showInterruptedHint() {
+            const loginScreen = onboardingLayout.stack.loginScreen
+            if (loginScreen)
+                loginScreen.showInterruptedHint()
+        }
     }
 
     onSecureStorageChanged: d.removeZeroOnboardedCredentials()
@@ -121,22 +161,20 @@ Item {
             // fresh credential. Consume-once with the RECORDED key UID: a later
             // manual-login error (possibly on another profile) finds nothing to
             // delete.
+            // An interrupted silent login (IPC transport error) keeps the credential, with no
+            // retry: a login that kills the service would loop.
             // The silent profile's credential is its only key, and a wrong key looks like a
             // corrupted database: keep both for the next start.
             const staleAutoLoginKeyUid = onboardingLayout.consumeAutoLoginFailure()
-            if (staleAutoLoginKeyUid !== "" && root.secureStorage
+            const interrupted = staleAutoLoginKeyUid !== "" && d.isIpcTransportError(error)
+            if (staleAutoLoginKeyUid !== "" && !interrupted && root.secureStorage
                     && staleAutoLoginKeyUid !== root.onboardingStore.zeroOnboardedKeyUid)
                 root.secureStorage.deleteCredential(staleAutoLoginKeyUid)
 
-            // Return to the existing login screen by popping whatever is above it
-            // recreating it via unwindToLoginScreen would discard the error state.
-            const loginScreen = onboardingLayout.stack.loginScreen
-            if (loginScreen) {
-                if (onboardingLayout.stack.currentItem !== loginScreen)
-                    onboardingLayout.stack.pop(loginScreen, StackView.Immediate)
-            } else {
-                onboardingLayout.unwindToLoginScreen()
-            }
+            d.returnToLoginScreen()
+
+            if (interrupted)
+                d.showInterruptedHint()
         }
 
         function onSaveBiometricsRequested(account, credential) {
@@ -218,6 +256,7 @@ Item {
         isKeycardEnabled: root.featureFlagsStore.keycardEnabled
         lastSelectedProfileKeyUid: root.lastSelectedProfileKeyUid
         networkChecksEnabled: true
+        isInterruptedLoginError: d.isIpcTransportError
 
         onboardingStore: root.onboardingStore
 
@@ -237,6 +276,11 @@ Item {
 
             if (error !== "") {
                 console.error("!!! ONBOARDING FINISHED WITH ERROR:", error)
+                // Nothing was created; without a login screen (fresh device) the flow's page stays
+                if (d.isIpcTransportError(error) && !!onboardingLayout.stack.loginScreen) {
+                    d.returnToLoginScreen()
+                    d.showInterruptedHint()
+                }
                 return
             }
 

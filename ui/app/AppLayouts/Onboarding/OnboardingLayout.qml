@@ -34,6 +34,10 @@ Page {
     // Shown while a silent profile is created
     property Component loadingScreen: null
 
+    // (error) => bool: whether a login error means the login was interrupted, not refused;
+    // the login screen then shows a hint instead of the error
+    property var isInterruptedLoginError: error => false
+
     // One-shot marker: a failed auto-login must fall back to the normal login screen,
     // never retry (the wrapper also uses it to drop the stale credential on error).
     readonly property alias autoLoginAttempted: d.autoLoginAttempted
@@ -471,7 +475,10 @@ Page {
             }
             const loginScreen = onboardingFlow.loginScreen
             if (loginScreen) {
-                loginScreen.setAccountLoginError(error, wrongPassword)
+                if (root.isInterruptedLoginError(error))
+                    loginScreen.showInterruptedHint()
+                else
+                    loginScreen.setAccountLoginError(error, wrongPassword)
                 return
             }
             accountsLoadErrorDialog.createObject(root).open()

@@ -11133,6 +11133,10 @@ chargement</translation>
 <context>
     <name>LoginScreen</name>
     <message>
+        <source>Status was interrupted. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Password incorrect. %1</source>
         <translation>Mot de passe incorrect. %1</translation>
     </message>
