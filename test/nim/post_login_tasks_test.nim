@@ -213,3 +213,13 @@ suite "post-login tasks: the zero-onboarded profile's generated password":
     # node.login failed: no snapshot, the user starts another flow
     queue.startFlow()
     check queue.loggedInTasks.len == 0
+
+  test "a retry rejected while the UI's own login runs or is logged in: its stay-logged-in task still decides the boot-login record":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.retryLogin()
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.retryLogin()
+    check bootLoginRecordAfterLogin(queue.loggedInTasks, loginAdopted = false) == BootLoginRecordAfterLogin.Removed
+    queue.resumeOwnLogin()
+    check bootLoginRecordAfterLogin(queue.loggedInTasks, loginAdopted = false) == BootLoginRecordAfterLogin.DecidedByTasks

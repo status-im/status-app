@@ -1,4 +1,4 @@
-import std/options
+import std/[options, sequtils]
 
 type PostOnboardingTaskKind* = enum
   # NOTE: Call from Login page when the keycard was lost and is being replaced.
@@ -121,3 +121,16 @@ proc tasksRan*(self: var PostLoginTasks) =
 
 proc loggedOut*(self: var PostLoginTasks) =
   self = PostLoginTasks()
+
+type BootLoginRecordAfterLogin* {.pure.} = enum
+  DecidedByTasks  # the stay-logged-in task writes or removes it
+  Removed         # no such task (e.g. a recovery-phrase login): the previous login's record must go
+  KeptCurrent     # an adopted login (the boot login) runs no tasks: rewritten as in a resumed session
+
+proc bootLoginRecordAfterLogin*(tasks: openArray[PostOnboardingTask], loginAdopted: bool): BootLoginRecordAfterLogin =
+  if loginAdopted:
+    BootLoginRecordAfterLogin.KeptCurrent
+  elif tasks.anyIt(it.kind == kPostOnboardingTaskSaveStayLoggedIn):
+    BootLoginRecordAfterLogin.DecidedByTasks
+  else:
+    BootLoginRecordAfterLogin.Removed

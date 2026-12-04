@@ -11,8 +11,10 @@ QtObject {
     signal appLoaded()
     signal saveBiometricsRequested(string keyUid, string credential)
     signal deleteBiometricsRequested(string keyUid)
-    signal stayLoggedInSaveRequested(string keyUid, string credential, bool enablePreference)
+    signal stayLoggedInSaveRequested(string keyUid, string credential, bool enablePreference, string bootLoginRecord)
     signal stayLoggedInDeleteRequested(string keyUid)
+    signal bootLoginRecordDeleteRequested()
+    signal bootLoginRecordKeepCurrentRequested(string bootLoginRecord)
 
     readonly property QtObject d: StatusQUtils.QObject {
         id: d
@@ -29,6 +31,8 @@ QtObject {
             d.onboardingModuleInst.deleteBiometricsRequested.connect(root.deleteBiometricsRequested)
             d.onboardingModuleInst.stayLoggedInSaveRequested.connect(root.stayLoggedInSaveRequested)
             d.onboardingModuleInst.stayLoggedInDeleteRequested.connect(root.stayLoggedInDeleteRequested)
+            d.onboardingModuleInst.bootLoginRecordDeleteRequested.connect(root.bootLoginRecordDeleteRequested)
+            d.onboardingModuleInst.bootLoginRecordKeepCurrentRequested.connect(root.bootLoginRecordKeepCurrentRequested)
         }
     }
 
@@ -95,8 +99,9 @@ QtObject {
         d.onboardingModuleInst.loginRequested(keyUid, method, JSON.stringify(data))
     }
 
-    function deleteMultiaccountRequested(keyUid: string) : void {
-        d.onboardingModuleInst.requestDeleteMultiaccount(keyUid)
+    // The error, "" when the profile was deleted
+    function deleteMultiaccountRequested(keyUid: string) : string {
+        return d.onboardingModuleInst.requestDeleteMultiaccount(keyUid)
     }
 
     function cleanupAfterMainTransition() : void {

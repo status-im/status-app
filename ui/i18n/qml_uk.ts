@@ -17996,6 +17996,10 @@ to load</source>
         <translation>Ваш пароль зберігається в стандартному&lt;br/&gt;захищеному сховищі вашої системи</translation>
     </message>
     <message>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Secure storage is unavailable on this device.</source>
         <translation>Захищене сховище недоступне на цьому пристрої.</translation>
     </message>
@@ -21283,6 +21287,10 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>Status Desktop</source>
         <translation>Status Desktop</translation>
+    </message>
+    <message>
+        <source>Failed to turn off resuming after a phone restart — quit aborted, please try again</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Share logs or report a bug?</source>

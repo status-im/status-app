@@ -16,6 +16,7 @@ QtObject {
     required property ProfileStores.PrivacyStore privacyStore
     required property SecureStorage secureStorage
     required property Keychain keychain
+    property bool resumesAfterRestart: false
 
     // onSuccess(password) runs after the popup has closed; onCancel when it closes without a password.
     // A request arriving while the popup is open waits for the same password.
@@ -41,14 +42,25 @@ QtObject {
             if (stayLoggedInOffered && stayLoggedIn
                     && root.secureStorage.hasCredential(root.privacyStore.keyUid) === SecureStorage.StatusNotFound) {
                 const credential = root.privacyStore.getStayLoggedInCredentialForStorage(root.privacyStore.keyUid, password)
-                if (credential !== "" && root.secureStorage.setCredential(root.privacyStore.keyUid, credential) === SecureStorage.StatusSuccess)
+                if (credential !== "" && root.secureStorage.setCredential(root.privacyStore.keyUid, credential) === SecureStorage.StatusSuccess) {
                     root.privacyStore.setStayLoggedIn(true)
-                else
+                    // The boot-login record follows the credential, as after a login
+                    const record = root.privacyStore.getBootLoginRecord(root.privacyStore.keyUid)
+                    if (record !== "") {
+                        const recordStatus = root.secureStorage.setBootLoginRecord(record)
+                        if (recordStatus !== SecureStorage.StatusSuccess)
+                            console.warn("boot-login record: write failed, status", recordStatus)
+                    }
+                } else
                     Global.displayToastMessage(qsTr("Failed to save the password for automatic login"),
                                                "", "warning", false, Constants.ephemeralNotificationType.danger, "")
             }
             if (stayLoggedInOffered && !stayLoggedIn) {
                 const status = root.secureStorage.deleteCredential(root.privacyStore.keyUid)
+                const recordStatus = root.secureStorage.deleteBootLoginRecordFor(root.privacyStore.keyUid)
+                if (recordStatus !== SecureStorage.StatusSuccess && recordStatus !== SecureStorage.StatusNotFound
+                        && recordStatus !== SecureStorage.StatusNotSupported)
+                    console.warn("boot-login record: delete failed, status", recordStatus)
                 if (status === SecureStorage.StatusSuccess || status === SecureStorage.StatusNotFound)
                     root.privacyStore.setStayLoggedIn(false)
                 else
@@ -80,6 +92,7 @@ QtObject {
             passwordStrengthScoreFunction: root.passwordStrengthScoreFunction
             stayLoggedInAvailable: root.secureStorage.available
             biometricsAvailable: root.keychain.available
+            resumesAfterRestart: root.resumesAfterRestart
 
             onSubmitted: (password, stayLoggedIn, enableBiometrics) => {
                 popup.password = password

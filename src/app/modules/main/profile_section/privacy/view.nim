@@ -35,6 +35,9 @@ QtObject:
   proc getStayLoggedInCredentialForStorage*(self: View, keyUid: string, password: string): string {.slot.} =
     return self.delegate.getStayLoggedInCredentialForStorage(keyUid, password)
 
+  proc getBootLoginRecord*(self: View, keyUid: string): string {.slot.} =
+    return self.delegate.getBootLoginRecord(keyUid)
+
   proc setBiometricPreferenceNotNow*(self: View) {.slot.} =
     self.delegate.setBiometricPreferenceNotNow()
 

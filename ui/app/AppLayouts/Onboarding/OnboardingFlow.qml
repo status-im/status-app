@@ -51,6 +51,7 @@ OnboardingStackView {
     required property bool biometricsAvailable
     property bool stayLoggedInAvailable: false
     property bool existingProfileUnavailable: false
+    property bool resumesAfterRestart: false
     // stored "Save password" preference of the profile selected on the login screen
     property bool stayLoggedIn: false
     required property bool displayKeycardPromoBanner
@@ -240,6 +241,7 @@ OnboardingStackView {
             isBiometricsLogin: root.biometricsAvailable &&
                                root.isBiometricsLogin(loginScreen.selectedProfileKeyId)
             stayLoggedInAvailable: root.stayLoggedInAvailable
+            resumesAfterRestart: root.resumesAfterRestart
             stayLoggedIn: root.stayLoggedIn
             isProfileMigratedToDEKEncryption: root.isProfileMigratedToDEKEncryption
 
@@ -421,6 +423,7 @@ OnboardingStackView {
         properties: ({
             passwordStrengthScoreFunction: root.passwordStrengthScoreFunction,
             stayLoggedInAvailable: Qt.binding(() => root.stayLoggedInAvailable),
+            resumesAfterRestart: Qt.binding(() => root.resumesAfterRestart),
             biometricsAvailable: Qt.binding(() => root.biometricsAvailable)
         })
 
@@ -444,6 +447,7 @@ OnboardingStackView {
             isSeedPhraseDuplicate: root.isSeedPhraseDuplicate,
             passwordStrengthScoreFunction: root.passwordStrengthScoreFunction,
             stayLoggedInAvailable: Qt.binding(() => root.stayLoggedInAvailable),
+            resumesAfterRestart: Qt.binding(() => root.resumesAfterRestart),
             biometricsAvailable: Qt.binding(() => root.biometricsAvailable),
             isProfileMigratedToDEKEncryption: Qt.binding(() => {
                 const keyUid = root.loginScreen ? root.loginScreen.selectedProfileKeyId : ""

@@ -101,6 +101,23 @@ Item {
                     delete creds[account]
                     return SecureStorage.StatusSuccess
                 }
+
+                property string bootLoginRecord: ""
+                property int recordDeleteCalls: 0
+                function deleteBootLoginRecord() {
+                    recordDeleteCalls++
+                    bootLoginRecord = ""
+                    return SecureStorage.StatusSuccess
+                }
+                property int recordDeleteForStatus: SecureStorage.StatusSuccess
+                function deleteBootLoginRecordFor(keyUid) {
+                    if (recordDeleteForStatus !== SecureStorage.StatusSuccess)
+                        return recordDeleteForStatus
+                    if (bootLoginRecord === "" || JSON.parse(bootLoginRecord).keyUid !== keyUid)
+                        return SecureStorage.StatusNotFound
+                    bootLoginRecord = ""
+                    return SecureStorage.StatusSuccess
+                }
             }
 
             onboardingStore: OnboardingStore {
@@ -148,16 +165,21 @@ Item {
                 }
                 function inputConnectionStringForBootstrapping(connectionString: string) {}
 
+                // The error the next profile delete returns, "" on success
+                property string deleteMultiaccountError: ""
                 function deleteMultiaccountRequested(keyUid: string) {
+                    if (deleteMultiaccountError !== "")
+                        return deleteMultiaccountError
                     const model = loginAccountsModel
                     if (!model || typeof model.get !== "function" || typeof model.remove !== "function")
-                        return
+                        return ""
                     for (let i = 0; i < model.count; i++) {
                         if (model.get(i).keyUid === keyUid) {
                             model.remove(i)
-                            return
+                            return ""
                         }
                     }
+                    return ""
                 }
 
                 // password signals
@@ -1259,6 +1281,26 @@ Item {
 
         // "Save password" toggle on the login screen
 
+        function test_createPassword_restartHint_data() {
+            return [
+                { tag: "boot login on", resumes: true },
+                { tag: "boot login off", resumes: false },
+            ]
+        }
+
+        // The restart hint only shows where a boot login can actually follow
+        function test_createPassword_restartHint(data) {
+            verify(!!controlUnderTest)
+            mockDriver.biometricsAvailable = false
+            controlUnderTest.resumesAfterRestart = data.resumes
+
+            navigateToCreatePasswordPage()
+
+            const hint = findChild(controlUnderTest, "resumesAfterRestartText")
+            verify(!!hint)
+            tryCompare(hint, "visible", data.resumes)
+        }
+
         function openLoginScreenWithProfile(keyUid) {
             controlUnderTest.onboardingStore.loginAccountsModel = loginAccountsModel
             controlUnderTest.restartFlow()
@@ -1331,6 +1373,27 @@ Item {
             const migrateButton = findChild(section, "migrateToNewEncryptionButton")
             verify(!!migrateButton)
             compare(migrateButton.visible, false)
+        }
+
+        function test_loginScreen_restartHint_data() {
+            return [
+                { tag: "boot login on", resumes: true },
+                { tag: "boot login off", resumes: false },
+            ]
+        }
+
+        function test_loginScreen_restartHint(data) {
+            mockDriver.profileEncryptionMigrated = true
+            mockDriver.secureStorageAvailable = true
+            controlUnderTest.resumesAfterRestart = data.resumes
+            const page = openLoginScreenWithProfile("uid_1")
+
+            const section = findChild(page, "loginStayLoggedInSection")
+            verify(!!section)
+            tryCompare(section, "visible", true)
+            const hint = findChild(section, "resumesAfterRestartText")
+            verify(!!hint)
+            compare(hint.visible, data.resumes)
         }
 
         function test_loginScreen_stayLoggedIn_followsStoredPreference_data() {
@@ -1746,6 +1809,67 @@ Item {
             verify(!!manageProfilesListView)
             tryVerify(() => !findChild(manageProfilesListView, "manageProfilesDelegate-uid_1"))
             verify(!!findChild(manageProfilesListView, "manageProfilesDelegate-uid_2"))
+        }
+
+        // The single boot-login record belongs to one profile: deleting another
+        // profile must not stop that one from resuming after a phone restart
+        function test_loginScreen_deleteProfileDeletesOnlyItsOwnBootLoginRecord_data() {
+            return [
+                { tag: "record of the deleted profile", recordKeyUid: "uid_1", kept: false },
+                { tag: "record of another profile", recordKeyUid: "uid_2", kept: true }
+            ]
+        }
+
+        function test_loginScreen_deleteProfileDeletesOnlyItsOwnBootLoginRecord(data) {
+            verify(!!controlUnderTest)
+            const model = setupLoginWithProfiles([
+                profileEntry("uid_1", "Alice", 1),
+                profileEntry("uid_2", "Bob", 2)
+            ])
+            const record = JSON.stringify({ version: 1, keyUid: data.recordKeyUid })
+            controlUnderTest.secureStorage.bootLoginRecord = record
+
+            confirmDeleteProfile("uid_1")
+            tryCompare(model, "count", 1)
+
+            compare(controlUnderTest.secureStorage.bootLoginRecord, data.kept ? record : "")
+            compare(controlUnderTest.secureStorage.recordDeleteCalls, 0)
+        }
+
+        function test_loginScreen_deleteProfileFailedBootLoginRecordDeleteWarns() {
+            verify(!!controlUnderTest)
+            const model = setupLoginWithProfiles([
+                profileEntry("uid_1", "Alice", 1),
+                profileEntry("uid_2", "Bob", 2)
+            ])
+            controlUnderTest.secureStorage.bootLoginRecord = JSON.stringify({ version: 1, keyUid: "uid_1" })
+            controlUnderTest.secureStorage.recordDeleteForStatus = SecureStorage.StatusUnavailable
+            ignoreWarning(new RegExp("boot-login record: delete failed"))
+
+            confirmDeleteProfile("uid_1")
+            tryCompare(model, "count", 1)
+        }
+
+        // A profile that stays on the device keeps its "Stay logged in" credential and
+        // boot-login record
+        function test_loginScreen_failedProfileDeleteKeepsCredentialAndRecord() {
+            verify(!!controlUnderTest)
+            const model = setupLoginWithProfiles([
+                profileEntry("uid_1", "Alice", 1),
+                profileEntry("uid_2", "Bob", 2)
+            ])
+            const record = JSON.stringify({ version: 1, keyUid: "uid_1" })
+            controlUnderTest.secureStorage.bootLoginRecord = record
+            controlUnderTest.secureStorage.creds["uid_1"] = "dek:" + "a".repeat(64)
+            controlUnderTest.onboardingStore.deleteMultiaccountError = "delete failed"
+
+            confirmDeleteProfile("uid_1")
+
+            const confirmDialog = findChild(controlUnderTest, "deleteMultiaccountConfirmationDialog")
+            tryVerify(() => !confirmDialog || !confirmDialog.opened)
+            compare(model.count, 2)
+            compare(controlUnderTest.secureStorage.bootLoginRecord, record)
+            compare(controlUnderTest.secureStorage.creds["uid_1"], "dek:" + "a".repeat(64))
         }
 
         function test_loginScreen_deleteProfile_cancelKeepsLogin_data() {

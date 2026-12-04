@@ -18,6 +18,7 @@ StatusDialog {
     property var passwordStrengthScoreFunction: (password) => { console.error("passwordStrengthScoreFunction: IMPLEMENT ME") }
     property bool stayLoggedInAvailable: false
     property bool biometricsAvailable: false
+    property bool resumesAfterRestart: false
     property bool loading: false
     property string errorText
 
@@ -61,6 +62,7 @@ StatusDialog {
                 passwordStrengthScoreFunction: root.passwordStrengthScoreFunction
                 stayLoggedInAvailable: root.stayLoggedInAvailable
                 biometricsAvailable: root.biometricsAvailable
+                resumesAfterRestart: root.resumesAfterRestart
                 busy: root.loading
                 onSubmitRequested: d.submit()
             }

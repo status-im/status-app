@@ -50,6 +50,7 @@ type
     knownSeq: uint64              # the latest login seq the UI knows of
     expecting: Expecting
     expectedSeq: uint64
+    adopted: bool                 # the UI's login is one it didn't start (most likely the boot login)
     ignoredSeq: Option[uint64]    # the last node.login that wasn't the UI's
     ignoredFailed: bool
     ownSeq: uint64                # of the UI's last accepted login request, 0: none
@@ -74,6 +75,11 @@ proc initStartupLogin*(state: LoginState, seq: uint64): StartupLogin =
   if state == LoginState.InProgress:
     result.expecting = Expecting.Adopted
     result.expectedSeq = seq
+    result.adopted = true
+
+# The UI's login is one it adopted (most likely the boot login), not one it requested.
+proc loginAdopted*(self: StartupLogin): bool =
+  self.adopted
 
 proc action*(self: StartupLogin): StartupAction =
   case self.state
@@ -130,6 +136,7 @@ proc requestAccepted*(self: var StartupLogin, seq: uint64) =
   self.adoptedByRequest = false
   self.expecting = Expecting.Own
   self.expectedSeq = seq
+  self.adopted = false
   self.ownSeq = seq
   self.zeroOnboardedSeq = if self.zeroOnboardingRequest: seq else: 0'u64
   self.atGate = false
@@ -203,6 +210,10 @@ proc resentRequestError*(error: string): string =
 # Logged in: the session is adopted directly, its node.login (if any is still to come)
 # is not the UI's. Its own: by the UI's own accepted login or the pairing the flow
 # completed (the pairing's profile, only for the pairing's login request).
+proc ownsSession(self: StartupLogin, loginState: LoginStateDto, pairingKeyUid = ""): bool =
+  self.ownSeq == loginState.seq or
+    (pairingKeyUid.len > 0 and loginState.account.keyUid == pairingKeyUid)
+
 proc adoptSession(self: var StartupLogin, loginState: LoginStateDto, pairingKeyUid = ""): bool =
   self.adoptedByRequest = false
   self.knownSeq = max(self.knownSeq, loginState.seq)
@@ -212,13 +223,15 @@ proc adoptSession(self: var StartupLogin, loginState: LoginStateDto, pairingKeyU
   self.atGate = false
   self.resent = false
   self.requestHeld = false
-  self.ownSeq == loginState.seq or
-    (pairingKeyUid.len > 0 and loginState.account.keyUid == pairingKeyUid)
+  result = self.ownsSession(loginState, pairingKeyUid)
+  # Not the flow's own (most likely the boot login's): its boot-login record is kept current
+  self.adopted = not result
 
 proc waitFor(self: var StartupLogin, seq: uint64) =
   self.knownSeq = max(self.knownSeq, seq)
   self.expecting = Expecting.Adopted
   self.expectedSeq = seq
+  self.adopted = true
   self.atGate = false
   self.resent = false
   self.requestHeld = false

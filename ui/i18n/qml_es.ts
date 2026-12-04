@@ -17911,6 +17911,10 @@ al cargar</translation>
         <translation>Tu contraseña se guarda usando el almacenamiento&lt;br/&gt;seguro predeterminado de tu sistema</translation>
     </message>
     <message>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Secure storage is unavailable on this device.</source>
         <translation>El almacenamiento seguro no está disponible en este dispositivo.</translation>
     </message>
@@ -21188,6 +21192,10 @@ Si una transacción con un nonce más bajo está pendiente, las transacciones co
     <message>
         <source>Status Desktop</source>
         <translation>Status Desktop</translation>
+    </message>
+    <message>
+        <source>Failed to turn off resuming after a phone restart — quit aborted, please try again</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Share logs or report a bug?</source>

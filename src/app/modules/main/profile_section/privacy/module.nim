@@ -67,6 +67,9 @@ method getBiometricCredentialForStorage*(self: Module, keyUid: string, password:
 method getStayLoggedInCredentialForStorage*(self: Module, keyUid: string, password: string): string =
   return self.controller.getStayLoggedInCredentialForStorage(keyUid, password)
 
+method getBootLoginRecord*(self: Module, keyUid: string): string =
+  return self.controller.getBootLoginRecord(keyUid)
+
 method setBiometricPreferenceNotNow*(self: Module) =
   singletonInstance.localAccountSettings.setStoreToKeychainValue(LS_VALUE_NOT_NOW)
 

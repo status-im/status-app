@@ -19,6 +19,8 @@ OnboardingPage {
 
     // Whether the "Stay logged in" opt-in is offered (requires platform secure storage)
     property bool stayLoggedInAvailable: false
+    // Android boot login is on (see StayLoggedInSectionView)
+    property bool resumesAfterRestart: false
     // Whether the biometrics opt-in is offered
     property bool biometricsAvailable: false
 
@@ -54,6 +56,7 @@ OnboardingPage {
                 title: root.title
                 passwordStrengthScoreFunction: root.passwordStrengthScoreFunction
                 stayLoggedInAvailable: root.stayLoggedInAvailable
+                resumesAfterRestart: root.resumesAfterRestart
                 biometricsAvailable: root.biometricsAvailable
                 onSubmitRequested: d.submit()
             }
