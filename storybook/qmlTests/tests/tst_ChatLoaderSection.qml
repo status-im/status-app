@@ -4,6 +4,7 @@ import QtTest
 import StatusQ
 import StatusQ.Components
 import StatusQ.Core.Theme
+import StatusQ.Layout
 
 import utils
 
@@ -338,6 +339,45 @@ Item {
                     }
 
         // Members-panel skeleton behavior is covered by tst_ChatViewMembersSkeleton.
+
+        function test_messengerChatVisible() {
+            d.setActiveChat("")
+            harness.active = true
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [false, true]
+            tryCompare(layout, "isPortrait", false)
+            compare(loader.messengerChatVisible, false)
+
+            d.setActiveChat("chat-0")
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            d.setActiveChat("")
+            tryCompare(loader, "messengerChatVisible", false)
+
+            const selfChatId = "0xdeadbeef"
+            chatsModel.setProperty(1, "itemId", selfChatId)
+            d.setActiveChat(selfChatId)
+            tryVerify(() => {
+                const content = findChild(loader, "chatContentViewColumn")
+                return content && content.chatId === selfChatId && content.visible
+            }, 60000)
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            loader.createChatViewOpened = true
+            compare(loader.messengerChatVisible, false)
+            loader.createChatViewOpened = false
+            tryCompare(loader, "messengerChatVisible", true)
+            loader.visible = false
+            compare(loader.messengerChatVisible, false)
+            loader.visible = true
+
+            layout.criteria = [true, false]
+            tryCompare(layout, "isPortrait", true)
+            layout.setCurrentIndex(StatusSectionLayout.LeftPanel)
+            tryCompare(loader, "messengerChatVisible", false)
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+        }
 
         function findAllIn(item, name, out) {
             if (!item)
