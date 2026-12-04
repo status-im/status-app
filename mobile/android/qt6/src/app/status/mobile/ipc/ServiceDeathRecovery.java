@@ -44,6 +44,7 @@ final class ServiceDeathRecovery {
     // Nim LoginState (src/app_service/service/accounts/dto/accounts.nim)
     private static final String LOGIN_STATE_IN_PROGRESS = "inProgress";
     private static final String LOGIN_STATE_LOGGED_IN = "loggedIn";
+    private static final String LOGIN_STATE_NONE = "none";
 
     // The status-go calls that start a login; it ends with node.login
     private static final Set<String> LOGIN_METHODS = new HashSet<>(Arrays.asList(
@@ -266,13 +267,17 @@ final class ServiceDeathRecovery {
     }
 
     // The adopt of a boot login this UI didn't start is inside the login window too
-    // An "inProgress" answer a node.login overtook is a finished login
+    // An "inProgress" answer a node.login overtook is a finished login; "none": no login runs
     private void loginStateReported(String state, int loginsSeen) {
         if (LOGIN_STATE_IN_PROGRESS.equals(state)) {
             loginInProgress.set(true);
             // Re-checked after the set: a node.login counted later clears it itself
             if (nodeLogins.get() != loginsSeen) loginInProgress.set(false);
-        } else if (LOGIN_STATE_LOGGED_IN.equals(state)) loggedIn();
+        } else if (LOGIN_STATE_LOGGED_IN.equals(state)) {
+            loggedIn();
+        } else if (LOGIN_STATE_NONE.equals(state)) {
+            loginInProgress.set(false);
+        }
     }
 
     private void loggedIn() {
