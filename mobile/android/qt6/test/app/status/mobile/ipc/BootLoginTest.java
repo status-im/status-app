@@ -457,6 +457,26 @@ public class BootLoginTest {
         assertEquals("my password", store.get(KEY_UID));
     }
 
+    // A tagged DEK that can't be one is a corrupt credential, not "Stay logged in" turned off
+    @Test
+    public void taggedDekOfTheWrongLengthFailsTheBootLogin() {
+        assertMalformedTaggedDekFails("dek:123");
+    }
+
+    @Test
+    public void taggedDekThatIsNotHexFailsTheBootLogin() {
+        assertMalformedTaggedDekFails("dek:" + DEK_HEX.replace('a', 'z'));
+    }
+
+    private void assertMalformedTaggedDekFails(String malformed) {
+        store.put(KEY_UID, malformed);
+
+        assertFalse(bootLogin.run());
+
+        assertEquals("credential untouched", malformed, store.get(KEY_UID));
+        assertFailedOnceWhateverTheCredential();
+    }
+
     @Test
     public void recordFromAnOlderAppVersionIsReplayedNotFailed() {
         store.put(RECORD_KEY, RECORD.replace("\"versionCode\":42", "\"versionCode\":1"));
@@ -711,14 +731,87 @@ public class BootLoginTest {
         assertNull(scheduled);
     }
 
+    // Logged in by the boot login, its node.login not seen yet: it may still come
     @Test
-    public void timeoutWhileAnotherLoginIsInProgressTimesOut() {
+    public void timeoutWithTheBootLoginLoggedInKeepsWaiting() {
         bootLogin.run();
-        responses.put("GetLoginState", "{\"state\":\"inProgress\",\"seq\":2}");
+        final Runnable timeout = scheduled;
+        scheduled = null;
+        responses.put("GetLoginState", "{\"state\":\"loggedIn\",\"seq\":1,\"account\":{}}");
 
-        scheduled.run();
+        timeout.run();
 
-        assertTimedOutOnce();
+        assertKeptWaiting(timeout);
+    }
+
+    // status-go's answer can't be read: nothing says the boot login is gone
+    @Test
+    public void timeoutWithAnUnreadableLoginStateKeepsWaiting() {
+        bootLogin.run();
+        final Runnable timeout = scheduled;
+        scheduled = null;
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+
+        timeout.run();
+
+        assertKeptWaiting(timeout);
+    }
+
+    // Logged out while it runs: status-go still tears it down
+    @Test
+    public void timeoutWhileTheBootLoginTearsDownKeepsWaiting() {
+        bootLogin.run();
+        final Runnable timeout = scheduled;
+        scheduled = null;
+        responses.put("GetLoginState", "{\"state\":\"none\",\"seq\":1,\"endingLoggedOut\":true}");
+
+        timeout.run();
+
+        assertKeptWaiting(timeout);
+    }
+
+    // The boot login was logged out and a newer login runs: abandoned, nothing failed
+    @Test
+    public void timeoutWithANewerLoginLoggedInAbandonsTheBootLogin() {
+        assertAbandonedAtTheTimeout("{\"state\":\"loggedIn\",\"seq\":2,\"account\":{}}");
+    }
+
+    @Test
+    public void timeoutWithANewerLoginInProgressAbandonsTheBootLogin() {
+        assertAbandonedAtTheTimeout("{\"state\":\"inProgress\",\"seq\":2}");
+    }
+
+    @Test
+    public void timeoutWithANewerLoginEndedAbandonsTheBootLogin() {
+        assertAbandonedAtTheTimeout("{\"state\":\"none\",\"seq\":2}");
+    }
+
+    private void assertAbandonedAtTheTimeout(String loginState) {
+        bootLogin.run();
+        final Runnable timeout = scheduled;
+        scheduled = null;
+        responses.put("GetLoginState", loginState);
+
+        timeout.run();
+
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, notifications);
+        assertEquals(0, processEnds);
+        assertEquals(0, stops);
+        assertNull("not re-armed", scheduled);
+
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, notifications);
+    }
+
+    private void assertKeptWaiting(Runnable timeout) {
+        assertEquals(0, notifications);
+        assertEquals(0, processEnds);
+        assertEquals(0, stops);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals("re-armed", timeout, scheduled);
+        assertEquals(BootLogin.LOGIN_TIMEOUT_MS, scheduledDelayMs);
     }
 
     @Test
