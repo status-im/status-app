@@ -1336,6 +1336,27 @@ Item {
             compare(wrapper.secureStorage.recordDeleteCalls, 0)
         }
 
+        // A silent request held at the teardown gate, its re-check declining a session: no
+        // busy rejection reaches the UI, and the next manual-login error isn't the silent one's
+        function test_declinedAtTheGateKeepsTheSilentCredential() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.adoptedLoginFailed("")
+
+            wrapper.onboardingStore.accountLoginError("wrong password", true)
+
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            compare(wrapper.secureStorage.recordDeleteCalls, 0)
+        }
+
         function startFailedSilentLogin(error) {
             wrapper = createTemporaryObject(wrapperComponent, root)
             verify(!!wrapper)

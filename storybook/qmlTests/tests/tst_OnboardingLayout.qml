@@ -790,6 +790,7 @@ Item {
             setupAutoLogin("uid_1", "dek:" + dummyDekHex)
             tryCompare(loginSpy, "count", 1)
             controlUnderTest.onboardingStore.adoptedLoginFailed("")
+            compare(controlUnderTest.consumeAutoLoginFailure(), "")
 
             controlUnderTest.onboardingStore.loginCredentialUnverified()
             controlUnderTest.onboardingStore.accountLoginError("Please try again", false)
