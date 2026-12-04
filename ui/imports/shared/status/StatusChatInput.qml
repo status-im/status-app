@@ -744,15 +744,20 @@ Control {
             radius: Theme.radius
         }
 
+        // Only the top edge and its rounded corners show: the sides and the
+        // bottom are pushed out of the input. The top stays inside it, so the
+        // view above, clipped at the input's top, never reaches past the line.
         Rectangle {
             anchors.fill: parent
-            anchors.margins: -border.width*2
+            anchors.leftMargin: -border.width * 2
+            anchors.rightMargin: -border.width * 2
+            anchors.bottomMargin: -border.width * 2
             visible: !root.isEdit
             border.color: Theme.palette.separator
             border.width: 1
             color: StatusColors.transparent
-            topLeftRadius: Theme.radius + anchors.margins
-            topRightRadius: Theme.radius + anchors.margins
+            topLeftRadius: Theme.radius
+            topRightRadius: Theme.radius
         }
     }
 
