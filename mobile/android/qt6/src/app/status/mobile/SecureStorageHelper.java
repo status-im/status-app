@@ -56,6 +56,12 @@ public final class SecureStorageHelper {
     private static final String KEY_IV_PREFIX = "iv_"; // iv
 
     public static final String BOOT_LOGIN_RECORD_KEY = SecureStoreOwner.BOOT_LOGIN_RECORD_KEY;
+    // The boot login's crash-loop guard (see BootLogin), plain entries in files of their own,
+    // written by the owner process (:statusgo) only: its commits never rewrite the credential map.
+    private static final String ATTEMPT_PREFS_NAME = "StatusBootLoginAttempt";
+    private static final String BOOT_LOGIN_ATTEMPT_KEY = "status.bootLoginAttempt";
+    private static final String REPLAYS_PREFS_NAME = "StatusBootLoginReplays";
+    private static final String BOOT_LOGIN_REPLAYS_KEY = "status.bootLoginReplays";
 
     // Status codes (kept in sync with securestorage_android.cpp).
     public static final int STATUS_OK = SecureStoreOwner.STATUS_OK;
@@ -101,7 +107,9 @@ public final class SecureStorageHelper {
                 public int delete(String key) {
                     return deleteEntry(key);
                 }
-            }, this::currentVersionCode);
+            }, this::currentVersionCode,
+                    recordJson -> app.status.mobile.ipc.BootLoginRecordStore.writeFromUi(mContext, recordJson)
+                            ? STATUS_OK : STATUS_ERROR);
             mOps = SecureStoreOwner.client(mOwner::dispatch);
         } else {
             mOwner = null;
@@ -357,6 +365,45 @@ public final class SecureStorageHelper {
         }
     }
 
+    public String getBootLoginAttempt() {
+        return getPlainEntry(attemptPrefs(), BOOT_LOGIN_ATTEMPT_KEY);
+    }
+
+    /** Stores the stamp, or clears it (null), synchronously; true when committed. */
+    public boolean setBootLoginAttempt(String stamp) {
+        return setPlainEntry(attemptPrefs(), BOOT_LOGIN_ATTEMPT_KEY, stamp);
+    }
+
+    public String getBootLoginReplays() {
+        return getPlainEntry(replaysPrefs(), BOOT_LOGIN_REPLAYS_KEY);
+    }
+
+    /** Stores the entry, or clears it (null), synchronously; true when committed. */
+    public boolean setBootLoginReplays(String entry) {
+        return setPlainEntry(replaysPrefs(), BOOT_LOGIN_REPLAYS_KEY, entry);
+    }
+
+    private static String getPlainEntry(android.content.SharedPreferences prefs, String key) {
+        final Object value = prefs.getAll().get(key);
+        return value == null ? null : value.toString();
+    }
+
+    private static boolean setPlainEntry(android.content.SharedPreferences prefs, String key, String value) {
+        try {
+            final android.content.SharedPreferences.Editor edit = prefs.edit();
+            if (value != null) {
+                edit.putString(key, value);
+            } else {
+                edit.remove(key);
+            }
+            if (edit.commit()) return true;
+            Log.w(TAG, "setPlainEntry " + key + ": commit failed");
+        } catch (Throwable t) {
+            Log.w(TAG, "setPlainEntry " + key + " failed", t);
+        }
+        return false;
+    }
+
     // ====== Keystore helpers ======
 
     private SecretKey ensureKey() throws Exception {
@@ -432,6 +479,14 @@ public final class SecureStorageHelper {
     private android.content.SharedPreferences prefs() {
         // Only the owner process (:statusgo) opens this file.
         return mContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private android.content.SharedPreferences attemptPrefs() {
+        return mContext.getSharedPreferences(ATTEMPT_PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    private android.content.SharedPreferences replaysPrefs() {
+        return mContext.getSharedPreferences(REPLAYS_PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     /** @throws IllegalArgumentException on malformed Base64 (handled as corruption). */

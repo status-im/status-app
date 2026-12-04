@@ -2,4 +2,6 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="QtAT_Keychain.xml" />
     <exclude domain="sharedpref" path="StatusSecureStorage.xml" />
+    <exclude domain="sharedpref" path="StatusBootLoginAttempt.xml" />
+    <exclude domain="sharedpref" path="StatusBootLoginReplays.xml" />
 </full-backup-content>
