@@ -34,6 +34,10 @@ Page {
     // Shown while a silent profile is created
     property Component loadingScreen: null
 
+    // The previous UI's login was interrupted (the Android service died under it): no silent
+    // zero-onboarded creation or reopen on this start, so such a login can't loop
+    property bool loginInterrupted: false
+
     // (error) => bool: whether a login error means the login was interrupted, not refused;
     // the login screen then shows a hint instead of the error
     property var isInterruptedLoginError: error => false
@@ -191,6 +195,12 @@ Page {
             if (d.autoLoginAttempted)
                 return
             const zeroOnboardedKeyUid = root.onboardingStore.zeroOnboardedKeyUid
+            if (root.loginInterrupted) {
+                // A restart opens it again
+                if (zeroOnboardedKeyUid !== "")
+                    d.zeroOnboardedProfileUnavailable = true
+                return
+            }
             if (zeroOnboardedKeyUid === "" && root.onboardingStore.zeroOnboardingAllowed) {
                 d.tryZeroOnboarding()
                 return

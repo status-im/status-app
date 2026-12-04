@@ -552,6 +552,7 @@ Window {
                 systemTrayIconAvailable: systemTray.available
                 portraitLayout: applicationWindow.portraitLayout
                 allowsAutoLogin: (keyUid) => sessionView.allowsAutoLogin(keyUid)
+                consumeLoginInterrupted: () => SystemUtils.consumeLoginInterrupted()
 
                 onContentLoaded: {
                     splashScreenLoader.active = false

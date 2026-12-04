@@ -499,6 +499,38 @@ Item {
             compare(passwordBox.validationError, "")
         }
 
+        // The previous UI was restarted because the service died during its login: no
+        // silent login on this start, the credential stays, the hint says why
+        function test_loginInterruptedSkipsTheSilentLoginOnceAndShowsTheHint() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+
+            wrapper.loginInterrupted = true
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            verify(!layout.autoLoginAttempted)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        // Set before the login screen exists: the hint waits for it
+        function test_loginInterruptedSetAtCreationShowsTheHint() {
+            wrapper = createTemporaryObject(wrapperComponent, root, { loginInterrupted: true })
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            tryVerify(() => !!layout.stack.loginScreen)
+
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
         // finishOnboardingFlow answered an IPC transport error (the service died before the
         // request was accepted): back to the login screen with the interrupted hint
         function test_onboardingFlowTransportErrorShowsTheInterruptedHint_data() {
@@ -750,6 +782,52 @@ Item {
             wrapper.autoLoginEnabled = false
             wrapper.autoLoginEnabled = true
             compare(store.startZeroOnboardingCalls, 0)
+        }
+
+        // The previous UI's login was interrupted (the Android status-go service died under
+        // it): no silent creation on this start, a creation that kills the service must not loop
+        function test_noCreationWhenLoginInterrupted() {
+            const wrapper = createWrapper("", true)
+            wrapper.loginInterrupted = true
+            // Assigning the storage runs the start-up attempt
+            const storage = wrapper.secureStorage
+            wrapper.secureStorage = null
+            wrapper.secureStorage = storage
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+            compare(layoutOf(wrapper).currentPageName, "WelcomePage")
+        }
+
+        // No login screen on this start: a login screen a later unwind creates has no hint
+        function test_loginInterruptedWithoutLoginScreenLeavesNoStaleHint() {
+            const wrapper = createTemporaryObject(wrapperComponent, root, { loginInterrupted: true })
+            verify(!!wrapper)
+            const layout = layoutOf(wrapper)
+            tryCompare(layout, "currentPageName", "WelcomePage")
+
+            root.loginModel = accountsModel
+            layout.unwindToLoginScreen()
+
+            tryVerify(() => !!layout.stack.loginScreen)
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "")
+        }
+
+        // Not reopened on this start either: the notice says a restart tries again
+        function test_interruptedLoginKeepsZeroOnboardedProfileClosed() {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            wrapper.loginInterrupted = true
+            const storage = wrapper.secureStorage
+            wrapper.secureStorage = null
+            wrapper.secureStorage = storage
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            compare(wrapper.secureStorage.creds[zeroKeyUid], "dek:" + root.dummyDekHex)
+            tryVerify(() => !!notice(wrapper) && notice(wrapper).visible)
         }
 
         // A wrong key and a corrupted database look the same: never delete on a login error

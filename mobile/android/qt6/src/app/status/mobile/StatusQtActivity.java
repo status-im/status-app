@@ -17,6 +17,7 @@ import android.net.Uri;
 import android.provider.Settings;
 import android.util.Log;
 import im.status.mobileui.PushNotificationHelper;
+import app.status.mobile.ipc.StatusGoServiceClient;
 import android.content.ActivityNotFoundException;
 import android.widget.Toast;
 import java.io.File;
@@ -36,6 +37,8 @@ public class StatusQtActivity extends QtActivity {
     private static final long TEARDOWN_WATCHDOG_MS = 3000L;
 
     private static final AtomicBoolean splashShouldHide = new AtomicBoolean(false);
+    // The status-go service died during the previous UI's login; taken once from QML
+    private static final AtomicBoolean loginInterrupted = new AtomicBoolean(false);
     private static StatusQtActivity sInstance = null;
 
     // App-private cache subdirectory holding copies of shared image streams.
@@ -103,6 +106,13 @@ public class StatusQtActivity extends QtActivity {
         StatusGoStub.setContext(this);
         StatusGoStub.ensureInitialized(this);
 
+        // Before super.onCreate(), which may start the Qt side that reads it. The dying UI
+        // process also gets here first and leaves the mark for the restarted one.
+        if (StatusGoServiceClient.takeLoginInterrupted(this)) {
+            Log.w(TAG, "restarted: the status-go service died during the login");
+            loginInterrupted.set(true);
+        }
+
         // IMPORTANT: call super.onCreate() after starting/binding the service.
         // QtActivity may start the Qt (Nim) side during super.onCreate(), and the Nim
         // onboarding resume check queries the service immediately on startup.
@@ -140,6 +150,11 @@ public class StatusQtActivity extends QtActivity {
             handleUrlIntake(getIntent());
             handleShareIntake(getIntent());
         }
+    }
+
+    /** Called from Qt via JNI: true once after a restart for a login the service died under. */
+    public static boolean consumeLoginInterrupted() {
+        return loginInterrupted.getAndSet(false);
     }
 
     private static boolean isHistoryLaunch(Intent intent) {

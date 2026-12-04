@@ -30,6 +30,10 @@ Item {
     readonly property string autoLoginKeyUid: root.onboardingStore.zeroOnboardedKeyUid
                                               || root.lastSelectedProfileKeyUid
 
+    // The Android service died during the previous UI's login: no silent login on this
+    // start, so such a login can't loop. The credential stays; the login screen says why.
+    property bool loginInterrupted
+
     // Injectable for tests; the default instance is backed by the onboarding module
     // context property, exactly as before.
     property var onboardingStore: defaultOnboardingStore
@@ -108,15 +112,19 @@ Item {
             }
         }
 
+        // Waits for the login screen; none comes without listed profiles
+        property bool interruptedHintPending: false
+
         function showInterruptedHint() {
             const loginScreen = onboardingLayout.stack.loginScreen
+            d.interruptedHintPending = !loginScreen
+                    && !root.onboardingStore.loginAccountsModel.ModelCount.empty
             if (loginScreen)
                 loginScreen.showInterruptedHint()
         }
     }
 
     onSecureStorageChanged: d.removeZeroOnboardedCredentials()
-    Component.onCompleted: d.removeZeroOnboardedCredentials()
 
     Component {
         id: splashScreenV2
@@ -126,6 +134,27 @@ Item {
             property bool runningProgressAnimation: true
             messagesEnabled: true
             infiniteLoading: runningProgressAnimation
+        }
+    }
+
+    onLoginInterruptedChanged: {
+        if (loginInterrupted)
+            d.showInterruptedHint()
+    }
+
+    // An initial value emits no change
+    Component.onCompleted: {
+        d.removeZeroOnboardedCredentials()
+        if (loginInterrupted)
+            d.showInterruptedHint()
+    }
+
+    Connections {
+        target: onboardingLayout.stack
+        enabled: d.interruptedHintPending
+
+        function onLoginScreenChanged() {
+            d.showInterruptedHint()
         }
     }
 
@@ -267,7 +296,8 @@ Item {
         keychain: root.keychain
         secureStorage: root.secureStorage
         loadingScreen: splashScreenV2
-        autoLoginEnabled: root.autoLoginEnabled
+        autoLoginEnabled: root.autoLoginEnabled && !root.loginInterrupted
+        loginInterrupted: root.loginInterrupted
 
         privacyModeFeatureEnabled: root.featureFlagsStore.privacyModeFeatureEnabled
 
