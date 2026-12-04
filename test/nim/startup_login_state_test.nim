@@ -1703,3 +1703,51 @@ suite "the teardown wait: a session of a profile signed out with automatic login
       autoLoginSuppressed = suppressed) == LoginAdoption.WaitForGate
     check startup.recheckWaitingLogin(loggedIn(6, "0xother"),
       autoLoginSuppressed = suppressed) == LoginRecheck.AdoptedSession
+
+# The UI dies between the user's own login and its messenger start: the restarted UI must not
+# decline that session, so the explicit login lifts the suppression at its node.login.
+suite "startup login: an explicit login, known at its node.login":
+
+  proc loggedIn(seq: uint64, keyUid: string): proc(): LoginStateDto =
+    proc(): LoginStateDto =
+      LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid))
+
+  test "the UI's own node.login: explicit, the suppression is lifted before the messenger starts":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var suppressed = true
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2'u64)
+    check not startup.explicitLogin
+    check startup.classifyNodeLogin(2'u64) == NodeLoginOwner.Own
+    check startup.explicitLogin
+    check liftAutoLoginSuppression(not startup.explicitLogin, "0xme",
+      proc(keyUid: string): bool = suppressed,
+      proc(keyUid: string, value: bool): bool =
+        suppressed = value
+        true)
+    check not suppressed
+
+  test "the UI's own session adopted directly: explicit":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2'u64)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xme")) == LoginAdoption.OwnSession
+    check startup.explicitLogin
+
+  test "an adopted login's node.login: not explicit":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.Adopted
+    check not startup.explicitLogin
+
+  test "another profile's session adopted directly: not explicit":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(5, "0xother")) == LoginAdoption.AdoptedSession
+    check not startup.explicitLogin
+
+  test "a declined adopted login: not explicit":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    let owner = startup.classifyNodeLogin(3'u64)
+    check startup.declinesAdoptedLogin(owner, "", "0xout", proc(keyUid: string): bool = true)
+    check not startup.explicitLogin

@@ -90,6 +90,11 @@ proc initStartupLogin*(state: LoginState, seq: uint64): StartupLogin =
 proc loginAdopted*(self: StartupLogin): bool =
   self.adopted
 
+# The UI's own login logged in (its node.login, or its session adopted directly): an
+# explicit login, not one the UI adopted or declined.
+proc explicitLogin*(self: StartupLogin): bool =
+  self.admitted and not self.adopted
+
 proc action*(self: StartupLogin): StartupAction =
   case self.state
   of LoginState.None: StartupAction.ShowOnboarding

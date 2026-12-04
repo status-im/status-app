@@ -666,6 +666,15 @@ method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
 proc abandonRequest[T](self: Module[T]) =
   self.postLoginTasks.abandon()
 
+# Lifted as soon as the explicit login logged in, not only after its messenger start: a
+# UI dying in between would decline the session the user just logged in to.
+proc liftAutoLoginSuppressionOfExplicitLogin[T](self: Module[T], keyUid: string) =
+  if not self.startupLogin.explicitLogin:
+    return
+  discard liftAutoLoginSuppression(loginAdopted = false, keyUid, autoLoginSuppressed,
+    proc(keyUid: string, value: bool): bool =
+      singletonInstance.localAppSettings.setAutoLoginSuppressed(keyUid, value))
+
 # Logged in, the session's node.login (if any) is not to come for the UI: adopt it
 # directly. The messenger start that follows is the onboarding flow's.
 # own: the flow's own login's session.
@@ -675,6 +684,7 @@ proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   # Never opened without its generated password saved, whichever flow's request was rejected
   if self.startupLogin.adoptsZeroOnboardedSession:
     self.postLoginTasks.resumeZeroOnboardedSession()
+  self.liftAutoLoginSuppressionOfExplicitLogin(account.keyUid)
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -834,6 +844,7 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
     self.declineSession(account.keyUid, loginSeq)
     return
   info "account logged in", keyUid = account.keyUid
+  self.liftAutoLoginSuppressionOfExplicitLogin(account.keyUid)
   let zeroOnboarded = self.startupLogin.isZeroOnboardedLogin(loginSeq)
   if zeroOnboarded:
     self.postLoginTasks.zeroOnboardedLoggedIn()
