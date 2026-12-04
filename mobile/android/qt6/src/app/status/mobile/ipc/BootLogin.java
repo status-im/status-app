@@ -498,6 +498,7 @@ public final class BootLogin {
 
     private void abandoned(String reason) {
         host.warn("boot login abandoned: " + reason);
+        endAttempt();
     }
 
     /**
