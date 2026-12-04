@@ -39,7 +39,6 @@ HISTORY_TIMESTAMP_SKEW_SEC = 1
 @pytest.mark.parametrize('network_name', [
     pytest.param(WalletNetworkNaming.LAYER2_BASE_SEPOLIA.value, id='base-sepolia'),
 ])
-@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_community_tokens_mint_airdrop_destruct_burn(main_screen, user_account, network_name):
     skip_post_login_popups_if_visible()
 
