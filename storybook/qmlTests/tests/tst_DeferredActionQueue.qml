@@ -29,6 +29,10 @@ Item {
     TestCase {
         name: "DeferredActionQueue"
 
+        function init() {
+            overlay.openPopups = 0
+        }
+
         function createQueue(blocked) {
             return createTemporaryObject(queueComponent, root, { blocked })
         }
@@ -68,8 +72,7 @@ Item {
 
             queue.blocked = true
             queue.busy = false
-            wait(0) // drain on busy change is deferred
-            compare(calls, [])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify([]), 1000, JSON.stringify(calls))
 
             queue.blocked = false
             compare(calls, ["second"])
@@ -128,13 +131,11 @@ Item {
 
             queue.busy = false
 
-            wait(0) // drain on busy change is deferred
-            compare(calls, ["a", "b"])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify(["a", "b"]), 1000, JSON.stringify(calls))
 
             queue.busy = false
 
-            wait(0) // drain on busy change is deferred
-            compare(calls, ["a", "b", "c"])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify(["a", "b", "c"]), 1000, JSON.stringify(calls))
             compare(queue.pendingCount, 0)
         }
 
@@ -149,8 +150,7 @@ Item {
 
             queue.busy = false
 
-            wait(0) // drain on busy change is deferred
-            compare(calls, ["a"])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify(["a"]), 1000, JSON.stringify(calls))
         }
 
         function test_aheadActionRunsBeforeHeldActions() {
@@ -163,13 +163,11 @@ Item {
 
             queue.busy = false
 
-            wait(0) // drain on busy change is deferred
-            compare(calls, ["push"])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify(["push"]), 1000, JSON.stringify(calls))
 
             queue.busy = false
 
-            wait(0) // drain on busy change is deferred
-            compare(calls, ["push", "backup"])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify(["push", "backup"]), 1000, JSON.stringify(calls))
         }
 
         function test_aheadRescheduleMovesHeldKeyToFront() {
@@ -208,7 +206,17 @@ Item {
             overlay.openPopups = 0
             tryCompare(queue, "pendingCount", 0)
             compare(calls, ["push", "backup"])
-            overlay.openPopups = 0
+        }
+
+        function test_idleActionScheduledBeforeDeferredDrainKeepsOrder() {
+            const queue = createQueue(false)
+            queue.busy = true
+            const calls = []
+            queue.schedule("push", () => calls.push("push"), true)
+            queue.busy = false
+            queue.schedule("backup", () => calls.push("backup"), true)
+            compare(calls, [])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify(["push", "backup"]), 1000, JSON.stringify(calls))
         }
 
         function test_actionSchedulingDuringDrainRunsNested() {

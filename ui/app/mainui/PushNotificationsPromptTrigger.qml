@@ -33,6 +33,7 @@ QtObject {
             d.request()
     }
 
+    onFreshProfileChanged: Qt.callLater(d.evaluate)
     onSectionTypeChanged: Qt.callLater(d.evaluate)
     onChatCountChanged: Qt.callLater(d.evaluate)
     onSessionReadyChanged: Qt.callLater(d.evaluate)
@@ -44,7 +45,8 @@ QtObject {
         property bool requested
 
         readonly property bool firstAskPending: !root.settings.enablePushNotificationsFreshInstallSeen
-        readonly property bool reAskDue: !firstAskPending && root.currentMinorVersion !== "" &&
+        readonly property bool reAskDue: !firstAskPending && !root.settings.enablePushNotificationsDontAskAgain &&
+                                         root.currentMinorVersion !== "" &&
                                          root.settings.enablePushNotificationsLastShownVersion !== root.currentMinorVersion
         readonly property bool messengerShowsChats: root.sectionType === Constants.appSection.chat &&
                                                     root.chatCount > 0

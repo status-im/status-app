@@ -4,7 +4,8 @@ import StatusQ.Core.Utils as SQUtils
 
 /**
   * Runs scheduled actions right away, or holds them while `blocked`.
-  * Actions scheduled with `waitForIdle` are also held while `busy`.
+  * Actions scheduled with `waitForIdle` are also held while `busy` or while
+  * other actions are held.
   * Once unblocked, held actions run one at a time in scheduling order, each
   * waiting until `busy` is false (rechecked on the next event loop turn after
   * `busy` changes). Scheduling a key that is already held replaces its action
@@ -20,16 +21,17 @@ SQUtils.QObject {
     readonly property int pendingCount: d.keys.length
 
     function schedule(key: string, action, waitForIdle = false, ahead = false) {
-        const alreadyHeld = d.keys.includes(key)
-        if (!root.blocked && (!waitForIdle || (!root.busy && !alreadyHeld))) {
+        if (!root.blocked && (!waitForIdle || (!root.busy && d.keys.length === 0))) {
             action()
             return
         }
         if (ahead)
             d.keys = [key].concat(d.keys.filter(k => k !== key))
-        else if (!alreadyHeld)
+        else if (!d.keys.includes(key))
             d.keys = d.keys.concat([key])
         d.actions[key] = action
+        if (!root.blocked && !root.busy)
+            Qt.callLater(d.drain)
     }
 
     onBlockedChanged: d.drain()
