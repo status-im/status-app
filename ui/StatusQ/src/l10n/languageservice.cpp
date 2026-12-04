@@ -16,6 +16,7 @@ constexpr auto kSpellCheckEnabled = "spellCheckEnabled"_L1;
 constexpr auto kSpellCheckSkipCapitalizedWords = "spellCheckSkipCapitalizedWords"_L1;
 
 constexpr auto k_defaultLanguageCode = "en_US"_L1;
+constexpr auto k_defaultSpellcheckLanguageCode = "en_GB"_L1;
 }
 
 LanguageService::LanguageService(QObject *parent)
@@ -177,8 +178,8 @@ void LanguageService::load()
     setSpellCheckEnabled(settings.value(kSpellCheckEnabled, true).toBool());
     setSpellCheckSkipCapitalizedWords(settings.value(kSpellCheckSkipCapitalizedWords, true).toBool());
     auto activeDicts = settings.value(kSpellCheckDictionaries).toStringList();
-    if (m_spellCheckEnabled && activeDicts.isEmpty() && m_availableSpellcheckLanguages.contains(k_defaultLanguageCode)) { // pre-select en_US if available
-        activeDicts.append(k_defaultLanguageCode);
+    if (m_spellCheckEnabled && activeDicts.isEmpty() && m_availableSpellcheckLanguages.contains(k_defaultSpellcheckLanguageCode)) { // pre-select en_GB if available
+        activeDicts.append(k_defaultSpellcheckLanguageCode);
     }
     settings.endGroup();
 
@@ -219,4 +220,9 @@ void LanguageService::setSpellCheckSkipCapitalizedWords(bool newSpellCheckSkipCa
 QString LanguageService::defaultLanguageCode() const
 {
     return k_defaultLanguageCode;
+}
+
+QString LanguageService::defaultSpellcheckLanguageCode()
+{
+    return k_defaultSpellcheckLanguageCode;
 }

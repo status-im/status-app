@@ -17,11 +17,13 @@ class TestSpellChecker : public QObject
     Q_OBJECT
 
     QTemporaryDir m_dictionaries;
+    QString m_defaultLanguage;
 
     static QStringList misspelledWords(const SpellChecker& checker)
     {
         QStringList words;
-        for (const auto& issue : checker.issues())
+        const auto issues = checker.issues();
+        for (const auto& issue : issues)
             words.append(issue.toMap().value(QStringLiteral("word")).toString());
         return words;
     }
@@ -35,9 +37,15 @@ class TestSpellChecker : public QObject
 private slots:
     void initTestCase()
     {
+        const auto defaults = SpellChecker().languages();
+        QCOMPARE(defaults.size(), 1);
+        m_defaultLanguage = *defaults.cbegin();
+        QVERIFY(!m_defaultLanguage.isEmpty());
+        QVERIFY(m_defaultLanguage != "cs_CZ"_L1);
+
         QVERIFY(m_dictionaries.isValid());
         const QList<QPair<QString, QByteArray>> dictionaries = {
-            {QStringLiteral("en_US"), "1\nhello\n"},
+            {m_defaultLanguage, "1\nhello\n"},
             {QStringLiteral("cs_CZ"), "1\nahoj\n"}
         };
         for (const auto& dictionary : dictionaries) {
@@ -67,12 +75,12 @@ private slots:
         QCOMPARE(misspelledWords(checker), QStringList{QStringLiteral("hello")});
 
         finished.clear();
-        checker.setLanguages({QStringLiteral("en_US"), QStringLiteral("cs_CZ")});
+        checker.setLanguages({m_defaultLanguage, QStringLiteral("cs_CZ")});
         QTRY_COMPARE(finished.count(), 1);
         QVERIFY(checker.issues().isEmpty());
 
         finished.clear();
-        checker.setLanguages({QStringLiteral("en_US")});
+        checker.setLanguages({m_defaultLanguage});
         QTRY_COMPARE(finished.count(), 1);
         QCOMPARE(misspelledWords(checker), QStringList{QStringLiteral("ahoj")});
         QCOMPARE(errors.count(), 0);
@@ -115,12 +123,13 @@ private slots:
         QCOMPARE(misspelledWords(checker), QStringList{QStringLiteral("ahoj")});
 
         QCOMPARE(extractionDirectories().size(), 1);
-        const QDir extracted(QDir::tempPath() + u'/' + extractionDirectories().first());
-        QCOMPARE(extracted.entryList(QDir::Files),
-                 (QStringList{QStringLiteral("en_US.aff"), QStringLiteral("en_US.dic")}));
+        const QDir extracted(QDir::tempPath() + u'/' + extractionDirectories().constFirst());
+        const QString defaultAff = m_defaultLanguage + ".aff"_L1;
+        const QString defaultDic = m_defaultLanguage + ".dic"_L1;
+        QCOMPARE(extracted.entryList(QDir::Files), (QStringList{defaultAff, defaultDic}));
 
         // A preserved timestamp proves the cached pair isn't copied again.
-        QFile englishAff(extracted.filePath(QStringLiteral("en_US.aff")));
+        QFile englishAff(extracted.filePath(defaultAff));
         QVERIFY(englishAff.setPermissions(englishAff.permissions() | QFileDevice::WriteOwner));
         QVERIFY(englishAff.open(QIODevice::ReadWrite));
         QVERIFY(englishAff.setFileTime(QDateTime::fromSecsSinceEpoch(1000000000),
@@ -132,9 +141,10 @@ private slots:
         checker.setLanguages({QStringLiteral("cs_CZ")});
         QTRY_COMPARE(finished.count(), 1);
         QCOMPARE(misspelledWords(checker), QStringList{QStringLiteral("hello")});
-        QCOMPARE(extracted.entryList(QDir::Files),
-                 (QStringList{QStringLiteral("cs_CZ.aff"), QStringLiteral("cs_CZ.dic"),
-                              QStringLiteral("en_US.aff"), QStringLiteral("en_US.dic")}));
+        QStringList expectedFiles{QStringLiteral("cs_CZ.aff"), QStringLiteral("cs_CZ.dic"),
+                                  defaultAff, defaultDic};
+        expectedFiles.sort();
+        QCOMPARE(extracted.entryList(QDir::Files), expectedFiles);
 
         finished.clear();
         SpellChecker secondEditor;
@@ -162,7 +172,7 @@ private slots:
         checker.setSpellCheckDictsDir(QStringLiteral(":/StatusQ/dictionaries"));
         QTRY_COMPARE(finished.count(), 1);
         QCOMPARE(extractionDirectories().size(), 1);
-        const QDir extracted(QDir::tempPath() + u'/' + extractionDirectories().first());
+        const QDir extracted(QDir::tempPath() + u'/' + extractionDirectories().constFirst());
         QVERIFY(extracted.mkdir(QStringLiteral("cs_CZ.dic")));
 
         QSignalSpy errors(&checker, &SpellChecker::errorOccurred);
@@ -177,7 +187,7 @@ private slots:
 
         QVERIFY(extracted.rmdir(QStringLiteral("cs_CZ.dic")));
         finished.clear();
-        checker.setLanguages({QStringLiteral("en_US")});
+        checker.setLanguages({m_defaultLanguage});
         QTRY_COMPARE(finished.count(), 1);
         finished.clear();
         checker.setLanguages({QStringLiteral("cs_CZ")});
@@ -191,12 +201,15 @@ private slots:
     {
         QTemporaryDir incomplete;
         QVERIFY(incomplete.isValid());
-        QVERIFY(QFile::copy(m_dictionaries.filePath(QStringLiteral("en_US.aff")),
-                            incomplete.filePath(QStringLiteral("en_US.aff"))));
+        const QString defaultAff = m_defaultLanguage + ".aff"_L1;
+        QVERIFY(QFile::copy(m_dictionaries.filePath(defaultAff),
+                            incomplete.filePath(defaultAff)));
         SpellChecker checker;
         checker.setSpellCheckDictsDir(incomplete.path());
         QSignalSpy finished(&checker, &SpellChecker::checkFinished);
-        QTest::ignoreMessage(QtWarningMsg, "!!! Skipping incomplete spell-check dictionary: \"en_US\"");
+        const QByteArray expectedWarning =
+            QStringLiteral("!!! Skipping incomplete spell-check dictionary: \"%1\"").arg(m_defaultLanguage).toUtf8();
+        QTest::ignoreMessage(QtWarningMsg, expectedWarning.constData());
         checker.setText(QStringLiteral("hello "));
         QTRY_COMPARE(finished.count(), 1);
         QVERIFY(checker.issues().isEmpty());
@@ -256,7 +269,9 @@ private slots:
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
-        for (const auto& file : {QStringLiteral("en_US.aff"), QStringLiteral("en_US.dic")})
+        const QString defaultAff = m_defaultLanguage + ".aff"_L1;
+        const QString defaultDic = m_defaultLanguage + ".dic"_L1;
+        for (const auto& file : {defaultAff, defaultDic})
             QVERIFY(QFile::copy(m_dictionaries.filePath(file), directory.filePath(file)));
 
         SpellChecker checker;
@@ -268,9 +283,11 @@ private slots:
 
         // Loaded dictionaries would keep working; freed ones must be reloaded.
         checker.setEnabled(false);
-        QVERIFY(QFile::remove(directory.filePath(QStringLiteral("en_US.dic"))));
+        QVERIFY(QFile::remove(directory.filePath(defaultDic)));
         finished.clear();
-        QTest::ignoreMessage(QtWarningMsg, "!!! Skipping incomplete spell-check dictionary: \"en_US\"");
+        const QByteArray expectedWarning =
+            QStringLiteral("!!! Skipping incomplete spell-check dictionary: \"%1\"").arg(m_defaultLanguage).toUtf8();
+        QTest::ignoreMessage(QtWarningMsg, expectedWarning.constData());
         checker.setEnabled(true);
         QTRY_COMPARE(finished.count(), 1);
         QVERIFY(checker.issues().isEmpty());
@@ -280,7 +297,9 @@ private slots:
     {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
-        for (const auto& file : {QStringLiteral("en_US.aff"), QStringLiteral("en_US.dic")})
+        const QString defaultAff = m_defaultLanguage + ".aff"_L1;
+        const QString defaultDic = m_defaultLanguage + ".dic"_L1;
+        for (const auto& file : {defaultAff, defaultDic})
             QVERIFY(QFile::copy(m_dictionaries.filePath(file), directory.filePath(file)));
 
         SpellChecker first;
@@ -295,7 +314,7 @@ private slots:
         QTRY_COMPARE(secondFinished.count(), 1);
 
         first.setEnabled(false);
-        QVERIFY(QFile::remove(directory.filePath(QStringLiteral("en_US.dic"))));
+        QVERIFY(QFile::remove(directory.filePath(defaultDic)));
         secondFinished.clear();
         second.setText(QStringLiteral("wrld "));
         QTRY_COMPARE(secondFinished.count(), 1);

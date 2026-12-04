@@ -317,6 +317,7 @@ Item {
         }
 
         function test_disableAndEmptyLanguages() {
+            const defaultLang = LanguageService.defaultSpellcheckLanguageCode
             load("wrld ", 1)
             checker.enabled = false
             compare(checker.issues.length, 0)
@@ -324,16 +325,17 @@ Item {
             tryVerify(() => checker.issues.length === 1)
             checker.languages = []
             compare(checker.issues.length, 0)
-            checker.languages = ["en_US"]
+            checker.languages = [defaultLang]
             tryVerify(() => checker.issues.length === 1)
         }
 
         function test_multipleDictionaries() {
+            const defaultLang = LanguageService.defaultSpellcheckLanguageCode
             load("hello přítel ", 1)
-            checker.languages = ["en_US", "cs_CZ"]
+            checker.languages = [defaultLang, "cs_CZ"]
             tryVerify(() => !checker.checkPending)
             compare(checker.issues.length, 0)
-            checker.languages = ["en_US"]
+            checker.languages = [defaultLang]
             tryVerify(() => !checker.checkPending)
             compare(checker.issues.length, 1)
             compare(checker.issues[0].word, "přítel")

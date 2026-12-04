@@ -1,4 +1,6 @@
 #include "StatusQ/spellchecker.h"
+
+#include "l10n/languageservice.h"
 #include "StatusQ/markdownparser.h"
 
 #include <hunspell.hxx>
@@ -390,7 +392,9 @@ SpellCheckWorker* worker()
 
 } // namespace
 
-SpellChecker::SpellChecker(QObject* parent) : QObject(parent)
+SpellChecker::SpellChecker(QObject* parent)
+    : QObject(parent)
+    , m_languages{LanguageService::defaultSpellcheckLanguageCode()}
 {
     static quint64 nextId = 0;
     m_id = ++nextId;
