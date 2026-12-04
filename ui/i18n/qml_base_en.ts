@@ -17910,7 +17910,7 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Status also signs in by itself after your phone restarts, so notifications keep coming.</source>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

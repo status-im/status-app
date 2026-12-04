@@ -80,7 +80,7 @@ Control {
         StatusBaseText {
             objectName: "resumesAfterRestartText"
             Layout.fillWidth: true
-            text: qsTr("Status also signs in by itself after your phone restarts, so notifications keep coming.")
+            text: qsTr("Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.")
             color: Theme.palette.baseColor1
             font.pixelSize: Theme.additionalTextSize
             wrapMode: Text.WordWrap

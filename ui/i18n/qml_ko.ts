@@ -17847,7 +17847,7 @@ to load</source>
         <translation>비밀번호는 시스템의 기본&lt;br/&gt;보안 저장소를 사용하여 저장됩니다</translation>
     </message>
     <message>
-        <source>Status also signs in by itself after your phone restarts, so notifications keep coming.</source>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
