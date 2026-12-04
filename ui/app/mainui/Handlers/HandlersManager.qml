@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 
 import StatusQ
@@ -27,6 +26,7 @@ QtObject {
 
     required property Item popupParent
     required property QtObject messageBackupSettings
+    required property QtObject pushNotificationsSettings
 
     // Stores definition:
     required property AppStores.RootStore rootStore
@@ -55,14 +55,6 @@ QtObject {
 
     required property Keychain keychain
     required property SecureStorage secureStorage
-
-    readonly property var appMainLocalSettings: Settings {
-        id: appMainLocalSettings
-        category: "AppMainLocalSettings_%1".arg(userProfile.pubKey)
-        property bool enablePushNotificationsFreshInstallSeen
-        property bool enablePushNotificationsDontAskAgain
-        property string enablePushNotificationsLastShownVersion
-    }
 
     readonly property SwapModalHandler swapModalHandler: SwapModalHandler {
         swapEnabled: root.featureFlagsStore.swapEnabled && root.featureFlagsStore.swapProvidersEnabled
@@ -240,31 +232,11 @@ QtObject {
         destroyOnClose: true
         properties: ({ notificationsStore: root.notificationsStore })
         onCreated: popup => popup.closed.connect(() => {
-            appMainLocalSettings.enablePushNotificationsFreshInstallSeen = true
-            appMainLocalSettings.enablePushNotificationsDontAskAgain = popup.dontAskAgain
-            appMainLocalSettings.enablePushNotificationsLastShownVersion = currentMinorVersion()
+            root.pushNotificationsSettings.enablePushNotificationsFreshInstallSeen = true
+            root.pushNotificationsSettings.enablePushNotificationsDontAskAgain = popup.dontAskAgain
+            root.pushNotificationsSettings.enablePushNotificationsLastShownVersion =
+                    Utils.minorVersion(root.aboutStore.getCurrentVersion())
         })
-    }
-
-    function currentMinorVersion(): string {
-        const match = /^v?(\d+)\.(\d+)/.exec(root.aboutStore.getCurrentVersion() || "")
-        if (!match) {
-            return ""
-        }
-        return "%1.%2".arg(match[1]).arg(match[2])
-    }
-
-    function isAtLeastMinorVersion(version: string, minimum: string): bool {
-        const versionParts = version.split(".").map(Number)
-        const minimumParts = minimum.split(".").map(Number)
-        if (versionParts.length < 2 || minimumParts.length < 2 ||
-                isNaN(versionParts[0]) || isNaN(versionParts[1]) ||
-                isNaN(minimumParts[0]) || isNaN(minimumParts[1])) {
-            return false
-        }
-
-        return versionParts[0] > minimumParts[0] ||
-                (versionParts[0] === minimumParts[0] && versionParts[1] >= minimumParts[1])
     }
 
     function showEnablePushNotificationsPopup() {
@@ -284,13 +256,14 @@ QtObject {
             return
         }
 
-        const version = currentMinorVersion()
-        const shouldDisplayAfterFreshInstall = !appMainLocalSettings.enablePushNotificationsFreshInstallSeen
+        const settings = root.pushNotificationsSettings
+        const version = Utils.minorVersion(root.aboutStore.getCurrentVersion())
+        const shouldDisplayAfterFreshInstall = !settings.enablePushNotificationsFreshInstallSeen
         const shouldDisplayAfterMinorUpdate = !inAppNotificationsEnabled &&
-                !appMainLocalSettings.enablePushNotificationsDontAskAgain &&
+                !settings.enablePushNotificationsDontAskAgain &&
                 version !== "" &&
-                isAtLeastMinorVersion(version, "2.38") &&
-                appMainLocalSettings.enablePushNotificationsLastShownVersion !== version
+                Utils.isAtLeastMinorVersion(version, "2.38") &&
+                settings.enablePushNotificationsLastShownVersion !== version
 
         if (!shouldDisplayAfterFreshInstall && !shouldDisplayAfterMinorUpdate) {
             return
