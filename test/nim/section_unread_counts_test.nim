@@ -22,6 +22,7 @@ suite "section unread count snapshots":
   setup:
     let events = createEventEmitter()
     let service = chat_service.newService(events, nil, nil)
+    service.sectionCountsEnabled = true
     var updates: seq[SectionUnreadCountsUpdatedArgs]
     var failures: seq[string]
     events.on(SIGNAL_SECTION_UNREAD_COUNTS_UPDATED) do(args: Args):
@@ -31,6 +32,20 @@ suite "section unread count snapshots":
 
   teardown:
     service.delete()
+
+  test "pairing invalidations do not schedule reads before chat service initialization":
+    let onboardingService = chat_service.newService(events, nil, nil)
+    defer: onboardingService.delete()
+    let manager = newSignalsManager(events)
+    defer: manager.delete()
+    manager.processSignal("""{"type":"section.unread_counts.changed","event":null}""")
+    manager.processSignal("""{"type":"messages.new","event":{"sectionUnreadCountsChanged":true}}""")
+    onboardingService.handleSectionUnreadCountsResponse(%* {"sectionUnreadCountsChanged": true})
+    onboardingService.requestSectionUnreadCounts()
+    check not onboardingService.sectionCountsTimer.isActive
+    check not onboardingService.sectionCountsRefreshPending
+    check not onboardingService.sectionCountsInFlight
+    check service.sectionCountsTimer.isActive
 
   test "counts load without chat or thread caches":
     service.onAsyncSectionUnreadCounts(snapshot())

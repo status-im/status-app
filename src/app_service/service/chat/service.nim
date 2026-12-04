@@ -178,6 +178,7 @@ QtObject:
     emptyChat: ChatDto
     sectionUnreadCounts: Table[string, SectionUnreadCounts]
     sectionCountsTimer: QTimer
+    sectionCountsEnabled: bool
     sectionCountsInFlight: bool
     sectionCountsRefreshPending: bool
 
@@ -215,6 +216,9 @@ QtObject:
   proc getChatById*(self: Service, chatId: string, showWarning: bool = true): lent ChatDto
 
   proc requestSectionUnreadCounts*(self: Service) =
+    # Pairing imports messages before login, using a temporary messenger.
+    if not self.sectionCountsEnabled:
+      return
     self.sectionCountsRefreshPending = true
     if not self.sectionCountsInFlight and not self.sectionCountsTimer.isActive:
       self.sectionCountsTimer.start(100)
@@ -346,6 +350,7 @@ QtObject:
   proc init*(self: Service) =
     self.doConnect()
 
+    self.sectionCountsEnabled = true
     self.asyncGetActiveChats()
     self.requestSectionUnreadCounts()
 
