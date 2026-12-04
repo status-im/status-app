@@ -2,7 +2,6 @@ package app.status.mobile.ipc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -17,24 +16,16 @@ public class LoginInterruptedMarkerTest {
         int pid;
         long at;
         long boot;
-        long takenAt;
 
         @Override public void write(int writerPid, long bootId, long writtenAt) {
             pid = writerPid;
             boot = bootId;
             at = writtenAt;
-            takenAt = 0;
         }
         @Override public int writerPid() { return pid; }
         @Override public long bootId() { return boot; }
         @Override public long writtenAt() { return at; }
-        @Override public void clear() { pid = 0; boot = 0; at = 0; takenAt = 0; }
-        @Override public void taken(long bootId, long writtenAt) {
-            clear();
-            boot = bootId;
-            takenAt = writtenAt;
-        }
-        @Override public long takenMarkWrittenAt() { return takenAt; }
+        @Override public void clear() { pid = 0; boot = 0; at = 0; }
     }
 
     private final MemoryStore store = new MemoryStore();
@@ -84,37 +75,6 @@ public class LoginInterruptedMarkerTest {
 
         assertTrue(LoginInterruptedMarker.fresh(store, SERVICE, BOOT, 11_000L));
         assertTrue(LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_500L));
-    }
-
-    // The restarted UI may take the mark before a sticky-restarted service's boot login reads it
-    @Test
-    public void aMarkTheRestartedUiJustTookIsStillFreshForTheService() {
-        LoginInterruptedMarker.mark(store, DYING_UI, BOOT, 10_000L);
-        assertTrue(LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_000L));
-
-        assertTrue(LoginInterruptedMarker.fresh(store, SERVICE, BOOT, 11_300L));
-        assertFalse("still taken once", LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_500L));
-    }
-
-    // Taking the mark doesn't extend it: fresh until MAX_AGE_MS after the death
-    @Test
-    public void aTakenMarkIsFreshForTheAgeWindowAfterItsWrite() {
-        LoginInterruptedMarker.mark(store, DYING_UI, BOOT, 10_000L);
-        LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_000L);
-
-        assertTrue(LoginInterruptedMarker.fresh(store, SERVICE, BOOT,
-                10_000L + LoginInterruptedMarker.MAX_AGE_MS));
-        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, BOOT,
-                10_000L + LoginInterruptedMarker.MAX_AGE_MS + 1));
-        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, BOOT, 9_999L));
-    }
-
-    @Test
-    public void aMarkTakenInAnotherBootIsNotFresh() {
-        LoginInterruptedMarker.mark(store, DYING_UI, BOOT, 10_000L);
-        LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_000L);
-
-        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, BOOT + 1, 11_300L));
     }
 
     @Test
@@ -180,43 +140,5 @@ public class LoginInterruptedMarkerTest {
 
         assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, BOOT + 1, 11_000L));
         assertFalse(LoginInterruptedMarker.take(store, NEW_UI, BOOT + 1, 11_000L));
-    }
-
-    @Test
-    public void theBootIdIsTheBootCount() {
-        assertEquals(41L, LoginInterruptedMarker.bootId(41, 1_700_000_000_000L, 5_000L));
-    }
-
-    // Without BOOT_COUNT: the boot time, rounded so the two clocks' read skew doesn't matter
-    @Test
-    public void withoutABootCountTheBootIdIsTheBootTime() {
-        final long a = LoginInterruptedMarker.bootId(-1, 1_700_000_005_000L, 5_000L);
-        final long b = LoginInterruptedMarker.bootId(-1, 1_700_000_065_003L, 65_000L);
-        final long nextBoot = LoginInterruptedMarker.bootId(-1, 1_700_000_200_000L, 5_000L);
-
-        assertEquals(a, b);
-        assertNotEquals(a, nextBoot);
-        assertTrue("never a boot count", a < 0);
-    }
-
-    // A wall-clock step between the write and the read moves the rounded boot time one step
-    @Test
-    public void withoutABootCountABootTimeOneStepOffIsTheSameBoot() {
-        final long written = LoginInterruptedMarker.bootId(-1, 1_700_000_004_999L, 0L);
-        final long read = LoginInterruptedMarker.bootId(-1, 1_700_000_005_000L + 8_000L, 0L);
-        assertNotEquals(written, read);
-        LoginInterruptedMarker.mark(store, DYING_UI, written, 10_000L);
-
-        assertTrue(LoginInterruptedMarker.fresh(store, SERVICE, read, 11_000L));
-        assertTrue(LoginInterruptedMarker.take(store, NEW_UI, read, 11_000L));
-    }
-
-    @Test
-    public void withoutABootCountABootTimeTwoStepsOffIsAnotherBoot() {
-        final long written = LoginInterruptedMarker.bootId(-1, 1_700_000_000_000L, 0L);
-        LoginInterruptedMarker.mark(store, DYING_UI, written, 10_000L);
-
-        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, written - 2, 11_000L));
-        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, written + 2, 11_000L));
     }
 }
