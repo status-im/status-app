@@ -344,6 +344,20 @@ public class BootLoginTest {
     }
 
     @Test
+    public void replaysARecordWrittenByAnOlderVersionAsIs() throws Exception {
+        store.put(RECORD_KEY, RECORD.replace("\"versionCode\":42", "\"versionCode\":1"));
+
+        assertTrue(bootLogin.run());
+
+        assertEquals(2, calls.size());
+        assertEquals("LoginAccount", calls.get(1).method);
+        assertEquals(DEK_HEX, calls.get(1).singleArg().getString("dek"));
+        assertTrue(store.containsKey(RECORD_KEY));
+        assertEquals(0, notifications);
+        assertEquals(0, stops);
+    }
+
+    @Test
     public void waitsForNodeLoginWithATimeout() {
         bootLogin.run();
 
@@ -454,6 +468,26 @@ public class BootLoginTest {
         assertEquals(0, notifications);
         assertEquals(0, recordDeletes);
         assertTrue(methods().contains("LoginAccount"));
+        assertEquals(BootLogin.runStamp(7, 43), store.get(ATTEMPT_KEY));
+    }
+
+    // The package manager killed :statusgo mid-replay for an update: MY_PACKAGE_REPLACED
+    // follows at once, with the old version's attempt marker still stored
+    @Test
+    public void anUpdateAfterAnAttemptOfThePreviousVersionReplaysWithoutAFailure() {
+        bootLogin.run();
+        dieAndRestart();
+        versionCode++;
+
+        assertTrue(BootLoginTrigger.startsBootLogin("android.intent.action.MY_PACKAGE_REPLACED",
+                () -> BootLogin.startsOnBoot(true, recordStore)));
+        assertTrue(bootLogin.run());
+
+        assertEquals("LoginAccount", calls.get(calls.size() - 1).method);
+        assertEquals(0, notifications);
+        assertEquals(0, recordDeletes);
+        assertEquals(0, stops);
+        assertTrue(store.containsKey(RECORD_KEY));
         assertEquals(BootLogin.runStamp(7, 43), store.get(ATTEMPT_KEY));
     }
 
