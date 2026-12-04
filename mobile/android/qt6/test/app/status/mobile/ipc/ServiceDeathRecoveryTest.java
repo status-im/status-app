@@ -451,6 +451,18 @@ public class ServiceDeathRecoveryTest {
     }
 
     @Test
+    public void aLoginStateNoneAnswerEndsAnAdoptedLogin() {
+        // The adopted boot login failed or was logged out: no node.login comes
+        service.script.add("{\"state\":\"inProgress\",\"seq\":3}");
+        call("GetLoginState", "");
+        service.script.add("{\"state\":\"none\",\"seq\":3}");
+        call("GetLoginState", "");
+
+        assertFalse(recovery.loginInProgress());
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
     public void aLoginStateLoggedInOrNoneAnswerIsNoLoginInProgress() {
         service.script.add("{\"state\":\"none\",\"seq\":0}");
         call("GetLoginState", "");
