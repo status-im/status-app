@@ -398,6 +398,24 @@ Item {
             compare(sendButton.iconName, data.iconName)
         }
 
+        // The counter counts what is sent, as the send does: an inline link as
+        // its URL, not as the one character it takes in the input.
+        function test_limitCounterCountsInlineLinksAsSent() {
+            const input = controlUnderTest.textInput
+            const url = "https://status.app/c/G00AAGS2#zQ3shZeEJqTC1xhGUjxuS4rtHSrhJ8vUYp64v6qWkLpvdy9L9"
+            input.inlineLinksEnabled = true
+            input.inlineLinks = ({[url]: {title: "Status", path: [], trailingIcons: []}})
+            // Short of the counter in the input, past it once sent.
+            const text = "a".repeat(controlUnderTest.messageLimit - controlUnderTest.messageLimitSoft - 10)
+                    + " " + url
+            input.loadText(text)
+            tryVerify(() => input.inlineLinksModel.rowCount() === 1)
+            verify(input.length < controlUnderTest.messageLimit - controlUnderTest.messageLimitSoft)
+
+            const sendButton = findChild(getToolBar(), "statusChatInputSendButton")
+            compare(sendButton.limitText, (controlUnderTest.messageLimit - text.length).toString())
+        }
+
         function test_rejectedAttachment_showsReasonAndIsRemoved() {
             // 2-frame GIF, 2400x2 px: wider than the 2000 px animation limit
             const tooWideGif = "data:image/gif;base64,R0lGODlhYAkCAPAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAYAkCAAACS4SPqcvtD6OctNqLs968+w+G4kiW5omm6sq27gvH8kzX9o3n+s73/g8MCofEovGITCqXzKbzCY1Kp9Sq9YrNarfcrvcLDovH5PKsAAAh+QQACgAAACwAAAAAYAkCAIAAAP8AAAACS4SPqcvtD6OctNqLs968+w+G4kiW5omm6sq27gvH8kzX9o3n+s73/g8MCofEovGITCqXzKbzCY1Kp9Sq9YrNarfcrvcLDovH5PKsAAA7"
