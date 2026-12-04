@@ -32,6 +32,7 @@ JAVA_SOURCES=(
   "$JAVA_ROOT/src/app/status/mobile/IntakeSerials.java"
   "$JAVA_ROOT/src/app/status/mobile/OpenedFileRules.java"
   "$JAVA_ROOT/src/app/status/mobile/PickedFileRules.java"
+  "$JAVA_ROOT/src/app/status/mobile/SecureStoreOwner.java"
   "$JAVA_ROOT/src/app/status/mobile/ShareIntakeRules.java"
 )
 if [[ -z "${JUNIT_JAR:-}" ]]; then
