@@ -482,16 +482,15 @@ Item {
         active: d.threadHeaderInToolbar
         sourceComponent: RowLayout {
             Loader {
+                id: threadHeaderInToolbarLoader
                 Layout.fillWidth: true
                 sourceComponent: threadHeaderComponent
             }
-            StatusFlatRoundButton {
+            StatusToolBarButton {
                 objectName: "searchThreadToolbarButton"
-                visible: !d.newThreadParentMessageId
+                visible: !d.newThreadParentMessageId && !(threadHeaderInToolbarLoader?.item?.editing ?? false)
                 icon.name: "search"
                 tooltip.text: qsTr("Search")
-                tooltip.orientation: StatusToolTip.Orientation.Bottom
-                tooltip.y: parent.height + Theme.padding
                 onClicked: root.openAppSearch(d.openThreadParentChatId, d.openThreadId)
             }
         }
@@ -900,6 +899,7 @@ Item {
                 }
 
                 Loader {
+                    id: threadHeaderLoader
                     Layout.fillWidth: true
                     active: !d.threadHeaderInToolbar
                     sourceComponent: threadHeaderComponent
@@ -907,6 +907,7 @@ Item {
 
                 RowLayout {
                     spacing: 0
+                    visible: !(threadHeaderLoader?.item?.editing ?? false)
 
                     StatusToolBarButton {
                         objectName: "searchThreadButton"
