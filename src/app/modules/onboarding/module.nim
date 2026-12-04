@@ -40,7 +40,7 @@ type
     onboardingFlow: OnboardingFlow
     exportedKeys: KeycardExportedKeysDto
     postOnboardingTasks: seq[PostOnboardingTask]
-    postLoginTasks: seq[PostOnboardingTask]
+    postLoginTasks: PostLoginTasks
     accountsService: accounts_service.Service
     generalService: general_service.Service
     resumeLogin: bool
@@ -71,7 +71,7 @@ proc newModule*[T](
   result.onboardingFlow = OnboardingFlow.Unknown
   result.loginFlow = LoginMethod.Unknown
   result.postOnboardingTasks = newSeq[PostOnboardingTask]()
-  result.postLoginTasks = newSeq[PostOnboardingTask]()
+  result.postLoginTasks = newPostLoginTasks()
   result.accountsService = accountsService
   result.generalService = generalService
   result.events = events
@@ -147,7 +147,7 @@ proc setZeroOnboardedKeyUid[T](self: Module[T], keyUid: string) =
 
 proc resetFlowTasks[T](self: Module[T]) =
   self.postOnboardingTasks = newSeq[PostOnboardingTask]()
-  self.postLoginTasks = newSeq[PostOnboardingTask]()
+  self.postLoginTasks.startFlow()
 
 proc openedAccounts[T](self: Module[T]): Result[seq[AccountDto], string] =
   try:
@@ -454,9 +454,7 @@ method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJ
     self.loginFlow = LoginMethod(loginFlow)
 
     # drop any queued tasks by previous (failed) attempts so a stale credential can never be saved
-    self.postLoginTasks = self.postLoginTasks.filterIt(
-      it.kind != kPostOnboardingTaskSaveBiometrics and
-      it.kind != kPostOnboardingTaskSaveStayLoggedIn)
+    self.postLoginTasks.retryLogin()
 
     let data = parseJson(dataJson)
     let account = self.controller.getAccountByKeyUid(keyUid)
@@ -512,6 +510,7 @@ method onNodeLogin*[T](self: Module[T], err: string, account: AccountDto, settin
     self.onAccountLoginError(err)
     return
   info "account logged in", keyUid = account.keyUid
+  self.postLoginTasks.nodeLoggedIn()
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -534,8 +533,7 @@ method onMessengerStarted*[T](self: Module[T], err: string) =
   # When converting account to regular, we should not finishAppLoading.
   # The task will convert the account, re-encrypt the database with new password and
   # eventually logout. The user will need to login with a new password.
-  for i in 0..<self.postLoginTasks.len:
-    let task = self.postLoginTasks[i]
+  for task in self.postLoginTasks.loggedInTasks:
     if task.kind == kConvertKeycardAccountToRegular:
       return
 
@@ -575,7 +573,7 @@ method onKeycardAccountConverted*[T](self: Module[T], success: bool) =
   # Logged out: the login screen binds the selected profile's settings again.
   self.accountsService.clear()
   if success and not restartRequired:
-    self.postLoginTasks = newSeq[PostOnboardingTask]()
+    self.postLoginTasks.loggedOut()
     self.accountsService.clearOpenedAccountsCache()
     discard self.buildLoginAccountsModel()
 
@@ -611,7 +609,7 @@ method requestDeleteMultiaccount*[T](self: Module[T], keyUid: string): string =
   return ""
 
 proc runPostLoginTasks*[T](self: Module[T]) =
-  let tasks = self.postLoginTasks
+  let tasks = self.postLoginTasks.loggedInTasks
   for task in tasks:
     case task.kind:
     of kConvertKeycardAccountToRegular:
