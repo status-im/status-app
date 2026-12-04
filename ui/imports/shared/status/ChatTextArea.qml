@@ -148,10 +148,11 @@ StatusTextArea {
     function insertMention(pos, name, pubKey) {
         highlighter.insertMention(pos, name, pubKey)
     }
-    // Returns the content as plain text with mention pills as their "@"+pubKey wire form.
+    // Returns the content as the plain text it is sent as: mention pills as "@"+pubKey,
+    // inline links as their URLs and paragraph separators as '\n'.
     // (Named to avoid shadowing TextArea's built-in getText(start, end).)
-    function textWithMentions() {
-        return highlighter.textWithMentions()
+    function sendableText() {
+        return highlighter.sendableText()
     }
     // Loads `text`, converting textual mentions ("@0x…", "@0x00001") into pills. `names` maps
     // pubKey → display name.

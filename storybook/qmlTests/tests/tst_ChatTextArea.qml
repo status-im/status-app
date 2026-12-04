@@ -448,7 +448,7 @@ Item {
         function test_getText_serializesMentionToPubKey() {
             control.text = ""
             control.insertMention(0, "@alice", "0xabc")
-            compare(control.textWithMentions(), "@0xabc")
+            compare(control.sendableText(), "@0xabc")
         }
 
         // loadText() detects textual mentions and rebuilds them as pills (name resolved from the
@@ -471,7 +471,7 @@ Item {
             compare(b.pubKey, "0x00001")
             compare(b.name, "@everyone")
 
-            compare(control.textWithMentions(), wire)
+            compare(control.sendableText(), wire)
         }
 
         // Unknown pub keys fall back to the pub key itself; the system tag to "everyone".
@@ -479,7 +479,7 @@ Item {
             control.loadText("@0x00001", ({}))
             tryCompare(mentionsRepeater, "count", 1)
             compare(mentionsRepeater.itemAt(0).name, "@everyone")
-            compare(control.textWithMentions(), "@0x00001")
+            compare(control.sendableText(), "@0x00001")
         }
 
         // loadText() replaces the content (e.g. on a chat switch) without an undo step, so undo
@@ -982,7 +982,7 @@ Item {
 
             compare(control.text, wire)
             compare(mentionsRepeater.count, 0)
-            compare(control.textWithMentions(), wire)
+            compare(control.sendableText(), wire)
         }
 
         function test_mentionsDisabled_insertMentionIsNoOp() {
@@ -1457,7 +1457,7 @@ Item {
 
             imeTester.commit(control, " ")
 
-            compare(control.textWithMentions(), "hi " + slightlySmiling + " ")
+            compare(control.sendableText(), "hi " + slightlySmiling + " ")
         }
 
         // A new-line committed through the IME converts the emoticon too. Outside a quote block, so
@@ -1470,7 +1470,7 @@ Item {
 
             imeTester.commit(control, "\n")
 
-            compare(control.textWithMentions(), "hi " + slightlySmiling + "\n")
+            compare(control.sendableText(), "hi " + slightlySmiling + "\n")
         }
 
         // ── IME preedit (composition) awareness ──────────────────────────────────
@@ -1512,7 +1512,7 @@ Item {
             imeTester.setPreedit(control, "x")
             control.convertAsciiEmoji()
 
-            compare(control.textWithMentions(), ":)")
+            compare(control.sendableText(), ":)")
         }
 
         // ── image paste ─────────────────────────────────────────────────────────
@@ -1685,17 +1685,17 @@ Item {
         // sequence and leave a dangling joiner. The whole cluster must go at once.
         function test_backspaceEmoji_removesZwjSequence() {
             backspaceAtEnd("A" + zwjFamily)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         function test_backspaceEmoji_removesFlag() {
             backspaceAtEnd("A" + flag)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         function test_backspaceEmoji_removesSkinToneModifier() {
             backspaceAtEnd("A" + tonedThumb)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         function test_backspaceEmoji_removesWholeSequence_data() {
@@ -1713,19 +1713,19 @@ Item {
 
         function test_backspaceEmoji_removesWholeSequence(data) {
             backspaceAtEnd("A" + data.text)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // Two adjacent flags are two clusters: one Backspace removes only the last flag.
         function test_backspaceEmoji_adjacentFlagsRemovedOneAtATime() {
             backspaceAtEnd("A" + flag + "\u{1F1E9}\u{1F1EA}")
-            compare(control.textWithMentions(), "A" + flag)
+            compare(control.sendableText(), "A" + flag)
         }
 
         // Single-unit content is untouched: it still falls through to native handling.
         function test_backspaceEmoji_plainTextStillDeletesOneUnit() {
             backspaceAtEnd("AB")
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // Clusters other than emoji keep the native behaviour: Backspace removes only the
@@ -1747,7 +1747,7 @@ Item {
 
         function test_backspaceNonEmojiCluster_removesLastCodePoint(data) {
             backspaceAtEnd("A" + data.text)
-            compare(control.textWithMentions(), "A" + data.expected)
+            compare(control.sendableText(), "A" + data.expected)
         }
 
         // Being left to native handling, such deletions keep Qt's undo coalescing.
@@ -1755,10 +1755,10 @@ Item {
             backspaceAtEnd("Aक्ष")
             keyClick(Qt.Key_Backspace)
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "Aक्ष")
+            compare(control.sendableText(), "Aक्ष")
         }
 
         // Undo restoring a vowel sign after a flagged consonant must not leave the stale
@@ -1774,12 +1774,12 @@ Item {
 
             keyClick(Qt.Key_Backspace)
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), "क")
+            compare(control.sendableText(), "क")
             tryVerify(() => !checker.checkPending && checker.issues.length === 1)
             compare(checker.issues[0].word, "क")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "किx")
+            compare(control.sendableText(), "किx")
             compare(control.cursorPosition, 3)
             compare(control.cursorRectangle.x, endX)
         }
@@ -1791,7 +1791,7 @@ Item {
             control.forceActiveFocus()
             control.cursorPosition = 0
             keyClick(Qt.Key_Delete)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // A selection is deleted as a selection, cluster expansion must not interfere.
@@ -1800,7 +1800,7 @@ Item {
             control.forceActiveFocus()
             control.select(0, 1)
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), zwjFamily + "B")
+            compare(control.sendableText(), zwjFamily + "B")
         }
 
         // Word-delete keeps its native behaviour (removes the whole preceding word).
@@ -1809,7 +1809,7 @@ Item {
             control.forceActiveFocus()
             control.cursorPosition = control.length
             keyClick(Qt.Key_Backspace, Qt.ControlModifier)
-            compare(control.textWithMentions(), "hello ")
+            compare(control.sendableText(), "hello ")
         }
 
         // ── Backspace over emoji: undo/redo ─────────────────────────────────────
@@ -1823,16 +1823,16 @@ Item {
             control.cursorPosition = control.length
 
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + zwjFamily)
+            compare(control.sendableText(), "A" + zwjFamily)
             compare(control.cursorPosition, control.length) // caret after the restored emoji
 
             // Further undos must never expose a half-restored sequence (setting .text is
             // not itself on the undo stack, so this one is a no-op).
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + zwjFamily)
+            compare(control.sendableText(), "A" + zwjFamily)
         }
 
         function test_backspaceEmoji_redoRemovesItAgain() {
@@ -1842,10 +1842,10 @@ Item {
 
             keyClick(Qt.Key_Backspace)
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + zwjFamily)
+            compare(control.sendableText(), "A" + zwjFamily)
 
             keySequence(StandardKey.Redo)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // Pins how a run mixing native and intercepted deletions undoes, so the interaction
@@ -1856,14 +1856,14 @@ Item {
             control.cursorPosition = control.length
 
             keyClick(Qt.Key_Backspace) // native: drops "B"
-            compare(control.textWithMentions(), "A" + emoji)
+            compare(control.sendableText(), "A" + emoji)
             keyClick(Qt.Key_Backspace) // intercepted: drops the emoji
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + emoji)
+            compare(control.sendableText(), "A" + emoji)
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + emoji + "B")
+            compare(control.sendableText(), "A" + emoji + "B")
         }
 
         // Deleting an emoji that sits next to a mention still undoes as one step, so the
@@ -1873,14 +1873,14 @@ Item {
             control.forceActiveFocus()
             control.insertMention(0, "@alice", "0xabc")
             control.insert(control.length, zwjFamily)
-            const withBoth = control.textWithMentions()
+            const withBoth = control.sendableText()
             control.cursorPosition = control.length
 
             keyClick(Qt.Key_Backspace)
-            verify(!control.textWithMentions().includes(zwjFamily), "emoji removed")
+            verify(!control.sendableText().includes(zwjFamily), "emoji removed")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), withBoth)
+            compare(control.sendableText(), withBoth)
         }
 
         // ── emoji in the input ──────────────────────────────────────────────────
@@ -1892,7 +1892,7 @@ Item {
         function test_emoji_keptAsUnicode() {
             control.text = "A" + emoji + "B"
             compare(control.length, 4) // A + 2 surrogate units + B
-            compare(control.textWithMentions(), "A" + emoji + "B")
+            compare(control.sendableText(), "A" + emoji + "B")
         }
 
         // The emoji picker path inserts the character as plain text.
@@ -1902,7 +1902,7 @@ Item {
             control.insert(0, emoji + " ")
 
             compare(control.length, 3) // 2 surrogate units + space
-            compare(control.textWithMentions(), emoji + " ")
+            compare(control.sendableText(), emoji + " ")
         }
 
         // ── ASCII emoticon conversion ───────────────────────────────────────────
@@ -1919,7 +1919,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hello " + slightlySmiling + " ")
+            compare(control.sendableText(), "hello " + slightlySmiling + " ")
         }
 
         // Enter converts too, so "hi :)" + newline doesn't leave the emoticon behind.
@@ -1931,7 +1931,7 @@ Item {
 
             keyClick(Qt.Key_Return)
 
-            compare(control.textWithMentions(), "hi " + slightlySmiling + "\n")
+            compare(control.sendableText(), "hi " + slightlySmiling + "\n")
         }
 
         // The longest emoticon wins: ">:)" must not be matched as ":)".
@@ -1943,7 +1943,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hey " + smilingDevil + " ")
+            compare(control.sendableText(), "hey " + smilingDevil + " ")
         }
 
         // Opt-in: nothing happens while the property is off (the default).
@@ -1955,7 +1955,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hello :) ")
+            compare(control.sendableText(), "hello :) ")
         }
 
         // The emoticon must be a whole word — "hello:)" is left alone.
@@ -1967,7 +1967,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hello:) ")
+            compare(control.sendableText(), "hello:) ")
         }
 
         // Emoticons inside a code span/block stay verbatim.
@@ -1979,7 +1979,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "`:) `")
+            compare(control.sendableText(), "`:) `")
         }
 
         // convertAsciiEmoji() lets the host force the conversion (e.g. right before sending)
@@ -1991,7 +1991,7 @@ Item {
 
             control.convertAsciiEmoji()
 
-            compare(control.textWithMentions(), "hello " + slightlySmiling)
+            compare(control.sendableText(), "hello " + slightlySmiling)
         }
 
         // Remove + insert form a single undo step, so one Ctrl+Z brings the emoticon back.
@@ -2002,11 +2002,11 @@ Item {
             control.forceActiveFocus()
 
             control.convertAsciiEmoji()
-            compare(control.textWithMentions(), "hello " + slightlySmiling)
+            compare(control.sendableText(), "hello " + slightlySmiling)
 
             keyClick(Qt.Key_Z, Qt.ControlModifier)
 
-            compare(control.textWithMentions(), "hello :)")
+            compare(control.sendableText(), "hello :)")
         }
 
         // ── nodeAt: AST-based caret formatting (delimiters belong to their node) ──────
@@ -2403,7 +2403,7 @@ Item {
         function test_empty_defaultState() {
             compare(control.length, 0)
             compare(control.text, "")
-            compare(control.textWithMentions(), "")
+            compare(control.sendableText(), "")
         }
 
         // Typing markdown-neutral characters lands verbatim. (The old "every ASCII char" test no
@@ -2413,7 +2413,7 @@ Item {
             typeText("Hello World 123")
 
             compare(control.text, "Hello World 123")
-            compare(control.textWithMentions(), "Hello World 123")
+            compare(control.sendableText(), "Hello World 123")
         }
 
         // Arrow-key navigation across a multi-line document. Shift+Enter yields real newlines, so
@@ -2592,13 +2592,13 @@ Item {
         // A mention survives edits to the surrounding text and keeps serializing to its pub key.
         function test_mention_survivesSurroundingEdits() {
             makeHelloMention()
-            compare(control.textWithMentions(), "Hello @0x0JohnDoe!")
+            compare(control.sendableText(), "Hello @0x0JohnDoe!")
 
             control.cursorPosition = control.length
             keyClick(Qt.Key_Backspace) // remove the trailing "!"
 
             tryCompare(mentionsRepeater, "count", 1)
-            compare(control.textWithMentions(), "Hello @0x0JohnDoe")
+            compare(control.sendableText(), "Hello @0x0JohnDoe")
             compare(mentionsRepeater.itemAt(0).pubKey, "0x0JohnDoe")
         }
 
@@ -2612,7 +2612,7 @@ Item {
             keyClick("s")
             tryCompare(mentionsRepeater, "count", 0)
             compare(control.text, "Hels")
-            compare(control.textWithMentions(), "Hels")
+            compare(control.sendableText(), "Hels")
         }
     }
 }

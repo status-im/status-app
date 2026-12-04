@@ -1244,7 +1244,7 @@ void ChatInputHighlighter::wrapSelectionInLink(int start, int end, const QString
     cursor.insertText(QStringLiteral("[%1](%2)").arg(label, url));
 }
 
-QString ChatInputHighlighter::textWithMentions() const
+QString ChatInputHighlighter::sendableText() const
 {
     if (!document())
         return {};

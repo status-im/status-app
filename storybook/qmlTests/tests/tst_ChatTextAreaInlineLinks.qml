@@ -204,14 +204,14 @@ Item {
             tryCompare(inlineLinksRepeater, "count", 1)
             compare(inlineLinksRepeater.itemAt(0).url, root.url)
             compare(control.text, "Join " + root.objectChar + " now")
-            compare(control.textWithMentions(), text)
+            compare(control.sendableText(), text)
         }
 
         function test_linkOnlyDraftBecomesInlineLink() {
             control.inlineLinks = root.resolved
             control.loadText(root.url)
             tryCompare(inlineLinksRepeater, "count", 1)
-            compare(control.textWithMentions(), root.url)
+            compare(control.sendableText(), root.url)
         }
 
         function test_unresolvedLinkStaysText() {
@@ -249,7 +249,7 @@ Item {
             control.loadText(text)
             wait(50)
             compare(inlineLinksRepeater.count, 0)
-            compare(control.textWithMentions(), text)
+            compare(control.sendableText(), text)
         }
 
         function test_undoRestoresUrlAndDeclinesIt() {
@@ -456,7 +456,7 @@ Item {
             compare(control.text, "a" + root.objectChar + root.objectChar + "b")
 
             const expected = "a " + root.url + " " + root.otherUrl + " b"
-            compare(control.textWithMentions(), expected)
+            compare(control.sendableText(), expected)
             control.selectAll()
             control.copySelection()
             compare(ClipboardUtils.text, expected)
@@ -465,14 +465,14 @@ Item {
             control.cursorPosition = control.length - 1
             keyClick(Qt.Key_Delete)
             keyClick(".")
-            compare(control.textWithMentions(), "a " + root.url + " " + root.otherUrl + ".")
+            compare(control.sendableText(), "a " + root.url + " " + root.otherUrl + ".")
 
             // Unless more follows that the link would take in.
             keyClick("x")
-            compare(control.textWithMentions(), "a " + root.url + " " + root.otherUrl + " .x")
+            compare(control.sendableText(), "a " + root.url + " " + root.otherUrl + " .x")
             keyClick(Qt.Key_Space)
             keyClick("y")
-            compare(control.textWithMentions(), "a " + root.url + " " + root.otherUrl + " .x y")
+            compare(control.sendableText(), "a " + root.url + " " + root.otherUrl + " .x y")
         }
 
         function test_backspaceRemovesWholeInlineLink() {
@@ -482,7 +482,7 @@ Item {
             control.cursorPosition = control.length
             keyClick(Qt.Key_Backspace)
             tryCompare(inlineLinksRepeater, "count", 0)
-            compare(control.textWithMentions(), "Join ")
+            compare(control.sendableText(), "Join ")
 
             // Typing the link again converts it again: deleting declines nothing.
             control.loadText("Join " + root.url + " ")
@@ -519,7 +519,7 @@ Item {
             control.pasteText()
             tryCompare(inlineLinksRepeater, "count", 2)
             // Kept apart from the text after it, as the inline link shows it.
-            compare(control.textWithMentions(), "Join " + root.url + " Join " + root.url)
+            compare(control.sendableText(), "Join " + root.url + " Join " + root.url)
         }
 
         function test_inlineLinkInCodeIsDemoted() {

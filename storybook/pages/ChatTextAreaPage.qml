@@ -602,7 +602,7 @@ unclosed fence here (no closing triple-tick)
                                 segments: {
                                     textArea.text
                                     const text = StringUtils.expandAsciiEmoticonShortcuts(
-                                        textArea.textWithMentions())
+                                        textArea.sendableText())
                                     return MarkdownUtils.toChatTextSegments(
                                         text, mentionResolver.resolveFor(text), textArea.formatUnclosedCodeFence)
                                 }
@@ -781,7 +781,7 @@ unclosed fence here (no closing triple-tick)
 
                     readonly property string sourceText: {
                         textArea.text // rebuild on every edit
-                        return StringUtils.expandAsciiEmoticonShortcuts(textArea.textWithMentions())
+                        return StringUtils.expandAsciiEmoticonShortcuts(textArea.sendableText())
                     }
                     segments: MarkdownUtils.toChatTextSegments(sourceText, mentionResolver.resolveFor(sourceText))
                 }
