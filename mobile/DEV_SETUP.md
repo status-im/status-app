@@ -8,7 +8,7 @@ This section is for developers who want full control over the build environment.
 
 - Python 3.x
 - Qt 6.12.1
-- Xcode
+- Xcode 16 or newer (iOS 18 SDK)
 - iPad Pro simulator
 
 #### Setup Steps

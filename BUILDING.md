@@ -110,6 +110,8 @@ sudo apt update
 sudo apt install libpcsclite-dev build-essential mesa-common-dev libglu1-mesa-dev libssl-dev cmake jq libxcb-xinerama0 libsecret-1-dev
 ```
 
+> ⚠️ Note: Qt 6.12 needs CMake 3.25 or newer. Ubuntu 22.04's `cmake` package is 3.22: install a newer one from [Kitware](https://cmake.org/download/) or pip (`pip install cmake`). `scripts/ubuntu_build_setup.sh` installs 3.31.6 into `/opt/cmake`.
+
 > ⚠️ Note: `status-go` needs protoc 36 or newer, which is newer than `protobuf-compiler` in apt. `scripts/ubuntu_build_setup.sh` installs it from the upstream release.
 
 Install **Go 1.26**:
@@ -149,6 +151,8 @@ Install **nvm** and Node.js as per the [Ubuntu instructions above](#ubuntu).
 
 
 ### macOS
+
+Requires macOS 14.4 or newer and Xcode 16 or newer (Qt 6.12's minimums).
 
 #### Install Homebrew
 
