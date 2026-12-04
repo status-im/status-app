@@ -8,6 +8,7 @@ MessageBackupPromptTrigger 1.0 MessageBackupPromptTrigger.qml
 SplashScreen 1.0 SplashScreen.qml
 Popups 1.0 Popups.qml
 ProfileEncryptionMigrationFlow 1.0 ProfileEncryptionMigrationFlow.qml
+PushNotificationsPromptTrigger 1.0 PushNotificationsPromptTrigger.qml
 SessionRoot 1.0 SessionRoot.qml
 SessionTransitionView 1.0 SessionTransitionView.qml
 SignOutConfirmationDialog 1.0 SignOutConfirmationDialog.qml
