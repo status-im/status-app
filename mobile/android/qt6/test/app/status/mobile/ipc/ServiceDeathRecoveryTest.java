@@ -27,6 +27,8 @@ public class ServiceDeathRecoveryTest {
         int rebinds;
         int released;
         final List<String> restarts = new ArrayList<>();
+        // Runs inside the next send, before its answer
+        Runnable duringNextSend;
         int successChecks;
         String lastDiedResponse;
         boolean alwaysDie;
@@ -51,6 +53,11 @@ public class ServiceDeathRecoveryTest {
         public String send(Integer service, String method, ByteBuffer argsUtf8)
                 throws ServiceDeathRecovery.ServiceDiedException {
             sent.add(method + "(" + StandardCharsets.UTF_8.decode(argsUtf8.duplicate()) + ")");
+            if (duringNextSend != null) {
+                final Runnable r = duringNextSend;
+                duringNextSend = null;
+                r.run();
+            }
             if (throwOnNextCall != null) {
                 final RuntimeException e = throwOnNextCall;
                 throwOnNextCall = null;
@@ -97,6 +104,12 @@ public class ServiceDeathRecoveryTest {
         @Override
         public String error(String response) {
             return ServiceDeathRecovery.error(
+                    ByteBuffer.wrap(response.getBytes(StandardCharsets.UTF_8)));
+        }
+
+        @Override
+        public String loginState(String response) {
+            return ServiceDeathRecovery.loginState(
                     ByteBuffer.wrap(response.getBytes(StandardCharsets.UTF_8)));
         }
 
@@ -349,7 +362,7 @@ public class ServiceDeathRecoveryTest {
         call("LoginAccount", "dek");
         service.dieOnNextCall();
 
-        assertEquals(DIED, call("GetSettings", "x"));
+        assertEquals(DIED, call("GetLoginState", ""));
 
         assertEquals(Arrays.asList(ServiceDeathRecovery.SERVICE_DIED_DURING_LOGIN),
                 service.restarts);
@@ -382,6 +395,27 @@ public class ServiceDeathRecoveryTest {
     }
 
     @Test
+    public void aNodeLoginBeforeTheLoginStateAnswerEndsTheAdoptedLogin() {
+        // The boot login finishes while GetLoginState is answering "inProgress"
+        service.script.add("{\"state\":\"inProgress\",\"seq\":3}");
+        service.duringNextSend = () -> recovery.signalReceived(
+                utf8("{\"type\":\"node.login\",\"event\":{},\"timestamp\":1}"));
+
+        call("GetLoginState", "");
+
+        assertFalse(recovery.loginInProgress());
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void signalsAreReadWhileALoginStateCallRuns() {
+        service.duringNextSend = () -> assertTrue(recovery.watchesSignals());
+        call("GetLoginState", "");
+
+        assertFalse(recovery.watchesSignals());
+    }
+
+    @Test
     public void signalsAreNotReadOutsideALogin() {
         assertFalse(recovery.watchesSignals());
         call("LoginAccount", "dek");
@@ -395,6 +429,45 @@ public class ServiceDeathRecoveryTest {
         call("GetSettings", "x");
 
         assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void aLoginStateInProgressAnswerIsALoginInProgress() {
+        // The adopt of a running boot login: this UI sent no login call
+        service.script.add("{\"state\":\"inProgress\",\"seq\":3}");
+        call("GetLoginState", "");
+
+        assertTrue(recovery.serviceLost());
+    }
+
+    @Test
+    public void nodeLoginEndsAnAdoptedLogin() {
+        service.script.add("{\"state\":\"inProgress\",\"seq\":3}");
+        call("GetLoginState", "");
+
+        recovery.signalReceived("node.login");
+
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void aLoginStateLoggedInOrNoneAnswerIsNoLoginInProgress() {
+        service.script.add("{\"state\":\"none\",\"seq\":0}");
+        call("GetLoginState", "");
+        assertFalse(recovery.serviceLost());
+
+        call("LoginAccount", "dek");
+        service.script.add("{\"state\":\"loggedIn\",\"seq\":4,\"account\":{}}");
+        call("GetLoginState", "");
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void loginStateReadsTheStateField() {
+        assertEquals("inProgress", ServiceDeathRecovery.loginState(
+                utf8("{\"state\":\"inProgress\",\"seq\":1}")));
+        assertEquals("", ServiceDeathRecovery.loginState(utf8("{\"error\":\"x\"}")));
+        assertEquals("", ServiceDeathRecovery.loginState(utf8("not json")));
     }
 
     @Test
@@ -443,6 +516,18 @@ public class ServiceDeathRecoveryTest {
 
         call("LoginAccount", "dek");
         recovery.signalReceived("node.login");
+
+        assertEquals("statusgo_service_disconnected",
+                recovery.restartReason("statusgo_service_disconnected"));
+    }
+
+    @Test
+    public void aLoginStateLoggedInAnswerEndsTheDeathDuringLogin() {
+        call("LoginAccount", "dek");
+        recovery.serviceLost();
+
+        service.script.add("{\"state\":\"loggedIn\",\"seq\":4,\"account\":{}}");
+        call("GetLoginState", "");
 
         assertEquals("statusgo_service_disconnected",
                 recovery.restartReason("statusgo_service_disconnected"));
@@ -542,7 +627,7 @@ public class ServiceDeathRecoveryTest {
     }
 
     // The login never reached status-go: interrupted, so the silent login keeps its
-    // "Stay logged in" credential
+    // "Stay logged in" credential and boot-login record
     @Test
     public void aLoginCallAfterARefusedReplayGetsTheTransportError() {
         call(INIT, "a");

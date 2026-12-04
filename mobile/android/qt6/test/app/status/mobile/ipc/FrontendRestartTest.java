@@ -462,6 +462,7 @@ public class FrontendRestartTest {
                     ByteBuffer.wrap(response.getBytes(StandardCharsets.UTF_8)));
         }
         @Override public void release(String response) {}
+        @Override public String loginState(String response) { return ""; }
     }
 
     /** No service came up in time: StatusGoServiceClient's send with no binding. */
@@ -477,6 +478,7 @@ public class FrontendRestartTest {
         @Override public String serviceDied(String response) { return response; }
         @Override public boolean succeeded(String response) { return false; }
         @Override public void release(String response) {}
+        @Override public String loginState(String response) { return ""; }
     }
 
     /**
@@ -509,6 +511,7 @@ public class FrontendRestartTest {
         @Override public String serviceDied(String response) { return response; }
         @Override public boolean succeeded(String response) { return false; }
         @Override public void release(String response) {}
+        @Override public String loginState(String response) { return ""; }
     }
 
     /** Answers every call; enough to start a login. */
@@ -534,5 +537,6 @@ public class FrontendRestartTest {
                     ByteBuffer.wrap(response.getBytes(StandardCharsets.UTF_8)));
         }
         @Override public void release(String response) {}
+        @Override public String loginState(String response) { return ""; }
     }
 }
