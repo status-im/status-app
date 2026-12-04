@@ -33,7 +33,12 @@ install_desktop_entry() {
 
   [[ -f "${template}" ]] || return 0
   mkdir -p "${apps_dir}" "${icons_dir}" || return 0
-  cp -f "${APPDIR}/status.png" "${icons_dir}/status.png" 2>/dev/null
+  # A newer theme directory makes toolkits drop a stale icon-theme.cache that
+  # does not list the icon.
+  if ! cmp -s "${APPDIR}/status.png" "${icons_dir}/status.png"; then
+    cp -f "${APPDIR}/status.png" "${icons_dir}/status.png" 2>/dev/null &&
+      touch "${data_dir}/icons/hicolor" 2>/dev/null
+  fi
 
   local line contents=""
   while IFS= read -r line || [[ -n "${line}" ]]; do
