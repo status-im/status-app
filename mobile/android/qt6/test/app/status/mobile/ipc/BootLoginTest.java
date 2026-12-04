@@ -1377,6 +1377,10 @@ public class BootLoginTest {
         bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
         assertEquals(RECORD, store.get(RECORD_KEY));
         assertEquals(0, notifications);
+
+        // No replay left running: a later trigger replays
+        responses.put("GetLoginState", "{\"state\":\"none\",\"seq\":2}");
+        assertTrue("a later trigger replays", bootLogin.run());
     }
 
     private void assertKeptWaiting(Runnable timeout) {
