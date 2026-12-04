@@ -67,6 +67,7 @@ QtObject:
     accountsService: accounts_service.Service
     walletAccountService: wallet_account_service.Service
     localPairingStatus: LocalPairingStatus
+    activeResync: LocalPairingStatus
 
   proc delete*(self: Service)
   proc newService*(events: EventEmitter,
@@ -283,6 +284,11 @@ QtObject:
     self.threadpool.start(arg)
 
   proc inputConnectionStringForResyncingFinished*(self: Service, responseJson: string) {.slot.} =
+    let status = self.activeResync
+    if status.isNil:
+      return
+    self.activeResync = nil
+    status.resyncInProgress = false
     var errorDescription = ""
     var errorCode = LocalPairingErrorCode.None
     var installation = InstallationDto()
@@ -298,27 +304,34 @@ QtObject:
       if errorCode == LocalPairingErrorCode.None:
         errorCode = LocalPairingErrorCode.Generic
       error "failed to resync from another device", error = errorDescription, errorCode = $errorCode
-      self.localPairingStatus.update(LocalPairingEventArgs(
+      status.update(LocalPairingEventArgs(
         eventType: EventConnectionError,
         action: ActionUnknown,
         accountData: LocalPairingAccountData(),
         error: errorDescription,
       ))
-      self.localPairingStatus.errorCode = errorCode
-      self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
+      status.errorCode = errorCode
+      self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
       return
 
-    self.updateLocalPairingStatus(LocalPairingEventArgs(
+    status.update(LocalPairingEventArgs(
       installation: installation,
       eventType: EventCompletedAndNodeReady,
       action: ActionPairingInstallation,
       accountData: LocalPairingAccountData(),
     ))
+    self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
 
   # Receives all data of another device of the logged in profile, from that device's sync code,
   # whether or not the two devices were paired before. The data is merged into the running profile.
   proc inputConnectionStringForResyncing*(self: Service, connectionString: string) =
-    self.localPairingStatus = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
+    if not self.activeResync.isNil:
+      return
+
+    self.activeResync = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
+    self.activeResync.state = LocalPairingState.Transferring
+    self.activeResync.resyncInProgress = true
+    self.localPairingStatus = self.activeResync
     self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
     let arg = AsyncInputConnectionStringRequestArg(
       tptr: asyncInputConnectionStringForResyncingTask,

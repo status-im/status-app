@@ -15,6 +15,7 @@ import shared.views
 StatusDialog {
     id: root
 
+    property bool resyncInProgress: false
     property int localPairingState: Constants.LocalPairingState.Idle
     property int localPairingErrorCode: Constants.LocalPairingErrorCode.None
     property string localPairingError
@@ -39,6 +40,11 @@ StatusDialog {
 
     title: qsTr("Sync with another device")
 
+    onAboutToShow: {
+        if (root.resyncInProgress)
+            d.pairing = true
+    }
+
     QtObject {
         id: d
 
@@ -47,6 +53,8 @@ StatusDialog {
                                                   && root.localPairingState !== Constants.LocalPairingState.Finished
 
         function proceed(connectionString) {
+            if (d.pairing || root.resyncInProgress)
+                return
             errorTimer.stop()
             d.pairing = true
             root.resyncRequested(connectionString)
