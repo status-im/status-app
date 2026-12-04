@@ -33,7 +33,17 @@ install_desktop_entry() {
 
   [[ -f "${template}" ]] || return 0
   mkdir -p "${apps_dir}" "${icons_dir}" || return 0
-  cp -f "${APPDIR}/status.png" "${icons_dir}/status.png" 2>/dev/null
+  cmp -s "${APPDIR}/status.png" "${icons_dir}/status.png" ||
+    cp -f "${APPDIR}/status.png" "${icons_dir}/status.png" 2>/dev/null
+  # Toolkits trust an icon-theme.cache that is as new as the theme directory.
+  # One older than the icon does not list it; a newer directory makes them
+  # drop it.
+  local theme_dir="${data_dir}/icons/hicolor"
+  local cache="${theme_dir}/icon-theme.cache"
+  if [[ -f "${cache}" && "${icons_dir}/status.png" -nt "${cache}" &&
+        ! "${theme_dir}" -nt "${cache}" ]]; then
+    touch "${theme_dir}" 2>/dev/null
+  fi
 
   local line contents=""
   while IFS= read -r line || [[ -n "${line}" ]]; do
