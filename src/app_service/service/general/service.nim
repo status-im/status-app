@@ -92,7 +92,11 @@ QtObject:
       slot: "onAsyncStartMessengerDone",
       generation: self.messengerStart.generation,
     )
-    self.threadpool.start(arg)
+    try:
+      self.threadpool.start(arg)
+    except Exception as e:
+      self.messengerStart.startNotRun()
+      raise e
 
   proc startMessenger*(self: Service) =
     if self.messengerStart.schedule():

@@ -139,3 +139,21 @@ suite "messenger start: a logout ends the session's start":
     check not start.startRetry()
     check not start.isCurrent(gen)
     check start.schedule()
+
+  # The service couldn't hand the start to the threadpool (it raised): nothing runs, so
+  # nothing may stay scheduled.
+  test "a start that never ran is not left scheduled":
+    var start = initMessengerStart()
+    check start.schedule()
+    start.startNotRun()
+    check start.schedule()
+
+  test "a retry that never ran stays due":
+    var start = initMessengerStart()
+    check start.schedule()
+    check start.done(start.generation, "messenger failed") == 2_000
+    check start.startRetry()
+    start.startNotRun()
+    check start.retryDue()
+    check not start.startedByRetry()
+    check start.startRetry()

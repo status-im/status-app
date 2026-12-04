@@ -57,6 +57,12 @@ proc startRetry*(self: var MessengerStart): bool =
   self.byRetry = true
   true
 
+# The start couldn't be run (handing it over raised): not scheduled, a retry stays due.
+proc startNotRun*(self: var MessengerStart) =
+  self.scheduled = false
+  self.retryPending = self.byRetry
+  self.byRetry = false
+
 # The running (or just finished) start is a retry's: its failure was reported before.
 proc startedByRetry*(self: MessengerStart): bool =
   self.byRetry
