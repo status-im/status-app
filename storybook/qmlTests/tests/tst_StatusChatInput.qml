@@ -266,7 +266,7 @@ Item {
         }
 
         function test_spellingMenu_noSuggestions() {
-            const menu = openSpellingMenu("zzzzqqqqzzzzqqqq ", 3)
+            const menu = openSpellingMenu("øøøøøøøøøøøøøøøø ", 3)
             compare(menu.spellingSuggestions.length, 0)
             const placeholder = findChild(menu, "spellingSuggestionsPlaceholder")
             verify(placeholder)

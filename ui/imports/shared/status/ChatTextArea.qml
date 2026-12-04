@@ -25,7 +25,7 @@ StatusTextArea {
     property alias quoteTextColor: highlighter.quoteTextColor
     property alias spellCheckUnderlineColor: highlighter.spellCheckUnderlineColor
     property bool spellCheckEnabled: true
-    property var spellCheckLanguages: ["en_US"]
+    property var spellCheckLanguages: [LanguageService.defaultSpellcheckLanguageCode]
     property string spellCheckDictsDir
     property bool spellCheckSkipCapitalizedWords: true
     readonly property alias spellChecker: highlighter.spellChecker

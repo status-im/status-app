@@ -13,6 +13,7 @@ class LanguageService : public QObject
     Q_PROPERTY(QString defaultLanguageCode READ defaultLanguageCode CONSTANT FINAL)
 
     // spellcheck
+    Q_PROPERTY(QString defaultSpellcheckLanguageCode READ defaultSpellcheckLanguageCode CONSTANT FINAL)
     Q_PROPERTY(bool spellCheckEnabled READ spellCheckEnabled WRITE setSpellCheckEnabled NOTIFY spellCheckEnabledChanged FINAL)
     Q_PROPERTY(bool spellCheckSkipCapitalizedWords READ spellCheckSkipCapitalizedWords WRITE setSpellCheckSkipCapitalizedWords NOTIFY spellCheckSkipCapitalizedWordsChanged FINAL)
     Q_PROPERTY(QSet<QString> availableSpellcheckLanguages READ availableSpellcheckLanguages NOTIFY availableSpellcheckLanguagesChanged FINAL)
@@ -23,6 +24,7 @@ public:
     explicit LanguageService(QObject* parent = nullptr);
 
     Q_INVOKABLE void toggleSpellcheckLanguage(const QString& code, bool enabled);
+    static QString defaultSpellcheckLanguageCode();
 
 signals:
     void spellCheckEnabledChanged();
