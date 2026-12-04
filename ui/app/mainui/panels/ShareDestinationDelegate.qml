@@ -43,8 +43,8 @@ StatusListItem {
     }
 
     implicitHeight: 56
-    leftPadding: Theme.halfPadding
-    rightPadding: Theme.halfPadding - checkBox.rightPadding
+    leftPadding: 8
+    rightPadding: 12 - checkBox.rightPadding
 
     title: d.isChannel ? "#" + root.name : root.name
     // People and groups read as names; channels (and threads later) don't.

@@ -54,7 +54,7 @@ Control {
     QtObject {
         id: d
 
-        readonly property int contentInset: 12
+        readonly property int contentInset: 8
 
         property bool searchActive: false
         property bool selectedOnly: false
@@ -109,8 +109,8 @@ Control {
         selection: shareSelection
         selectedOnly: d.selectedOnly
         searchPhrase: searchBox.text
-        leftPadding: d.contentInset - Theme.halfPadding
-        rightPadding: d.contentInset - Theme.halfPadding
+        leftPadding: d.contentInset
+        rightPadding: d.contentInset
         onToggleRequested: chatId => {
             d.dismissSearchKeyboard()
             shareSelection.toggle(chatId)
