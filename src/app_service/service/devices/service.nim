@@ -265,20 +265,20 @@ QtObject:
     return status_go.getConnectionStringForBootstrappingAnotherDevice($configJSON)
 
   proc inputConnectionStringForBootstrapping*(self: Service, connectionString: string) =
-
-    let configJSON = %* {
-      "receiverConfig": %* {
-        "createAccount": %*accounts_service.defaultCreateAccountRequest(),
-      },
-      "clientConfig": %* {}
-    }
     self.localPairingStatus = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
-    let arg = AsyncInputConnectionStringArg(
-      tptr: asyncInputConnectionStringTask,
+    let arg = AsyncInputConnectionStringRequestArg(
+      tptr: asyncInputConnectionStringForBootstrappingTask,
       vptr: cast[uint](self.vptr),
       slot: "inputConnectionStringForBootstrappingFinished",
-      connectionString: connectionString,
-      configJSON: configJSON
+      requestJSON: %* {
+        "connectionString": connectionString,
+        "receiverClientConfig": {
+          "receiverConfig": {
+            "createAccount": %*accounts_service.defaultCreateAccountRequest(),
+          },
+          "clientConfig": {},
+        },
+      },
     )
     self.threadpool.start(arg)
 
@@ -320,7 +320,7 @@ QtObject:
   proc inputConnectionStringForResyncing*(self: Service, connectionString: string) =
     self.localPairingStatus = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
     self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
-    let arg = AsyncInputConnectionStringForResyncingArg(
+    let arg = AsyncInputConnectionStringRequestArg(
       tptr: asyncInputConnectionStringForResyncingTask,
       vptr: cast[uint](self.vptr),
       slot: "inputConnectionStringForResyncingFinished",
