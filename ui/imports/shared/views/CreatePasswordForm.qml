@@ -12,6 +12,8 @@ ColumnLayout {
 
     property var passwordStrengthScoreFunction: (password) => { console.error("passwordStrengthScoreFunction: IMPLEMENT ME") }
     property bool stayLoggedInAvailable: false
+    // Android boot login is on (see StayLoggedInSectionView)
+    property bool resumesAfterRestart: false
     property bool biometricsAvailable: false
     property string title
     property bool titleVisible: true
@@ -80,6 +82,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.stayLoggedInAvailable
         storageAvailable: root.stayLoggedInAvailable
+        resumesAfterRestart: root.resumesAfterRestart
         profileMigrated: true // new profiles use the DEK encryption scheme from birth
         stayLoggedInEnabled: d.stayLoggedIn
         busy: root.busy

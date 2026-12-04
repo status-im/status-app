@@ -17890,6 +17890,10 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Status also signs in by itself after your phone restarts, so notifications keep coming.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Secure storage is unavailable on this device.</source>
         <translation type="unfinished"></translation>
     </message>

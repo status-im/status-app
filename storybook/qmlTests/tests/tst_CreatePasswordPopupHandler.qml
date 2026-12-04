@@ -283,6 +283,21 @@ Item {
             compare(privacyStoreStub.stayLoggedInCalls, [false])
         }
 
+        // The popup tells that the profile signs in by itself after a phone restart
+        function test_restartHintFollowsResumesAfterRestart_data() {
+            return [
+                { tag: "resumes", resumes: true },
+                { tag: "does not resume", resumes: false }
+            ]
+        }
+        function test_restartHintFollowsResumesAfterRestart(data) {
+            const handler = createTemporaryObject(handlerComponent, root, { resumesAfterRestart: data.resumes })
+            const p = require(handler)
+            const hint = findChild(p, "resumesAfterRestartText")
+            verify(!!hint)
+            compare(hint.visible, data.resumes)
+        }
+
         // A credential lost after creation is saved again when the user keeps automatic login
         function test_stayOnRestoresMissingCredential_data() {
             return [
