@@ -15,6 +15,6 @@ suite "create/restore-and-login error":
     let e = newException(KeyError, "")
     check loginCallError("restoreAccountAndLogin", e) == "restoreAccountAndLogin failed: KeyError"
 
-  test "a finished onboarding flow's exception without a message is never empty":
+  test "the helper alone: a finishOnboardingFlow exception without a message reads by its name":
     let e = newException(ValueError, "")
     check loginCallError("finishOnboardingFlow", e) == "finishOnboardingFlow failed: ValueError"
