@@ -106,9 +106,11 @@ proc declinesStartupSession*(state: LoginState, autoLoginSuppressed: bool): bool
 # the logged-in one: anything else means it ended, e.g. replaced by another session. Nothing
 # logs in between the read and the logout: during a decline the UI sends no login and the
 # boot login doesn't run under a bound UI. A failed read or logout is retried once. True when
-# logged out. Blocks the main thread.
+# logged out. stateUnread: not logged out and the last read failed, so the session may still
+# be logged in. Blocks the main thread.
 proc logOutDeclinedSession*(keyUid: string, seq: uint64, logout: proc(): string,
-    readLoginState: proc(): LoginStateDto): bool =
+    readLoginState: proc(): LoginStateDto, stateUnread: var bool): bool =
+  stateUnread = false
   info "logging out the session of a signed-out profile", keyUid, seq
   let started = getMonoTime()
   defer:
@@ -116,6 +118,7 @@ proc logOutDeclinedSession*(keyUid: string, seq: uint64, logout: proc(): string,
       elapsedMs = (getMonoTime() - started).inMilliseconds
   for attempt in 1 .. 2:
     let loginState = readLoginState()
+    stateUnread = loginState.readFailed
     if loginState.readFailed:
       error "reading the login state before logging out a signed-out profile's session failed",
         keyUid, seq, attempt, readError = loginState.error
@@ -130,6 +133,11 @@ proc logOutDeclinedSession*(keyUid: string, seq: uint64, logout: proc(): string,
       return true
     error "logging out the session of a signed-out profile failed", keyUid, seq, attempt, error = err
   false
+
+proc logOutDeclinedSession*(keyUid: string, seq: uint64, logout: proc(): string,
+    readLoginState: proc(): LoginStateDto): bool =
+  var stateUnread: bool
+  logOutDeclinedSession(keyUid, seq, logout, readLoginState, stateUnread)
 
 # The startup login state with a declined session logged out and the state re-read. A
 # re-read still declined is none (seq kept): never resumed. declinedBefore: the profile
@@ -283,10 +291,16 @@ proc declinesAdoptedLogin*(self: var StartupLogin, owner: NodeLoginOwner, err: s
   self.admitted = false
   true
 
+# The last declined session dropped the user's login request (not a silent one).
+proc declinedUserRequest*(self: StartupLogin): bool =
+  self.declinedRequest
+
 # The login error when the last declined session dropped the user's login request: try
-# again, or a sign-out error when its logout failed. "" otherwise.
-proc declinedLoginError*(self: StartupLogin, loggedOut = true): string =
-  if not self.declinedRequest: ""
+# again, or a sign-out error when its logout failed. Also the sign-out error, request or
+# not, when the login state was never read. "" otherwise.
+proc declinedLoginError*(self: StartupLogin, loggedOut = true, stateUnread = false): string =
+  if not loggedOut and stateUnread: DECLINED_LOGOUT_FAILED_ERROR
+  elif not self.declinedRequest: ""
   elif loggedOut: DECLINED_LOGIN_RETRY_ERROR
   else: DECLINED_LOGOUT_FAILED_ERROR
 

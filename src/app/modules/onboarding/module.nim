@@ -688,16 +688,19 @@ proc replayIgnoredNodeLogin[T](self: Module[T], loginSeq: uint64): bool =
   true
 
 # A declined session: logged out, never adopted. Back to the login screen, with an error
-# when it dropped the user's login request.
+# when it dropped the user's login request or its login state was never read.
 proc declineSession[T](self: Module[T], keyUid: string, seq: uint64) =
   let accountsService = self.accountsService
+  var stateUnread = false
   let loggedOut = logOutDeclinedSession(keyUid, seq, self.logoutForDecline(),
-    proc(): LoginStateDto = accountsService.fetchLoginState())
-  let retryError = self.startupLogin.declinedLoginError(loggedOut)
+    proc(): LoginStateDto = accountsService.fetchLoginState(), stateUnread)
+  let retryError = self.startupLogin.declinedLoginError(loggedOut, stateUnread)
+  # Not the user's request: back to the login screen as for a failed adopted login (a silent
+  # attempt's credential is kept), then the error, if any.
+  if not self.startupLogin.declinedUserRequest:
+    self.view.adoptedLoginFailed("")
   if retryError.len > 0:
     self.view.accountLoginError(retryError, wrongPassword = false)
-  else:
-    self.view.adoptedLoginFailed("")
 
 # Rejected because another login (most likely the boot login) runs or just ran: adopt it
 # instead of reporting a login error.

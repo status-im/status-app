@@ -1529,6 +1529,64 @@ suite "a declined session: the request marked by the login screen":
     check startup.declinesAdoptedLogin(owner, err = "", "0xsignedout", suppressed)
     check startup.declinedLoginError(loggedOut = false) == DECLINED_LOGOUT_FAILED_ERROR
 
+# Neither read of the login state worked: never logged out blind, and the session may still be
+# logged in. Not silent: the sign-out error shows whether or not a request was dropped.
+suite "a declined session: the login state never read":
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  proc unreadable(): LoginStateDto = LoginStateDto(error: "read failed")
+
+  test "two failed reads: not logged out, the state unread":
+    var stateUnread = false
+    var logouts = 0
+    check not logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; ""),
+      unreadable, stateUnread)
+    check logouts == 0
+    check stateUnread
+
+  test "a failed logout, then a failed read: the state unread":
+    var stateUnread = false
+    check not logOutDeclinedSession("0xsignedout", 1, proc(): string = "logout failed",
+      readsInTurn(@[loggedIn(1, "0xsignedout"), unreadable()]), stateUnread)
+    check stateUnread
+
+  test "failed twice, still logged in: the state was read":
+    var stateUnread = true
+    check not logOutDeclinedSession("0xsignedout", 1, proc(): string = "logout failed",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"), stateUnread)
+    check not stateUnread
+
+  test "a failed read, then logged out: the state was read":
+    var stateUnread = true
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = "",
+      readsInTurn(@[unreadable(), loggedIn(1, "0xsignedout")]), stateUnread)
+    check not stateUnread
+
+  test "nothing requested: the sign-out error":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check startup.declinedLoginError(loggedOut = false, stateUnread = true) == DECLINED_LOGOUT_FAILED_ERROR
+
+  test "the user's dropped request: the sign-out error":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check startup.declinedLoginError(loggedOut = false, stateUnread = true) == DECLINED_LOGOUT_FAILED_ERROR
+
+  test "the auto-login: the sign-out error":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = isSilentLoginRequest(%*{"dek": "ab", "autoLogin": true}))
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check startup.declinedLoginError(loggedOut = false, stateUnread = true) == DECLINED_LOGOUT_FAILED_ERROR
+
 suite "a declined session: nothing adopted or admitted is left":
 
   proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
