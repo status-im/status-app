@@ -183,7 +183,7 @@ Control {
             const field = messageInputField
             field.text
             return field.mentionsModel.ModelCount.count + field.inlineLinksModel.ModelCount.count > 0
-                    ? field.textWithMentions().length : field.length
+                    ? field.sendableText().length : field.length
         }
 
         // Whether to send message using Ctrl+Return or just Enter; based on
@@ -437,7 +437,7 @@ Control {
         }
 
         // Count against the wire text (mentions expanded to @0xpubkey), not the pill-placeholder text.
-        const messageLength = messageInputField.textWithMentions().length
+        const messageLength = messageInputField.sendableText().length
         const wasEdit = root.isEdit
 
         if (checkTextInsert())
@@ -456,17 +456,17 @@ Control {
 
     // exposed because tests use it
     function getPlainText() {
-        return messageInputField.textWithMentions()
+        return messageInputField.sendableText()
     }
 
     function getFormattedText(start, end) {
         // TODO(later): rich/formatted-text extraction. ChatTextArea is plain-text markdown, so
         // return the wire text (mentions as @0xpubkey) for now.
-        return messageInputField.textWithMentions()
+        return messageInputField.sendableText()
     }
 
     function getTextWithPublicKeys() {
-        return messageInputField.textWithMentions()
+        return messageInputField.sendableText()
     }
 
     function resetImageArea() {

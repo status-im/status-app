@@ -177,7 +177,7 @@ Item {
                     if (!root.textArea)
                         return ""
                     root.textArea.text
-                    return "Sent as: " + root.textArea.textWithMentions().length + " characters"
+                    return "Sent as: " + root.textArea.sendableText().length + " characters"
                             + " (links go out as their links)"
                 }
             }

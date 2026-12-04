@@ -241,7 +241,7 @@ public:
     // Returns the whole document as plain text, each mention pill rendered as its "@"+pubKey
     // wire form, each inline link as its URL and paragraph separators as '\n'. Inverse of
     // setTextWithMentions, which leaves links as text.
-    Q_INVOKABLE QString textWithMentions() const;
+    Q_INVOKABLE QString sendableText() const;
 
     // Replaces the document with `text`, converting textual mentions ("@0x…", "@0x00001")
     // detected by the parser into mention pills. `names` maps pubKey → display name (the
