@@ -39,7 +39,6 @@ from helpers.wallet_helper import (
         id='sepolia_stt',
     ),
 ])
-@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_wallet_send_erc20(
     main_screen,
     user_account,
