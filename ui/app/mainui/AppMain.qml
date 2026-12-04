@@ -1275,13 +1275,15 @@ Item {
                                       () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup())
         }
 
-        function scheduleMessageBackupPrompt() {
-            if (!messageBackupPromptTriggerLoader.item)
+        function scheduleMessageBackupPrompt(trigger, profileKey) {
+            if (!trigger || messageBackupPromptTriggerLoader.item !== trigger || d.myPublicKey !== profileKey)
                 return
 
             popupRequestsHandler.invoke(() => {
+                if (messageBackupPromptTriggerLoader.item !== trigger || d.myPublicKey !== profileKey)
+                    return
                 loginPopupsQueue.schedule("enableMessageBackup", () => {
-                    if (messageBackupPromptTriggerLoader.item)
+                    if (messageBackupPromptTriggerLoader.item === trigger && d.myPublicKey === profileKey)
                         popupRequestsHandler.maybeDisplayEnableMessageBackupPopup()
                 }, true)
             })
@@ -3106,11 +3108,15 @@ Item {
         active: appMain.mainReady && !!d.myPublicKey && !appMainLocalSettings.enableMessageBackupPopupSeen
 
         sourceComponent: MessageBackupPromptTrigger {
+            id: backupPromptTrigger
             settings: appMainLocalSettings
             sessionReady: appMain.mainReady
             sectionId: appMain.rootStore.activeSectionId
             sectionType: d.activeSectionType
-            onPromptRequested: Qt.callLater(d.scheduleMessageBackupPrompt)
+            freshProfile: localAccountSettings.freshProfile
+            messengerChatVisible: d.activeSectionType === Constants.appSection.chat &&
+                                  personalChatLayoutLoader.messengerChatVisible
+            onPromptRequested: Qt.callLater(d.scheduleMessageBackupPrompt, backupPromptTrigger, d.myPublicKey)
         }
     }
 
@@ -3119,6 +3125,14 @@ Item {
 
         function onLocalContactRequestCompleted() {
             messageBackupPromptTriggerLoader.item?.recordSuccessfulContactRequest()
+        }
+    }
+
+    Connections {
+        target: messageBackupPromptTriggerLoader.item ? appMain.rootStore : null
+
+        function onCommunityJoinRequestSubmitted() {
+            messageBackupPromptTriggerLoader.item?.recordSuccessfulCommunityRequest()
         }
     }
 

@@ -83,6 +83,14 @@ StatusSectionLoader {
 
 
     readonly property bool panelSwapGateReady: root.item?.sectionDataReady ?? true
+    readonly property bool messengerChatVisible: root.visible && !root.createChatViewOpened
+                                                 && !!root.item?.rootStore?.chatCommunitySectionModule?.activeItem?.id
+                                                 && root.item?.sectionDataReady
+                                                 && centerPanelGate.up
+                                                 && root.item?.centerPanel?.status === Loader.Ready
+                                                 && (!sectionLayout.isPortrait ||
+                                                     (!sectionLayout.panelSwitchOngoing &&
+                                                      sectionLayout.currentIndex === StatusSectionLayout.CentralPanel))
 
     // The section chrome is owned by the loader: it shows instantly with
     // skeleton panels and swaps in the real panels produced by ChatView

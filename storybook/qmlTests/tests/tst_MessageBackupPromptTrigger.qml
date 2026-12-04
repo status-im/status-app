@@ -149,16 +149,62 @@ Item {
             compare(requests.count, 1)
         }
 
+        function test_visibleChatRequiresFreshReadyProfile() {
+            const settings = createTemporaryObject(settingsComponent, root)
+            const trigger = createTrigger(settings, {
+                sessionReady: false,
+                freshProfile: true,
+                messengerChatVisible: true
+            })
+            wait(0)
+            compare(requests.count, 0)
+            trigger.sessionReady = true
+            tryCompare(requests, "count", 1)
+
+            trigger.messengerChatVisible = false
+            trigger.messengerChatVisible = true
+            wait(0)
+            compare(requests.count, 1)
+
+            const existing = createTrigger(settings, { messengerChatVisible: true })
+            wait(0)
+            compare(requests.count, 0)
+            existing.freshProfile = true
+            tryCompare(requests, "count", 1)
+        }
+
+        function test_restoredVisibleChatRequestsPrompt() {
+            const settings = createTemporaryObject(settingsComponent, root)
+            createTrigger(settings, { freshProfile: true, messengerChatVisible: true })
+            tryCompare(requests, "count", 1)
+        }
+
+        function test_joinRequestRequiresFreshReadyProfile() {
+            const settings = createTemporaryObject(settingsComponent, root)
+            const trigger = createTrigger(settings)
+            trigger.recordSuccessfulCommunityRequest()
+            compare(requests.count, 0)
+            trigger.freshProfile = true
+            trigger.sessionReady = false
+            trigger.recordSuccessfulCommunityRequest()
+            compare(requests.count, 0)
+            trigger.sessionReady = true
+            trigger.recordSuccessfulCommunityRequest()
+            compare(requests.count, 1)
+        }
+
         function test_bothTriggersShareOneQueuedPrompt() {
             const settings = createTemporaryObject(settingsComponent, root, { messageBackupVisitCount: 2 })
-            const trigger = createTrigger(settings)
+            const trigger = createTrigger(settings, { freshProfile: true })
             const queue = createTemporaryObject(queueComponent, trigger, { busy: true })
             let shown = 0
             trigger.promptRequested.connect(() => queue.schedule("backup", () => ++shown, true))
 
             trigger.recordSuccessfulContactRequest()
+            trigger.recordSuccessfulCommunityRequest()
+            trigger.messengerChatVisible = true
             navigate(trigger, communityA)
-            compare(requests.count, 2)
+            compare(requests.count, 4)
             compare(queue.pendingCount, 1)
             compare(shown, 0)
 
