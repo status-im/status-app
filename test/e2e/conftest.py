@@ -1,7 +1,9 @@
 import logging
 import configs
 import os
+import platform
 import allure
+import pyperclip
 import pytest
 import shortuuid
 import sys
@@ -13,6 +15,10 @@ from fixtures.path import generate_test_info
 from scripts.utils.benchmark_report import finalize_structured_benchmark_result
 from scripts.utils.failure_screenshot import attach_failure_screenshot
 from scripts.utils.system_path import SystemPath
+
+# A WSL kernel makes pyperclip call clip.exe and powershell.exe, which a Linux container lacks.
+if sys.platform.startswith('linux') and 'microsoft' in platform.release().lower():
+    pyperclip.set_clipboard('xclip')
 
 # Root logging: pytest.ini uses -p no:logging, so we configure file + stderr here.
 _log_level_name = os.getenv('LOG_LEVEL', 'INFO').upper()
