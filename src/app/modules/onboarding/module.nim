@@ -37,7 +37,7 @@ type
     controller: Controller
     localPairingStatus: LocalPairingStatus
     loginFlow: LoginMethod
-    onboardingFlow: OnboardingFlow
+    sessionFlow: SessionFlow
     exportedKeys: KeycardExportedKeysDto
     postOnboardingTasks: seq[PostOnboardingTask]
     postLoginTasks: PostLoginTasks
@@ -54,6 +54,10 @@ type
     keycardModule: keycard_management_module.Module[Module[T]]
     events: EventEmitter
     keycardServiceV2: keycard_serviceV2.Service
+
+# The flow of the latest request
+template onboardingFlow[T](self: Module[T]): OnboardingFlow =
+  self.sessionFlow.requested
 
 proc newModule*[T](
     delegate: T,
@@ -114,7 +118,7 @@ method delete*[T](self: Module[T]) =
   self.controller.delete
 
 method onAppLoaded*[T](self: Module[T], keyUid: string) =
-  if self.onboardingFlow.createsFreshProfile():
+  if self.sessionFlow.marksProfileFresh():
     singletonInstance.localAccountSettings.markProfileFresh()
 
 method onMainLoaded*[T](self: Module[T]) =
@@ -452,6 +456,7 @@ method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJ
   try:
     self.tmpKeyUid = keyUid
     self.loginFlow = LoginMethod(loginFlow)
+    self.sessionFlow.loginRequested()
 
     # drop any queued tasks by previous (failed) attempts so a stale credential can never be saved
     self.postLoginTasks.retryLogin()
@@ -511,6 +516,7 @@ method onNodeLogin*[T](self: Module[T], err: string, account: AccountDto, settin
     return
   info "account logged in", keyUid = account.keyUid
   self.postLoginTasks.nodeLoggedIn()
+  self.sessionFlow.nodeLoggedIn()
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
