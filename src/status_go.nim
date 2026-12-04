@@ -380,8 +380,8 @@ proc getConnectionStringForBootstrappingAnotherDevice*(configJSON: string): stri
   defer: go_shim.free(funcOut)
   return $funcOut
 
-proc inputConnectionStringForBootstrapping*(connectionString: string, configJSON: string): string =
-  var funcOut = go_shim.inputConnectionStringForBootstrapping(connectionString.cstring, configJSON.cstring)
+proc inputConnectionStringForBootstrappingV2*(requestJSON: string): string =
+  var funcOut = go_shim.inputConnectionStringForBootstrappingV2(requestJSON.cstring)
   defer: go_shim.free(funcOut)
   return $funcOut
 
