@@ -18,6 +18,7 @@ from gui.screens.market import MarketScreen
 from helpers.chat_helper import skip_message_backup_popup_if_visible
 from gui.components.context_menu import ContextMenu
 from gui.components.splash_screen import SplashScreen
+from gui.components.community.enable_message_backup_popup import EnableMessageBackupPopup
 from gui.components.online_identifier import OnlineIdentifier
 from gui.elements.button import Button
 from gui.elements.object import QObject
@@ -32,7 +33,7 @@ from gui.components.qr_code_scanner_popup import QRCodeScannerPopup
 from gui.screens.wallet import WalletScreen
 from gui.screens.browser import BrowserScreen
 from gui.screens.home import HomeScreen
-from helpers.onboarding_helper import skip_education_popup_if_visible
+from helpers.onboarding_helper import skip_post_login_popups_if_visible
 from scripts.tools.image import Image
 from scripts.utils.decorators import open_with_retries
 
@@ -91,9 +92,19 @@ class MainLeftPanel(QObject):
         return self.home_button
 
     @allure.step('Click Chat button and open Messages screen')
-    @open_with_retries(MessagesScreen)
     def open_messages_screen(self):
-        return self.messages_button
+        last_exception = None
+        for attempt in range(1, 4):
+            try:
+                LOG.info('Attempt #%s to open MessagesScreen', attempt)
+                self.messages_button.click()
+                skip_message_backup_popup_if_visible()
+                return MessagesScreen().wait_until_appears()
+            except Exception as e:
+                LOG.info('Failed to open MessagesScreen with %s', e)
+                last_exception = e
+                time.sleep(0.5)
+        raise Exception(f'Failed to open MessagesScreen after 3 attempts: {last_exception}')
 
     @allure.step('Open Settings screen from the profile context menu')
     def open_settings(self) -> SettingsScreen:
@@ -123,6 +134,9 @@ class MainLeftPanel(QObject):
     @allure.step('Click and open online identifier')
     @open_with_retries(OnlineIdentifier)
     def open_online_identifier(self):
+        backup_popup = EnableMessageBackupPopup()
+        if backup_popup.is_visible:
+            skip_message_backup_popup_if_visible()
         return self.profile_button
 
     @allure.step('Get communities names')
@@ -146,6 +160,7 @@ class MainLeftPanel(QObject):
         create_community_form = communities_portal.open_create_community_popup()
         assert isinstance(community_data, CommunityData)
         app_screen = create_community_form.create_community(community_data)
+        skip_message_backup_popup_if_visible()
         return app_screen
 
     @property
@@ -267,7 +282,7 @@ class MainWindow(Window):
         create_password_view = profile_view.open_password_view()
         create_password_view.create_password(user_account.password)
         SplashScreen().wait_until_appears().wait_until_hidden(APP_LOAD_TIMEOUT_MSEC)
-        skip_education_popup_if_visible()
+        skip_post_login_popups_if_visible()
         if user_account.set_display_name:
             # since we now struggle with 3 words names, I need to change display name first
             left_panel = MainLeftPanel()
@@ -283,7 +298,7 @@ class MainWindow(Window):
         splash_screen = ReturningLoginView().log_in(user_account)
         splash_screen.wait_until_appears()
         splash_screen.wait_until_hidden(APP_LOAD_TIMEOUT_MSEC)
-        skip_education_popup_if_visible()
+        skip_post_login_popups_if_visible()
         return self
 
     @allure.step('Authorize user')

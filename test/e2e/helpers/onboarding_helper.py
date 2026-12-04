@@ -7,6 +7,7 @@ from gui.components.education_popup import EducationPopup
 from gui.components.enable_biometrics_popup import EnableBiometricsPopup
 from gui.components.splash_screen import SplashScreen
 from gui.screens.onboarding import OnboardingWelcomeToStatusView, ReturningLoginView
+from helpers.chat_helper import skip_message_backup_popup_if_visible
 
 
 def open_create_profile_view():
@@ -97,3 +98,4 @@ def skip_biometrics_popup_if_visible(timeout_msec: int = UI_LOAD_TIMEOUT_MSEC):
 def skip_post_login_popups_if_visible():
     skip_biometrics_popup_if_visible()
     skip_education_popup_if_visible()
+    skip_message_backup_popup_if_visible()
