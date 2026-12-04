@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      ref: ${{ steps.pick.outputs.ref }}
       run-id: ${{ steps.pick.outputs.run-id }}
       artefact: ${{ steps.pick.outputs.artefact }}
       source-commit: ${{ steps.pick.outputs.source-commit }}
@@ -40,18 +41,23 @@ jobs:
           }
           run_id=
           artefact=
-          while read -r id; do
+          full_sha=
+          # A red ui-tests job still publishes the Windows package. Tests check out
+          # that run's commit, so versions.env matches the Qt in the binary.
+          while read -r id sha; do
             [ -n "$id" ] || continue
             name=$(windows_7z "$id" || true)
             if [ -n "$name" ]; then
               run_id=$id
               artefact=$name
+              full_sha=$sha
               break
             fi
-          done < <(gh run list --workflow ci.yml --branch master --status success --limit 20 \
-            --json databaseId --jq '.[].databaseId')
+          done < <(gh run list --workflow ci.yml --branch master --limit 30 \
+            --json databaseId,headSha,status \
+            --jq '.[] | select(.status == "completed") | "\(.databaseId) \(.headSha)"')
           if [ -z "$artefact" ]; then
-            echo "::error::No Windows .7z from a successful CI run on master."
+            echo "::error::No Windows .7z from a completed CI run on master."
             exit 1
           fi
           sha=$(printf '%s' "$artefact" | sed -nE 's/.*-([0-9a-f]{7})-windows-x86_64\.7z$/\1/p')
@@ -59,12 +65,17 @@ jobs:
             echo "::error::Cannot read the commit from '$artefact'."
             exit 1
           fi
+          if [ -z "$full_sha" ]; then
+            echo "::error::Cannot read the full commit of run $run_id."
+            exit 1
+          fi
           {
+            echo "ref=$full_sha"
             echo "run-id=$run_id"
             echo "artefact=$artefact"
             echo "source-commit=$sha"
           } >> "$GITHUB_OUTPUT"
-          echo "run=$run_id artefact=$artefact commit=$sha"
+          echo "run=$run_id artefact=$artefact commit=$full_sha"
 
   benchmark:
     needs: resolve
@@ -76,7 +87,7 @@ jobs:
       WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
       STATUS_APP_BENCHMARKS_DEPLOY_KEY: ${{ secrets.STATUS_APP_BENCHMARKS_DEPLOY_KEY }}
     with:
-      ref: master
+      ref: ${{ needs.resolve.outputs.ref }}
       run-id: ${{ needs.resolve.outputs.run-id }}
       artefact: ${{ needs.resolve.outputs.artefact }}
       source-commit: ${{ needs.resolve.outputs.source-commit }}
