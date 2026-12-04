@@ -704,7 +704,7 @@ proc recheckWaitingLogin[T](self: Module[T]) =
   let recheck = self.startupLogin.recheckWaitingLogin(self.accountsService.fetchLoginState())
   if atGate and recheck in {LoginRecheck.AdoptedLogin, LoginRecheck.AdoptedSession}:
     # Not the held request's login: none of its post-login work runs.
-    self.postLoginTasks.abandon()
+    self.abandonRequest()
     self.view.loginAdopted()
   case recheck
   of LoginRecheck.NotWaiting:

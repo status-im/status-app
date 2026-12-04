@@ -115,6 +115,17 @@ suite "SessionFlow: the node.login of a login the UI adopted":
     flow.nodeLoggedIn(5, own = owner == NodeLoginOwner.Own)
     check not flow.marksProfileFresh()
 
+  test "a rejected creation waits for a teardown, then adopts the next login: it creates nothing":
+    var startup = initStartupLogin(LoginState.None, 0)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, readLoginState(
+      LoginStateDto(state: LoginState.None, seq: 4, endingLoggedOut: true))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(
+      LoginStateDto(state: LoginState.InProgress, seq: 6)) == LoginRecheck.AdoptedLogin
+    flow.nodeLoggedIn(6, own = startup.classifyNodeLogin(6) == NodeLoginOwner.Own)
+    check not flow.marksProfileFresh()
+
   test "a creation picked while a login runs at startup: that login creates nothing":
     var startup = initStartupLogin(LoginState.InProgress, 3)
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
