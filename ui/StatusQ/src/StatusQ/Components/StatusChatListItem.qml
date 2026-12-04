@@ -16,6 +16,8 @@ Rectangle {
     property string categoryId: ""
     property string name: ""
     property bool isThread: false
+    property bool showThreadToggle: false
+    property bool threadsCollapsed: false
     property alias badge: statusBadge
     property bool hasUnreadMessages: false
     property int notificationsCount: 0
@@ -43,6 +45,11 @@ Rectangle {
 
     signal clicked(var mouse)
     signal unmute()
+    signal threadToggleClicked()
+
+    function threadToggleContains(source: Item, x: real, y: real): bool {
+        return threadToggle.active && threadToggle.contains(threadToggle.mapFromItem(source, x, y))
+    }
 
     enum Type {
         Unknown0, // 0
@@ -136,29 +143,57 @@ Rectangle {
                     }
                 }
 
-                StatusBaseText {
-                    id: chatName
+                Item {
                     Layout.fillWidth: true
-                    text: root.name
-                    elide: Text.ElideRight
-                    color: {
-                        if (root.muted && !hoverHander.hovered && !root.highlighted) {
-                            return Theme.palette.directColor5
+                    implicitHeight: Math.max(chatName.implicitHeight, threadToggle.height)
+
+                    StatusBaseText {
+                        id: chatName
+                        objectName: "chatItemName"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(0, parent.width -
+                                        (threadToggle.active ? threadToggle.width + threadToggle.labelSpacing : 0))
+                        text: root.name
+                        elide: Text.ElideRight
+                        color: {
+                            if (root.muted && !hoverHander.hovered && !root.highlighted) {
+                                return Theme.palette.directColor5
+                            }
+                            return root.hasUnreadMessages ||
+                                    root.notificationsCount > 0 ||
+                                    root.selected ||
+                                    root.highlighted ||
+                                    root.highlightWhenCreated ||
+                                    hoverHander.hovered ||
+                                    statusBadge.visible ? Theme.palette.directColor1 : Theme.palette.directColor2
                         }
-                        return root.hasUnreadMessages ||
-                                root.notificationsCount > 0 ||
-                                root.selected ||
-                                root.highlighted ||
-                                root.highlightWhenCreated ||
-                                hoverHander.hovered ||
-                                statusBadge.visible ? Theme.palette.directColor1 : Theme.palette.directColor2
+                        font.weight: !root.muted &&
+                                     (root.hasUnreadMessages ||
+                                      root.notificationsCount > 0 ||
+                                      root.highlightWhenCreated ||
+                                      statusBadge.visible) ? Font.Bold : Font.Medium
+                        font.pixelSize: root.isThread ? Theme.fontSize(14) : Theme.primaryTextFontSize
                     }
-                    font.weight: !root.muted &&
-                                 (root.hasUnreadMessages ||
-                                  root.notificationsCount > 0 ||
-                                  root.highlightWhenCreated ||
-                                  statusBadge.visible) ? Font.Bold : Font.Medium
-                    font.pixelSize: root.isThread ? Theme.fontSize(14) : Theme.primaryTextFontSize
+
+                    Loader {
+                        id: threadToggle
+
+                        readonly property real labelSpacing: Theme.smallPadding / 2
+                        x: chatName.x + Math.min(chatName.contentWidth, chatName.width) + labelSpacing
+                        anchors.verticalCenter: parent.verticalCenter
+                        active: root.showThreadToggle
+                        visible: active
+
+                        sourceComponent: StatusChatListCollapseButton {
+                            objectName: "chatItemThreadToggle"
+                            opened: !root.threadsCollapsed
+                            icon.color: chatName.color
+                            tooltip.text: root.threadsCollapsed ? qsTr("Expand threads") : qsTr("Collapse threads")
+                            Accessible.name: tooltip.text
+                            Accessible.onPressAction: root.threadToggleClicked()
+                            onClicked: root.threadToggleClicked()
+                        }
+                    }
                 }
             }
 
