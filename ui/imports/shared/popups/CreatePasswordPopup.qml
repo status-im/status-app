@@ -24,7 +24,8 @@ StatusDialog {
     signal submitted(string password, bool stayLoggedIn, bool enableBiometrics)
 
     implicitWidth: 480
-    title: qsTr("Create profile password")
+    title: qsTr("Create password")
+    fullScreenSheet: true
     closePolicy: root.loading ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
     closeHandler: () => {
         if (!root.loading)
@@ -48,10 +49,21 @@ StatusDialog {
             Qt.callLater(scrollView.scrollEnd)
     }
 
+    // The layout grows with the error only after the change above, and the keyboard can shrink the view later
+    Connections {
+        target: scrollView.flickable
+        enabled: !!root.errorText
+
+        function onContentHeightChanged() { scrollView.scrollEnd() }
+        function onHeightChanged() { scrollView.scrollEnd() }
+    }
+
     contentItem: StatusScrollView {
         id: scrollView
         objectName: "createPasswordScrollView"
 
+        // The dialog's padding is enough
+        padding: 0
         contentWidth: availableWidth
 
         ColumnLayout {
@@ -63,8 +75,6 @@ StatusDialog {
                 objectName: "createPasswordForm"
                 Layout.fillWidth: true
                 titleVisible: false
-                introText: qsTr("Can’t be recovered")
-                introInfoText: qsTr("The password used for this profile can't be recovered,<br/>to adopt this profile you need to set a new password.")
                 passwordStrengthScoreFunction: root.passwordStrengthScoreFunction
                 stayLoggedInAvailable: root.stayLoggedInAvailable
                 biometricsAvailable: root.biometricsAvailable
@@ -84,6 +94,8 @@ StatusDialog {
     }
 
     footer: StatusDialogFooter {
+        // From the dialog's parent: the keyboard is applied there on device, not on the footer's own parent
+        bottomPadding: root.padding + root.parent.SafeArea.margins.bottom
         rightButtons: ObjectModel {
             StatusFlatButton {
                 objectName: "createPasswordCancelButton"
@@ -93,7 +105,7 @@ StatusDialog {
             }
             StatusButton {
                 objectName: "createPasswordConfirmButton"
-                text: qsTr("Set password")
+                text: qsTr("Confirm")
                 enabled: form.ready
                 interactive: !root.loading
                 loading: root.loading

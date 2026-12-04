@@ -343,6 +343,7 @@ ColumnLayout {
 
     WalletAddressMenu {
         id: addressMenu
+        objectName: "walletAddressMenu"
         flatNetworks: root.activeNetworks
         selectedAccount: root.account
         revealNeedsPassword: d.revealNeedsPassword

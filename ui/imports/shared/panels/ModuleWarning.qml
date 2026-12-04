@@ -264,7 +264,8 @@ Item {
             spacing: Theme.halfPadding
             anchors.fill: parent
             anchors.leftMargin: Theme.halfPadding + root.extraInnerLeftMargin
-            anchors.rightMargin: Theme.halfPadding
+            // Keeps the close button off a phone's screen edge
+            anchors.rightMargin: SQUtils.Utils.isMobile ? Theme.padding : Theme.halfPadding
 
             Item {
                 Layout.fillWidth: true
