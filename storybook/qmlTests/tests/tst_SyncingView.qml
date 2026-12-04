@@ -15,6 +15,7 @@ Item {
     readonly property string connectionString: "cs3:test-sync-code"
 
     property var activePopup: null
+    property string resyncConnectionString
 
     Connections {
         target: Global
@@ -40,8 +41,13 @@ Item {
                     devicesModule.openPopupWithConnectionStringSignal(root.connectionString)
                 }
 
+                function inputConnectionStringForResyncing(connectionString) {
+                    root.resyncConnectionString = connectionString
+                }
+
                 readonly property bool isDeviceSetup: false
                 readonly property int localPairingState: Constants.LocalPairingState.Idle
+                readonly property int localPairingErrorCode: Constants.LocalPairingErrorCode.None
                 readonly property string localPairingError: ""
                 readonly property string localPairingInstallationId: ""
                 readonly property string localPairingInstallationName: ""
@@ -116,6 +122,19 @@ Item {
             tryCompare(root.activePopup, "opened", false)
 
             verify(!!findChild(controlUnderTest, "setupSyncingStatusButton"))
+        }
+
+        function test_resyncPopupRequestsResyncingFromStore() {
+            root.resyncConnectionString = ""
+            const resyncButton = findChild(controlUnderTest, "resyncFromDeviceButton")
+            verify(!!resyncButton)
+
+            mouseClick(resyncButton)
+            tryVerify(() => !!root.activePopup, 2000, "resync popup was not opened")
+            tryCompare(root.activePopup, "opened", true)
+
+            findChild(root.activePopup.contentItem, "resyncEnterCode").proceed(root.connectionString)
+            compare(root.resyncConnectionString, root.connectionString)
         }
     }
 }

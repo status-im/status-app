@@ -23,6 +23,7 @@ QtObject {
 
     readonly property int localPairingState: devicesModule ? devicesModule.localPairingState : -1
     readonly property string localPairingError: devicesModule ? devicesModule.localPairingError : ""
+    readonly property int localPairingErrorCode: devicesModule ? devicesModule.localPairingErrorCode : Constants.LocalPairingErrorCode.None
     readonly property string localPairingInstallationId: devicesModule ? devicesModule.localPairingInstallationId : ""
     readonly property string localPairingInstallationName: devicesModule ? devicesModule.localPairingInstallationName : ""
     readonly property string localPairingInstallationDeviceType: devicesModule ? devicesModule.localPairingInstallationDeviceType : ""
@@ -133,8 +134,8 @@ QtObject {
         return root.devicesModule.validateConnectionString(connectionString)
     }
 
-    function inputConnectionStringForBootstrapping(connectionString) {
-        root.devicesModule.inputConnectionStringForBootstrapping(connectionString)
+    function inputConnectionStringForResyncing(connectionString) {
+        root.devicesModule.inputConnectionStringForResyncing(connectionString)
     }
 
     function pairDevice(installationId) {

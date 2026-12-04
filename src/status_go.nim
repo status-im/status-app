@@ -385,6 +385,11 @@ proc inputConnectionStringForBootstrapping*(connectionString: string, configJSON
   defer: go_shim.free(funcOut)
   return $funcOut
 
+proc inputConnectionStringForResyncing*(requestJSON: string): string =
+  var funcOut = go_shim.inputConnectionStringForResyncing(requestJSON.cstring)
+  defer: go_shim.free(funcOut)
+  return $funcOut
+
 proc validateConnectionString*(connectionString: string): string =
   var funcOut = go_shim.validateConnectionString(connectionString.cstring)
   defer: go_shim.free(funcOut)
