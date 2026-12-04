@@ -1,5 +1,7 @@
 # Desktop UI tests (e2e)
 
+[COVERAGE.md](COVERAGE.md) is a summary of the use cases the suite checks.
+
 The tests drive a built app through a Qt plugin that is loaded into it,
 [status-qml-inspector](https://github.com/status-im/status-qml-inspector). The plugin finds QML
 objects and gives mouse and key input to Qt where input from the system arrives. The app is used as
