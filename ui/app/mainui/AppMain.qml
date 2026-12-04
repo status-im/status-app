@@ -1463,7 +1463,7 @@ Item {
         onSendRequested: popupRequestsHandler.openSend()
         onSwapRequested: popupRequestsHandler.launchSwap()
         onBuyRequested: popupRequestsHandler.openBuy()
-        onReceiveRequested: showQR.open({})
+        onReceiveRequested: showQR.open(appMain)
         onUnavailable: d.showLinkFailedToast()
     }
 
