@@ -67,6 +67,7 @@ QtObject:
     accountsService: accounts_service.Service
     walletAccountService: wallet_account_service.Service
     localPairingStatus: LocalPairingStatus
+    activeResync: LocalPairingStatus
 
   proc delete*(self: Service)
   proc newService*(events: EventEmitter,
@@ -265,20 +266,91 @@ QtObject:
     return status_go.getConnectionStringForBootstrappingAnotherDevice($configJSON)
 
   proc inputConnectionStringForBootstrapping*(self: Service, connectionString: string) =
-
-    let configJSON = %* {
-      "receiverConfig": %* {
-        "createAccount": %*accounts_service.defaultCreateAccountRequest(),
-      },
-      "clientConfig": %* {}
-    }
     self.localPairingStatus = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
-    let arg = AsyncInputConnectionStringArg(
-      tptr: asyncInputConnectionStringTask,
+    let arg = AsyncInputConnectionStringRequestArg(
+      tptr: asyncInputConnectionStringForBootstrappingTask,
       vptr: cast[uint](self.vptr),
       slot: "inputConnectionStringForBootstrappingFinished",
-      connectionString: connectionString,
-      configJSON: configJSON
+      requestJSON: %* {
+        "connectionString": connectionString,
+        "receiverClientConfig": {
+          "receiverConfig": {
+            "createAccount": %*accounts_service.defaultCreateAccountRequest(),
+          },
+          "clientConfig": {},
+        },
+      },
+    )
+    self.threadpool.start(arg)
+
+  proc inputConnectionStringForResyncingFinished*(self: Service, responseJson: string) {.slot.} =
+    let status = self.activeResync
+    if status.isNil:
+      return
+    self.activeResync = nil
+    status.resyncInProgress = false
+    var errorDescription = ""
+    var errorCode = LocalPairingErrorCode.None
+    var installation = InstallationDto()
+    try:
+      let response = responseJson.parseJson
+      errorDescription = response{"error"}.getStr
+      errorCode = toLocalPairingErrorCode(response{"errorCode"}.getStr)
+      installation.id = response{"installationId"}.getStr
+    except Exception as e:
+      errorDescription = e.msg
+
+    if errorDescription.len > 0:
+      if errorCode == LocalPairingErrorCode.None:
+        errorCode = LocalPairingErrorCode.Generic
+      error "failed to resync from another device", error = errorDescription, errorCode = $errorCode
+      status.update(LocalPairingEventArgs(
+        eventType: EventConnectionError,
+        action: ActionUnknown,
+        accountData: LocalPairingAccountData(),
+        error: errorDescription,
+      ))
+      status.errorCode = errorCode
+      self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
+      return
+
+    let receivedInstallation = status.installation
+    if not receivedInstallation.isNil and receivedInstallation.id.len > 0 and
+        (installation.id.len == 0 or installation.id == receivedInstallation.id):
+      installation = receivedInstallation
+
+    if installation.id.len > 0:
+      for savedInstallation in self.getAllDevices():
+        if savedInstallation.id == installation.id:
+          installation = savedInstallation
+          break
+
+    status.update(LocalPairingEventArgs(
+      installation: installation,
+      eventType: EventCompletedAndNodeReady,
+      action: ActionPairingInstallation,
+      accountData: LocalPairingAccountData(),
+    ))
+    self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
+
+  # Receives all data of another device of the logged in profile, from that device's sync code,
+  # whether or not the two devices were paired before. The data is merged into the running profile.
+  proc inputConnectionStringForResyncing*(self: Service, connectionString: string) =
+    if not self.activeResync.isNil:
+      return
+
+    self.activeResync = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
+    self.activeResync.state = LocalPairingState.Transferring
+    self.activeResync.resyncInProgress = true
+    self.localPairingStatus = self.activeResync
+    self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
+    let arg = AsyncInputConnectionStringRequestArg(
+      tptr: asyncInputConnectionStringForResyncingTask,
+      vptr: cast[uint](self.vptr),
+      slot: "inputConnectionStringForResyncingFinished",
+      requestJSON: %* {
+        "connectionString": connectionString,
+      },
     )
     self.threadpool.start(arg)
 

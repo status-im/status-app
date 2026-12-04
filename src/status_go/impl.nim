@@ -160,7 +160,9 @@ proc getConnectionStringForBeingBootstrapped*(configJSON: cstring) : cstring {.i
 
 proc getConnectionStringForBootstrappingAnotherDevice*(configJSON: cstring) : cstring {.importc: "GetConnectionStringForBootstrappingAnotherDevice".}
 
-proc inputConnectionStringForBootstrapping*(connectionString: cstring, configJSON: cstring) : cstring {.importc: "InputConnectionStringForBootstrapping".}
+proc inputConnectionStringForBootstrappingV2*(requestJSON: cstring) : cstring {.importc: "InputConnectionStringForBootstrappingV2".}
+
+proc inputConnectionStringForResyncing*(requestJSON: cstring) : cstring {.importc: "InputConnectionStringForResyncing".}
 
 proc validateConnectionString*(connectionString: cstring) : cstring {.importc: "ValidateConnectionString".}
 
