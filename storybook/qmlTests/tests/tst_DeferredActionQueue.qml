@@ -12,6 +12,20 @@ Item {
         DeferredActionQueue {}
     }
 
+    QtObject {
+        id: overlay
+
+        property int openPopups: 0
+    }
+
+    Component {
+        id: boundQueueComponent
+
+        DeferredActionQueue {
+            busy: overlay.openPopups > 0
+        }
+    }
+
     TestCase {
         name: "DeferredActionQueue"
 
@@ -54,6 +68,7 @@ Item {
 
             queue.blocked = true
             queue.busy = false
+            wait(0) // drain on busy change is deferred
             compare(calls, [])
 
             queue.blocked = false
@@ -112,9 +127,13 @@ Item {
             compare(queue.pendingCount, 2)
 
             queue.busy = false
+
+            wait(0) // drain on busy change is deferred
             compare(calls, ["a", "b"])
 
             queue.busy = false
+
+            wait(0) // drain on busy change is deferred
             compare(calls, ["a", "b", "c"])
             compare(queue.pendingCount, 0)
         }
@@ -129,7 +148,67 @@ Item {
             compare(calls, [])
 
             queue.busy = false
+
+            wait(0) // drain on busy change is deferred
             compare(calls, ["a"])
+        }
+
+        function test_aheadActionRunsBeforeHeldActions() {
+            const queue = createQueue(false)
+            queue.busy = true
+            const calls = []
+            queue.schedule("backup", () => { calls.push("backup"); queue.busy = true }, true)
+            queue.schedule("push", () => { calls.push("push"); queue.busy = true }, true, true)
+            compare(queue.pendingCount, 2)
+
+            queue.busy = false
+
+            wait(0) // drain on busy change is deferred
+            compare(calls, ["push"])
+
+            queue.busy = false
+
+            wait(0) // drain on busy change is deferred
+            compare(calls, ["push", "backup"])
+        }
+
+        function test_aheadRescheduleMovesHeldKeyToFront() {
+            const queue = createQueue(true)
+            const calls = []
+            queue.schedule("backup", () => calls.push("backup"))
+            queue.schedule("push", () => calls.push("push1"))
+            queue.schedule("push", () => calls.push("push2"), false, true)
+            compare(queue.pendingCount, 2)
+
+            queue.blocked = false
+            compare(calls, ["push2", "backup"])
+        }
+
+        function test_aheadRunsImmediatelyWhenIdle() {
+            const queue = createQueue(false)
+            const calls = []
+            queue.schedule("push", () => calls.push("push"), true, true)
+            compare(calls, ["push"])
+            compare(queue.pendingCount, 0)
+        }
+
+        function test_actionOpeningPopupHoldsTheNextWhenBusyIsBound() {
+            overlay.openPopups = 1
+            const queue = createTemporaryObject(boundQueueComponent, root)
+            const calls = []
+            queue.schedule("push", () => { calls.push("push"); ++overlay.openPopups }, true)
+            queue.schedule("backup", () => { calls.push("backup"); ++overlay.openPopups }, true)
+            compare(queue.pendingCount, 2)
+
+            overlay.openPopups = 0
+            tryCompare(queue, "pendingCount", 1)
+            compare(calls, ["push"])
+            verify(queue.busy)
+
+            overlay.openPopups = 0
+            tryCompare(queue, "pendingCount", 0)
+            compare(calls, ["push", "backup"])
+            overlay.openPopups = 0
         }
 
         function test_actionSchedulingDuringDrainRunsNested() {

@@ -184,6 +184,7 @@ Item {
             compare(shown, 0)
 
             queue.busy = false
+            wait(0) // drain on busy change is deferred
             compare(shown, 1)
         }
 
