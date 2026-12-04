@@ -38,6 +38,7 @@ import app_service/service/shared_urls/service as shared_urls_service
 import app_service/service/market/service as market_service
 
 import app/modules/onboarding/module as onboarding_module
+from app/modules/onboarding/startup_login import declineStartupSession, declinesStartupSession
 import app/modules/onboarding/post_onboarding/[keycard_replacement_task, keycard_convert_account, save_biometrics_task]
 import app/modules/main/module as main_module
 import app/core/signal_handler
@@ -108,6 +109,8 @@ type
     keycardChannelModule: keycard_channel_module.AccessInterface
 
     resumeLogin: bool
+    # The profile whose session the startup read declined, for the first onboarding load only.
+    startupDeclinedKeyUid: string
     # The process's first session loads main.qml; later ones reuse its window.
     firstSession: bool
 
@@ -294,9 +297,20 @@ proc newAppController*(statusFoundation: StatusFoundation): AppController =
 
   # Logged in: adopt the running session. Otherwise the onboarding module reads the
   # login state again and waits for a login in progress.
-  let loginState = result.accountsService.fetchLoginState()
-  result.resumeLogin = loginState.state == LoginState.LoggedIn
-  if result.resumeLogin:
+  let accountsService = result.accountsService
+  let generalService = result.generalService
+  proc logout(): string =
+    let logout = generalService.logout()
+    if logout.isErr: logout.error else: ""
+  proc autoLoginSuppressed(keyUid: string): bool =
+    singletonInstance.localAppSettings.isAutoLoginSuppressed(keyUid)
+  let startupState = accountsService.fetchLoginState()
+  if declinesStartupSession(startupState.state, autoLoginSuppressed(startupState.account.keyUid)):
+    result.startupDeclinedKeyUid = startupState.account.keyUid
+  let loginState = declineStartupSession(startupState, autoLoginSuppressed,
+    logout, proc(): LoginStateDto = accountsService.fetchLoginState())
+  if loginState.state == LoginState.LoggedIn:
+    result.resumeLogin = true
     result.accountsService.setLoggedInAccount(loginState.account)
 
 proc stopActivity*(self: AppController) =
@@ -418,7 +432,9 @@ proc start*(self: AppController, firstSession: bool): Result[void, string] =
   self.devicesService.init()
 
   if not self.resumeLogin:
-    return self.onboardingModule.load(coldStart = firstSession)
+    let startupDeclinedKeyUid = self.startupDeclinedKeyUid
+    self.startupDeclinedKeyUid = ""
+    return self.onboardingModule.load(coldStart = firstSession, startupDeclinedKeyUid)
   self.initializeQmlContext()
   self.attachMessenger()
   self.finishAppLoading()

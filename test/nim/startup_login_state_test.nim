@@ -1128,3 +1128,481 @@ suite "StartupLogin.loginAdopted":
     check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.LoggedIn, seq: 3,
       account: AccountDto(keyUid: "0xboot", name: "A"))) == LoginRecheck.AdoptedSession
     check startup.loginAdopted
+
+suite "startup: a session of a profile signed out with automatic login suppressed":
+
+  test "is logged out instead of resumed":
+    check declinesStartupSession(LoginState.LoggedIn, autoLoginSuppressed = true)
+
+  test "a session without suppression is resumed":
+    check not declinesStartupSession(LoginState.LoggedIn, autoLoginSuppressed = false)
+
+  test "nothing to log out without a session":
+    check not declinesStartupSession(LoginState.None, autoLoginSuppressed = true)
+    check not declinesStartupSession(LoginState.InProgress, autoLoginSuppressed = true)
+
+suite "re-read: a session of a profile signed out with automatic login suppressed":
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  test "found on a busy rejection: declined, not adopted":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check not startup.ownsMessengerStart
+    check not startup.loginAdopted
+    check not startup.waitingForAdoptedLogin
+    check credentialUnverified("already logged in", LoginAdoption.DeclinedSession)
+
+  test "found by the re-check of a waited login: declined, the wait ends":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check not startup.ownsMessengerStart
+    check not startup.waitingForAdoptedLogin
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.NotWaiting
+
+  test "another profile's session is adopted as before":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xother"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.AdoptedSession
+    var waiting = initStartupLogin(LoginState.InProgress, seq = 3)
+    check waiting.recheckWaitingLogin(loggedIn(3, "0xother"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.AdoptedSession
+
+  test "the flow's own session is its own: an explicit login lifts the suppression":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestAccepted(3'u64)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.Own
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.OwnSession
+
+suite "startup: the decline of a signed-out profile's session":
+
+  proc loggedIn(keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: 1, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  test "logs the session out and reads the login state again":
+    var logouts = 0
+    let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
+      proc(): string = (inc logouts; ""),
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+    check logouts == 1
+    check state.state == LoginState.None
+
+  test "a failed logout that still ended the session (none): not retried":
+    var logouts = 0
+    let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
+      proc(): string = (inc logouts; "logout failed"),
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+    check logouts == 1
+    check state.state == LoginState.None
+
+  test "a failed logout, still logged in: retried once, then not resumed (none, seq kept)":
+    var logouts = 0
+    let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
+      proc(): string = (inc logouts; "logout failed"),
+      proc(): LoginStateDto = loggedIn("0xsignedout"))
+    check logouts == 2
+    check state.state == LoginState.None
+    check state.seq == 1
+
+  test "the profile logged in again between the logout and the re-read: not resumed (none, seq kept)":
+    let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
+      proc(): string = "",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.LoggedIn, seq: 2,
+        account: AccountDto(keyUid: "0xsignedout", name: "A")))
+    check state.state == LoginState.None
+    check state.seq == 2
+
+  test "another profile logged in between the logout and the re-read: kept as read":
+    let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
+      proc(): string = "",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.LoggedIn, seq: 2,
+        account: AccountDto(keyUid: "0xother", name: "B")))
+    check state.state == LoginState.LoggedIn
+    check state.seq == 2
+    check state.account.keyUid == "0xother"
+
+  test "the app controller already declined it, still logged in: not logged out again (none, seq kept)":
+    var logouts = 0
+    var reads = 0
+    let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
+      proc(): string = (inc logouts; "logout failed"),
+      proc(): LoginStateDto = (inc reads; loggedIn("0xsignedout")),
+      declinedBefore = "0xsignedout")
+    check logouts == 0
+    check reads == 0
+    check state.state == LoginState.None
+    check state.seq == 1
+
+  test "the app controller declined another profile's session: this one is declined as usual":
+    var logouts = 0
+    let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
+      proc(): string = (inc logouts; ""),
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1),
+      declinedBefore = "0xearlier")
+    check logouts == 1
+    check state.state == LoginState.None
+
+  test "another profile's session is kept as read":
+    var logouts = 0
+    var reads = 0
+    let state = declineStartupSession(loggedIn("0xother"), suppressed,
+      proc(): string = (inc logouts; ""),
+      proc(): LoginStateDto = (inc reads; LoginStateDto(state: LoginState.None)))
+    check logouts == 0
+    check reads == 0
+    check state.state == LoginState.LoggedIn
+    check state.account.keyUid == "0xother"
+
+suite "after a login: the automatic-login suppression":
+
+  test "an explicit login lifts it":
+    var lifted: seq[string]
+    check liftAutoLoginSuppression(loginAdopted = false, "0xsignedout",
+      proc(keyUid: string): bool = true,
+      proc(keyUid: string, value: bool): bool = (lifted.add(keyUid & ":" & $value); true))
+    check lifted == @["0xsignedout:false"]
+
+  test "an adopted login (the boot login) keeps it":
+    var lifted: seq[string]
+    check not liftAutoLoginSuppression(loginAdopted = true, "0xsignedout",
+      proc(keyUid: string): bool = true,
+      proc(keyUid: string, value: bool): bool = (lifted.add(keyUid); true))
+    check lifted.len == 0
+
+  test "nothing written for a profile without it":
+    var lifted: seq[string]
+    check not liftAutoLoginSuppression(loginAdopted = false, "0xother",
+      proc(keyUid: string): bool = false,
+      proc(keyUid: string, value: bool): bool = (lifted.add(keyUid); true))
+    check lifted.len == 0
+
+  test "a failed write reports it not lifted":
+    check not liftAutoLoginSuppression(loginAdopted = false, "0xsignedout",
+      proc(keyUid: string): bool = true,
+      proc(keyUid: string, value: bool): bool = false)
+
+suite "node.login: the login the UI didn't start, of a signed-out profile":
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  test "in progress at startup, logged in: declined, no record kept, no error":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    let owner = startup.classifyNodeLogin(3'u64)
+    check owner == NodeLoginOwner.Adopted
+    check startup.declinesAdoptedLogin(owner, err = "", "0xsignedout", suppressed)
+    check not startup.ownsMessengerStart
+    check startup.declinedLoginError == ""
+
+  test "adopted by the user's rejected request: declined with a try-again error":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.adoptRunningLogin(LoginState.InProgress, 3) == LoginAdoption.Adopted
+    let owner = startup.classifyNodeLogin(3'u64)
+    check startup.declinesAdoptedLogin(owner, err = "", "0xsignedout", suppressed)
+    check not startup.ownsMessengerStart
+    check startup.declinedLoginError == DECLINED_LOGIN_RETRY_ERROR
+
+  test "another profile's login is adopted":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    let owner = startup.classifyNodeLogin(3'u64)
+    check not startup.declinesAdoptedLogin(owner, err = "", "0xother", suppressed)
+    check startup.ownsMessengerStart
+
+  test "a failed login is not declined, its failure is reported":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    let owner = startup.classifyNodeLogin(3'u64)
+    check not startup.declinesAdoptedLogin(owner, err = "boom", "0xsignedout", suppressed)
+
+  test "the UI's own login is an explicit login: never declined":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestAccepted(4'u64)
+    let owner = startup.classifyNodeLogin(4'u64)
+    check owner == NodeLoginOwner.Own
+    check not startup.declinesAdoptedLogin(owner, err = "", "0xsignedout", suppressed)
+    check startup.ownsMessengerStart
+
+suite "a declined session: the user's dropped login request":
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  test "declined on the request's busy rejection: try again":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check startup.declinedLoginError == DECLINED_LOGIN_RETRY_ERROR
+
+  test "declined on the re-check of a login the request adopted: try again":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.adoptRunningLogin(LoginState.InProgress, 3) == LoginAdoption.Adopted
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check startup.declinedLoginError == DECLINED_LOGIN_RETRY_ERROR
+
+  test "declined on the re-check of the startup login, nothing requested: no error":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check startup.declinedLoginError == ""
+
+  # The silent "Stay logged in" request: the user typed nothing, nothing to try again.
+  test "the silent request declined on its busy rejection: no error":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check startup.declinedLoginError == ""
+
+  test "the silent request's adopted login declined on the re-check: no error":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed("a login is already in progress",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.InProgress, seq: 3)) == LoginAdoption.Adopted
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check startup.declinedLoginError == ""
+
+  test "the silent request's adopted login declined on its node.login: no error":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed("a login is already in progress",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.InProgress, seq: 3)) == LoginAdoption.Adopted
+    let owner = startup.classifyNodeLogin(3'u64)
+    check startup.declinesAdoptedLogin(owner, err = "", "0xsignedout", suppressed)
+    check startup.declinedLoginError == ""
+
+suite "a declined session: its logout":
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  proc stillLoggedIn(): LoginStateDto = loggedIn(1, "0xsignedout")
+
+  test "logged out on the first try: no retry, no re-read":
+    var logouts = 0
+    var reads = 0
+    check logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; ""),
+      proc(): LoginStateDto = (inc reads; stillLoggedIn()))
+    check logouts == 1
+    check reads == 0
+
+  # status-go's logout sets the login state to none before it returns its error.
+  test "a failed logout that ended the session (none): logged out, not retried":
+    var logouts = 0
+    check logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+    check logouts == 1
+
+  test "a failed logout, still logged in: retried once":
+    var logouts = 0
+    check logOutDeclinedSession("0xsignedout",
+      proc(): string = (inc logouts; (if logouts == 1: "logout failed" else: "")),
+      stillLoggedIn)
+    check logouts == 2
+
+  test "failed twice, still logged in: not logged out":
+    var logouts = 0
+    check not logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
+      stillLoggedIn)
+    check logouts == 2
+
+  test "a failed logout, the login state read failed: taken as still logged in":
+    var logouts = 0
+    check not logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
+      proc(): LoginStateDto = LoginStateDto(error: "read failed"))
+    check logouts == 2
+
+  test "the user's dropped request, the failed logout ended the session: try again":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    let loggedOut = logOutDeclinedSession("0xsignedout", proc(): string = "logout failed",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+    check startup.declinedLoginError(loggedOut) == DECLINED_LOGIN_RETRY_ERROR
+
+  test "the user's dropped request, the session still logged in: a sign-out error, not try again":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check startup.declinedLoginError(loggedOut = false) == DECLINED_LOGOUT_FAILED_ERROR
+    check startup.declinedLoginError(loggedOut = true) == DECLINED_LOGIN_RETRY_ERROR
+
+  test "nothing requested, the session still logged in: no error":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check startup.declinedLoginError(loggedOut = false) == ""
+
+# The silent flag comes from the login screen's "autoLogin" mark: a biometric DEK login
+# declined by a signed-out profile's session shows the error, the auto-login stays silent.
+suite "a declined session: the request marked by the login screen":
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  proc declinedOnBusyRejection(data: JsonNode): StartupLogin =
+    result = initStartupLogin(LoginState.None, seq = 0)
+    result.requestSent(silent = isSilentLoginRequest(data))
+    check result.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+
+  test "a biometric DEK login: try again, or the sign-out error":
+    let startup = declinedOnBusyRejection(%*{"dek": "ab"})
+    check startup.declinedLoginError(loggedOut = true) == DECLINED_LOGIN_RETRY_ERROR
+    check startup.declinedLoginError(loggedOut = false) == DECLINED_LOGOUT_FAILED_ERROR
+
+  test "the auto-login: no error, even when the logout failed":
+    let startup = declinedOnBusyRejection(%*{"dek": "ab", "autoLogin": true})
+    check startup.declinedLoginError(loggedOut = true) == ""
+    check startup.declinedLoginError(loggedOut = false) == ""
+
+  test "a biometric DEK login's adopted login declined on its node.login: the error":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = isSilentLoginRequest(%*{"dek": "ab"}))
+    check startup.loginRequestFailed("a login is already in progress",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.InProgress, seq: 3)) == LoginAdoption.Adopted
+    let owner = startup.classifyNodeLogin(3'u64)
+    check startup.declinesAdoptedLogin(owner, err = "", "0xsignedout", suppressed)
+    check startup.declinedLoginError(loggedOut = false) == DECLINED_LOGOUT_FAILED_ERROR
+
+suite "a declined session: nothing adopted or admitted is left":
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  test "declined on its node.login":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    let owner = startup.classifyNodeLogin(3'u64)
+    check startup.declinesAdoptedLogin(owner, err = "", "0xsignedout", suppressed)
+    check not startup.loginAdopted
+    check not startup.ownsMessengerStart
+
+  test "declined on the re-check of a waited login":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.recheckWaitingLogin(loggedIn(3, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check not startup.loginAdopted
+    check not startup.ownsMessengerStart
+
+  test "declined on a busy rejection after an admitted login":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    discard startup.classifyNodeLogin(3'u64)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = loggedIn(4, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check not startup.loginAdopted
+    check not startup.ownsMessengerStart
+
+# The wait for a logged-out login's teardown never re-sends over, or adopts, a session of a
+# profile signed out with automatic login suppressed: it is declined like on any re-read.
+suite "the teardown wait: a session of a profile signed out with automatic login suppressed":
+
+  proc suppressed(keyUid: string): bool = keyUid == "0xsignedout"
+
+  proc loggedIn(seq: uint64, keyUid: string): LoginStateDto =
+    LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  proc ending(seq: uint64): proc(): LoginStateDto =
+    proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: seq, endingLoggedOut: true)
+
+  test "found by the wait's re-check: declined, nothing re-sent, try again":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, ending(5),
+      autoLoginSuppressed = suppressed) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(loggedIn(6, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check not startup.waitingForGate
+    check not startup.needsRecheck
+    check not startup.loginAdopted
+    check startup.declinedLoginError == DECLINED_LOGIN_RETRY_ERROR
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 6),
+      autoLoginSuppressed = suppressed) == LoginRecheck.NotWaiting
+
+  test "the silent request's wait finds it: declined, no error":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, ending(5),
+      autoLoginSuppressed = suppressed) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(loggedIn(6, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check startup.declinedLoginError == ""
+
+  test "the re-sent request lands on it: the decline path, not try again":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, ending(5),
+      autoLoginSuppressed = suppressed) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 5),
+      autoLoginSuppressed = suppressed) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR,
+      proc(): LoginStateDto = loggedIn(6, "0xsignedout"), autoLoginSuppressed = suppressed)
+    check adoption == LoginAdoption.DeclinedSession
+    check credentialUnverified(ALREADY_LOGGED_IN_ERROR, adoption)
+    check startup.declinedLoginError == DECLINED_LOGIN_RETRY_ERROR
+    check not startup.needsRecheck
+
+  test "declined by the wait's re-check: the held request is released":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, ending(5),
+      autoLoginSuppressed = suppressed) == LoginAdoption.WaitForGate
+    check startup.holdsRequest
+    check startup.recheckWaitingLogin(loggedIn(6, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.DeclinedSession
+    check not startup.holdsRequest
+
+  test "declined on the rejection itself: the request is released":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR,
+      proc(): LoginStateDto = loggedIn(6, "0xsignedout"),
+      autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
+    check not startup.holdsRequest
+
+  test "a keycard request refused by it: declined, never held":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.loginRequestSent(LoginMethod.Keycard, %*{"pin": "123456"})
+    check not startup.holdsRequest
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR,
+      proc(): LoginStateDto = loggedIn(6, "0xsignedout"), autoLoginSuppressed = suppressed)
+    check adoption == LoginAdoption.DeclinedSession
+    check not startup.holdsRequest
+    check not startup.waitingForGate
+    check not startup.needsRecheck
+
+  test "another profile's session found by the wait: adopted":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, ending(5),
+      autoLoginSuppressed = suppressed) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(loggedIn(6, "0xother"),
+      autoLoginSuppressed = suppressed) == LoginRecheck.AdoptedSession
