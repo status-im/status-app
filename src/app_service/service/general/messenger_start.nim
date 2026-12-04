@@ -33,6 +33,12 @@ proc generation*(self: MessengerStart): int =
 proc isCurrent*(self: MessengerStart, generation: int): bool =
   generation == self.generation
 
+proc backOff(self: var MessengerStart): int =
+  self.nextRetryDelayMs =
+    if self.nextRetryDelayMs == 0: FIRST_RETRY_DELAY_MS
+    else: min(self.nextRetryDelayMs * 2, MAX_RETRY_DELAY_MS)
+  self.nextRetryDelayMs
+
 # > 0: a failed start, retry it after that many ms
 proc done*(self: var MessengerStart, generation: int, error: string): int =
   if not self.isCurrent(generation):
@@ -42,10 +48,7 @@ proc done*(self: var MessengerStart, generation: int, error: string): int =
     return 0
   self.scheduled = false
   self.retryPending = true
-  self.nextRetryDelayMs =
-    if self.nextRetryDelayMs == 0: FIRST_RETRY_DELAY_MS
-    else: min(self.nextRetryDelayMs * 2, MAX_RETRY_DELAY_MS)
-  self.nextRetryDelayMs
+  self.backOff()
 
 proc retryDue*(self: MessengerStart): bool =
   self.retryPending
@@ -58,10 +61,12 @@ proc startRetry*(self: var MessengerStart): bool =
   true
 
 # The start couldn't be run (handing it over raised): not scheduled, a retry stays due.
-proc startNotRun*(self: var MessengerStart) =
+# > 0: it was a retry's, retry it again after that many ms
+proc startNotRun*(self: var MessengerStart): int =
   self.scheduled = false
   self.retryPending = self.byRetry
   self.byRetry = false
+  if self.retryPending: self.backOff() else: 0
 
 # The running (or just finished) start is a retry's: its failure was reported before.
 proc startedByRetry*(self: MessengerStart): bool =

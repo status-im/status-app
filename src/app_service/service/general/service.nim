@@ -95,7 +95,9 @@ QtObject:
     try:
       self.threadpool.start(arg)
     except Exception as e:
-      self.messengerStart.startNotRun()
+      let retryDelayMs = self.messengerStart.startNotRun()
+      if retryDelayMs > 0:
+        self.scheduleMessengerRetry(retryDelayMs)
       raise e
 
   proc startMessenger*(self: Service) =

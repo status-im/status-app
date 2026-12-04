@@ -145,7 +145,7 @@ suite "messenger start: a logout ends the session's start":
   test "a start that never ran is not left scheduled":
     var start = initMessengerStart()
     check start.schedule()
-    start.startNotRun()
+    check start.startNotRun() == 0
     check start.schedule()
 
   test "a retry that never ran stays due":
@@ -153,7 +153,20 @@ suite "messenger start: a logout ends the session's start":
     check start.schedule()
     check start.done(start.generation, "messenger failed") == 2_000
     check start.startRetry()
-    start.startNotRun()
+    discard start.startNotRun()
     check start.retryDue()
     check not start.startedByRetry()
     check start.startRetry()
+
+  # The retry timer fired, but the start couldn't be handed over: the timer is re-armed with
+  # the next backoff, and fires again.
+  test "a retry that never ran re-arms the timer with the next backoff":
+    var start = initMessengerStart()
+    check start.schedule()
+    check start.done(start.generation, "messenger failed") == 2_000
+    check start.startRetry()
+    check start.startNotRun() == 4_000
+    check start.startRetry()
+    check start.startNotRun() == 8_000
+    check start.startRetry()
+    check start.done(start.generation, "messenger failed") == 16_000
