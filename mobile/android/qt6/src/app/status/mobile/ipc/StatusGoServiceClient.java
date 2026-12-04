@@ -175,6 +175,15 @@ public final class StatusGoServiceClient {
                 Process.myPid(), () -> bootId(context), SystemClock.elapsedRealtime());
     }
 
+    /**
+     * For the service process: a fresh mark another process wrote, left for the UI to take, or
+     * one the restarted UI took less than LoginInterruptedMarker.MAX_AGE_MS ago.
+     */
+    public static boolean loginInterruptedFresh(Context context) {
+        return LoginInterruptedMarker.fresh(loginInterruptedStore(context), Process.myPid(),
+                () -> bootId(context), SystemClock.elapsedRealtime());
+    }
+
     private static long bootId(Context context) {
         return android.provider.Settings.Global.getInt(
                 context.getApplicationContext().getContentResolver(),

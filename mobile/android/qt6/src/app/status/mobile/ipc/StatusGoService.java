@@ -155,6 +155,11 @@ public final class StatusGoService extends Service {
                 }
 
                 @Override
+                public boolean uiRestartsAfterInterruptedLogin() {
+                    return StatusGoServiceClient.loginInterruptedFresh(StatusGoService.this);
+                }
+
+                @Override
                 public void pauseServices(BootLogin.Condition stillHidden) {
                     scheduleBackendLifecycleUpdate(false, stillHidden);
                 }

@@ -130,6 +130,9 @@ public final class BootLogin {
 
         boolean uiBound();
 
+        /** A UI restarts after the service died during its login: its skip-once decides. */
+        boolean uiRestartsAfterInterruptedLogin();
+
         /** Pauses the services unless stillHidden no longer holds when the pause runs. */
         void pauseServices(Condition stillHidden);
 
@@ -250,6 +253,11 @@ public final class BootLogin {
         }
         if (host.uiBound()) {
             host.warn("boot login skipped: a UI is bound");
+            return false;
+        }
+        // Before the login state query: the restarted UI may take the mark meanwhile
+        if (host.uiRestartsAfterInterruptedLogin()) {
+            host.warn("boot login skipped: the UI restarts after a login the service died in");
             return false;
         }
         if (!loggedOut()) return false;
