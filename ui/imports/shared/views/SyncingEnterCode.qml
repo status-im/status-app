@@ -23,6 +23,7 @@ ColumnLayout {
     property var validateConnectionString: function(stringValue) { return false }
 
     property bool proceedWithContineButton: true
+    property bool qrScanningEnabled: true
     readonly property bool syncViaQr: !switchTabBar.currentIndex
 
     signal displayInstructions()
@@ -65,12 +66,13 @@ ColumnLayout {
 
         Loader {
             id: syncQr
+            objectName: "syncQrLoader"
             Layout.preferredHeight: 440
             Layout.preferredWidth: 440
             // Destroy the scanner (and release the camera) whenever this tab is not
             // shown — e.g. on the "Enter code" tab or with the sync-progress page
             // pushed over this one, where it would keep decoding at a full core.
-            active: visible
+            active: visible && root.qrScanningEnabled
             sourceComponent: QRCodeScanner {
                 validators: [
                     StatusValidator {
@@ -80,7 +82,8 @@ ColumnLayout {
                     }
                 ]
                 onValidTagFound: tag => {
-                    root.proceed(tag)
+                    if (root.qrScanningEnabled)
+                        root.proceed(tag)
                 }
             }
         }
