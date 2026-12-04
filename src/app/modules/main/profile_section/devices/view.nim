@@ -97,6 +97,12 @@ QtObject:
     read = getLocalPairingError
     notify = localPairingStatusChanged
 
+  proc getLocalPairingErrorCode*(self: View): int {.slot.}  =
+    return self.localPairingStatus.errorCode.int
+  QtProperty[int] localPairingErrorCode:
+    read = getLocalPairingErrorCode
+    notify = localPairingStatusChanged
+
   proc getLocalPairingInstallationId*(self: View): string {.slot.}  =
     return self.localPairingStatus.installation.id
   QtProperty[string] localPairingInstallationId:
@@ -138,8 +144,8 @@ QtObject:
   proc validateConnectionString*(self: View, connectionString: string): string {.slot.} =
     return self.delegate.validateConnectionString(connectionString)
 
-  proc inputConnectionStringForBootstrapping*(self: View, connectionString: string) {.slot.} =
-    self.delegate.inputConnectionStringForBootstrapping(connectionString)
+  proc inputConnectionStringForResyncing*(self: View, connectionString: string) {.slot.} =
+    self.delegate.inputConnectionStringForResyncing(connectionString)
 
   proc pairDevice*(self: View, installationId: string): string {.slot.} =
     let error = self.delegate.pairDevice(installationId)

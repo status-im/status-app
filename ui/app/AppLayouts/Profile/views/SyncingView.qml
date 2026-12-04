@@ -269,10 +269,48 @@ SettingsContentBase {
         }
 
         StatusFlatButton {
+            objectName: "resyncFromDeviceButton"
+            Layout.alignment: Qt.AlignHCenter
+            text: qsTr("Scan or enter sync code")
+            icon.name: "qr-scan"
+            onClicked: Global.openPopup(resyncFromDevicePopup)
+        }
+
+        StatusFlatButton {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("How to get a sync code")
             icon.name: "info"
             onClicked: Global.openPopup(getSyncCodeInstructionsPopup)
+        }
+
+        Component {
+            id: resyncFromDevicePopup
+
+            ResyncFromDevicePopup {
+                destroyOnClose: true
+
+                localPairingState: root.devicesStore.localPairingState
+                localPairingErrorCode: root.devicesStore.localPairingErrorCode
+                localPairingError: root.devicesStore.localPairingError
+
+                devicesModel: root.devicesStore.devicesModel
+                installationId: root.devicesStore.localPairingInstallationId
+                installationName: root.devicesStore.localPairingInstallationName
+                installationDeviceType: root.devicesStore.localPairingInstallationDeviceType
+
+                userDisplayName: root.profileStore.displayName
+                usesDefaultName: root.profileStore.usesDefaultName
+                userPublicKey: root.profileStore.pubKey
+                userImage: root.profileStore.icon
+                userColorId: root.profileStore.colorId
+
+                validateConnectionString: (connectionString) => {
+                    const error = root.devicesStore.validateConnectionString(connectionString)
+                    return error === ""
+                }
+
+                onResyncRequested: (connectionString) => root.devicesStore.inputConnectionStringForResyncing(connectionString)
+            }
         }
 
         Component {

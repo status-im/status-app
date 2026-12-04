@@ -164,6 +164,8 @@ proc getConnectionStringForBootstrappingAnotherDevice*(configJSON: cstring) : cs
 
 proc inputConnectionStringForBootstrapping*(connectionString: cstring, configJSON: cstring) : cstring {.importc: "InputConnectionStringForBootstrapping".}
 
+proc inputConnectionStringForResyncing*(requestJSON: cstring) : cstring {.importc: "InputConnectionStringForResyncing".}
+
 proc validateConnectionString*(connectionString: cstring) : cstring {.importc: "ValidateConnectionString".}
 
 proc getConnectionStringForExportingKeypairsKeystores*(configJSON: cstring) : cstring {.importc: "GetConnectionStringForExportingKeypairsKeystores".}

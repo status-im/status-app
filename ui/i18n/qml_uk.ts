@@ -15598,6 +15598,29 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>ResyncFromDevicePopup</name>
+    <message>
+        <source>Sync with another device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan or enter the sync code of another device with this profile to sync all its data to this device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can&apos;t pair different Status profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished">Готово</translation>
+    </message>
+</context>
+<context>
     <name>ReviewContactRequestPopup</name>
     <message>
         <source>Review contact request</source>
@@ -18603,6 +18626,10 @@ to load</source>
     <message>
         <source>This is best done in private. The code will grant access to your profile.</source>
         <translation>Краще зробити це у приватному місці. Код надасть доступ до вашого профілю.</translation>
+    </message>
+    <message>
+        <source>Scan or enter sync code</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>How to get a sync code</source>

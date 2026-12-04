@@ -9,6 +9,10 @@ type
     connectionString: string
     configJSON: JsonNode
 
+type
+  AsyncInputConnectionStringForResyncingArg = ref object of QObjectTaskArg
+    requestJSON: JsonNode
+
 proc asyncLoadDevicesTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncLoadDevicesTaskArg](argEncoded)
   try:
@@ -27,6 +31,16 @@ proc asyncInputConnectionStringTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncInputConnectionStringArg](argEncoded)
   try:
     let response = status_go.inputConnectionStringForBootstrapping(arg.connectionString, $arg.configJSON)
+    arg.finish(response)
+  except Exception as e:
+    arg.finish(%* {
+      "error": e.msg,
+    })
+
+proc asyncInputConnectionStringForResyncingTask(argEncoded: string) {.gcsafe, nimcall.} =
+  let arg = decode[AsyncInputConnectionStringForResyncingArg](argEncoded)
+  try:
+    let response = status_go.inputConnectionStringForResyncing($arg.requestJSON)
     arg.finish(response)
   except Exception as e:
     arg.finish(%* {
