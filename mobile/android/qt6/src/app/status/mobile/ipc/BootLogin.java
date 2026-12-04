@@ -360,7 +360,8 @@ public final class BootLogin {
 
     /**
      * No node.login in time. A boot login status-go still runs (migrations) keeps waiting:
-     * killing it would leave the database dirty.
+     * killing it would leave the database dirty. So does one logged in whose node.login is
+     * still to come, and an unreadable login state.
      */
     private void onLoginTimeout() {
         final long seq;
@@ -369,8 +370,12 @@ public final class BootLogin {
             seq = bootLoginSeq;
         }
         final JSONObject state = parse(statusGo.call("GetLoginState", "[]"));
-        if (state != null && "inProgress".equals(state.optString("state", "")) && state.optLong("seq", -1) == seq) {
-            host.warn("boot login still in progress after " + LOGIN_TIMEOUT_MS + " ms, waiting");
+        final String kind = state == null ? "" : state.optString("state", "");
+        final boolean bootLoginRuns = ("inProgress".equals(kind) || "loggedIn".equals(kind))
+                && state.optLong("seq", -1) == seq;
+        if (kind.isEmpty() || bootLoginRuns) {
+            host.warn("boot login still " + (kind.isEmpty() ? "unknown" : kind) + " after "
+                    + LOGIN_TIMEOUT_MS + " ms, waiting");
             synchronized (lock) {
                 if (!awaitingNodeLogin) return;
             }
