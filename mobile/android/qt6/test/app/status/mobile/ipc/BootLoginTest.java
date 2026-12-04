@@ -845,19 +845,28 @@ public class BootLoginTest {
     }
 
     @Test
-    public void aMessengerRejectedTwiceWithAUiBoundStillCountsAHealthySession() {
-        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT - 1; i++) replayThenDieQuickly();
+    public void aMessengerRejectedTwiceWithAUiBoundArmsNoHealthySession() {
         assertTrue(bootLogin.run());
         uiBound = true;
         failingMessengerStarts = 2;
 
         bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS + 1_000L;
+        bootLogin.onSessionActivity();
+
+        assertEquals(BootLogin.runStamp(7, 42) + "#1", store.get(REPLAYS_KEY));
+    }
+
+    @Test
+    public void aMessengerStartedOnTheRetryArmsTheHealthySession() {
+        assertTrue(bootLogin.run());
+        failingMessengerStarts = 1;
+
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
         elapsedMs += BootLogin.HEALTHY_SESSION_MS;
         bootLogin.onSessionActivity();
-        dieAndRestart();
-        uiBound = false;
 
-        assertTrue("the UI's session ran healthy", bootLogin.run());
+        assertFalse(store.containsKey(REPLAYS_KEY));
     }
 
     @Test
@@ -1401,6 +1410,54 @@ public class BootLoginTest {
         assertEquals(0, processEnds);
         runBackground();
         assertTimedOutOnce();
+    }
+
+    // The failure is queued: a UI login completing before it runs owns the session and the record
+    @Test
+    public void aNodeLoginErrorSupersededByANewerLoginBeforeItsCleanupKeepsTheNewRecord() {
+        runBackgroundInline = false;
+        bootLogin.run();
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+        responses.put("GetLoginState", "{\"state\":\"loggedIn\",\"seq\":2,\"account\":{}}");
+        final String uiRecord = RECORD.replace("\"kdfIterations\":3200", "\"kdfIterations\":3201");
+        store.put(RECORD_KEY, uiRecord);
+
+        runBackground();
+
+        assertEquals(uiRecord, store.get(RECORD_KEY));
+        assertEquals(0, recordDeletes);
+        assertEquals(0, notifications);
+        assertEquals(0, stops);
+        assertEquals(0, processEnds);
+        assertFalse("the attempt ended", store.containsKey(ATTEMPT_KEY));
+        assertLoggedOnce("boot login abandoned: a newer login (seq 2)");
+    }
+
+    @Test
+    public void aBufferedNodeLoginErrorSupersededBeforeItsCleanupKeepsTheNewRecord() {
+        runBackgroundInline = false;
+        nodeLoginsDuringLoginAccount.add(NODE_LOGIN_FAILED);
+        bootLogin.run();
+        responses.put("GetLoginState", "{\"state\":\"inProgress\",\"seq\":2}");
+
+        runBackground();
+
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, notifications);
+        assertEquals(0, stops);
+        assertFalse("the attempt ended", store.containsKey(ATTEMPT_KEY));
+    }
+
+    @Test
+    public void aQueuedNodeLoginErrorOfTheLatestLoginStillFails() {
+        runBackgroundInline = false;
+        bootLogin.run();
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+        responses.put("GetLoginState", "{\"state\":\"none\",\"seq\":1}");
+
+        runBackground();
+
+        assertFailedOnce();
     }
 
     @Test
