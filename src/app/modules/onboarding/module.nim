@@ -559,7 +559,8 @@ proc createZeroOnboardedProfile[T](self: Module[T]): string =
       self.loginRequestFailedEarly()
     return err
   # Preference ON: with it OFF, the next DEK login would delete the credential.
-  self.postLoginTasks.add(newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
+  self.postLoginTasks.addZeroOnboardedCredential(
+    newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
   ""
 
 method startZeroOnboarding*[T](self: Module[T]): string =
@@ -656,6 +657,9 @@ proc abandonRequest[T](self: Module[T]) =
 proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   info "adopting the logged-in session", keyUid = account.keyUid
   self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, own)
+  # Never opened without its generated password saved, whichever flow's request was rejected
+  if self.startupLogin.adoptsZeroOnboardedSession:
+    self.postLoginTasks.resumeZeroOnboardedSession()
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -784,7 +788,10 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
     self.onAccountLoginError(err)
     return
   info "account logged in", keyUid = account.keyUid
-  self.postLoginTasks.nodeLoggedIn()
+  if self.startupLogin.isZeroOnboardedLogin(loginSeq):
+    self.postLoginTasks.zeroOnboardedLoggedIn()
+  else:
+    self.postLoginTasks.nodeLoggedIn()
   self.sessionFlow.nodeLoggedIn(loginSeq, own = owner == NodeLoginOwner.Own)
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
@@ -903,5 +910,6 @@ proc runPostLoginTasks*[T](self: Module[T]) =
       LocalBackupTask(task).run(self)
     else:
       error "unknown post login task"
+  self.postLoginTasks.tasksRan()
 
 {.pop.}

@@ -897,3 +897,46 @@ suite "startup login: the zero-onboarded profile's creation request":
     check startup.holdsRequest
     check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
     check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+
+  proc loggedIn(seq: uint64, keyUid: string): proc(): LoginStateDto =
+    proc(): LoginStateDto =
+      LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid))
+
+  # The user starts another flow before or after the creation's node.login: that flow's
+  # request is rejected, the logged-in session is the zero-onboarded one.
+  test "another flow rejected by the zero-onboarded session: that session is recognised":
+    var startup = initStartupLogin(LoginState.None, seq = 2)
+    startup.zeroOnboardingRequestSent()
+    startup.requestAccepted(3'u64)
+    check startup.isZeroOnboardedLogin(3'u64)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(3, "0xzero")) == LoginAdoption.OwnSession
+    check startup.adoptsZeroOnboardedSession
+
+  test "the UI's own login of a listed profile: not the zero-onboarded session":
+    var startup = initStartupLogin(LoginState.None, seq = 2)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(3'u64)
+    check not startup.isZeroOnboardedLogin(3'u64)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(3, "0xme")) == LoginAdoption.OwnSession
+    check not startup.adoptsZeroOnboardedSession
+
+  test "a zero-onboarded creation followed by another accepted login: that login's session is not it":
+    var startup = initStartupLogin(LoginState.None, seq = 2)
+    startup.zeroOnboardingRequestSent()
+    startup.requestAccepted(3'u64)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(4'u64)
+    check not startup.isZeroOnboardedLogin(4'u64)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(4, "0xme")) == LoginAdoption.OwnSession
+    check not startup.adoptsZeroOnboardedSession
+
+  test "another session logged in: not the zero-onboarded one":
+    var startup = initStartupLogin(LoginState.None, seq = 2)
+    startup.zeroOnboardingRequestSent()
+    startup.requestAccepted(3'u64)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(5, "0xother")) == LoginAdoption.AdoptedSession
+    check not startup.adoptsZeroOnboardedSession

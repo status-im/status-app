@@ -178,6 +178,42 @@ suite "post-login tasks: the zero-onboarded profile's generated password":
     queue.requestAccepted()
     check queue.loggedInTasks.len == 0
 
+  test "the zero-onboarded credential survives a new flow and comes back alone when its session is adopted":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    let credential = taskOf(kPostOnboardingTaskSaveStayLoggedIn)
+    queue.addZeroOnboardedCredential(credential)
+    queue.requestAccepted()
+    # another flow starts before the creation's node.login
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    # that flow's request is rejected: the zero-onboarded session is adopted directly
+    queue.resumeZeroOnboardedSession()
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    check queue.loggedInTasks == @[credential]
+
+  test "accepted, new flow before node.login: its node.login keeps only the creation's credential":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    let credential = taskOf(kPostOnboardingTaskSaveStayLoggedIn)
+    queue.addZeroOnboardedCredential(credential)
+    queue.requestAccepted()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    queue.zeroOnboardedLoggedIn()
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    check queue.loggedInTasks == @[credential]
+
+  test "once the post-login tasks ran, no zero-onboarded credential is kept":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.addZeroOnboardedCredential(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.tasksRan()
+    queue.startFlow()
+    queue.resumeZeroOnboardedSession()
+    check queue.loggedInTasks.len == 0
+
   test "never kept when its node.login failed":
     var queue = newPostLoginTasks()
     queue.startFlow()
