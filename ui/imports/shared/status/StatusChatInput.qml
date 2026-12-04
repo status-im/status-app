@@ -176,6 +176,16 @@ Control {
     QtObject {
         id: d
 
+        // The length the message is sent with, as the send checks it against
+        // messageLimit: mentions and inline links go out as their public keys
+        // and URLs. Expanded only while the input holds any.
+        readonly property int sentLength: {
+            const field = messageInputField
+            field.text
+            return field.mentionsModel.ModelCount.count + field.inlineLinksModel.ModelCount.count > 0
+                    ? field.textWithMentions().length : field.length
+        }
+
         // Whether to send message using Ctrl+Return or just Enter; based on
         // OSK (virtual keyboard presence)
         // Qt.inputMethod.visible is not reliable in some cases, as a workaround android and ios keyboards
@@ -1163,8 +1173,8 @@ Control {
                                    || root.fileUrlsAndSources.length > 0
                                    || (!!root.paymentRequestModel && root.paymentRequestModel.ModelCount.count > 0))
 
-            sendButton.limitText: messageInputField.length >= root.messageLimit - root.messageLimitSoft
-                                  ? (root.messageLimit - messageInputField.length).toString()
+            sendButton.limitText: d.sentLength >= root.messageLimit - root.messageLimitSoft
+                                  ? (root.messageLimit - d.sentLength).toString()
                                   : ""
             sendButton.iconName: root.isEdit ? "checkmark" : "arrow-up"
             sendButton.tooltipText: root.isEdit ? qsTr("Confirm") : root.isReply ? qsTr("Reply") : qsTr("Send")
