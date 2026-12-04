@@ -13,6 +13,7 @@ Item {
         QtObject {
             property bool enablePushNotificationsFreshInstallSeen: false
             property string enablePushNotificationsLastShownVersion: ""
+            property bool enablePushNotificationsDontAskAgain: false
         }
     }
 
@@ -209,6 +210,25 @@ Item {
             const trigger = createTrigger(createSettings(), { sessionReady: false })
             trigger.recordCompetingPrompt()
             compare(requests.count, 0)
+        }
+
+        function test_dontAskAgainBlocksReAsk() {
+            const settings = createSettings({
+                enablePushNotificationsFreshInstallSeen: true,
+                enablePushNotificationsLastShownVersion: "2.39",
+                enablePushNotificationsDontAskAgain: true
+            })
+            const trigger = createTrigger(settings)
+            enterMessenger(trigger, 1)
+            trigger.recordCompetingPrompt()
+            compare(requests.count, 0)
+        }
+
+        function test_freshProfileChangeIsReevaluated() {
+            const trigger = createTrigger(createSettings())
+            compare(requests.count, 0)
+            trigger.freshProfile = false
+            tryCompare(requests, "count", 1)
         }
 
         function test_unknownVersionDoesNotReAsk() {
