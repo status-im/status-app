@@ -314,6 +314,17 @@ QtObject:
       self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
       return
 
+    let receivedInstallation = status.installation
+    if not receivedInstallation.isNil and receivedInstallation.id.len > 0 and
+        (installation.id.len == 0 or installation.id == receivedInstallation.id):
+      installation = receivedInstallation
+
+    if installation.id.len > 0:
+      for savedInstallation in self.getAllDevices():
+        if savedInstallation.id == installation.id:
+          installation = savedInstallation
+          break
+
     status.update(LocalPairingEventArgs(
       installation: installation,
       eventType: EventCompletedAndNodeReady,
