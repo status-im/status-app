@@ -90,6 +90,59 @@ QtObject {
         return params && !params.localPreview ? params : defaultProfileParams
     }
 
+    /// A Tab has a loaded Web View with a page in it.
+    readonly property bool hasLivePage: {
+        const views = hostStackLayout?.children ?? []
+        for (let i = 0; i < views.length; ++i) {
+            if (views[i].adapterItem && views[i].url.toString())
+                return true
+        }
+        return false
+    }
+
+    /// A Web View holds a Keep-alive reason: a non-terminal Download
+    /// (Retained Views included), a dApp request awaiting its answer, audible
+    /// media, or a private Tab (its profile, cookies included, goes with it).
+    readonly property bool hasKeepAliveReason: {
+        if (downloadsStore?.hasNonTerminalDownloads ?? false)
+            return true
+        const views = hostStackLayout?.children ?? []
+        for (let i = 0; i < views.length; ++i) {
+            if (viewHasKeepAliveReason(views[i]))
+                return true
+        }
+        return false
+    }
+
+    function viewHasKeepAliveReason(view) {
+        if (!view)
+            return false
+        return !!view.playingAudio
+            || (!!view.offTheRecord && !!view.adapterItem)
+            || !!view.bridge?.connectorManager.hasPendingRequests
+            || (!!downloadsStore && typeof downloadsStore.viewHasNonTerminalDownloads === "function"
+                && downloadsStore.viewHasNonTerminalDownloads(view))
+    }
+
+    /// Drop every Tab's Web View that holds no Keep-alive reason.
+    function dropIdleViews() {
+        for (let i = 0; i < tabsModel.count; ++i) {
+            const view = getWebView(i)
+            if (view && typeof view.drop === "function" && !viewHasKeepAliveReason(view))
+                view.drop()
+        }
+    }
+
+    /// End every profile's renderer, before a Drop that keeps nothing alive
+    /// destroys the last Web Views (WebView keeps renderers around otherwise).
+    function terminateRenderers() {
+        for (let i = 0; i < tabsModel.count; ++i) {
+            const view = getWebView(i)
+            if (view?.adapterItem && typeof view.terminateRenderer === "function")
+                view.terminateRenderer()
+        }
+    }
+
     readonly property string currentClientId: currentWebView?.bridge?.clientId
                                               ?? ConnectorConstants.clientIdFor(currentWebView ? currentWebView.offTheRecord : false)
 
@@ -353,7 +406,18 @@ QtObject {
         if (!found)
             return
         _retainedViews = next
+        // Every Tab was dropped meanwhile: no Web View is left on the renderer.
+        if (next.length === 0 && !root._anyTabLoaded() && typeof view.terminateRenderer === "function")
+            view.terminateRenderer()
         root._destroyWebView(view)
+    }
+
+    function _anyTabLoaded() {
+        for (let i = 0; i < tabsModel.count; ++i) {
+            if (getWebView(i)?.adapterItem)
+                return true
+        }
+        return false
     }
 
     readonly property Connections _retainedDownloadsConnections: Connections {

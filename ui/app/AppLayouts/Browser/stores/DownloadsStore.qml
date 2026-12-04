@@ -94,6 +94,44 @@ QtObject {
         readonly property var pendingRetries: ({})
         property int lastRetryToken: 0
 
+        // Replaces the list with Records built from `dtos`; the dropped ones
+        // die unless still running.
+        function restore(dtos) {
+            const component = Qt.createComponent(downloadRecordUrl)
+            if (component.status !== Component.Ready) {
+                console.error("DownloadsStore: failed to load DownloadRecord:", component.errorString())
+                return
+            }
+
+            const restored = []
+            for (let i = 0; i < dtos.length; ++i) {
+                const dto = dtos[i]
+                if (!dto)
+                    continue
+                const record = component.createObject(root)
+                root.applyDto(record, dto)
+                record.offTheRecord = !!dto.offTheRecord
+                if (!record.isTerminal) {
+                    record.state = AbstractWebView.DownloadState.DownloadInterrupted
+                    record.isPaused = false
+                }
+                record.terminalReached.connect(function() {
+                    root.scheduleSaveDownloadHistory()
+                })
+                restored.push(record)
+            }
+
+            const kept = []
+            for (let i = 0; i < root.downloadModel.length; ++i) {
+                const previous = root.downloadModel[i]
+                if (previous && !destroyRecord(previous))
+                    kept.push(previous)
+            }
+            root.downloadModel = restored.concat(kept)
+            root.enforceHistoryCap()
+            return restored
+        }
+
         // A Record that is running again, or no longer retryable, can no longer be
         // the target of an arm; swept on the next armRetry.
         function dropStaleRetries() {
@@ -297,6 +335,16 @@ QtObject {
         downloadStripModel = [record].concat(downloadStripModel)
 
         return record
+    }
+
+    /// True while any Download Record is still non-terminal.
+    readonly property bool hasNonTerminalDownloads: {
+        for (let i = 0; i < downloadModel.length; ++i) {
+            const record = downloadModel[i]
+            if (record && !record.isTerminal)
+                return true
+        }
+        return false
     }
 
     /// True while any Download Record for this host Web View is still non-terminal.
@@ -544,38 +592,40 @@ QtObject {
         if (!Array.isArray(parsed))
             return
 
-        const component = Qt.createComponent(d.downloadRecordUrl)
-        if (component.status !== Component.Ready) {
-            console.error("DownloadsStore: failed to load DownloadRecord:", component.errorString())
-            return
-        }
+        d.restore(parsed)
+    }
 
-        const restored = []
-        for (let i = 0; i < parsed.length; ++i) {
-            const dto = parsed[i]
-            if (!dto)
-                continue
-            const record = component.createObject(root)
-            applyDto(record, dto)
-            if (!record.isTerminal) {
-                record.state = AbstractWebView.DownloadState.DownloadInterrupted
-                record.isPaused = false
-            }
-            record.terminalReached.connect(function() {
-                root.scheduleSaveDownloadHistory()
-            })
-            restored.push(record)
+    /// Every Record as plain data, private ones included, for the store a
+    /// later layout builds (memory only: see restoreRecords). A History write
+    /// still pending is made now, as this store is about to go.
+    function captureRecords() {
+        if (d.historySaveTimer.running) {
+            d.historySaveTimer.stop()
+            saveDownloadHistoryNow()
         }
-
-        // Restore replaces the list; dropped Records die unless still running.
-        const kept = []
+        const records = []
         for (let i = 0; i < downloadModel.length; ++i) {
-            const previous = downloadModel[i]
-            if (previous && !d.destroyRecord(previous))
-                kept.push(previous)
+            const record = downloadModel[i]
+            if (record)
+                records.push(Object.assign(serializeRecord(record), {
+                    offTheRecord: !!record.offTheRecord,
+                    stripIndex: downloadStripModel.indexOf(record)
+                }))
         }
-        downloadModel = restored.concat(kept)
-        enforceHistoryCap()
+        return records
+    }
+
+    /// Replaces the list with captureRecords() of an earlier store.
+    function restoreRecords(records) {
+        if (!Array.isArray(records))
+            return
+        const dtos = records.filter(dto => !!dto)
+        const restored = d.restore(dtos) ?? []
+        downloadStripModel = restored
+            .map((record, i) => ({ record, at: dtos[i].stripIndex ?? -1 }))
+            .filter(entry => entry.record && entry.at >= 0)
+            .sort((a, b) => a.at - b.at)
+            .map(entry => entry.record)
     }
 
     /// Clear Download History Records only — files on disk are left alone (ADR 0006).

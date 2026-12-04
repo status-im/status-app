@@ -57,6 +57,38 @@ StatusSectionLayout {
     required property var connectorController
 
     property bool isDebugEnabled: false
+
+    /// Outlives this layout (owned by the section loader); see
+    /// BrowserSavedSessionContext.sessionCache.
+    property var sessionCache: null
+
+    /// For the section's BrowserDropPolicy.
+    readonly property bool hasLivePage: webViewContext.hasLivePage
+    readonly property bool keepAlive: webViewContext.hasKeepAliveReason
+
+    /// Drop every idle Web View; the Tabs stay.
+    function dropIdleTabs() {
+        webViewContext.dropIdleViews()
+    }
+
+    /// Keep the Tabs and the Download Records in sessionCache for the next
+    /// layout.
+    function captureSession() {
+        savedSessionContext.captureToCache()
+        if (root.sessionCache)
+            root.sessionCache.downloads = root.downloadsStore.captureRecords()
+    }
+
+    /// The layout goes with nothing kept alive: no renderer has to stay.
+    function terminateRenderers() {
+        webViewContext.terminateRenderers()
+    }
+
+    /// Back on screen: a dropped current Tab loads again.
+    function resumeCurrentTab() {
+        webViewContext.ensureCurrentWebViewLoaded()
+    }
+
     signal sendToRecipientRequested(string address)
 
     function openUrlInNewTab(url, initialTitle, activate=false) {
@@ -169,13 +201,6 @@ StatusSectionLayout {
             const delta = _internal.currentWebView.scrollPosition.y - _internal.lastScrollPos
             _internal.scrolledUp = delta < 0
             _internal.lastScrollPos = _internal.currentWebView.scrollPosition.y
-        }
-    }
-
-    Connections {
-        target: typeof browserSection !== "undefined" ? browserSection : null
-        function onOpenUrl(url: string) {
-            root.openUrlInNewTab(url);
         }
     }
 
@@ -465,6 +490,9 @@ StatusSectionLayout {
         webViewContext: webViewContext
         tabs: tabs
         defaultProfileParams: browserConfig.defaultProfileParams
+        otrProfileParams: browserConfig.otrProfileParams
+        localPreviewProfileParams: browserConfig.localPreviewProfileParams
+        sessionCache: root.sessionCache
         determineRealURL: (u) => root.browserRootStore.determineRealURL(u)
         preferencesStore: root.browserPreferencesStore
         currentWebView: _internal.currentWebView
