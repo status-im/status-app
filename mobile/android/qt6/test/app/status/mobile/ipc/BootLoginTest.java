@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1282,9 +1284,9 @@ public class BootLoginTest {
         assertNull(scheduled);
     }
 
-    // Logged in by the boot login, its node.login not seen yet: it may still come
+    // Logged in by the boot login with its node.login missed: waiting would re-arm forever
     @Test
-    public void timeoutWithTheBootLoginLoggedInKeepsWaiting() {
+    public void timeoutWithTheBootLoginLoggedInStartsTheMessenger() {
         bootLogin.run();
         final Runnable timeout = scheduled;
         scheduled = null;
@@ -1292,7 +1294,18 @@ public class BootLoginTest {
 
         timeout.run();
 
-        assertKeptWaiting(timeout);
+        assertEquals(Arrays.asList("InitializeApplication", "LoginAccount", "CallPrivateRPC", "PauseServices"),
+                events);
+        assertNull("not re-armed", scheduled);
+        assertEquals(0, notifications);
+        assertEquals(0, processEnds);
+        assertEquals(0, stops);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        assertEquals("the late node.login starts nothing more", 1,
+                Collections.frequency(methods(), "CallPrivateRPC"));
     }
 
     // status-go's answer can't be read: nothing says the boot login is gone
@@ -1350,6 +1363,7 @@ public class BootLoginTest {
         assertEquals(0, processEnds);
         assertEquals(0, stops);
         assertNull("not re-armed", scheduled);
+        assertFalse("the attempt ended", store.containsKey(ATTEMPT_KEY));
 
         bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
         assertEquals(RECORD, store.get(RECORD_KEY));
