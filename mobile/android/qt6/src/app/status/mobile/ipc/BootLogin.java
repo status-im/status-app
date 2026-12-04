@@ -526,7 +526,6 @@ public final class BootLogin {
         if (host.uiBound()) {
             host.warn("boot login: wakuext_startMessenger rejected twice, left to the bound UI");
             endAttempt();
-            messengerStartedAtMs = host.elapsedRealtimeMs();
             return;
         }
         final Ownership ownership = ownership(seq);
