@@ -305,6 +305,7 @@ proc stopActivity*(self: AppController) =
   # Completions of the session's tasks, and its timers, stop reaching it.
   discard advanceSessionGeneration()
   self.statusFoundation.threadpool.close()
+  self.generalService.endMessengerStart()
   featureGuard KEYCARD_ENABLED:
     # SessionHost advances the keycard epoch once its queued events were delivered.
     self.keycardServiceV2.stop()

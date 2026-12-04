@@ -110,6 +110,9 @@ proc init*(self: Controller) =
 
   handlerId = self.events.onWithUUID(SIGNAL_MESSENGER_STARTED) do(e: Args):
     let args = MessengerStartedArgs(e)
+    if args.retry and args.error.len > 0:
+      # The first failure was reported, the general service retries again.
+      return
     self.delegate.onMessengerStarted(args.error)
   self.connectionIds.add(handlerId)
 

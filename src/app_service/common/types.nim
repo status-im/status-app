@@ -116,6 +116,7 @@ type
 
   MessengerStartedArgs* = ref object of Args
     error*: string
+    retry*: bool # by the retry after a failed start
 
   # Minimal projection of a ChatMember used to seed the contacts cache with
   # status-go-enriched visual identity. Lives here so the contacts service does
