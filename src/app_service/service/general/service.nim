@@ -24,6 +24,21 @@ logScope:
 
 include ../../common/async_tasks
 
+# seaqt never frees a slot closure, so the retry timer's slot reaches the service only
+# through this owner, and deleting the service cuts it off.
+type MessengerRetryOwner = ref object
+  fire: proc()
+
+# A proc of its own: the slot's environment holds only the owner, never the service.
+proc onMessengerRetryTimeout(timer: QTimer, owner: MessengerRetryOwner) =
+  timer.onTimeout(proc() {.closure, raises: [].} =
+    if owner.fire.isNil:
+      return
+    try:
+      owner.fire()
+    except Exception as e:
+      error "messenger start retry failed", msg = e.msg)
+
 QtObject:
   type Service* = ref object of QObject
     events: EventEmitter
@@ -31,6 +46,7 @@ QtObject:
     timeoutInMilliseconds: int
     messengerStart: MessengerStart
     messengerRetryTimer: QTimer
+    messengerRetryOwner: MessengerRetryOwner
 
   proc delete*(self: Service)
   proc newService*(events: EventEmitter, threadpool: ThreadPool): Service =
@@ -60,12 +76,11 @@ QtObject:
       self.messengerRetryTimer = QTimer.create()
       self.messengerRetryTimer.setSingleShot(true)
       let service = self
-      self.messengerRetryTimer.onTimeout(proc() {.closure, raises: [].} =
-        try:
-          if service.messengerStart.startRetry():
-            service.runMessengerStart()
-        except Exception as e:
-          error "messenger start retry failed", msg = e.msg)
+      let owner = MessengerRetryOwner(fire: proc() =
+        if service.messengerStart.startRetry():
+          service.runMessengerStart())
+      self.messengerRetryOwner = owner
+      self.messengerRetryTimer.onMessengerRetryTimeout(owner)
     info "retrying the messenger start", delayMs
     self.messengerRetryTimer.start(delayMs.cint)
 
@@ -189,5 +204,8 @@ QtObject:
 
   proc delete*(self: Service) =
     self.stopMessengerRetry()
+    if not self.messengerRetryOwner.isNil:
+      self.messengerRetryOwner.fire = nil
+      self.messengerRetryOwner = nil
     self.messengerRetryTimer = QTimer()
     self.QObject.delete
