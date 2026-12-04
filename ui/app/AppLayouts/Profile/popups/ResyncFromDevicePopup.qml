@@ -96,6 +96,7 @@ StatusDialog {
                 objectName: "resyncEnterCode"
                 Layout.fillWidth: true
                 validateConnectionString: root.validateConnectionString
+                qrScanningEnabled: !errorTimer.running
 
                 onDisplayInstructions: Global.openPopup(instructionsPopup)
                 onProceed: (connectionString) => d.proceed(connectionString)

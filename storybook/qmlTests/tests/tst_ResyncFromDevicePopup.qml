@@ -64,7 +64,10 @@ Item {
         }
 
         function test_differentProfileErrorIsShownOnScannerForFourSeconds() {
-            proceed("cs-code")
+            const scanner = findChild(controlUnderTest.contentItem, "syncQrLoader")
+            verify(scanner.active)
+            scanner.item.validTagFound("cs-code")
+            compare(resyncRequestedSpy.count, 1)
             controlUnderTest.localPairingErrorCode = Constants.LocalPairingErrorCode.DifferentProfile
             controlUnderTest.localPairingState = Constants.LocalPairingState.Error
 
@@ -72,9 +75,15 @@ Item {
             tryCompare(errorText(), "visible", true)
             compare(errorText().text, qsTr("Can't pair different Status profiles"))
 
+            verify(!scanner.active)
             wait(3000)
             verify(errorText().visible)
+            verify(!scanner.active)
+            compare(resyncRequestedSpy.count, 1)
             tryCompare(errorText(), "visible", false, 2000)
+            tryVerify(() => scanner.active && scanner.item)
+            scanner.item.validTagFound("cs-code")
+            compare(resyncRequestedSpy.count, 2)
         }
 
         function test_errorMessageFollowsErrorCodeReceivedAfterErrorState() {
