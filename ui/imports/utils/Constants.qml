@@ -716,6 +716,12 @@ QtObject {
         Finished = 3
     }
 
+    enum LocalPairingErrorCode {
+        None = 0,
+        Generic = 1,
+        DifferentProfile = 2
+    }
+
     readonly property var socialLinkPrefixesByType: [ // NB order must match the "socialLinkType" enum above
         "",
         "https://twitter.com/",

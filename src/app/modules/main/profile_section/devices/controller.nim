@@ -84,8 +84,8 @@ proc validateConnectionString*(self: Controller, connectionString: string): stri
 proc getConnectionStringForBootstrappingAnotherDevice*(self: Controller, password, chatKey: string, messageSyncingEnabled: bool): string =
   return self.devicesService.getConnectionStringForBootstrappingAnotherDevice(password, chatKey, messageSyncingEnabled)
 
-proc inputConnectionStringForBootstrapping*(self: Controller, connectionString: string) =
-  self.devicesService.inputConnectionStringForBootstrapping(connectionString)
+proc inputConnectionStringForResyncing*(self: Controller, connectionString: string) =
+  self.devicesService.inputConnectionStringForResyncing(connectionString)
 
 proc pairDevice*(self: Controller, installationId: string): string =
   return self.devicesService.pairDevice(installationId)

@@ -282,6 +282,54 @@ QtObject:
     )
     self.threadpool.start(arg)
 
+  proc inputConnectionStringForResyncingFinished*(self: Service, responseJson: string) {.slot.} =
+    var errorDescription = ""
+    var errorCode = LocalPairingErrorCode.None
+    var installation = InstallationDto()
+    try:
+      let response = responseJson.parseJson
+      errorDescription = response{"error"}.getStr
+      errorCode = toLocalPairingErrorCode(response{"errorCode"}.getStr)
+      installation.id = response{"installationId"}.getStr
+    except Exception as e:
+      errorDescription = e.msg
+
+    if errorDescription.len > 0:
+      if errorCode == LocalPairingErrorCode.None:
+        errorCode = LocalPairingErrorCode.Generic
+      error "failed to resync from another device", error = errorDescription, errorCode = $errorCode
+      self.localPairingStatus.update(LocalPairingEventArgs(
+        eventType: EventConnectionError,
+        action: ActionUnknown,
+        accountData: LocalPairingAccountData(),
+        error: errorDescription,
+      ))
+      self.localPairingStatus.errorCode = errorCode
+      self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
+      return
+
+    self.updateLocalPairingStatus(LocalPairingEventArgs(
+      installation: installation,
+      eventType: EventCompletedAndNodeReady,
+      action: ActionPairingInstallation,
+      accountData: LocalPairingAccountData(),
+    ))
+
+  # Receives all data of another device of the logged in profile, from that device's sync code,
+  # whether or not the two devices were paired before. The data is merged into the running profile.
+  proc inputConnectionStringForResyncing*(self: Service, connectionString: string) =
+    self.localPairingStatus = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
+    self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
+    let arg = AsyncInputConnectionStringForResyncingArg(
+      tptr: asyncInputConnectionStringForResyncingTask,
+      vptr: cast[uint](self.vptr),
+      slot: "inputConnectionStringForResyncingFinished",
+      requestJSON: %* {
+        "connectionString": connectionString,
+      },
+    )
+    self.threadpool.start(arg)
+
 
   proc validateKeyUids*(self: Service, keyUids: seq[string], validateForExport: bool): tuple[finalKeyUids: seq[string], err: string] =
     if keyUids.len > 0:
