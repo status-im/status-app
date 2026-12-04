@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Status Desktop
-Exec=nim_status_client
+Exec=nim_status_client %U
 Icon=status
 Comment=Desktop client for the Status Network
 Categories=Network;InstantMessaging;Chat;
