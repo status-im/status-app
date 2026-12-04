@@ -98,9 +98,11 @@ final class ServiceDeathRecovery {
         // Held across the replay: no call reaches the new service before InitializeApplication
         synchronized (lock) {
             if (!isInit && replayPending()) {
-                final R failed = replay(connection, method, argsUtf8);
+                // The call goes to the service the replay initialized, even when it died since
+                final B initialized = connection.bind();
+                final R failed = replay(connection, initialized, method, argsUtf8);
                 if (failed != null) return failed;
-                service = connection.bind();
+                service = initialized;
             }
         }
         final boolean isLogin = LOGIN_METHODS.contains(method);
@@ -188,12 +190,12 @@ final class ServiceDeathRecovery {
 
     // Under lock. Null when the new service is initialized, else the answer for the unsent
     // call. A failed replay stays pending.
-    private <B, R, E extends Exception> R replay(Connection<B, R, E> connection, String method,
-            ByteBuffer argsUtf8) throws E {
+    private <B, R, E extends Exception> R replay(Connection<B, R, E> connection, B service,
+            String method, ByteBuffer argsUtf8) throws E {
         final int seen = losses.get();
         final R response;
         try {
-            response = connection.send(connection.bind(), INITIALIZE_APPLICATION,
+            response = connection.send(service, INITIALIZE_APPLICATION,
                     ByteBuffer.wrap(lastInitArgs));
         } catch (ServiceDiedException e) {
             return died(connection, false, method, argsUtf8);
