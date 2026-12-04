@@ -150,3 +150,39 @@ suite "post-login tasks: a flow replaced by an adopted login":
     queue.add(taskOf(kPostOnboardingTaskLocalBackup))
     check queue.tasks.kinds == @[kPostOnboardingTaskSaveBiometrics, kPostOnboardingTaskSaveStayLoggedIn,
       kPostOnboardingTaskLocalBackup]
+
+suite "post-login tasks: the zero-onboarded profile's generated password":
+
+  # Saved by its creation's credential task only: never stored or shown otherwise, so its
+  # session must not open without it.
+  test "its session adopted by another flow's rejected request runs only the creation's tasks":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.requestAccepted()
+    queue.nodeLoggedIn()
+    # its messenger start failed, the user starts another flow
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    # that flow's request is rejected: the logged-in session is its own
+    queue.resumeOwnLogin()
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    check queue.loggedInTasks.kinds == @[kPostOnboardingTaskSaveStayLoggedIn]
+
+  test "dropped once another login request is accepted":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.nodeLoggedIn()
+    queue.startFlow()
+    queue.requestAccepted()
+    check queue.loggedInTasks.len == 0
+
+  test "never kept when its node.login failed":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.requestAccepted()
+    # node.login failed: no snapshot, the user starts another flow
+    queue.startFlow()
+    check queue.loggedInTasks.len == 0

@@ -525,11 +525,14 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
     self.loginRequestFailedEarly()
     return e.msg
 
-method startZeroOnboarding*[T](self: Module[T]): string =
-  if not self.zeroOnboardingAllowed:
-    return "zero-onboarding is not allowed"
-  self.setZeroOnboardingAllowed(false)
+proc createZeroOnboardedProfile[T](self: Module[T]): string =
   self.resetFlowTasks()
+  self.startupLogin.zeroOnboardingRequestSent()
+  let module = self
+  self.heldLoginRequest = proc() =
+    let reported = resentRequestError(module.createZeroOnboardedProfile())
+    if reported.len > 0:
+      module.onAccountLoginError(reported)
   # Created here like any password profile, so it is marked fresh too
   self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
   self.controller.selectLoginAccount("")
@@ -540,17 +543,30 @@ method startZeroOnboarding*[T](self: Module[T]): string =
     password = urandom(32).toHex()
   except OSError as e:
     error "failed to generate the zero-onboarded profile password", msg = e.msg
+    self.loginRequestFailedEarly()
     return e.msg
 
   info "creating a zero-onboarded profile"
   # The silent user never sees the third-party services toggle
   let err = self.controller.createAccountAndLogin(password, thirdpartyServicesEnabled = true,
     zeroOnboarded = true)
+  # Rejected because another login runs: adopted or waited for like a login request
+  let busyError = loginRequestBusyError(err)
+  if busyError.len > 0 and self.handleLoginRequestFailed(busyError) == LoginAdoption.WaitForGate:
+    return ""
   if err.len > 0:
+    if busyError.len == 0:
+      self.loginRequestFailedEarly()
     return err
   # Preference ON: with it OFF, the next DEK login would delete the credential.
   self.postLoginTasks.add(newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
   ""
+
+method startZeroOnboarding*[T](self: Module[T]): string =
+  if not self.zeroOnboardingAllowed:
+    return "zero-onboarding is not allowed"
+  self.setZeroOnboardingAllowed(false)
+  self.createZeroOnboardedProfile()
 
 method setSelectedLoginAccount*[T](self: Module[T], keyUid: string) =
   self.controller.selectLoginAccount(keyUid)

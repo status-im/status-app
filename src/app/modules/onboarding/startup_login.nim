@@ -118,6 +118,10 @@ proc loginRequestSent*(self: var StartupLogin, loginMethod: LoginMethod, data: J
   self.requestSent(silent = loginMethod == LoginMethod.Password and isSilentLoginRequest(data),
     holdable = loginMethod != LoginMethod.Keycard, continued)
 
+# The zero-onboarded profile's creation: the app's request, silent like the auto-login.
+proc zeroOnboardingRequestSent*(self: var StartupLogin) =
+  self.requestSent(silent = true)
+
 proc requestAccepted*(self: var StartupLogin, seq: uint64) =
   self.adoptedByRequest = false
   self.expecting = Expecting.Own

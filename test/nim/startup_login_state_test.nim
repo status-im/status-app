@@ -873,3 +873,27 @@ suite "startup login: the held request during a logged-out login's teardown":
     check not startup.holdsRequest
     startup.requestSent(silent = false)
     check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(6))) == LoginAdoption.WaitForGate
+
+# The zero-onboarded profile is created by the app (CreateAccountAndLogin), no one typed
+# anything: attributed like the silent "Stay logged in" request.
+suite "startup login: the zero-onboarded profile's creation request":
+
+  test "accepted: its node.login is the UI's own":
+    var startup = initStartupLogin(LoginState.None, seq = 2)
+    startup.zeroOnboardingRequestSent()
+    startup.requestAccepted(3'u64)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.Own
+
+  test "rejected as in progress: the running login is adopted, its failure stays silent":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.zeroOnboardingRequestSent()
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, inProgress(1)) == LoginAdoption.Adopted
+    check startup.classifyNodeLogin(1'u64, failed = true) == NodeLoginOwner.Adopted
+    check not startup.adoptedByRequest
+
+  test "rejected during a logged-out login's teardown: held, re-sent once it ended":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.zeroOnboardingRequestSent()
+    check startup.holdsRequest
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
