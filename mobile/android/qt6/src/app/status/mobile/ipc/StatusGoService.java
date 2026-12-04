@@ -76,6 +76,8 @@ public final class StatusGoService extends Service {
     // UI goes away.
     private volatile boolean loggedOut = false;
     private volatile boolean uiVisible = false;
+    // The start that ran the boot login: its stop must not cancel a later start from the UI.
+    private volatile int bootLoginStartId = 0;
 
     private final ExecutorService lifecycleExecutor = Executors.newSingleThreadExecutor();
     private final AtomicInteger lifecycleGen = new AtomicInteger(0);
@@ -171,11 +173,11 @@ public final class StatusGoService extends Service {
 
     /** Nothing to resume after a restart: leave the foreground and stop. */
     private void stopBootLoginService() {
+        if (!stopSelfResult(bootLoginStartId)) return;
         try {
             stopForeground(true);
         } catch (Throwable ignored) {}
         foregroundStarted = false;
-        stopSelf();
     }
 
     private final SignalTypeResolver signalTypes = new SignalTypeResolver(
@@ -709,6 +711,7 @@ public final class StatusGoService extends Service {
         if (BootLogin.runsOnStart(app.status.mobile.BuildFlags.RESUME_AFTER_RESTART_ENABLED,
                 ACTION_BOOT_LOGIN.equals(action), intent == null,
                 listeners.getRegisteredCallbackCount() > 0)) {
+            bootLoginStartId = startId;
             try {
                 lifecycleExecutor.execute(bootLogin::run);
             } catch (java.util.concurrent.RejectedExecutionException ignored) {
