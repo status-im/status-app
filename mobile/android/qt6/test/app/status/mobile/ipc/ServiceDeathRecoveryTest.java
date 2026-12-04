@@ -23,6 +23,8 @@ public class ServiceDeathRecoveryTest {
     private static final class FakeConnection
             implements ServiceDeathRecovery.Connection<Integer, String, RuntimeException> {
         final List<String> sent = new ArrayList<>();
+        // The binding each call went through
+        final List<Integer> sentTo = new ArrayList<>();
         final Deque<String> script = new LinkedList<>();
         int rebinds;
         int released;
@@ -53,6 +55,7 @@ public class ServiceDeathRecoveryTest {
         public String send(Integer service, String method, ByteBuffer argsUtf8)
                 throws ServiceDeathRecovery.ServiceDiedException {
             sent.add(method + "(" + StandardCharsets.UTF_8.decode(argsUtf8.duplicate()) + ")");
+            sentTo.add(service);
             if (duringNextSend != null) {
                 final Runnable r = duringNextSend;
                 duringNextSend = null;
@@ -555,6 +558,24 @@ public class ServiceDeathRecoveryTest {
 
         assertEquals(Arrays.asList("InitializeApplication(a)", "InitializeApplication(a)",
                 "CallPrivateRPC(x)"), service.sent);
+    }
+
+    // The replayed service dies and a replacement is bound before the call goes out
+    @Test
+    public void theCallAfterAReplayGoesThroughTheServiceTheReplayInitialized() {
+        call(INIT, "a");
+        recovery.serviceLost();
+        service.duringNextSend = () -> service.onNextBind = recovery::serviceLost;
+        service.script.add(OK);
+        service.dieOnNextCall();
+
+        assertEquals(DIED, call("GetSettings", "x"));
+        assertEquals(service.sentTo.get(1), service.sentTo.get(2));
+        call("GetSettings", "y");
+
+        assertEquals(Arrays.asList("InitializeApplication(a)", "InitializeApplication(a)",
+                "GetSettings(x)", "InitializeApplication(a)", "GetSettings(y)"), service.sent);
+        assertEquals(service.sentTo.get(3), service.sentTo.get(4));
     }
 
     @Test
