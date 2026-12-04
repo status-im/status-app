@@ -210,8 +210,9 @@ public final class BootLogin {
     }
 
     /**
-     * BOOT_COMPLETED: whether to start the service for a boot login. A corrupt record starts it
-     * too, so the boot login fails and notifies. With the feature off any record is removed.
+     * BOOT_COMPLETED or MY_PACKAGE_REPLACED (BootLoginTrigger): whether to start the service
+     * for a boot login. A corrupt record starts it too, so the boot login fails and notifies.
+     * With the feature off any record is removed.
      */
     static boolean startsOnBoot(boolean enabled, Store store) {
         boolean stored;
