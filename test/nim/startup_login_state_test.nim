@@ -9,6 +9,13 @@ from app/modules/onboarding/states import LoginMethod, OnboardingFlow, SessionFl
 proc reader(dto: LoginStateDto): proc(): LoginStateDto =
   proc(): LoginStateDto = dto
 
+# Each read returns the next state, the last one repeated.
+proc readsInTurn(states: seq[LoginStateDto]): proc(): LoginStateDto =
+  var i = 0
+  result = proc(): LoginStateDto =
+    result = states[min(i, states.high)]
+    inc i
+
 proc inProgress(seq: uint64): proc(): LoginStateDto =
   reader(LoginStateDto(state: LoginState.InProgress, seq: seq))
 
@@ -1195,7 +1202,7 @@ suite "startup: the decline of a signed-out profile's session":
     var logouts = 0
     let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
       proc(): string = (inc logouts; ""),
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+      readsInTurn(@[loggedIn("0xsignedout"), LoginStateDto(state: LoginState.None, seq: 1)]))
     check logouts == 1
     check state.state == LoginState.None
 
@@ -1203,7 +1210,7 @@ suite "startup: the decline of a signed-out profile's session":
     var logouts = 0
     let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
       proc(): string = (inc logouts; "logout failed"),
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+      readsInTurn(@[loggedIn("0xsignedout"), LoginStateDto(state: LoginState.None, seq: 1)]))
     check logouts == 1
     check state.state == LoginState.None
 
@@ -1219,16 +1226,16 @@ suite "startup: the decline of a signed-out profile's session":
   test "the profile logged in again between the logout and the re-read: not resumed (none, seq kept)":
     let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
       proc(): string = "",
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.LoggedIn, seq: 2,
-        account: AccountDto(keyUid: "0xsignedout", name: "A")))
+      readsInTurn(@[loggedIn("0xsignedout"), LoginStateDto(state: LoginState.LoggedIn, seq: 2,
+        account: AccountDto(keyUid: "0xsignedout", name: "A"))]))
     check state.state == LoginState.None
     check state.seq == 2
 
   test "another profile logged in between the logout and the re-read: kept as read":
     let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
       proc(): string = "",
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.LoggedIn, seq: 2,
-        account: AccountDto(keyUid: "0xother", name: "B")))
+      readsInTurn(@[loggedIn("0xsignedout"), LoginStateDto(state: LoginState.LoggedIn, seq: 2,
+        account: AccountDto(keyUid: "0xother", name: "B"))]))
     check state.state == LoginState.LoggedIn
     check state.seq == 2
     check state.account.keyUid == "0xother"
@@ -1249,7 +1256,7 @@ suite "startup: the decline of a signed-out profile's session":
     var logouts = 0
     let state = declineStartupSession(loggedIn("0xsignedout"), suppressed,
       proc(): string = (inc logouts; ""),
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1),
+      readsInTurn(@[loggedIn("0xsignedout"), LoginStateDto(state: LoginState.None, seq: 1)]),
       declinedBefore = "0xearlier")
     check logouts == 1
     check state.state == LoginState.None
@@ -1398,45 +1405,70 @@ suite "a declined session: its logout":
 
   proc stillLoggedIn(): LoginStateDto = loggedIn(1, "0xsignedout")
 
-  test "logged out on the first try: no retry, no re-read":
+  test "logged out on the first try: one read before it, no retry":
     var logouts = 0
     var reads = 0
-    check logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; ""),
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; ""),
       proc(): LoginStateDto = (inc reads; stillLoggedIn()))
     check logouts == 1
-    check reads == 0
+    check reads == 1
+
+  # A queued node.login of A handled after A signed out and B logged in
+  test "another profile already logged in before the first logout: not logged out, it stays":
+    var logouts = 0
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; ""),
+      proc(): LoginStateDto = loggedIn(2, "0xother"))
+    check logouts == 0
+
+  test "the same profile's later session (newer seq): not logged out, it stays":
+    var logouts = 0
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; ""),
+      proc(): LoginStateDto = loggedIn(2, "0xsignedout"))
+    check logouts == 0
+
+  test "already ended (none): no logout":
+    var logouts = 0
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; ""),
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+    check logouts == 0
 
   # status-go's logout sets the login state to none before it returns its error.
   test "a failed logout that ended the session (none): logged out, not retried":
     var logouts = 0
-    check logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; "logout failed"),
+      readsInTurn(@[stillLoggedIn(), LoginStateDto(state: LoginState.None, seq: 1)]))
     check logouts == 1
 
   test "a failed logout, still logged in: retried once":
     var logouts = 0
-    check logOutDeclinedSession("0xsignedout",
+    check logOutDeclinedSession("0xsignedout", 1,
       proc(): string = (inc logouts; (if logouts == 1: "logout failed" else: "")),
       stillLoggedIn)
     check logouts == 2
 
   test "failed twice, still logged in: not logged out":
     var logouts = 0
-    check not logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
+    check not logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; "logout failed"),
       stillLoggedIn)
     check logouts == 2
 
-  test "a failed logout, the login state read failed: taken as still logged in":
+  test "the login state can't be read: never logged out blind, not logged out":
     var logouts = 0
-    check not logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
+    check not logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; ""),
       proc(): LoginStateDto = LoginStateDto(error: "read failed"))
-    check logouts == 2
+    check logouts == 0
+
+  test "a failed read, then still logged in: logged out on the retry":
+    var logouts = 0
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; ""),
+      readsInTurn(@[LoginStateDto(error: "read failed"), stillLoggedIn()]))
+    check logouts == 1
 
   # The declined session ended, another profile's session replaced it: never signed out.
-  test "a failed logout, another profile logged in since: logged out, not retried":
+  test "a failed logout, another profile logged in since: not retried":
     var logouts = 0
-    check logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
-      proc(): LoginStateDto = loggedIn(2, "0xother"))
+    check logOutDeclinedSession("0xsignedout", 1, proc(): string = (inc logouts; "logout failed"),
+      readsInTurn(@[stillLoggedIn(), loggedIn(2, "0xother")]))
     check logouts == 1
 
   test "the user's dropped request, the failed logout ended the session: try again":
@@ -1444,8 +1476,8 @@ suite "a declined session: its logout":
     check startup.loginRequestFailed("already logged in",
       proc(): LoginStateDto = loggedIn(1, "0xsignedout"),
       autoLoginSuppressed = suppressed) == LoginAdoption.DeclinedSession
-    let loggedOut = logOutDeclinedSession("0xsignedout", proc(): string = "logout failed",
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1))
+    let loggedOut = logOutDeclinedSession("0xsignedout", 1, proc(): string = "logout failed",
+      readsInTurn(@[stillLoggedIn(), LoginStateDto(state: LoginState.None, seq: 1)]))
     check startup.declinedLoginError(loggedOut) == DECLINED_LOGIN_RETRY_ERROR
 
   test "the user's dropped request, the session still logged in: a sign-out error, not try again":

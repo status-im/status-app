@@ -101,27 +101,34 @@ proc action*(self: StartupLogin): StartupAction =
 proc declinesStartupSession*(state: LoginState, autoLoginSuppressed: bool): bool =
   state == LoginState.LoggedIn and autoLoginSuppressed
 
-# logout returns its error, "" on success. status-go sets the login state to none before
-# a logout returns its error, so a failed logout re-reads it: not logged in, or logged in
-# by another profile, means the session is gone. Otherwise retried once. True when logged
-# out. Blocks the main thread.
-proc logOutDeclinedSession*(keyUid: string, logout: proc(): string,
+# logout is unscoped: it returns its error, "" on success. The login state is read before
+# each attempt and the logout sent only while the declined session (keyUid, seq) is still
+# the logged-in one: anything else means it ended, e.g. replaced by another session. Nothing
+# logs in between the read and the logout: during a decline the UI sends no login and the
+# boot login doesn't run under a bound UI. A failed read or logout is retried once. True when
+# logged out. Blocks the main thread.
+proc logOutDeclinedSession*(keyUid: string, seq: uint64, logout: proc(): string,
     readLoginState: proc(): LoginStateDto): bool =
-  info "logging out the session of a signed-out profile", keyUid
+  info "logging out the session of a signed-out profile", keyUid, seq
   let started = getMonoTime()
   defer:
-    info "logging out the session of a signed-out profile ended", keyUid, loggedOut = result,
+    info "logging out the session of a signed-out profile ended", keyUid, seq, loggedOut = result,
       elapsedMs = (getMonoTime() - started).inMilliseconds
   for attempt in 1 .. 2:
+    let loginState = readLoginState()
+    if loginState.readFailed:
+      error "reading the login state before logging out a signed-out profile's session failed",
+        keyUid, seq, attempt, readError = loginState.error
+      continue
+    if loginState.state != LoginState.LoggedIn or loginState.seq != seq or
+        loginState.account.keyUid != keyUid:
+      info "the session of a signed-out profile already ended", keyUid, seq,
+        loginState = loginState.state, loginSeq = loginState.seq
+      return true
     let err = logout()
     if err.len == 0:
       return true
-    let loginState = readLoginState()
-    error "logging out the session of a signed-out profile failed", keyUid, attempt, error = err,
-      loginState = loginState.state, readError = loginState.error
-    if not loginState.readFailed and (loginState.state != LoginState.LoggedIn or
-        loginState.account.keyUid != keyUid):
-      return true
+    error "logging out the session of a signed-out profile failed", keyUid, seq, attempt, error = err
   false
 
 # The startup login state with a declined session logged out and the state re-read. A
@@ -136,7 +143,7 @@ proc declineStartupSession*(loginState: LoginStateDto,
     warn "the session of a signed-out profile is still logged in after the startup decline, not resumed",
       keyUid = declinedBefore, seq = loginState.seq
     return LoginStateDto(state: LoginState.None, seq: loginState.seq)
-  discard logOutDeclinedSession(loginState.account.keyUid, logout, readLoginState)
+  discard logOutDeclinedSession(loginState.account.keyUid, loginState.seq, logout, readLoginState)
   result = readLoginState()
   if declinesStartupSession(result.state, autoLoginSuppressed(result.account.keyUid)):
     warn "the session of a signed-out profile is still logged in after its logout, not resumed",

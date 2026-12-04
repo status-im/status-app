@@ -689,9 +689,9 @@ proc replayIgnoredNodeLogin[T](self: Module[T], loginSeq: uint64): bool =
 
 # A declined session: logged out, never adopted. Back to the login screen, with an error
 # when it dropped the user's login request.
-proc declineSession[T](self: Module[T], keyUid: string) =
+proc declineSession[T](self: Module[T], keyUid: string, seq: uint64) =
   let accountsService = self.accountsService
-  let loggedOut = logOutDeclinedSession(keyUid, self.logoutForDecline(),
+  let loggedOut = logOutDeclinedSession(keyUid, seq, self.logoutForDecline(),
     proc(): LoginStateDto = accountsService.fetchLoginState())
   let retryError = self.startupLogin.declinedLoginError(loggedOut)
   if retryError.len > 0:
@@ -730,7 +730,8 @@ proc handleLoginRequestFailed[T](self: Module[T], error: string): LoginAdoption 
   of LoginAdoption.DeclinedSession:
     warn "login request rejected by a signed-out profile's session, dropped without a retry", error
     self.postLoginTasks.abandon()
-    self.declineSession(self.startupLogin.lastLoginState.account.keyUid)
+    self.declineSession(self.startupLogin.lastLoginState.account.keyUid,
+      self.startupLogin.lastLoginState.seq)
   of LoginAdoption.AdoptedSession:
     info "login request rejected, adopting the logged-in session", error
     # The rejected request's flow (e.g. a password typed during the boot login) never
@@ -792,7 +793,8 @@ proc recheckWaitingLogin[T](self: Module[T]) =
   of LoginRecheck.DeclinedSession:
     if atGate:
       self.postLoginTasks.abandon()
-    self.declineSession(self.startupLogin.lastLoginState.account.keyUid)
+    self.declineSession(self.startupLogin.lastLoginState.account.keyUid,
+      self.startupLogin.lastLoginState.seq)
   of LoginRecheck.LoginEnded:
     info "the login the UI waited for ended without its node.login"
     if self.startupLogin.adoptedByRequest:
@@ -826,7 +828,7 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
     return
   if self.startupLogin.declinesAdoptedLogin(owner, err, account.keyUid, autoLoginSuppressed):
     warn "the login the UI didn't start is of a signed-out profile, declined", keyUid = account.keyUid
-    self.declineSession(account.keyUid)
+    self.declineSession(account.keyUid, loginSeq)
     return
   info "account logged in", keyUid = account.keyUid
   let zeroOnboarded = self.startupLogin.isZeroOnboardedLogin(loginSeq)
