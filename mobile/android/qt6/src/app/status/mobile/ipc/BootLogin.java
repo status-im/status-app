@@ -361,7 +361,9 @@ public final class BootLogin {
     /**
      * No node.login in time. A boot login status-go still runs (migrations) keeps waiting:
      * killing it would leave the database dirty. So does one logged in whose node.login is
-     * still to come, and an unreadable login state.
+     * still to come, one logged out and still tearing down, and an unreadable login state. A
+     * newer login means the boot login was logged out: it is abandoned, that login owns the
+     * session and the record.
      */
     private void onLoginTimeout() {
         final long seq;
@@ -371,8 +373,13 @@ public final class BootLogin {
         }
         final JSONObject state = parse(statusGo.call("GetLoginState", "[]"));
         final String kind = state == null ? "" : state.optString("state", "");
-        final boolean bootLoginRuns = ("inProgress".equals(kind) || "loggedIn".equals(kind))
-                && state.optLong("seq", -1) == seq;
+        final long stateSeq = kind.isEmpty() ? -1 : state.optLong("seq", -1);
+        if (stateSeq > seq) {
+            if (takeAwaitingNodeLogin(null)) host.warn("boot login abandoned: a newer login (seq " + stateSeq + ") runs");
+            return;
+        }
+        final boolean bootLoginRuns = stateSeq == seq && ("inProgress".equals(kind) || "loggedIn".equals(kind)
+                || state.optBoolean("endingLoggedOut", false));
         if (kind.isEmpty() || bootLoginRuns) {
             host.warn("boot login still " + (kind.isEmpty() ? "unknown" : kind) + " after "
                     + LOGIN_TIMEOUT_MS + " ms, waiting");
