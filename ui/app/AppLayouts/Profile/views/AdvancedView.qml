@@ -369,6 +369,7 @@ SettingsContentBase {
             }
 
             StatusSettingsLineButton {
+                objectName: "enableCopyingMessageLinksButton"
                 width: parent.width
                 visible: root.messageLinkSharingFeatureEnabled
                 text: qsTr("Enable Copying Message Links")
