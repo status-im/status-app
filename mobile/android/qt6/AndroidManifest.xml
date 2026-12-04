@@ -261,6 +261,14 @@
             android:exported="false"
             android:process=":statusgo" />
 
+        <!-- Single owner of the secure store (Stay logged in credentials, boot-login record):
+             the UI process reaches it through ContentResolver.call. -->
+        <provider
+            android:name=".SecureStoreProvider"
+            android:authorities="${applicationId}.securestore"
+            android:exported="false"
+            android:process=":statusgo" />
+
         <!-- Boot login: starts StatusGoService after a phone restart. Not exported: the
              system still delivers BOOT_COMPLETED, and no other app can reach it. -->
         <receiver
