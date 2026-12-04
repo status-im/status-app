@@ -34,6 +34,8 @@ devices:
         appium:udid: "${ANDROID_UDID:-emulator-5554}"
         appPackage: "app.status.mobile"
         appActivity: "app.status.mobile.StatusQtActivity"
+        # Existing tests start from Welcome
+        appium:optionalIntentArguments: "--es STATUS_TEST_ZERO_ONBOARDING 0"
         unicodeKeyboard: true
         resetKeyboard: false
     - id: "android_tv_emulator"
@@ -63,6 +65,10 @@ devices:
         # iOS permission alerts (local network, notifications) are system
         # dialogs outside the QML tree; accept them so flows keep moving.
         autoAcceptAlerts: true
+        # Existing tests start from Welcome (honoured by builds made with STATUSQ_TESTMODE=true)
+        appium:processArguments:
+          env:
+            STATUS_TEST_ZERO_ONBOARDING: "0"
     - id: "iphone_16_sim"
       display_name: "iPhone 16 simulator (local build)"
       tags: ["ios", "phone", "local", "simulator"]
@@ -76,6 +82,10 @@ devices:
         noReset: true
         newCommandTimeout: 300
         wdaLaunchTimeout: 240000
+        # Existing tests start from Welcome (honoured by builds made with STATUSQ_TESTMODE=true)
+        appium:processArguments:
+          env:
+            STATUS_TEST_ZERO_ONBOARDING: "0"
         autoAcceptAlerts: true
 timeouts:
   default: 60
