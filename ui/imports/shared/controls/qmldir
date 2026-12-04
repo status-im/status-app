@@ -22,6 +22,7 @@ FoldableHeader 1.0 FoldableHeader.qml
 GetSyncCodeDesktopInstructions 1.0 GetSyncCodeDesktopInstructions.qml
 GetSyncCodeMobileInstructions 1.0 GetSyncCodeMobileInstructions.qml
 ImportKeypairInfo 1.0 ImportKeypairInfo.qml
+InfoTipButton 1.0 InfoTipButton.qml
 InformationTag 1.0 InformationTag.qml
 InformationTile 1.0 InformationTile.qml
 Input 1.0 Input.qml

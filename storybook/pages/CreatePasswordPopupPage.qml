@@ -32,7 +32,7 @@ SplitView {
             modal: false
             closePolicy: Popup.CloseOnEscape
 
-            title: ctrlCopyTitle.checked ? "Set password to copy address" : qsTr("Create profile password")
+            title: ctrlCopyTitle.checked ? "Set password to copy address" : qsTr("Create password")
             passwordStrengthScoreFunction: (password) => Math.min(4, Math.floor(password.length / 3))
             stayLoggedInAvailable: ctrlStayLoggedIn.checked
             biometricsAvailable: ctrlBiometrics.checked

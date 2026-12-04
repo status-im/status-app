@@ -65,6 +65,9 @@ proc getBiometricCredentialForStorage*(self: Controller, keyUid: string, passwor
 proc getStayLoggedInCredentialForStorage*(self: Controller, keyUid: string, password: string): string =
   return self.privacyService.getStayLoggedInCredentialForStorage(keyUid, password)
 
+proc getZeroOnboardedCredentialForStorage*(self: Controller, keyUid: string): string =
+  return self.privacyService.getZeroOnboardedCredentialForStorage(keyUid)
+
 proc getMnemonic*(self: Controller): string =
   return self.privacyService.getMnemonic()
 

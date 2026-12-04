@@ -40,6 +40,12 @@ Item {
         signalName: "openShowQRPopup"
     }
 
+    SignalSpy {
+        id: passwordSpy
+        target: Global
+        signalName: "passwordRequiredFor"
+    }
+
     TestCase {
         name: "WalletAddressMenu"
         when: windowShown
@@ -47,6 +53,7 @@ Item {
         function init() {
             copySpy.clear()
             qrSpy.clear()
+            passwordSpy.clear()
         }
 
         function openMenu(props) {
@@ -72,6 +79,31 @@ Item {
             compare(ClipboardUtils.text, data.reveal ? "before" : root.address)
             if (data.reveal)
                 tryCompare(menu, "opened", false)
+        }
+
+        // A hidden address offers the explorers only behind the password
+        function test_explorers_data() {
+            return [ { tag: "regular", reveal: false }, { tag: "needs password", reveal: true } ]
+        }
+        function test_explorers(data) {
+            const menu = openMenu({ revealNeedsPassword: data.reveal })
+            compare(findChild(menu, "walletAddressMenuExplorers").enabled, !data.reveal)
+            compare(findChild(menu, "walletAddressMenuExplorerGateAction").enabled, data.reveal)
+        }
+
+        function test_explorerGateAsksForPasswordThenReopens() {
+            const menu = createTemporaryObject(menuComponent, root, { revealNeedsPassword: true })
+            menu.openMenu(root)
+            tryCompare(menu, "opened", true)
+            findChild(menu, "walletAddressMenuExplorerGateAction").trigger()
+            compare(passwordSpy.count, 1)
+            menu.close()
+            tryCompare(menu, "opened", false)
+
+            menu.revealNeedsPassword = false
+            passwordSpy.signalArguments[0][0]()
+            tryCompare(menu, "opened", true)
+            verify(findChild(menu, "walletAddressMenuExplorers").enabled)
         }
 
         // The view-address modal gets the same restriction

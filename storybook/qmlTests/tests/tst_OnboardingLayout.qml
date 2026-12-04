@@ -492,6 +492,11 @@ Item {
             tryVerify(() => stayLoggedInSwitch.visible)
             compare(stayLoggedInSwitch.checked, true)
 
+            // Same form as the Create password popup
+            compare(findChild(page, "createPasswordIntroText").text, qsTr("Can’t be recovered"))
+            verify(findChild(page, "createPasswordInfoButton").visible)
+            compare(findChild(page, "passwordViewNewPasswordConfirm").placeholderText, qsTr("Repeat password"))
+
             const btnConfirmPassword = findChild(controlUnderTest, "btnConfirmPassword")
             verify(!!btnConfirmPassword)
             compare(btnConfirmPassword.enabled, false)

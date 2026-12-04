@@ -1351,6 +1351,11 @@ Item {
         }
     }
 
+    ZeroOnboardedCredentialKeeper {
+        privacyStore: appMain.privacyStore
+        secureStorage: appMain.secureStorage
+    }
+
     ZeroOnboardingGate {
         id: zeroOnboardingGate
         zeroOnboarded: d.zeroOnboarded

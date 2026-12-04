@@ -14,6 +14,7 @@ SignOutConfirmationDialog 1.0 SignOutConfirmationDialog.qml
 TermsOfUseBanner 1.0 TermsOfUseBanner.qml
 ToastsManager 1.0 ToastsManager.qml
 StatusTrayIcon 1.0 StatusTrayIcon.qml
+ZeroOnboardedCredentialKeeper 1.0 ZeroOnboardedCredentialKeeper.qml
 ZeroOnboardingAuthentication 1.0 ZeroOnboardingAuthentication.qml
 ZeroOnboardingBanner 1.0 ZeroOnboardingBanner.qml
 ZeroOnboardingGate 1.0 ZeroOnboardingGate.qml

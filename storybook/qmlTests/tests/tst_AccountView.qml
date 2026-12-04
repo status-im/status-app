@@ -216,5 +216,37 @@ Item {
             compare(shownSpy.count, 2)
             compare(shownSpy.signalArguments[1][0], root.lowercaseAddress)
         }
+
+        // A password set from elsewhere doesn't show an account the user isn't looking at
+        function test_addressNotShownWhileHidden() {
+            createView(profileAccount(), null, { addressRevealNeedsPassword: true })
+            shownSpy.target = controlUnderTest
+            shownSpy.clear()
+            controlUnderTest.visible = false
+
+            controlUnderTest.addressRevealNeedsPassword = false
+            compare(shownSpy.count, 0)
+        }
+
+        // Without hover the address menu is reachable only if its button stays shown
+        function test_addressMenuButton_data() {
+            return [
+                { tag: "touch", alwaysVisible: true },
+                { tag: "pointer", alwaysVisible: false },
+            ]
+        }
+        function test_addressMenuButton(data) {
+            createView(profileAccount())
+            const item = child("Address_ListItem")
+            item.buttonsAlwaysVisible = data.alwaysVisible
+            const button = findChild(item, "walletAccountDetailsMoreButton")
+            compare(button.visible, data.alwaysVisible)
+            if (!data.alwaysVisible)
+                return
+            // Shown after creation, so the row lays it out on the next polish
+            tryVerify(() => button.mapToItem(root, 0, 0).x + button.width <= root.width)
+            mouseClick(button)
+            tryCompare(child("walletAddressMenu"), "opened", true)
+        }
     }
 }

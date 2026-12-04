@@ -70,6 +70,8 @@ proc exportProfileDEK*(paramsJSON: cstring): cstring {.importc: "ExportProfileDE
 
 proc setZeroOnboardedProfilePassword*(paramsJSON: cstring): cstring {.importc: "SetZeroOnboardedProfilePassword".}
 
+proc exportZeroOnboardedSessionDEK*(paramsJSON: cstring): cstring {.importc: "ExportZeroOnboardedSessionDEK".}
+
 proc validateMnemonic*(mnemonic: cstring): cstring {.importc: "ValidateMnemonic".}
 
 proc getRandomMnemonic*(): cstring {.importc: "GetRandomMnemonic".}
