@@ -16,16 +16,24 @@ public class LoginInterruptedMarkerTest {
         int pid;
         long at;
         long boot;
+        long takenAt;
 
         @Override public void write(int writerPid, long bootId, long writtenAt) {
             pid = writerPid;
             boot = bootId;
             at = writtenAt;
+            takenAt = 0;
         }
         @Override public int writerPid() { return pid; }
         @Override public long bootId() { return boot; }
         @Override public long writtenAt() { return at; }
-        @Override public void clear() { pid = 0; boot = 0; at = 0; }
+        @Override public void clear() { pid = 0; boot = 0; at = 0; takenAt = 0; }
+        @Override public void taken(long bootId, long writtenAt) {
+            clear();
+            boot = bootId;
+            takenAt = writtenAt;
+        }
+        @Override public long takenMarkWrittenAt() { return takenAt; }
     }
 
     private final MemoryStore store = new MemoryStore();
@@ -75,6 +83,37 @@ public class LoginInterruptedMarkerTest {
 
         assertTrue(LoginInterruptedMarker.fresh(store, SERVICE, BOOT, 11_000L));
         assertTrue(LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_500L));
+    }
+
+    // The restarted UI may take the mark before a sticky-restarted service's boot login reads it
+    @Test
+    public void aMarkTheRestartedUiJustTookIsStillFreshForTheService() {
+        LoginInterruptedMarker.mark(store, DYING_UI, BOOT, 10_000L);
+        assertTrue(LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_000L));
+
+        assertTrue(LoginInterruptedMarker.fresh(store, SERVICE, BOOT, 11_300L));
+        assertFalse("still taken once", LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_500L));
+    }
+
+    // Taking the mark doesn't extend it: fresh until MAX_AGE_MS after the death
+    @Test
+    public void aTakenMarkIsFreshForTheAgeWindowAfterItsWrite() {
+        LoginInterruptedMarker.mark(store, DYING_UI, BOOT, 10_000L);
+        LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_000L);
+
+        assertTrue(LoginInterruptedMarker.fresh(store, SERVICE, BOOT,
+                10_000L + LoginInterruptedMarker.MAX_AGE_MS));
+        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, BOOT,
+                10_000L + LoginInterruptedMarker.MAX_AGE_MS + 1));
+        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, BOOT, 9_999L));
+    }
+
+    @Test
+    public void aMarkTakenInAnotherBootIsNotFresh() {
+        LoginInterruptedMarker.mark(store, DYING_UI, BOOT, 10_000L);
+        LoginInterruptedMarker.take(store, NEW_UI, BOOT, 11_000L);
+
+        assertFalse(LoginInterruptedMarker.fresh(store, SERVICE, BOOT + 1, 11_300L));
     }
 
     @Test
