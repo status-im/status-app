@@ -101,6 +101,31 @@ Item {
             verify(controlUnderTest.footer.visible)
         }
 
+        function test_reopeningDuringResyncShowsProgress() {
+            proceed("cs-code")
+            controlUnderTest.resyncInProgress = true
+            controlUnderTest.localPairingState = Constants.LocalPairingState.Transferring
+            controlUnderTest.close()
+            tryCompare(controlUnderTest, "opened", false)
+
+            controlUnderTest = createTemporaryObject(componentUnderTest, root, {
+                resyncInProgress: true,
+                localPairingState: Constants.LocalPairingState.Transferring
+            })
+            resyncRequestedSpy.target = controlUnderTest
+            resyncRequestedSpy.clear()
+            controlUnderTest.open()
+            tryCompare(controlUnderTest, "opened", true)
+            verify(controlUnderTest.footer.visible)
+            verify(!doneButton().enabled)
+            proceed("another-code")
+            compare(resyncRequestedSpy.count, 0)
+
+            controlUnderTest.resyncInProgress = false
+            controlUnderTest.localPairingState = Constants.LocalPairingState.Finished
+            verify(doneButton().enabled)
+        }
+
         function test_finishedEnablesDone() {
             proceed("cs-code")
             controlUnderTest.localPairingState = Constants.LocalPairingState.Transferring
