@@ -543,6 +543,15 @@ public final class StatusGoServiceClient {
         public void release(IpcPayload response) {
             response.close();
         }
+
+        @Override
+        public String loginState(IpcPayload response) {
+            try {
+                return ServiceDeathRecovery.loginState(response.buffer());
+            } catch (ErrnoException e) {
+                return "";
+            }
+        }
     }
 
     // A payload problem, not a dead service: restarting the frontend cannot help.
