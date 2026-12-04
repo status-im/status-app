@@ -20,6 +20,17 @@ suite "post-login tasks":
     queue.retryLogin()
     check queue.tasks.kinds == @[kPostOnboardingTaskLocalBackup]
 
+  test "dropping the credential tasks keeps every other task, in order":
+    let tasks = @[
+      taskOf(kPostOnboardingTaskKeycardReplacement),
+      taskOf(kPostOnboardingTaskSaveBiometrics),
+      taskOf(kPostOnboardingTaskLocalBackup),
+      taskOf(kPostOnboardingTaskSaveStayLoggedIn),
+      taskOf(kConvertKeycardAccountToRegular),
+    ]
+    check tasks.withoutCredentialTasks().kinds == @[kPostOnboardingTaskKeycardReplacement,
+      kPostOnboardingTaskLocalBackup, kConvertKeycardAccountToRegular]
+
 suite "post-login tasks: the session that logged in":
 
   # A zero-onboarded create logs in, its messenger start fails and retries. The user starts
@@ -46,11 +57,32 @@ suite "post-login tasks: the session that logged in":
     check queue.loggedInTasks.kinds ==
       @[kPostOnboardingTaskSaveStayLoggedIn, kPostOnboardingTaskLocalBackup]
 
-  test "nothing is logged in before a node login":
+  test "without a node login (a session adopted directly) the live tasks run":
     var queue = newPostLoginTasks()
     queue.startFlow()
     queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
-    check queue.loggedInTasks.len == 0
+    check queue.loggedInTasks.kinds == @[kPostOnboardingTaskSaveStayLoggedIn]
+
+  test "a session adopted directly after the node login keeps the logged-in session's tasks":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.nodeLoggedIn()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    # its request is rejected, the logged-in session adopted
+    queue.abandon()
+    check queue.loggedInTasks.kinds == @[kPostOnboardingTaskSaveStayLoggedIn]
+
+  test "an accepted login request drops the tasks of the session logged in before":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.nodeLoggedIn()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    queue.requestAccepted()
+    check queue.loggedInTasks.kinds == @[kPostOnboardingTaskLocalBackup]
 
   test "a logout ends the logged-in session's tasks":
     var queue = newPostLoginTasks()
@@ -59,3 +91,62 @@ suite "post-login tasks: the session that logged in":
     queue.loggedOut()
     check queue.loggedInTasks.len == 0
     check queue.tasks.len == 0
+
+suite "post-login tasks: a flow replaced by an adopted login":
+
+  test "an adopted login abandons the flow: nothing the flow queues afterwards is kept":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kConvertKeycardAccountToRegular))
+    queue.retryLogin()
+    # the login request is rejected and the running login adopted
+    queue.abandon()
+    # the onboarding flow finishes after the rejection
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    check queue.tasks.len == 0
+
+  test "a flow whose login request is accepted keeps its tasks, in order":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kConvertKeycardAccountToRegular))
+    queue.retryLogin()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    check queue.tasks.kinds == @[kConvertKeycardAccountToRegular, kPostOnboardingTaskSaveBiometrics,
+      kPostOnboardingTaskSaveStayLoggedIn, kPostOnboardingTaskLocalBackup]
+
+  test "a new login request after an abandoned flow queues again, without the old credentials":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    queue.abandon()
+    queue.retryLogin()
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    check queue.tasks.kinds == @[kPostOnboardingTaskSaveStayLoggedIn]
+
+  test "a retry rejected while the UI's own login runs or is logged in: the own login's tasks come back":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    # the UI's own (accepted) login request
+    queue.retryLogin()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    # a retry, rejected: the own login runs or logged in
+    queue.retryLogin()
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    queue.resumeOwnLogin()
+    check queue.tasks.kinds == @[kPostOnboardingTaskSaveBiometrics, kPostOnboardingTaskSaveStayLoggedIn]
+
+  test "a pairing flow adopting its own session keeps its tasks, also those queued after":
+    var queue = newPostLoginTasks()
+    queue.startFlow()
+    # the pairing's login request is rejected: its session is adopted directly
+    queue.resumeOwnLogin()
+    queue.add(taskOf(kPostOnboardingTaskSaveBiometrics))
+    queue.add(taskOf(kPostOnboardingTaskSaveStayLoggedIn))
+    queue.add(taskOf(kPostOnboardingTaskLocalBackup))
+    check queue.tasks.kinds == @[kPostOnboardingTaskSaveBiometrics, kPostOnboardingTaskSaveStayLoggedIn,
+      kPostOnboardingTaskLocalBackup]

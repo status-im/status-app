@@ -162,11 +162,14 @@ Item {
 
                 // password signals
                 signal accountLoginError(string error, bool wrongPassword)
+                signal loginAdopted()
+                signal adoptedLoginFailed(string error)
+                signal loginCredentialUnverified()
             }
 
             onLoginRequested: (keyUid, method, data) => {
-                // SIMULATION: emit an error in case of wrong password/PIN
-                if ((method === Onboarding.LoginMethod.Password && data.password !== mockDriver.dummyNewPassword) ||
+                // SIMULATION: emit an error in case of wrong password/PIN (a DEK is taken as valid)
+                if ((method === Onboarding.LoginMethod.Password && !data.dek && data.password !== mockDriver.dummyNewPassword) ||
                     (method === Onboarding.LoginMethod.Keycard && data.pin !== mockDriver.existingPin) ){
                     onboardingStore.accountLoginError("", true)
                 }
@@ -665,6 +668,8 @@ Item {
             compare(loginSpy.signalArguments[0][0], "uid_1")
             compare(loginSpy.signalArguments[0][1], Onboarding.LoginMethod.Password)
             compare(loginSpy.signalArguments[0][2].dek, dummyDekHex)
+            // marked silent: the module shows no error if a login it adopts fails
+            compare(loginSpy.signalArguments[0][2].autoLogin, true)
             // silent auto-login follows the stored preference: no choice is sent
             compare(loginSpy.signalArguments[0][2].stayLoggedIn, undefined)
             compare(controlUnderTest.autoLoginAttempted, true)
@@ -676,6 +681,49 @@ Item {
             compare(controlUnderTest.consumeAutoLoginFailure(), "uid_1")
             compare(controlUnderTest.consumeAutoLoginFailure(), "")
             compare(controlUnderTest.secureStorage.creds["uid_2"], "dek:" + dummyDekHex)
+        }
+
+        function test_biometricDekLogin_notSilent_errorResetsBiometrics_data() {
+            return [{ tag: "biometric DEK login, adopted login fails" }]
+        }
+
+        // A DEK from the biometric prompt is the user's request: not marked silent, so a
+        // failure of the login it adopts is shown, and the biometric state is reset so
+        // Log In is usable again.
+        function test_biometricDekLogin_notSilent_errorResetsBiometrics() {
+            controlUnderTest.onboardingStore.loginAccountsModel = loginAccountsModel
+            controlUnderTest.restartFlow()
+            mockDriver.biometricsAvailable = true
+
+            const page = getCurrentPage(controlUnderTest.stack, LoginScreen)
+            const userSelector = findChild(page, "loginUserSelector")
+            verify(!!userSelector)
+            userSelector.setSelection("uid_1")
+            tryCompare(userSelector, "selectedProfileKeyId", "uid_1")
+
+            const passwordBox = findChild(page, "passwordBox")
+            verify(!!passwordBox)
+            const loginButton = findChild(page, "loginButton")
+            verify(!!loginButton)
+            const passwordInput = findChild(page, "loginPasswordInput")
+            verify(!!passwordInput)
+            tryCompare(passwordInput, "activeFocus", true)
+            tryCompare(passwordBox, "isBiometricsLogin", true)
+
+            loginSpy.clear()
+            controlUnderTest.keychain.getCredentialRequestCompleted(
+                        Keychain.StatusSuccess, "dek:" + dummyDekHex)
+            tryCompare(passwordBox, "biometricsSuccessful", true)
+            tryCompare(loginSpy, "count", 1)
+            compare(loginSpy.signalArguments[0][2].dek, dummyDekHex)
+            compare(loginSpy.signalArguments[0][2].autoLogin, undefined)
+
+            controlUnderTest.onboardingStore.accountLoginError("the login already running failed", false)
+
+            tryCompare(passwordBox, "biometricsSuccessful", false)
+            compare(passwordBox.detailedError, "the login already running failed")
+            passwordInput.text = "typed"
+            compare(loginButton.enabled, true)
         }
 
         function test_autoLogin_noAttempt_data() {

@@ -22,6 +22,9 @@ QtObject {
             d.onboardingModuleInst.appShellReady.connect(root.appShellReady)
             d.onboardingModuleInst.appLoaded.connect(root.appLoaded)
             d.onboardingModuleInst.accountLoginError.connect(root.accountLoginError)
+            d.onboardingModuleInst.loginAdopted.connect(root.loginAdopted)
+            d.onboardingModuleInst.adoptedLoginFailed.connect(root.adoptedLoginFailed)
+            d.onboardingModuleInst.loginCredentialUnverified.connect(root.loginCredentialUnverified)
             d.onboardingModuleInst.saveBiometricsRequested.connect(root.saveBiometricsRequested)
             d.onboardingModuleInst.deleteBiometricsRequested.connect(root.deleteBiometricsRequested)
             d.onboardingModuleInst.stayLoggedInSaveRequested.connect(root.stayLoggedInSaveRequested)
@@ -50,6 +53,8 @@ QtObject {
     function confirmZeroOnboardedCredentialRemoved(keyUid: string) : void {
         d.onboardingModuleInst.confirmZeroOnboardedCredentialRemoved(keyUid)
     }
+    // The login state at startup, cf. enum Onboarding.LoginState
+    readonly property int startupLoginState: d.onboardingModuleInst.startupLoginState
 
     readonly property bool stayLoggedIn: localAccountSettings.stayLoggedIn
 
@@ -100,6 +105,15 @@ QtObject {
 
     // password
     signal accountLoginError(string error, bool wrongPassword)
+    // The UI's login request was rejected because another login runs; that login was
+    // adopted, its node.login decides
+    signal loginAdopted()
+    // A login the UI didn't start (running at startup or adopted) failed: not the UI's
+    // login error
+    signal adoptedLoginFailed(string error)
+    // The UI's login request was rejected because another login runs or ran, and is
+    // reported as a login error: its credential was never tested
+    signal loginCredentialUnverified()
 
     function getPasswordStrengthScore(password: string) : int {
         return d.onboardingModuleInst.getPasswordStrengthScore(password, "") // The second argument is username
