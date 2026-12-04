@@ -724,6 +724,7 @@ proc recheckWaitingLogin[T](self: Module[T]) =
     # A local copy: the re-sent request replaces or drops the held one while it runs.
     let resend = self.heldLoginRequest
     if resend.isNil:
+      self.startupLogin.resendDropped()
       self.onAccountLoginError(LOGIN_BUSY_TRY_AGAIN_ERROR)
     else:
       resend()

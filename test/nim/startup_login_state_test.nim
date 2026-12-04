@@ -866,3 +866,10 @@ suite "startup login: the held request during a logged-out login's teardown":
     startup.loginRequestSent(LoginMethod.Mnemonic, %*{"mnemonic": "m"}, continued = true)
     check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
 
+  test "a re-send with nothing held: the user's next request isn't taken as the re-sent one":
+    var startup = waitingAtGate()
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.resendDropped()
+    check not startup.holdsRequest
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(6))) == LoginAdoption.WaitForGate

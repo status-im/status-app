@@ -160,6 +160,11 @@ proc holdsRequest*(self: StartupLogin): bool =
 proc requestFailed*(self: var StartupLogin) =
   self.requestHeld = false
 
+# The teardown ended with no held request to re-send: the next request is a new one.
+proc resendDropped*(self: var StartupLogin) =
+  self.resendPending = false
+  self.requestHeld = false
+
 # A gate wait began: one re-check shortly, as the gate may clear with no node run and
 # then no node.stopped comes. Taken once.
 proc takeShortRecheck*(self: var StartupLogin): bool =
