@@ -289,6 +289,7 @@ SettingsContentBase {
             ResyncFromDevicePopup {
                 destroyOnClose: true
 
+                resyncInProgress: root.devicesStore.resyncInProgress
                 localPairingState: root.devicesStore.localPairingState
                 localPairingErrorCode: root.devicesStore.localPairingErrorCode
                 localPairingError: root.devicesStore.localPairingError

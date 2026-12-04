@@ -48,6 +48,7 @@ type
     transferredKeypairs*: seq[string] ## seq[keypair_key_uid]
     error*: string
     errorCode*: LocalPairingErrorCode
+    resyncInProgress*: bool
 
 proc newLocalPairingStatus*(pairingType: PairingType, mode: LocalPairingMode): LocalPairingStatus =
   new(result)

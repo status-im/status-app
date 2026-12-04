@@ -84,6 +84,12 @@ QtObject:
 
   proc localPairingStatusChanged*(self: View) {.signal.}
 
+  proc getResyncInProgress*(self: View): bool {.slot.} =
+    return self.localPairingStatus.resyncInProgress
+  QtProperty[bool] resyncInProgress:
+    read = getResyncInProgress
+    notify = localPairingStatusChanged
+
   proc getLocalPairingState*(self: View): int {.slot.} =
     return self.localPairingStatus.state.int
   QtProperty[int] localPairingState:
