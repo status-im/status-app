@@ -22,18 +22,17 @@ Item {
                 return SecureStorage.StatusSuccess
             }
             property int recordWrites: 0
+            property int recordWriteStatus: SecureStorage.StatusSuccess
 
             function hasCredential(account) {
                 return creds[account] !== undefined ? SecureStorage.StatusSuccess
                                                     : SecureStorage.StatusNotFound
             }
-            property int recordWriteStatus: SecureStorage.StatusSuccess
             function setBootLoginRecord(record) {
                 recordWrites++
-                if (recordWriteStatus !== SecureStorage.StatusSuccess)
-                    return recordWriteStatus
-                bootLoginRecord = record
-                return SecureStorage.StatusSuccess
+                if (recordWriteStatus === SecureStorage.StatusSuccess)
+                    bootLoginRecord = record
+                return recordWriteStatus
             }
             // Statuses the next record deletes return, before the real behavior
             property var recordDeleteFailures: []
@@ -185,6 +184,32 @@ Item {
             guard.keepCurrent(currentRecord)
 
             compare(guard.secureStorage.recordWrites, 0)
+        }
+
+        function test_keepCurrentReportsWhetherTheRecordWasWritten_data() {
+            return [
+                { tag: "written", flagOn: true, record: currentRecord, credential: true,
+                  writeStatus: SecureStorage.StatusSuccess, written: true },
+                { tag: "write failed", flagOn: true, record: currentRecord, credential: true,
+                  writeStatus: SecureStorage.StatusGenericError, written: false, warns: true },
+                { tag: "no credential", flagOn: true, record: currentRecord, credential: false,
+                  writeStatus: SecureStorage.StatusSuccess, written: false },
+                { tag: "no record", flagOn: true, record: "", credential: true,
+                  writeStatus: SecureStorage.StatusSuccess, written: false },
+                { tag: "flag off", flagOn: false, record: currentRecord, credential: true,
+                  writeStatus: SecureStorage.StatusSuccess, written: false }
+            ]
+        }
+
+        function test_keepCurrentReportsWhetherTheRecordWasWritten(data) {
+            const guard = createGuard(data.flagOn)
+            guard.secureStorage.recordWriteStatus = data.writeStatus
+            if (!data.credential)
+                delete guard.secureStorage.creds["uid_1"]
+            if (data.warns ?? false)
+                ignoreWarning(/keeping the boot-login record current failed/)
+
+            compare(guard.keepCurrent(data.record), data.written)
         }
     }
 }

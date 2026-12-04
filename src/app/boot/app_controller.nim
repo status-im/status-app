@@ -113,6 +113,9 @@ type
     startupDeclinedKeyUid: string
     # The process's first session loads main.qml; later ones reuse its window.
     firstSession: bool
+    # The adopted session ends for the boot-login record refresh relogin (skipAppLoad)
+    appLoadSkipped: bool
+    appLoaded: bool
 
 #################################################
 # Forward declaration section
@@ -410,7 +413,19 @@ proc onboardingDidLoad*(self: AppController) =
 # status-go starts it once (a no-op when started, e.g. by the boot login or an earlier UI
 # process). A start error is logged by the general service, the session stays.
 proc attachMessenger(self: AppController) =
+  if self.appLoadSkipped:
+    return
   self.generalService.startMessenger()
+
+proc skipAppLoad*(self: AppController) =
+  ## Within the first session's adopt, before its app load: the session ends for the
+  ## boot-login record refresh relogin, so it doesn't load the app, start the messenger or
+  ## become ready.
+  if self.appLoaded:
+    warn "boot-login record refresh relogin requested after the app load: app load not skipped"
+    return
+  info "the adopted session ends for the boot-login record refresh relogin: app load skipped"
+  self.appLoadSkipped = true
 
 # The onboarding module read logged in at load: a login in progress at
 # newAppController finished since. Startup takes the resume path.
@@ -525,9 +540,14 @@ proc userLoggedIn*(self: AppController): string =
     return errDescription
 
 proc appReady*(self: AppController) =
+  if self.appLoadSkipped:
+    return
   self.statusFoundation.appReady()
 
 proc finishAppLoading*(self: AppController) =
+  if self.appLoadSkipped:
+    return
+  self.appLoaded = true
   self.load()
 
   if not self.onboardingModule.isNil:

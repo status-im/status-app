@@ -566,8 +566,6 @@ Window {
 
             anchors.fill: parent
 
-            onLoaded: bootLoginRecordGuard.keepCurrent(item.resumedBootLoginRecord)
-
             sourceComponent: SessionRoot {
                 featureFlagsStore: applicationWindow.featureFlagsStore
                 languageStore: applicationWindow.languageStore
@@ -575,7 +573,9 @@ Window {
                 secureStorage: appSecureStorage
                 systemTrayIconAvailable: systemTray.available
                 portraitLayout: applicationWindow.portraitLayout
+                selectedProfileKeyUid: localAppSettings.selectedProfileKeyUid
                 allowsAutoLogin: (keyUid) => sessionView.allowsAutoLogin(keyUid)
+                bootLoginRecordGuard: bootLoginRecordGuard
                 consumeLoginInterrupted: () => SystemUtils.consumeLoginInterrupted()
 
                 onContentLoaded: {
@@ -585,7 +585,8 @@ Window {
                 }
                 onStoreAppStateRequested: applicationWindow.storeAppState()
                 onSignOutRequested: d.signOut()
-                onBootLoginRecordKeepCurrentRequested: bootLoginRecord => bootLoginRecordGuard.keepCurrent(bootLoginRecord)
+                onReloginRequested: sessionView.relogin()
+                onAppLoadSkipRequested: sessionView.skipAppLoad()
             }
         }
 

@@ -87,6 +87,7 @@ proc initializeSession(self: AppSessions): Result[SessionReceivers, string] =
     # Retrying after a failed attempt: its partly built session goes first.
     self.disposeSession()
   try:
+    # Before start(): skipAppLoad, emitted within start(), reaches self.current.
     self.current = newAppSession(self.urlsManager)
     # A failed start keeps self.current: Retry disposes it, quitting deletes it.
     ? self.current.controller.start(firstSession = false)
@@ -136,7 +137,12 @@ proc exitAtSafePoint(self: AppSessions, backendLoggedOut: bool) =
 
 proc newAppSessions*(host: SessionHost, urlsManager: UrlsManager): AppSessions =
   let self = AppSessions(host: host, urlsManager: urlsManager)
-  self.view = newSessionView(host)
+  self.view = newSessionView(host,
+    skipAppLoad = proc() =
+      if self.current.isNil:
+        warn "boot-login record refresh relogin requested without a session: app load not skipped"
+        return
+      self.current.controller.skipAppLoad())
 
   var ops: SessionOps
   ops.releaseUi = proc() =
@@ -166,6 +172,7 @@ proc newAppSessions*(host: SessionHost, urlsManager: UrlsManager): AppSessions =
 
 proc startFirstSession*(self: AppSessions) =
   ## At process start: the first session, which loads main.qml.
+  # Before start(): skipAppLoad, emitted within start(), reaches self.current.
   self.current = newAppSession(self.urlsManager)
   self.host.attachSession(self.current.receivers())
 

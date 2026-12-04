@@ -20,21 +20,25 @@ QtObject {
 
     // A resumed session (the app adopted a running login, e.g. a boot login) runs no
     // post-login tasks: `record` is the logged-in profile's current boot-login record from
-    // Nim, "" when none may be kept. Written only next to the profile's credential.
-    function keepCurrent(record: string) : void {
+    // Nim, "" when none may be kept. Written only next to the profile's credential. True
+    // when it was written.
+    function keepCurrent(record: string) : bool {
         if (record === "" || !root.resumeAfterRestartEnabled)
-            return
+            return false
         let keyUid = ""
         try {
             keyUid = JSON.parse(record).keyUid ?? ""
         } catch (e) {
-            return
+            return false
         }
         if (keyUid === "" || root.secureStorage.hasCredential(keyUid) !== SecureStorage.StatusSuccess)
-            return
+            return false
         const status = root.secureStorage.setBootLoginRecord(record)
-        if (status !== SecureStorage.StatusSuccess)
+        if (status !== SecureStorage.StatusSuccess) {
             console.warn("keeping the boot-login record current failed, status:", status)
+            return false
+        }
+        return true
     }
 
     readonly property QtObject _d: QtObject {

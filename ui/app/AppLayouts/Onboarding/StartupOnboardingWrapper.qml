@@ -39,6 +39,11 @@ Item {
     // context property, exactly as before.
     property var onboardingStore: defaultOnboardingStore
 
+    // The profiles the login screen lists, and the unlisted one it opens without the list:
+    // its silent login logs in only one of them
+    readonly property var loginAccountsModel: root.onboardingStore.loginAccountsModel
+    readonly property string zeroOnboardedKeyUid: root.onboardingStore.zeroOnboardedKeyUid
+
     signal appReady()
     signal requestMoveToAppMain()
     signal storeAppStateRequested()

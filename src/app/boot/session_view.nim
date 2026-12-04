@@ -14,13 +14,15 @@ QtObject:
   type SessionView* = ref object of QObject
     host: SessionHost
     phase: SessionPhase
+    skipAppLoadOp: proc()
 
   proc delete*(self: SessionView)
 
-  proc newSessionView*(host: SessionHost): SessionView =
+  proc newSessionView*(host: SessionHost, skipAppLoad: proc()): SessionView =
     new(result, delete)
     result.QObject.setup
     result.host = host
+    result.skipAppLoadOp = skipAppLoad
 
   proc delete*(self: SessionView) =
     self.QObject.delete
@@ -57,6 +59,10 @@ QtObject:
     ## Ends the session; the next one logs in silently if a credential is stored (to
     ## apply a setting the backend reads at login).
     self.host.requestEnd(AutoLoginPolicy.AllowOnce)
+
+  proc skipAppLoad*(self: SessionView) {.slot.} =
+    ## Within the adopt of a session that ends for the boot-login record refresh relogin.
+    self.skipAppLoadOp()
 
   proc retry*(self: SessionView) {.slot.} =
     self.host.retry()
