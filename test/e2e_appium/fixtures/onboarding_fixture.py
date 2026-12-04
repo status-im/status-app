@@ -17,6 +17,7 @@ import pytest
 from config import get_config
 from config.logging_config import get_logger
 from core.models import DEFAULT_USER_PASSWORD
+from locators.messaging.chat_locators import ChatLocators
 from locators.onboarding.push_notifications_locators import (
     PushNotificationsLocators,
 )
@@ -153,10 +154,10 @@ class OnboardingFlow:
             if self._login_existing_profile_if_present():
                 self._dismiss_push_notifications()
                 # The app resumes the last section it showed, so a test that
-                # ended elsewhere leaves the next session off the wallet.
-                if not self.app.click_wallet_button():
+                # ended elsewhere leaves the next session off Messages.
+                if not self.app.click_messages_button():
                     raise AssertionError(
-                        "Logged in to the reused profile but could not return to the wallet"
+                        "Logged in to the reused profile but could not return to Messages"
                     )
                 if self.config.verify_main_app:
                     self._execute_main_app_verification()
@@ -186,8 +187,7 @@ class OnboardingFlow:
             self._execute_loading_step()
 
             # Dismiss the post-loading overlays before verifying the main
-            # app, so wallet locators aren't obscured by the popup. On
-            # landscape the popup reliably blocks wallet detection.
+            # app, so landing locators aren't obscured by the popup.
             self._dismiss_push_notifications()
 
             if self.config.verify_main_app:
@@ -444,41 +444,34 @@ class OnboardingFlow:
         }
 
     def _execute_main_app_verification(self):
-        """Execute main app verification with multi-locator fallback.
+        """Execute main app verification for the default Messages landing screen.
 
-        On portrait phones the wallet's SwipeView lands on centerPanel by
-        default (showing the first account's send/receive footer), so
-        FOOTER_SEND is the primary signal. ADD_ACCOUNT_BUTTON only
-        renders when we happen to land on leftPanel.
+        START_CHAT_BUTTON is present on the Messages screen regardless of
+        whether the chat list has conversations.
         """
-        self.current_step = "wallet_verification"
-        self.logger.info("Step 7: Wallet Landing Verification")
+        self.current_step = "messages_verification"
+        self.logger.info("Step 7: Messages Landing Verification")
         step_start = datetime.now()
 
-        wallet_visible = (
-            self.app.is_element_visible(
-                WalletAccountsLocators.FOOTER_SEND, timeout=10
-            )
-            or self.app.is_element_visible(
-                WalletAccountsLocators.ADD_ACCOUNT_BUTTON, timeout=10
-            )
+        messages_visible = self.app.is_element_visible(
+            ChatLocators.START_CHAT_BUTTON, timeout=15
         )
 
-        if not wallet_visible:
+        if not messages_visible:
             is_portrait = self.app.is_portrait_mode()
             self.logger.error(
-                "Wallet not detected after onboarding "
+                "Messages not detected after onboarding "
                 f"(portrait={is_portrait})"
             )
-            self.app.dump_page_source("wallet_verification_failure")
+            self.app.dump_page_source("messages_verification_failure")
 
-        assert wallet_visible, (
-            "Wallet landing screen should be visible after onboarding"
+        assert messages_visible, (
+            "Messages landing screen should be visible after onboarding"
         )
 
         elapsed = (datetime.now() - step_start).total_seconds()
         self.logger.info("Step 7 completed in %.1fs", elapsed)
-        self.step_results["wallet_verification"] = {
+        self.step_results["messages_verification"] = {
             "success": True,
             "timestamp": datetime.now(),
         }

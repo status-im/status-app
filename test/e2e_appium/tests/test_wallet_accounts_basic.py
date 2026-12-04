@@ -20,9 +20,6 @@ class TestWalletAccountsBasic(StepMixin):
         async with self.step(self.device, "Verify wallet panel loaded"):
             panel = WalletLeftPanel(self.device.driver)
             app = App(self.device.driver)
-            # Onboarding's Step 7 wallet-landing check accepts LEFT_NAV_WALLET
-            # (the bottom-nav button) as proof; that doesn't mean we're inside
-            # the wallet section. Tap it explicitly first.
             assert app.click_wallet_button(), "Failed to navigate to Wallet"
             assert panel.is_loaded(timeout=20), "Wallet left panel not visible"
 

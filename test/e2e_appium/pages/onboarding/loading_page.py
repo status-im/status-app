@@ -14,6 +14,7 @@ from selenium.common.exceptions import (
 )
 
 from ..base_page import BasePage
+from locators.messaging.chat_locators import ChatLocators
 from locators.onboarding.loading_screen_locators import LoadingScreenLocators
 from locators.wallet.accounts_locators import WalletAccountsLocators
 from support.gestures import Gestures
@@ -70,12 +71,15 @@ class SplashScreen(BasePage):
                 return False
         except TimeoutException:
             self.logger.warning(
-                f"Loading did not complete within {timeout} seconds; checking wallet state"
+                f"Loading did not complete within {timeout} seconds; checking main app state"
             )
             try:
-                if self.is_element_visible(WalletAccountsLocators.ADD_ACCOUNT_BUTTON, timeout=5):
+                if (
+                    self.is_element_visible(ChatLocators.START_CHAT_BUTTON, timeout=5)
+                    or self.is_element_visible(WalletAccountsLocators.ADD_ACCOUNT_BUTTON, timeout=5)
+                ):
                     self.logger.info(
-                        "Wallet add account button visible despite splash locator; continuing"
+                        "Main app landmark visible despite splash locator; continuing"
                     )
                     return True
             except Exception:
