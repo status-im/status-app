@@ -27,8 +27,8 @@ JAVA_SOURCES=(
   "$JAVA_ROOT/src/app/status/mobile/ShareIntakeRules.java"
 )
 if [[ -z "${JUNIT_JAR:-}" ]]; then
-  JUNIT_JAR="$(find "$HOME/.gradle/caches" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)"
-  HAMCREST_JAR="$(find "$HOME/.gradle/caches" -name 'hamcrest-core-1.3.jar' 2>/dev/null | head -1)"
+  JUNIT_JAR="$(find "$HOME/.gradle/caches" -name 'junit-4.13.2.jar' 2>/dev/null | head -1 || true)"
+  HAMCREST_JAR="$(find "$HOME/.gradle/caches" -name 'hamcrest-core-1.3.jar' 2>/dev/null | head -1 || true)"
 fi
 if [[ -z "${JUNIT_JAR:-}" || -z "${HAMCREST_JAR:-}" ]]; then
   echo "ipc-host-tests: JUnit 4.13.2 / hamcrest-core 1.3 not found; set JUNIT_JAR and HAMCREST_JAR" >&2
