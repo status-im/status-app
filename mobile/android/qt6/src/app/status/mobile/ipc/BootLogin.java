@@ -218,8 +218,9 @@ public final class BootLogin {
             return storeFailure("credential", e);
         }
         if (credential == null) return fail("credential undecryptable (the store wiped it)");
+        if (!credential.startsWith(DEK_PREFIX)) return dropOrphanedRecord("the credential is not a DEK");
         final String dek = dekFrom(credential);
-        if (dek == null) return dropOrphanedRecord("the credential is not a DEK");
+        if (dek == null) return fail("credential is a malformed DEK");
 
         if (!succeeded(statusGo.call("InitializeApplication", args(initRequest.toString())))) {
             return fail("InitializeApplication rejected");
