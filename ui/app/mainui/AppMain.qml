@@ -1270,15 +1270,19 @@ Item {
             })
         }
 
-        function maybeDisplayEnablePushNotificationsPopup() {
-            loginPopupsQueue.schedule("enablePushNotifications",
-                                      () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup())
+        function schedulePushNotificationsPrompt() {
+            popupRequestsHandler.invoke(() => {
+                loginPopupsQueue.schedule("enablePushNotifications",
+                                          () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup(),
+                                          true, true)
+            })
         }
 
         function scheduleMessageBackupPrompt() {
             if (!messageBackupPromptTriggerLoader.item)
                 return
 
+            pushNotificationsPromptTriggerLoader.item?.recordCompetingPrompt()
             popupRequestsHandler.invoke(() => {
                 loginPopupsQueue.schedule("enableMessageBackup", () => {
                     if (messageBackupPromptTriggerLoader.item)
@@ -1314,6 +1318,9 @@ Item {
         property bool enableMessageBackupPopupSeen: false
         property int messageBackupVisitCount: 0
         property bool messageBackupContactRequestCompleted: false
+        property bool enablePushNotificationsFreshInstallSeen
+        property bool enablePushNotificationsDontAskAgain
+        property string enablePushNotificationsLastShownVersion
         property var whitelistedUnfurledDomains: []
         property string skinColor  // a name, not a `#rrggbb` value
         property int theme: ThemeUtils.Style.System
@@ -1429,6 +1436,7 @@ Item {
 
         popupParent: appMain
         messageBackupSettings: appMainLocalSettings
+        pushNotificationsSettings: appMainLocalSettings
 
         // Stores:
         rootStore: appMain.rootStore
@@ -1452,11 +1460,6 @@ Item {
         secureStorage: appMain.secureStorage
         notificationsStore: appMain.notificationsStore
         devicesStore: appMain.devicesStore
-
-        Component.onCompleted: {
-            if (appMain.mainReady)
-                Qt.callLater(d.maybeDisplayEnablePushNotificationsPopup)
-        }
     }
 
     NavigationActionHandler {
@@ -1491,8 +1494,6 @@ Item {
 
         function onMainReadyChanged() {
             if (appMain.mainReady) {
-                d.maybeDisplayEnablePushNotificationsPopup()
-
                 Backpressure.debounce(appMain, 50, function() {
                     d.screen = appMain.Window.window.screen.name
                     d.nativeWindowDpr = SystemUtils.nativeDpr(appMain.Window.window)
@@ -3119,6 +3120,30 @@ Item {
 
         function onLocalContactRequestCompleted() {
             messageBackupPromptTriggerLoader.item?.recordSuccessfulContactRequest()
+        }
+    }
+
+    Loader {
+        id: pushNotificationsPromptTriggerLoader
+
+        active: SQUtils.Utils.isMobile && appMain.mainReady && !!d.myPublicKey
+
+        sourceComponent: PushNotificationsPromptTrigger {
+            settings: appMainLocalSettings
+            sessionReady: appMain.mainReady
+            freshProfile: localAccountSettings.freshProfile
+            currentMinorVersion: Utils.minorVersion(appMain.aboutStore.getCurrentVersion())
+            sectionType: d.activeSectionType
+            chatCount: appMain.rootChatStore?.communityItemsModel?.ModelCount.count ?? 0
+            onPromptRequested: d.schedulePushNotificationsPrompt()
+        }
+    }
+
+    Connections {
+        target: pushNotificationsPromptTriggerLoader.item ? appMain.communitiesStore : null
+
+        function onCommunityAccessRequested() {
+            pushNotificationsPromptTriggerLoader.item?.recordCommunityJoinRequest()
         }
     }
 
