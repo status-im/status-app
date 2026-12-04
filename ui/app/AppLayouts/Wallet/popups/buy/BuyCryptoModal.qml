@@ -109,11 +109,14 @@ StatusStackModal {
             accountAddress = "",
             chainID = 0,
             symbol = "") {
-            // Identify new search with a different uuid
-            d.uuid = Utils.uuid()
-            d.urlIsBeingFetched = true
-            root.fetchProviderUrl(d.uuid, providerID, isRecurrent,
-                                            accountAddress, chainID, symbol)
+            // The link carries the account address, so a profile without a password sets one first
+            Global.passwordRequiredFor(() => {
+                // Identify new search with a different uuid
+                d.uuid = Utils.uuid()
+                d.urlIsBeingFetched = true
+                root.fetchProviderUrl(d.uuid, providerID, isRecurrent,
+                                      accountAddress, chainID, symbol)
+            }, null)
         }
 
         // used to filter items based on search string in the token selector

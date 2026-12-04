@@ -661,7 +661,7 @@ QtObject {
     }
 
     function openBuyCryptoModal(parameters) {
-        Global.passwordRequiredFor(() => openPopup(buyCryptoModal, { buyCryptoInputParamsForm: parameters }), null)
+        openPopup(buyCryptoModal, { buyCryptoInputParamsForm: parameters })
     }
 
     function openPaymentRequestModal(onPaymentRequested, callback) {

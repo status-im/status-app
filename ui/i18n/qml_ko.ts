@@ -5233,8 +5233,16 @@ Send a contact request to the person you would like to chat with, you will be ab
 <context>
     <name>CreatePasswordForm</name>
     <message>
-        <source>This password can’t be recovered</source>
-        <translation type="unfinished">이 비밀번호는 복구할 수 없습니다</translation>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your password is local to this device. Status doesn&apos;t know it and cannot recover or reset it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>≥%1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5267,31 +5275,23 @@ Remember your password and don&apos;t share it with anyone.</source>
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create profile password</source>
-        <translation type="unfinished">프로필 비밀번호 만들기</translation>
-    </message>
-    <message>
-        <source>Can’t be recovered</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The password used for this profile can&apos;t be recovered,&lt;br/&gt;to adopt this profile you need to set a new password.</source>
-        <translation type="unfinished"></translation>
+        <source>Create password</source>
+        <translation type="unfinished">비밀번호 생성</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation type="unfinished">취소</translation>
     </message>
     <message>
-        <source>Set password</source>
+        <source>Confirm</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create profile password</source>
-        <translation type="unfinished">프로필 비밀번호 만들기</translation>
+        <source>Create password</source>
+        <translation type="unfinished">비밀번호 생성</translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>
