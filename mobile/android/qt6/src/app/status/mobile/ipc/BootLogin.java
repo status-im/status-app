@@ -240,6 +240,7 @@ public final class BootLogin {
         final JSONObject response = parse(statusGo.call("LoginAccount", args(loginRequest.toString())));
         final String error = response == null ? "unparsable response" : response.optString("error", "");
         Boolean earlyOutcome = null;
+        long seq = 0;
         final boolean pauseLater;
         synchronized (lock) {
             loginCallInFlight = false;
@@ -251,6 +252,7 @@ public final class BootLogin {
             }
             if (error.isEmpty()) {
                 bootLoginSeq = response.optLong("seq");
+                seq = bootLoginSeq;
                 earlyOutcome = earlyNodeLogins.get(bootLoginSeq);
                 awaitingNodeLogin = earlyOutcome == null;
             }
@@ -265,7 +267,7 @@ public final class BootLogin {
             return fail("LoginAccount rejected");
         }
         if (earlyOutcome != null) {
-            bootLoginOutcome(earlyOutcome);
+            bootLoginOutcome(earlyOutcome, seq);
         } else {
             host.schedule(loginTimeout, LOGIN_TIMEOUT_MS);
         }
@@ -294,7 +296,7 @@ public final class BootLogin {
                 return;
             }
         }
-        if (takeAwaitingNodeLogin(seq)) bootLoginOutcome(loggedIn);
+        if (takeAwaitingNodeLogin(seq)) bootLoginOutcome(loggedIn, seq);
         if (loggedIn) pauseIfHidden();
     }
 
@@ -322,8 +324,23 @@ public final class BootLogin {
     }
 
     /** Queued before the pause, so the pause applies to a started messenger. */
-    private void bootLoginOutcome(boolean loggedIn) {
-        host.execute(loggedIn ? this::startMessenger : () -> fail("node.login error"));
+    private void bootLoginOutcome(boolean loggedIn, long seq) {
+        host.execute(loggedIn ? this::startMessenger : () -> failUnlessSuperseded(seq));
+    }
+
+    /** A newer login may have run since the node.login error: it owns the session and the record. */
+    private void failUnlessSuperseded(long seq) {
+        final JSONObject state = parse(statusGo.call("GetLoginState", "[]"));
+        final long stateSeq = state == null || state.optString("state", "").isEmpty() ? -1 : state.optLong("seq", -1);
+        if (stateSeq > seq) {
+            abandoned(stateSeq);
+            return;
+        }
+        fail("node.login error");
+    }
+
+    private void abandoned(long newerSeq) {
+        host.warn("boot login abandoned: a newer login (seq " + newerSeq + ") runs");
     }
 
     /**
@@ -376,14 +393,14 @@ public final class BootLogin {
         final String kind = state == null ? "" : state.optString("state", "");
         final long stateSeq = kind.isEmpty() ? -1 : state.optLong("seq", -1);
         if (stateSeq > seq) {
-            if (takeAwaitingNodeLogin(null)) host.warn("boot login abandoned: a newer login (seq " + stateSeq + ") runs");
+            if (takeAwaitingNodeLogin(null)) abandoned(stateSeq);
             return;
         }
         final boolean endingLoggedOut = !kind.isEmpty() && state.optBoolean("endingLoggedOut", false);
         if (stateSeq == seq && "loggedIn".equals(kind) && !endingLoggedOut) {
             if (!takeAwaitingNodeLogin(null)) return;
             host.warn("boot login: logged in without its node.login, starting the messenger");
-            bootLoginOutcome(true);
+            bootLoginOutcome(true, seq);
             pauseIfHidden();
             return;
         }
