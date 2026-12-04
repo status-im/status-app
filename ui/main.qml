@@ -51,6 +51,7 @@ Window {
         lifiEnabled: featureFlags ? featureFlags.lifiEnabled : false
         relayEnabled: featureFlags ? featureFlags.relayEnabled : false
         swapProvidersEnabled: featureFlags ? featureFlags.swapProvidersEnabled : false
+        resumeAfterRestartEnabled: featureFlags ? featureFlags.resumeAfterRestartEnabled : false
     }
 
     readonly property UtilsStore utilsStore: UtilsStore {}
@@ -156,6 +157,13 @@ Window {
         applicationWindow.width = geometry.width
         applicationWindow.height = geometry.height
 
+        // background launch: stay in the tray, showing the window later restores this visibility
+        if (backgroundLaunch.start()) {
+            console.info("background launch: starting in the tray, silent login running")
+            d.lastNonMinVisibility = visibility
+            return
+        }
+
         // finally set the visibility; might be e.g. Maximized but we still want to restore back to normal (windowed) geometry when unmaximizing
         applicationWindow.visibility = visibility
     }
@@ -163,8 +171,11 @@ Window {
     function storeAppState() : void {
         if (SQUtils.Utils.isMobile) // no point in storing geometry or visibility
             return
+        const visibility = backgroundLaunch.visibilityToStore(applicationWindow.visibility, d.lastNonMinVisibility)
+        if (visibility === null) // background launch: keep the stored state until the window is shown
+            return
 
-        localAppSettings.visibility = applicationWindow.visibility
+        localAppSettings.visibility = visibility
         let newRect = Qt.rect(applicationWindow.x, applicationWindow.y,
                               applicationWindow.width, applicationWindow.height)
         localAppSettings.geometry = newRect
@@ -189,6 +200,10 @@ Window {
         // The ended session's UI is unloaded and the next session's content not shown yet
         property bool awaitingSessionContent: false
         property double lastShakeShareMs: 0
+        property int lastApplicationState: Qt.ApplicationInactive
+        // Started with the background launch argument
+        readonly property bool backgroundLaunchRequested: typeof backgroundLaunchRootContextProperty !== "undefined"
+                                                          && backgroundLaunchRootContextProperty
 
         readonly property bool macOSWindowed: SQUtils.Utils.isMacOS && applicationWindow.visibility !== Window.FullScreen
 
@@ -430,6 +445,36 @@ Window {
         function onAboutToQuit() : void {
             applicationWindow.storeAppState()
         }
+        // macOS reopen (Dock click or launching the app again): Qt re-sends the active
+        // state while the app is already active. Shows the window hidden by a background launch.
+        function onStateChanged() : void {
+            const state = Application.state
+            const reopened = state === Qt.ApplicationActive && d.lastApplicationState === Qt.ApplicationActive
+            d.lastApplicationState = state
+            if (reopened && SQUtils.Utils.isMacOS && !applicationWindow.visible
+                    && applicationWindow.featureFlagsStore.resumeAfterRestartEnabled)
+                applicationWindow.makeStatusAppActive()
+        }
+    }
+
+    // Background launch: the window shows when the silent login fails; a completed login ends it
+    BackgroundLaunchWindowState {
+        id: backgroundLaunch
+
+        resumeAfterRestartEnabled: applicationWindow.featureFlagsStore.resumeAfterRestartEnabled
+        backgroundLaunchRequested: d.backgroundLaunchRequested
+        keepWindowHidden: sessionLoader.item?.keepWindowHidden ?? false
+        userLoggedIn: applicationWindow.userLoggedIn
+        windowVisibility: applicationWindow.visibility
+
+        onHideWindowRequested: {
+            console.info("background launch: silent login running, moving the window to the tray")
+            applicationWindow.hide()
+        }
+        onShowWindowRequested: {
+            console.info("background launch: silent login failed, showing the window")
+            applicationWindow.makeStatusAppActive()
+        }
     }
 
     Component.onCompleted: {
@@ -495,6 +540,7 @@ Window {
     }
 
     function makeStatusAppActive() : void {
+        backgroundLaunch.release()
         d.restoreWindowState()
         applicationWindow.raise()
         applicationWindow.requestActivate()
@@ -549,6 +595,7 @@ Window {
                 languageStore: applicationWindow.languageStore
                 utilsStore: applicationWindow.utilsStore
                 systemTrayIconAvailable: systemTray.available
+                backgroundLaunchRequested: d.backgroundLaunchRequested
                 portraitLayout: applicationWindow.portraitLayout
                 allowsAutoLogin: (keyUid) => sessionView.allowsAutoLogin(keyUid)
 
