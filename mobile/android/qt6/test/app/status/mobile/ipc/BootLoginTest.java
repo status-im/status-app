@@ -137,6 +137,13 @@ public class BootLoginTest {
         }
 
         @Override
+        public boolean writeRecord(String recordJson) {
+            if (recordWriteFails) return false;
+            store.put(RECORD_KEY, recordJson);
+            return true;
+        }
+
+        @Override
         public void deleteRecord() {
             recordDeletes++;
             store.remove(RECORD_KEY);
@@ -157,6 +164,37 @@ public class BootLoginTest {
             return store.get(keyUid);
         }
 
+        @Override
+        public String attempt() throws BootLogin.StoreException {
+            if (attemptReadError) throw new BootLogin.StoreException(false);
+            return store.get(ATTEMPT_KEY);
+        }
+
+        @Override
+        public boolean markAttempt(String stamp) {
+            if (attemptWriteFails) return false;
+            store.put(ATTEMPT_KEY, stamp);
+            return true;
+        }
+
+        @Override
+        public void clearAttempt() {
+            store.remove(ATTEMPT_KEY);
+        }
+
+        @Override
+        public String replays() throws BootLogin.StoreException {
+            if (replaysReadError) throw new BootLogin.StoreException(false);
+            return store.get(REPLAYS_KEY);
+        }
+
+        @Override
+        public boolean setReplays(String entry) {
+            if (replaysWriteFails) return false;
+            if (entry == null) store.remove(REPLAYS_KEY);
+            else store.put(REPLAYS_KEY, entry);
+            return true;
+        }
     }
 
     private final BootLogin.Store recordStore = new FakeStore();
@@ -189,6 +227,9 @@ public class BootLoginTest {
                 new BootLogin.Host() {
                     @Override public boolean uiVisible() { return uiVisible; }
                     @Override public boolean uiBound() { return uiBound; }
+                    @Override public boolean uiRestartsAfterInterruptedLogin() {
+                        return uiRestartAfterInterruptedLogin;
+                    }
 
                     @Override
                     public void pauseServices(BootLogin.Condition stillHidden) {
@@ -224,6 +265,10 @@ public class BootLoginTest {
                     }
 
                     @Override public void warn(String message) { logs.add("W: " + message); }
+                    @Override public void info(String message) { logs.add("I: " + message); }
+                    @Override public long bootCount() { return bootCount; }
+                    @Override public long versionCode() { return versionCode; }
+                    @Override public long elapsedRealtimeMs() { return elapsedMs; }
                 });
     }
 
@@ -321,18 +366,127 @@ public class BootLoginTest {
 
     // ── Crash-loop guard: an attempt that never finished ─────────────────────
 
+    /** The process dies (its timer with it); START_STICKY recreates the service. */
+    private void dieAndRestart() {
+        scheduled = null;
+        calls.clear();
+        bootLogin = newBootLogin(true);
+    }
+
+    @Test
+    public void aBootLoginThatKilledTheProcessFailsTheNextReplayInsteadOfLooping() {
+        bootLogin.run();
+        dieAndRestart();
+
+        assertFalse(bootLogin.run());
+
+        assertEquals("no second login attempt", 0, calls.size());
+        assertFailedOnce();
+        assertFalse("attempt marker cleared", store.containsKey(ATTEMPT_KEY));
+    }
+
 
 
 
 
     // ── Crash-loop guard: a marker that cannot be written or read ───────────
 
+    @Test
+    public void anAttemptThatCannotBeMarkedSkipsTheReplayAndKeepsTheRecord() {
+        attemptWriteFails = true;
 
+        assertFalse(bootLogin.run());
 
+        assertEquals(0, calls.size());
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, recordDeletes);
+        assertEquals(0, notifications);
+        assertEquals(1, stops);
+        assertLoggedOnce("attempt marker");
+    }
 
+    @Test
+    public void anAttemptThatCannotBeMarkedLeavesNoReplayInThisProcess() {
+        attemptWriteFails = true;
+        bootLogin.run();
+        attemptWriteFails = false;
 
+        assertTrue("a later trigger replays", bootLogin.run());
+    }
 
+    @Test
+    public void anAttemptMarkerReadErrorSkipsTheReplayAndKeepsTheRecord() {
+        attemptReadError = true;
 
+        assertFalse(bootLogin.run());
+
+        assertEquals(0, calls.size());
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, recordDeletes);
+        assertEquals(0, notifications);
+        assertEquals(1, stops);
+        assertLoggedOnce("attempt marker");
+    }
+
+    // A reboot, a shutdown or the package manager's kill during an update ended the replay
+    @Test
+    public void anAttemptFromAnEarlierBootIsStaleAndTheRecordReplays() {
+        bootLogin.run();
+        dieAndRestart();
+        bootCount++;
+
+        assertTrue(bootLogin.run());
+
+        assertEquals(0, notifications);
+        assertEquals(0, recordDeletes);
+        assertTrue(methods().contains("LoginAccount"));
+        assertEquals(BootLogin.runStamp(8, 42), store.get(ATTEMPT_KEY));
+    }
+
+    @Test
+    public void anAttemptFromAnOlderVersionIsStaleAndTheRecordReplays() {
+        bootLogin.run();
+        dieAndRestart();
+        versionCode++;
+
+        assertTrue(bootLogin.run());
+
+        assertEquals(0, notifications);
+        assertEquals(0, recordDeletes);
+        assertTrue(methods().contains("LoginAccount"));
+        assertEquals(BootLogin.runStamp(7, 43), store.get(ATTEMPT_KEY));
+    }
+
+    @Test
+    public void aFinishedBootLoginLetsTheNextRestartReplayAgain() {
+        bootLogin.run();
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        dieAndRestart();
+
+        assertTrue(bootLogin.run());
+
+        assertEquals(2, calls.size());
+        assertEquals(0, notifications);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+    }
+
+    @Test
+    public void aSecondTriggerWhileTheReplayRunsInThisProcessIsANoOp() {
+        bootLogin.run();
+        calls.clear();
+
+        assertFalse(bootLogin.run());
+
+        assertEquals("no second login attempt", 0, calls.size());
+        assertEquals(0, notifications);
+        assertEquals(0, recordDeletes);
+        assertEquals(0, stops);
+        assertTrue("first replay still pending", store.containsKey(ATTEMPT_KEY));
+
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+        assertEquals(RECORD, store.get(RECORD_KEY));
+    }
 
     @Test
     public void aTriggerAfterTheReplayFailedInThisProcessReplaysAgain() {
@@ -346,7 +500,28 @@ public class BootLoginTest {
         assertEquals(2, calls.size());
     }
 
+    @Test
+    public void aDeliberateStopDuringTheReplayIsNotACrash() {
+        bootLogin.run();
 
+        bootLogin.onStop();
+        dieAndRestart();
+
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+        assertTrue(bootLogin.run());
+        assertEquals(0, notifications);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+    }
+
+    @Test
+    public void aStopWithNoReplayInThisProcessKeepsALeftoverAttempt() {
+        bootLogin.run();
+        dieAndRestart();
+
+        bootLogin.onStop();
+
+        assertTrue(store.containsKey(ATTEMPT_KEY));
+    }
 
     @Test
     public void aFailedNodeLoginClearsTheAttempt() {
@@ -354,6 +529,7 @@ public class BootLoginTest {
 
         bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
 
+        assertFalse(store.containsKey(ATTEMPT_KEY));
     }
 
     @Test
@@ -362,6 +538,7 @@ public class BootLoginTest {
 
         bootLogin.run();
 
+        assertFalse(store.containsKey(ATTEMPT_KEY));
     }
 
     @Test
@@ -371,16 +548,99 @@ public class BootLoginTest {
         scheduled.run();
 
         assertTimedOutOnce();
+        assertFalse(store.containsKey(ATTEMPT_KEY));
     }
 
+    @Test
+    public void aNewRecordWriteClearsAnUnfinishedAttempt() {
+        bootLogin.run();
+        dieAndRestart();
+
+        assertTrue(BootLogin.writeFromUi(recordStore, RECORD));
+
+        assertTrue(bootLogin.run());
+        assertEquals(0, notifications);
+    }
+
+    @Test
+    public void aFailedRecordWriteKeepsTheAttempt() {
+        bootLogin.run();
+        recordWriteFails = true;
+
+        assertFalse(BootLogin.writeFromUi(recordStore, RECORD));
+
+        assertTrue(store.containsKey(ATTEMPT_KEY));
+    }
 
 
     // ── Crash-loop guard: replays per boot ───────────────────────────────────
 
+    /** A replay whose messenger starts, so its attempt ends, then the process dies. */
+    private void replayThenDieAfterTheMessengerStarted() {
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        assertFalse("attempt ended", store.containsKey(ATTEMPT_KEY));
+        dieAndRestart();
+    }
 
+    @Test
+    public void aReplayThatKeepsDyingAfterTheMessengerStartedStopsAtTheCap() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieAfterTheMessengerStarted();
 
+        assertFalse(bootLogin.run());
 
+        assertEquals("no login attempt", 0, calls.size());
+        assertEquals("record kept", RECORD, store.get(RECORD_KEY));
+        assertEquals(0, recordDeletes);
+        assertEquals(1, notifications);
+        assertEquals(1, stops);
+        assertEquals("no kill loop", 0, processEnds);
+        assertLoggedOnce("replays in this boot");
+    }
 
+    @Test
+    public void theReplayCapNotifiesOnlyOnce() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieAfterTheMessengerStarted();
+        bootLogin.run();
+        dieAndRestart();
+
+        assertFalse(bootLogin.run());
+
+        assertEquals(0, calls.size());
+        assertEquals(1, notifications);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+    }
+
+    @Test
+    public void aNewBootResetsTheReplayCount() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieAfterTheMessengerStarted();
+        bootLogin.run();
+        dieAndRestart();
+        bootCount++;
+
+        assertTrue(bootLogin.run());
+
+        assertTrue(methods().contains("LoginAccount"));
+    }
+
+    @Test
+    public void aNewVersionResetsTheReplayCount() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieAfterTheMessengerStarted();
+        versionCode++;
+
+        assertTrue(bootLogin.run());
+    }
+
+    @Test
+    public void aUiLoginResetsTheReplayCount() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieAfterTheMessengerStarted();
+
+        bootLogin.onNodeLogin(OTHER_NODE_LOGIN_OK);
+
+        assertFalse(store.containsKey(REPLAYS_KEY));
+        assertTrue(bootLogin.run());
+        assertEquals(0, notifications);
+    }
 
     @Test
     public void theBootLoginsOwnNodeLoginKeepsTheReplayCount() {
@@ -388,21 +648,204 @@ public class BootLoginTest {
 
         bootLogin.onNodeLogin(NODE_LOGIN_OK);
 
+        assertTrue(store.containsKey(REPLAYS_KEY));
     }
 
+    @Test
+    public void aFailedUiLoginKeepsTheReplayCount() {
+        replayThenDieAfterTheMessengerStarted();
 
+        bootLogin.onNodeLogin(OTHER_NODE_LOGIN_FAILED);
 
+        assertTrue(store.containsKey(REPLAYS_KEY));
+    }
 
+    // A resumed session (the UI adopted the boot login) rewrites the record: not a UI login
+    @Test
+    public void aResumedSessionsRecordWriteKeepsTheReplayCount() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieAfterTheMessengerStarted();
 
+        assertTrue(BootLogin.writeFromUi(recordStore, RECORD));
 
+        assertFalse(bootLogin.run());
+        assertEquals(0, calls.size());
+    }
 
+    /**
+     * A replay whose messenger starts, then after `uptimeMs` of elapsedRealtime the service
+     * handles a signal or call, then the process dies. No timer fires.
+     */
+    private void replayThenActiveThenDieAfter(long uptimeMs) {
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        elapsedMs += uptimeMs;
+        bootLogin.onSessionActivity();
+        dieAndRestart();
+    }
 
+    /**
+     * A replay whose process dies 5 s after its messenger started, then the phone dozes for
+     * 15 min of elapsedRealtime before the sticky restart (scheduled on uptime) runs.
+     */
+    private void replayThenDieQuicklyThenDoze() {
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        elapsedMs += 5_000L;
+        bootLogin.onSessionActivity();
+        dieAndRestart();
+        elapsedMs += 15 * 60_000L;
+    }
 
+    /** A replay whose process dies seconds after its messenger started (sticky backoff). */
+    private void replayThenDieQuickly() {
+        replayThenActiveThenDieAfter(5_000L);
+    }
 
+    @Test
+    public void quickDeathsSeparatedByALongDozeHitTheCapAndNotify() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieQuicklyThenDoze();
 
+        assertFalse(bootLogin.run());
 
+        assertEquals(0, calls.size());
+        assertEquals(1, notifications);
+    }
 
+    @Test
+    public void replaysThatEachRanHealthyForTenMinutesKeepReplaying() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) {
+            replayThenActiveThenDieAfter(BootLogin.HEALTHY_SESSION_MS);
+        }
 
+        assertTrue(bootLogin.run());
+
+        assertEquals(0, notifications);
+        assertTrue(methods().contains("LoginAccount"));
+    }
+
+    @Test
+    public void aHealthySessionLetsTheNextThreeReplaysRun() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT - 1; i++) replayThenDieQuickly();
+        replayThenActiveThenDieAfter(BootLogin.HEALTHY_SESSION_MS);
+
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) {
+            assertTrue("replay " + (i + 1) + " after the healthy session", bootLogin.run());
+            bootLogin.onNodeLogin(NODE_LOGIN_OK);
+            elapsedMs += 5_000L;
+            dieAndRestart();
+        }
+
+        assertFalse("quick deaths hit the cap again", bootLogin.run());
+        assertEquals(1, notifications);
+    }
+
+    @Test
+    public void aHealthySessionResetsTheCountWhileItIsAlive() {
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        assertTrue(store.containsKey(REPLAYS_KEY));
+
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS + 1_000L;
+        bootLogin.onSessionActivity();
+
+        assertFalse(store.containsKey(REPLAYS_KEY));
+    }
+
+    @Test
+    public void aHealthySessionResetsTheCountOnce() {
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+        bootLogin.onSessionActivity();
+        store.put(REPLAYS_KEY, BootLogin.runStamp(7, 42) + "#2");
+
+        elapsedMs += 60_000L;
+        bootLogin.onSessionActivity();
+
+        assertEquals(BootLogin.runStamp(7, 42) + "#2", store.get(REPLAYS_KEY));
+        assertLoggedOnce("I: boot login: the session ran");
+    }
+
+    @Test
+    public void activityBeforeTenMinutesKeepsTheCount() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) {
+            replayThenActiveThenDieAfter(BootLogin.HEALTHY_SESSION_MS - 1_000L);
+        }
+
+        assertFalse(bootLogin.run());
+
+        assertEquals(0, calls.size());
+        assertEquals(1, notifications);
+    }
+
+    @Test
+    public void activityBeforeTheMessengerStartedKeepsTheCount() {
+        assertTrue(bootLogin.run());
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+
+        bootLogin.onSessionActivity();
+
+        assertEquals(BootLogin.runStamp(7, 42) + "#1", store.get(REPLAYS_KEY));
+    }
+
+    @Test
+    public void activityWithoutABootLoginKeepsTheCount() {
+        store.put(REPLAYS_KEY, BootLogin.runStamp(7, 42) + "#2");
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+
+        bootLogin.onSessionActivity();
+
+        assertEquals(BootLogin.runStamp(7, 42) + "#2", store.get(REPLAYS_KEY));
+    }
+
+    @Test
+    public void quickDeathsHitTheCap() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT; i++) replayThenDieQuickly();
+
+        assertFalse(bootLogin.run());
+
+        assertEquals(0, calls.size());
+        assertEquals(1, notifications);
+    }
+
+    @Test
+    public void aMessengerRejectedTwiceWithAUiBoundStillCountsAHealthySession() {
+        for (int i = 0; i < BootLogin.MAX_REPLAYS_PER_BOOT - 1; i++) replayThenDieQuickly();
+        assertTrue(bootLogin.run());
+        uiBound = true;
+        failingMessengerStarts = 2;
+
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+        bootLogin.onSessionActivity();
+        dieAndRestart();
+        uiBound = false;
+
+        assertTrue("the UI's session ran healthy", bootLogin.run());
+    }
+
+    @Test
+    public void aReplayEntryFromAPreviousBootIsIgnored() {
+        store.put(REPLAYS_KEY, BootLogin.runStamp(6, 42) + "#3");
+
+        assertTrue(bootLogin.run());
+
+        assertEquals(BootLogin.runStamp(7, 42) + "#1", store.get(REPLAYS_KEY));
+    }
+
+    @Test
+    public void elapsedTimeAloneDoesNotResetAStoredCount() {
+        store.put(REPLAYS_KEY, BootLogin.runStamp(7, 42) + "#2");
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+
+        assertTrue(bootLogin.run());
+        assertEquals(BootLogin.runStamp(7, 42) + "#3", store.get(REPLAYS_KEY));
+        dieAndRestart();
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+
+        assertFalse("capped", bootLogin.run());
+        assertEquals(0, calls.size());
+    }
 
     @Test
     public void armsNoHealthyTimer() {
@@ -412,7 +855,26 @@ public class BootLoginTest {
         assertEquals(0, otherSchedules);
     }
 
+    @Test
+    public void aUiLoginBufferedWhileLoginAccountRanResetsTheReplayCount() {
+        replayThenDieAfterTheMessengerStarted();
+        nodeLoginsDuringLoginAccount.add(OTHER_NODE_LOGIN_OK);
 
+        assertTrue(bootLogin.run());
+
+        assertFalse(store.containsKey(REPLAYS_KEY));
+    }
+
+    @Test
+    public void aUiLoginBufferedBeforeARejectedAnswerResetsTheReplayCount() {
+        replayThenDieAfterTheMessengerStarted();
+        nodeLoginsDuringLoginAccount.add(OTHER_NODE_LOGIN_OK);
+        responses.put("LoginAccount", "{\"error\":\"already logged in\"}");
+
+        assertFalse(bootLogin.run());
+
+        assertFalse(store.containsKey(REPLAYS_KEY));
+    }
 
     @Test
     public void theBootLoginsOwnBufferedNodeLoginKeepsTheReplayCount() {
@@ -420,10 +882,48 @@ public class BootLoginTest {
 
         assertTrue(bootLogin.run());
 
+        assertTrue(store.containsKey(REPLAYS_KEY));
     }
 
+    @Test
+    public void anAttemptMarkerThatCannotBeWrittenUsesNoReplay() {
+        attemptWriteFails = true;
 
+        assertFalse(bootLogin.run());
 
+        assertFalse(store.containsKey(REPLAYS_KEY));
+    }
+
+    @Test
+    public void aReplayCountThatCannotBeWrittenLeavesNoAttemptMarker() {
+        replaysWriteFails = true;
+
+        assertFalse(bootLogin.run());
+
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+    }
+
+    @Test
+    public void aReplayCountReadErrorSkipsTheReplayAndKeepsTheRecord() {
+        replaysReadError = true;
+
+        assertFalse(bootLogin.run());
+
+        assertStoreErrorKeptTheRecord();
+        assertLoggedOnce("replay count");
+    }
+
+    @Test
+    public void aReplayCountThatCannotBeWrittenSkipsTheReplayAndKeepsTheRecord() {
+        replaysWriteFails = true;
+
+        assertFalse(bootLogin.run());
+
+        assertEquals(0, calls.size());
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, notifications);
+        assertEquals(1, stops);
+    }
 
     // ── Nothing to replay: stop, no notification ─────────────────────────────
 
@@ -485,6 +985,21 @@ public class BootLoginTest {
 
         assertEquals(0, notifications);
         assertEquals(0, stops);
+    }
+
+    @Test
+    public void aUiRestartingAfterAnInterruptedLoginSkipsTheReplayAndKeepsTheRecord() {
+        uiRestartAfterInterruptedLogin = true;
+
+        assertFalse(bootLogin.run());
+
+        assertEquals(0, calls.size());
+        assertEquals(0, loginStateQueries);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+        assertEquals(0, notifications);
+        assertEquals(0, stops);
+        assertEquals(1, logs.size());
     }
 
 
@@ -722,12 +1237,14 @@ public class BootLoginTest {
         assertEquals(0, processEnds);
         assertEquals(0, stops);
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertTrue(store.containsKey(ATTEMPT_KEY));
         assertEquals("re-armed", timeout, scheduled);
         assertEquals(BootLogin.LOGIN_TIMEOUT_MS, scheduledDelayMs);
 
         bootLogin.onNodeLogin(NODE_LOGIN_OK);
 
         assertTrue(methods().contains("CallPrivateRPC"));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertNull(scheduled);
     }
 
@@ -1133,6 +1650,19 @@ public class BootLoginTest {
 
         assertFalse(bootLogin.run());
 
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+        assertEquals(0, calls.size());
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, notifications);
+    }
+
+    @Test
+    public void aStopWhileTheReplayReadsTheStoreLeavesNoMarker() {
+        stopWhileReadingTheCredential = true;
+
+        assertFalse(bootLogin.run());
+
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertEquals(0, calls.size());
         assertEquals(RECORD, store.get(RECORD_KEY));
         assertEquals(0, notifications);
@@ -1152,10 +1682,25 @@ public class BootLoginTest {
         final JSONObject rpc = calls.get(methods.indexOf("CallPrivateRPC")).singleArg();
         assertEquals("wakuext_startMessenger", rpc.getString("method"));
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertEquals(0, notifications);
         assertEquals(0, stops);
     }
 
+    @Test
+    public void theMessengerStartsOffTheSignalThreadWithTheAttemptStillMarked() {
+        runBackgroundInline = false;
+        assertTrue(bootLogin.run());
+
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        assertFalse(methods().contains("CallPrivateRPC"));
+        assertTrue("a crash in the start still counts as the boot login's",
+                store.containsKey(ATTEMPT_KEY));
+
+        runBackground();
+        assertTrue(methods().contains("CallPrivateRPC"));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+    }
 
     @Test
     public void aUiLoginDoesNotStartTheMessenger() {
@@ -1187,6 +1732,7 @@ public class BootLoginTest {
         assertEquals(RECORD, store.get(RECORD_KEY));
         assertEquals(0, notifications);
         assertEquals(0, processEnds);
+        assertFalse(store.containsKey(ATTEMPT_KEY));
     }
 
     // A logged-in node must not live on in a cached process behind the failure notification
@@ -1199,6 +1745,7 @@ public class BootLoginTest {
 
         assertEquals(2, java.util.Collections.frequency(methods(), "CallPrivateRPC"));
         assertTimedOutOnce();
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertLoggedOnce("boot login failed");
     }
 
@@ -1225,6 +1772,7 @@ public class BootLoginTest {
         assertEquals(0, notifications);
         assertEquals(0, processEnds);
         assertEquals(0, stops);
+        assertFalse(store.containsKey(ATTEMPT_KEY));
     }
 
     // ── Round 2: an existing session, node.login attribution, destroy ────────
@@ -1239,6 +1787,7 @@ public class BootLoginTest {
         assertEquals(0, stops);
         assertEquals(0, notifications);
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
     }
 
     @Test
@@ -1252,6 +1801,7 @@ public class BootLoginTest {
         assertEquals(0, stops);
         assertEquals(0, notifications);
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertNull(scheduled);
     }
 
@@ -1291,6 +1841,17 @@ public class BootLoginTest {
         assertEquals(0, stops);
     }
 
+    @Test
+    public void aLoggedInStateDoesNotFailALeftoverAttempt() {
+        bootLogin.run();
+        dieAndRestart();
+        responses.put("GetLoginState", "{\"state\":\"loggedIn\",\"seq\":1,\"account\":{}}");
+
+        assertFalse(bootLogin.run());
+
+        assertEquals(0, notifications);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+    }
 
     @Test
     public void anUnknownLoginStateReplaysNothingAndKeepsTheRecord() {
@@ -1315,12 +1876,65 @@ public class BootLoginTest {
         assertEquals(0, notifications);
         assertEquals(0, recordDeletes);
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertNull(scheduled);
     }
 
+    @Test
+    public void aBootLoginDuringALoggedOutLoginsTeardownIsSkippedKeepingTheRecord() {
+        // status-go reads none while a logged-out login tears down, and refuses every login
+        replayThenDieAfterTheMessengerStarted();
+        final String replays = store.get(REPLAYS_KEY);
+        responses.put("GetLoginState", "{\"state\":\"none\",\"seq\":2,\"endingLoggedOut\":true}");
+        responses.put("LoginAccount", "{\"error\":\"a login is already in progress\"}");
 
+        assertFalse(bootLogin.run());
 
+        assertEquals("nothing sent into the teardown", 0, calls.size());
+        assertEquals("replay count unchanged", replays, store.get(REPLAYS_KEY));
+        // As for a login in progress: the teardown ends on its own, nothing to stop
+        assertEquals(0, stops);
+        assertEquals(0, notifications);
+        assertEquals(0, recordDeletes);
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
+        assertNull(scheduled);
+    }
 
+    @Test
+    public void aLoginRequestRejectedBusyHandsItsReplayBack() {
+        replayThenDieAfterTheMessengerStarted();
+        final String replays = store.get(REPLAYS_KEY);
+        responses.put("LoginAccount", "{\"error\":\"a login is already in progress\"}");
+
+        assertFalse(bootLogin.run());
+
+        assertEquals(replays, store.get(REPLAYS_KEY));
+    }
+
+    @Test
+    public void aLoginRequestRejectedBusyKeepsAUiLoginsReset() {
+        replayThenDieAfterTheMessengerStarted();
+        responses.put("LoginAccount", "{\"error\":\"a login is already in progress\"}");
+        runBackgroundInline = false;
+        nodeLoginsDuringLoginAccount.add(OTHER_NODE_LOGIN_OK);
+
+        assertFalse(bootLogin.run());
+        runBackground();
+
+        assertFalse("the UI login's reset stands", store.containsKey(REPLAYS_KEY));
+    }
+
+    @Test
+    public void aLoginRequestRejectedBusyKeepsAResetThatLandedFirst() {
+        replayThenDieAfterTheMessengerStarted();
+        responses.put("LoginAccount", "{\"error\":\"a login is already in progress\"}");
+        nodeLoginsDuringLoginAccount.add(OTHER_NODE_LOGIN_OK);
+
+        assertFalse(bootLogin.run());
+
+        assertFalse("the UI login's reset stands", store.containsKey(REPLAYS_KEY));
+    }
 
     @Test
     public void aLoginRequestRejectedAsAlreadyLoggedInIsNotAFailure() {
@@ -1332,6 +1946,7 @@ public class BootLoginTest {
         assertEquals(0, stops);
         assertEquals(0, notifications);
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
     }
 
     @Test
@@ -1342,10 +1957,12 @@ public class BootLoginTest {
 
         assertEquals(0, notifications);
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertTrue("still waiting", store.containsKey(ATTEMPT_KEY));
 
         bootLogin.onNodeLogin(NODE_LOGIN_OK);
 
         assertEquals(1, java.util.Collections.frequency(methods(), "CallPrivateRPC"));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertNull(scheduled);
     }
 
@@ -1372,6 +1989,7 @@ public class BootLoginTest {
         assertEquals(0, notifications);
         assertEquals(0, stops);
         assertEquals(RECORD, store.get(RECORD_KEY));
+        assertTrue("still waiting", store.containsKey(ATTEMPT_KEY));
         assertTrue(scheduled != null);
 
         bootLogin.onNodeLogin(OTHER_NODE_LOGIN_OK);
@@ -1387,6 +2005,7 @@ public class BootLoginTest {
         assertTrue(bootLogin.run());
 
         assertEquals(1, java.util.Collections.frequency(methods(), "CallPrivateRPC"));
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertNull("no timeout left pending", scheduled);
     }
 
@@ -1451,6 +2070,7 @@ public class BootLoginTest {
 
         assertFalse(methods().contains("LoginAccount"));
         assertNull(scheduled);
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertEquals(0, notifications);
     }
 
@@ -1543,6 +2163,7 @@ public class BootLoginTest {
 
         bootLogin.onStop();
 
+        assertFalse(store.containsKey(ATTEMPT_KEY));
         assertNull("no timeout left pending", scheduled);
         bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
         assertEquals(0, notifications);
