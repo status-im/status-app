@@ -69,6 +69,7 @@ RowLayout {
 
     onThreadIdChanged: d.reset()
     onCanEditChanged: if (!canEdit) d.reset()
+    onDeletePendingChanged: if (deletePending) d.reset()
 
     QtObject {
         id: d
@@ -131,9 +132,9 @@ RowLayout {
                 Accessible.name: placeholderText
                 font.bold: true
                 leftPadding: Theme.halfPadding
-                rightPadding: Theme.halfPadding + submitButton.width
-                topPadding: 3
-                bottomPadding: 3
+                rightPadding: Theme.halfPadding
+                topPadding: 4
+                bottomPadding: 4
                 readOnly: root.pending
                 onTextEdited: {
                     d.draft = text
@@ -159,25 +160,6 @@ RowLayout {
                 onActiveFocusChanged: {
                     if (!activeFocus)
                         d.reset()
-                }
-
-                StatusButton {
-                    id: submitButton
-                    objectName: "threadNameSubmitButton"
-                    icon.name: "checkmark"
-                    type: StatusRoundButton.Type.Primary
-                    size: StatusBaseButton.Size.XSmall
-                    height: parent.availableHeight
-                    width: height
-                    anchors.right: parent.right
-                    anchors.rightMargin: 4
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: parent.cursorVisible
-                    interactive: !!parent.text
-                    tooltip.orientation: StatusToolTip.Orientation.Bottom
-                    tooltip.text: qsTr("Rename thread")
-                    focusPolicy: Qt.NoFocus
-                    onClicked: parent.submit()
                 }
             }
         }
@@ -206,10 +188,39 @@ RowLayout {
         }
     }
 
+    StatusFlatButton {
+        id: cancelButton
+        objectName: "threadNameCancelButton"
+        Layout.preferredWidth: implicitWidth
+        Layout.preferredHeight: implicitHeight
+        icon.name: "close"
+        visible: d.editing
+        tooltip.text: qsTr("Cancel")
+        tooltip.orientation: StatusToolTip.Orientation.Bottom
+        focusPolicy: Qt.NoFocus
+        onClicked: d.reset()
+    }
+
+    StatusFlatButton {
+        id: submitButton
+        objectName: "threadNameSubmitButton"
+        Layout.preferredWidth: cancelButton.implicitWidth
+        Layout.preferredHeight: cancelButton.implicitHeight
+        icon.name: "check"
+        icon.width: 16
+        icon.height: 16
+        visible: d.editing
+        interactive: (root.editor?.text.length ?? 0) > 0
+        tooltip.text: qsTr("Rename thread")
+        tooltip.orientation: StatusToolTip.Orientation.Bottom
+        focusPolicy: Qt.NoFocus
+        onClicked: root.editor?.submit()
+    }
+
     StatusToolBarButton {
         id: menuButton
         objectName: "threadHeaderMenuButton"
-        visible: !!root.threadId
+        visible: !!root.threadId && !d.editing
         enabled: !root.pending && !root.deletePending
         focusPolicy: SQUtils.Utils.isMobile ? Qt.NoFocus : Qt.StrongFocus
         icon.name: "more"
