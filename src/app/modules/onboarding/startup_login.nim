@@ -102,8 +102,9 @@ proc declinesStartupSession*(state: LoginState, autoLoginSuppressed: bool): bool
   state == LoginState.LoggedIn and autoLoginSuppressed
 
 # logout returns its error, "" on success. status-go sets the login state to none before
-# a logout returns its error, so a failed logout re-reads it: not logged in means the
-# session is gone. Otherwise retried once. True when logged out. Blocks the main thread.
+# a logout returns its error, so a failed logout re-reads it: not logged in, or logged in
+# by another profile, means the session is gone. Otherwise retried once. True when logged
+# out. Blocks the main thread.
 proc logOutDeclinedSession*(keyUid: string, logout: proc(): string,
     readLoginState: proc(): LoginStateDto): bool =
   info "logging out the session of a signed-out profile", keyUid
@@ -118,7 +119,8 @@ proc logOutDeclinedSession*(keyUid: string, logout: proc(): string,
     let loginState = readLoginState()
     error "logging out the session of a signed-out profile failed", keyUid, attempt, error = err,
       loginState = loginState.state, readError = loginState.error
-    if not loginState.readFailed and loginState.state != LoginState.LoggedIn:
+    if not loginState.readFailed and (loginState.state != LoginState.LoggedIn or
+        loginState.account.keyUid != keyUid):
       return true
   false
 

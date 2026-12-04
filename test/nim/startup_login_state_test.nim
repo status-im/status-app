@@ -1432,6 +1432,13 @@ suite "a declined session: its logout":
       proc(): LoginStateDto = LoginStateDto(error: "read failed"))
     check logouts == 2
 
+  # The declined session ended, another profile's session replaced it: never signed out.
+  test "a failed logout, another profile logged in since: logged out, not retried":
+    var logouts = 0
+    check logOutDeclinedSession("0xsignedout", proc(): string = (inc logouts; "logout failed"),
+      proc(): LoginStateDto = loggedIn(2, "0xother"))
+    check logouts == 1
+
   test "the user's dropped request, the failed logout ended the session: try again":
     var startup = initStartupLogin(LoginState.None, seq = 0)
     check startup.loginRequestFailed("already logged in",
