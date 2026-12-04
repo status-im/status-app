@@ -361,10 +361,10 @@ public final class BootLogin {
 
     /**
      * No node.login in time. A boot login status-go still runs (migrations) keeps waiting:
-     * killing it would leave the database dirty. So does one logged in whose node.login is
-     * still to come, one logged out and still tearing down, and an unreadable login state. A
-     * newer login means the boot login was logged out: it is abandoned, that login owns the
-     * session and the record.
+     * killing it would leave the database dirty. So do one logged out and still tearing down,
+     * and an unreadable login state. One logged in had its node.login missed: its messenger
+     * starts. A newer login means the boot login was logged out: it is abandoned, that login
+     * owns the session and the record.
      */
     private void onLoginTimeout() {
         final long seq;
@@ -379,8 +379,15 @@ public final class BootLogin {
             if (takeAwaitingNodeLogin(null)) host.warn("boot login abandoned: a newer login (seq " + stateSeq + ") runs");
             return;
         }
-        final boolean bootLoginRuns = stateSeq == seq && ("inProgress".equals(kind) || "loggedIn".equals(kind)
-                || state.optBoolean("endingLoggedOut", false));
+        final boolean endingLoggedOut = !kind.isEmpty() && state.optBoolean("endingLoggedOut", false);
+        if (stateSeq == seq && "loggedIn".equals(kind) && !endingLoggedOut) {
+            if (!takeAwaitingNodeLogin(null)) return;
+            host.warn("boot login: logged in without its node.login, starting the messenger");
+            bootLoginOutcome(true);
+            pauseIfHidden();
+            return;
+        }
+        final boolean bootLoginRuns = stateSeq == seq && ("inProgress".equals(kind) || endingLoggedOut);
         if (kind.isEmpty() || bootLoginRuns) {
             host.warn("boot login still " + (kind.isEmpty() ? "unknown" : kind) + " after "
                     + LOGIN_TIMEOUT_MS + " ms, waiting");
