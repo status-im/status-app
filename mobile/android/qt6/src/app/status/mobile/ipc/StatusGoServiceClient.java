@@ -34,7 +34,6 @@ public final class StatusGoServiceClient {
     private static final String LOGIN_INTERRUPTED_PID = "writer_pid";
     private static final String LOGIN_INTERRUPTED_AT = "written_at";
     private static final String LOGIN_INTERRUPTED_BOOT = "boot_id";
-    private static final String LOGIN_INTERRUPTED_TAKEN = "taken_written_at";
 
     private static volatile StatusGoServiceClient sInstance;
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
@@ -173,11 +172,9 @@ public final class StatusGoServiceClient {
     }
 
     private static long bootId(Context context) {
-        final int bootCount = android.provider.Settings.Global.getInt(
+        return android.provider.Settings.Global.getInt(
                 context.getApplicationContext().getContentResolver(),
-                android.provider.Settings.Global.BOOT_COUNT, -1);
-        return LoginInterruptedMarker.bootId(bootCount, System.currentTimeMillis(),
-                SystemClock.elapsedRealtime());
+                android.provider.Settings.Global.BOOT_COUNT, 0);
     }
 
     // Written by the dying UI process, read by the next one: commit() and a multi-process read
@@ -189,20 +186,12 @@ public final class StatusGoServiceClient {
             @Override public void write(int writerPid, long bootId, long writtenAt) {
                 prefs.edit().putInt(LOGIN_INTERRUPTED_PID, writerPid)
                         .putLong(LOGIN_INTERRUPTED_BOOT, bootId)
-                        .putLong(LOGIN_INTERRUPTED_AT, writtenAt)
-                        .remove(LOGIN_INTERRUPTED_TAKEN).commit();
+                        .putLong(LOGIN_INTERRUPTED_AT, writtenAt).commit();
             }
             @Override public int writerPid() { return prefs.getInt(LOGIN_INTERRUPTED_PID, 0); }
             @Override public long bootId() { return prefs.getLong(LOGIN_INTERRUPTED_BOOT, 0L); }
             @Override public long writtenAt() { return prefs.getLong(LOGIN_INTERRUPTED_AT, 0L); }
             @Override public void clear() { prefs.edit().clear().commit(); }
-            @Override public void taken(long bootId, long writtenAt) {
-                prefs.edit().clear().putLong(LOGIN_INTERRUPTED_BOOT, bootId)
-                        .putLong(LOGIN_INTERRUPTED_TAKEN, writtenAt).commit();
-            }
-            @Override public long takenMarkWrittenAt() {
-                return prefs.getLong(LOGIN_INTERRUPTED_TAKEN, 0L);
-            }
         };
     }
 
