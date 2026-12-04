@@ -69,6 +69,8 @@ public:
     // tst_StatusImage::test_privateDprHookActive fails if it stops being called.
     // Called by QQuickImageBase::load() when sourceSize is valid or the source is scalable,
     // and again by QQuickImageBase::itemChange() after a DPR change reload.
+    // RenderSizedImage::itemChange() also relies on the private
+    // devicePixelRatioForLoading() (Qt 6.12), see there.
     bool updateDevicePixelRatio(qreal targetDevicePixelRatio, bool scalable) override
     {
         providerOptions.setPreserveAspectRatioFit(fillMode == QQuickImage::PreserveAspectFit);
@@ -487,8 +489,10 @@ void RenderSizedImage::itemChange(ItemChange change, const ItemChangeData& value
             && RenderSizedImagePrivate::decodeBoxFor(d->sourcesize,
                                                      d->decodeRatioFor(value.realValue))
                == d->decodeBox;
-    if (sameDecode)
+    if (sameDecode) {
+        // Qt 6.12's updatePolish() reloads when the ratio loaded for differs from the window's
+        d->devicePixelRatioForLoading();
         QQuickItem::itemChange(change, value);
-    else
+    } else
         QQuickImage::itemChange(change, value);
 }
