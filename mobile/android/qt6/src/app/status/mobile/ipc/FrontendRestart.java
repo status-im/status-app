@@ -16,6 +16,8 @@ final class FrontendRestart {
     static final int QUICK_RESTARTS_CAP = 2;
     // Without a death this long after a successful messenger start: healthy, the count resets
     static final long HEALTHY_SESSION_MS = 10 * 60_000L;
+    // Crash loops restart within seconds: a count older than this is not one
+    static final long QUICK_RESTART_WINDOW_MS = 30 * 60_000L;
 
     /** The restarts since the last healthy session, kept across UI processes. */
     interface RestartCount {
@@ -172,15 +174,17 @@ final class FrontendRestart {
      */
     void sessionActivity() {
         final long startedAt = messengerStartedAt.get();
-        if (startedAt < 0) return;
-        if (platform.elapsedRealtimeMs() - startedAt < HEALTHY_SESSION_MS) return;
+        if (!healthy(startedAt)) return;
         if (!messengerStartedAt.compareAndSet(startedAt, -1)) return;
         platform.restartCount().clear();
     }
 
-    /** Now, or once the UI is visible again. */
+    /**
+     * Now, or once the UI is visible again. A session healthy when its service went away resets
+     * the count first: in the background the UI makes no calls, so sessionActivity never ran.
+     */
     void restart(String reason) {
-        messengerStartedAt.set(-1);
+        if (healthy(messengerStartedAt.getAndSet(-1))) platform.restartCount().clear();
         if (hasUiVisibilityHint && uiVisible) now(reason);
         else lostWhileHidden = true;
     }
@@ -207,10 +211,16 @@ final class FrontendRestart {
         return false;
     }
 
-    // Counted in this boot only
+    private boolean healthy(long messengerStartedAt) {
+        return messengerStartedAt >= 0
+                && platform.elapsedRealtimeMs() - messengerStartedAt >= HEALTHY_SESSION_MS;
+    }
+
+    // Counted in this boot and the crash-loop window only
     private static int quickRestarts(RestartCount count, long bootId, long now) {
         final int n = count.count();
         if (n <= 0 || count.bootId() != bootId || count.writtenAt() > now) return 0;
+        if (now - count.writtenAt() >= QUICK_RESTART_WINDOW_MS) return 0;
         return n;
     }
 }
