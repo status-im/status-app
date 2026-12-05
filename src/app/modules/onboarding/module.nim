@@ -576,8 +576,10 @@ proc abandonRequest[T](self: Module[T]) =
 
 # Logged in, the session's node.login (if any) is not to come for the UI: adopt it
 # directly. The messenger start that follows is the onboarding flow's.
-proc adoptSessionDirectly[T](self: Module[T], account: AccountDto) =
+# own: the flow's own login's session.
+proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   info "adopting the logged-in session", keyUid = account.keyUid
+  self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, own)
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -610,14 +612,14 @@ method onLoginRequestFailed*[T](self: Module[T], error: string) =
     info "login request rejected, the flow's own login is logged in", error
     self.postLoginTasks.resumeOwnLogin()
     self.view.loginAdopted()
-    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account)
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = true)
   of LoginAdoption.AdoptedSession:
     info "login request rejected, adopting the logged-in session", error
     # The rejected request's flow (e.g. a password typed during the boot login) never
     # logs in: none of its post-login work runs, also what it queues after this rejection.
     self.abandonRequest()
     self.view.loginAdopted()
-    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account)
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = false)
   of LoginAdoption.Adopted, LoginAdoption.AdoptedReplay:
     info "login request rejected, adopting the running login", error, adoption = $adoption
     # Not the flow's login, also for a pairing (its own login finished before the request).
@@ -637,9 +639,9 @@ proc recheckWaitingLogin[T](self: Module[T]) =
       warn "the login state re-read failed, still waiting", error = self.startupLogin.lastLoginState.error
   of LoginRecheck.OwnSession:
     self.postLoginTasks.resumeOwnLogin()
-    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account)
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = true)
   of LoginRecheck.AdoptedSession:
-    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account)
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = false)
   of LoginRecheck.EndedReplay:
     let endedSeq = self.startupLogin.lastLoginState.seq
     if not self.replayIgnoredNodeLogin(endedSeq):

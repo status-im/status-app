@@ -48,6 +48,11 @@ proc requestAccepted*(self: var SessionFlow, seq: uint64) =
 proc nodeLoggedIn*(self: var SessionFlow, seq: uint64, own: bool) =
   self.loggedIn = if own: self.bySeq.getOrDefault(seq, OnboardingFlow.Unknown) else: OnboardingFlow.Unknown
 
+# A session adopted directly, with no node.login for the UI: like nodeLoggedIn. own: the
+# session of the UI's own login (its seq).
+proc sessionAdopted*(self: var SessionFlow, seq: uint64, own: bool) =
+  self.nodeLoggedIn(seq, own)
+
 proc nodeLoginFailed*(self: var SessionFlow, seq: uint64) =
   self.bySeq.del(seq)
 

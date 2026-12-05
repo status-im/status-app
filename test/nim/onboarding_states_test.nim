@@ -74,6 +74,29 @@ suite "SessionFlow: the flow of the session that logged in":
     flow.nodeLoggedIn(2, own = true)
     check not flow.marksProfileFresh()
 
+# A session adopted directly, with no node.login for the UI, takes the flow like a node.login.
+suite "SessionFlow: a session adopted directly":
+
+  test "another login's session drops the flow of an earlier own session":
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    flow.requestAccepted(1)
+    flow.nodeLoggedIn(1, own = true)
+    check flow.marksProfileFresh()
+    flow.sessionAdopted(2, own = false)
+    check not flow.marksProfileFresh()
+
+  test "the UI's own session takes the flow of its accepted login, not of a later request":
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    flow.requestAccepted(4)
+    flow.loginRequested()
+    flow.sessionAdopted(4, own = true)
+    check flow.marksProfileFresh()
+
+  test "own, with no accepted login of that seq: creates nothing":
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    flow.sessionAdopted(4, own = true)
+    check not flow.marksProfileFresh()
+
 proc readLoginState(dto: LoginStateDto): proc(): LoginStateDto =
   proc(): LoginStateDto = dto
 
