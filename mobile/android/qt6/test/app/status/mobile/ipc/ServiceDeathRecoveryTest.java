@@ -312,6 +312,70 @@ public class ServiceDeathRecoveryTest {
     }
 
     @Test
+    public void aNodeLoginWithAnErrorEndsTheLogin() {
+        call("LoginAccount", "dek");
+
+        recovery.signalReceived(ByteBuffer.wrap(("{\"type\":\"node.login\",\"epoch\":1,"
+                + "\"event\":{\"error\":\"invalid password\"},\"timestamp\":1}")
+                .getBytes(StandardCharsets.UTF_8)));
+
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void aNodeLoginSignalWithoutAnErrorKeepsTheLoginOpenUntilTheMessengerStart() {
+        call("LoginAccount", "dek");
+
+        recovery.signalReceived(ByteBuffer.wrap(("{\"type\":\"node.login\",\"epoch\":1,"
+                + "\"event\":{\"settings\":{}},\"timestamp\":1}")
+                .getBytes(StandardCharsets.UTF_8)));
+
+        assertTrue(recovery.serviceLost());
+    }
+
+    @Test
+    public void aLogoutEndsTheLoginWindow() {
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+
+        call("Logout", "");
+
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void aLogoutEndsALoginBeforeNodeLogin() {
+        call("LoginAccount", "dek");
+
+        call("Logout", "");
+
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void aFailedLogoutKeepsTheLoginWindow() {
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+        service.script.add("{\"error\":\"logout failed\"}");
+
+        call("Logout", "");
+
+        assertTrue(recovery.serviceLost());
+    }
+
+    @Test
+    public void aLogoutAnswerMadeOnThisSideKeepsTheLoginWindow() {
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+        service.clientSideAnswer = "{\"result\":\"made here\"}";
+        service.script.add(service.clientSideAnswer);
+
+        call("Logout", "");
+
+        assertTrue(recovery.serviceLost());
+    }
+
+    @Test
     public void aDeathUnderTheMessengerStartAfterNodeLoginIsADeathDuringTheLogin() {
         call(INIT, "a");
         call("LoginAccount", "dek");

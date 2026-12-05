@@ -92,6 +92,17 @@ public class FrontendRestartTest {
         process.serviceGone(false, DISCONNECTED);
     }
 
+    /** A UI process that never starts the messenger; the service dies after sessionMs. */
+    private void deathWithoutAMessengerStart(long sessionMs) {
+        final FrontendRestart process = visibleProcess();
+        platform.nowMs += sessionMs;
+        process.serviceGone(false, DISCONNECTED);
+    }
+
+    private static ByteBuffer utf8(String json) {
+        return ByteBuffer.wrap(json.getBytes(StandardCharsets.UTF_8));
+    }
+
     private static List<String> relaunches(String... reasons) {
         final List<String> calls = new ArrayList<>();
         for (String r : reasons) {
@@ -208,6 +219,83 @@ public class FrontendRestartTest {
         visibleProcess().now("a");
 
         assertEquals(1, platform.restarts.count);
+    }
+
+    @Test
+    public void aSessionHealthyWhenTheServiceDiesResetsTheCountWithoutACall() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+        final FrontendRestart process = visibleProcess();
+        process.messengerStarted();
+        process.uiVisibility(false);
+        platform.nowMs += 3 * 60 * 60_000L;
+
+        process.serviceGone(false, DISCONNECTED);
+
+        assertEquals(0, platform.restarts.count);
+        assertTrue(process.uiVisibility(true));
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED, FrontendRestart.LOST_WHILE_HIDDEN),
+                platform.calls);
+    }
+
+    @Test
+    public void restartsFarApartAreNotQuick() {
+        deathWithoutAMessengerStart(30_000L);
+        deathWithoutAMessengerStart(2 * 24 * 60 * 60_000L);
+
+        deathWithoutAMessengerStart(2 * 24 * 60 * 60_000L);
+
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED, DISCONNECTED), platform.calls);
+    }
+
+    @Test
+    public void aCountOlderThanTheCrashLoopWindowIsIgnored() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+
+        deathWithoutAMessengerStart(FrontendRestart.QUICK_RESTART_WINDOW_MS);
+
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED, DISCONNECTED), platform.calls);
+        assertEquals(1, platform.restarts.count);
+    }
+
+    @Test
+    public void aFailedNodeLoginLeavesNoLoginWindowForALaterDeath() {
+        restart.connected();
+        restart.uiVisibility(true);
+        login();
+        recovery.signalReceived(utf8("{\"type\":\"node.login\",\"epoch\":3,"
+                + "\"event\":{\"error\":\"invalid password\"},\"timestamp\":1}"));
+
+        restart.serviceGone(false, DISCONNECTED);
+
+        assertEquals(relaunches(DISCONNECTED), platform.calls);
+    }
+
+    @Test
+    public void aDeathAfterASuccessfulNodeLoginSignalBeforeTheMessengerStartMarksTheLogin() {
+        restart.connected();
+        restart.uiVisibility(true);
+        login();
+        recovery.signalReceived(utf8("{\"type\":\"node.login\",\"epoch\":3,"
+                + "\"event\":{\"settings\":{\"error\":\"x\"}},\"timestamp\":1}"));
+
+        restart.serviceGone(false, DISCONNECTED);
+
+        assertEquals(relaunches("mark:" + DURING_LOGIN), platform.calls);
+    }
+
+    @Test
+    public void aDeathAfterALogoutEndedTheSessionIsNotADeathDuringTheLogin() {
+        restart.connected();
+        restart.uiVisibility(true);
+        login();
+        recovery.signalReceived(ServiceDeathRecovery.NODE_LOGIN_SIGNAL);
+        recovery.call(new ServiceDeathRecoveryLogin(), "Logout", ByteBuffer.allocate(0));
+
+        restart.serviceGone(false, DISCONNECTED);
+
+        assertEquals(relaunches(DISCONNECTED), platform.calls);
     }
 
     @Test
