@@ -645,13 +645,14 @@ method onAccountLoginError*[T](self: Module[T], error: string) =
 method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
   self.startupLogin.requestAccepted(loginSeq)
   self.postLoginTasks.requestAccepted()
-  self.sessionFlow.requestAccepted(loginSeq)
+  self.sessionFlow.requestAccepted()
   self.releaseHeldRequest()
   self.updateLoginRecheck()
 
-# The rejected request never logs in: none of its post-login work runs.
+# The rejected request never logs in: none of its post-login work runs, it creates nothing.
 proc abandonRequest[T](self: Module[T]) =
   self.postLoginTasks.abandon()
+  self.sessionFlow.loginRequested()
 
 # Logged in, the session's node.login (if any) is not to come for the UI: adopt it
 # directly. The messenger start that follows is the onboarding flow's.
@@ -786,16 +787,16 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
       else:
         self.view.adoptedLoginFailed(err)
       return
-    self.sessionFlow.nodeLoginFailed(loginSeq)
     self.onAccountLoginError(err)
     return
+  self.sessionFlow.nodeLoginAdmitted(owner)
   info "account logged in", keyUid = account.keyUid
   if self.startupLogin.isZeroOnboardedLogin(loginSeq):
     self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
     self.postLoginTasks.zeroOnboardedLoggedIn()
   else:
     self.postLoginTasks.nodeLoggedIn()
-  self.sessionFlow.nodeLoggedIn(loginSeq, own = owner == NodeLoginOwner.Own)
+  self.sessionFlow.nodeLoggedIn()
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -860,7 +861,6 @@ method onKeycardAccountConverted*[T](self: Module[T], success: bool) =
   self.view.setConvertKeycardAccountRestartRequired(restartRequired)
   self.view.setConvertKeycardAccountState(state)
   discard self.generalService.logout()
-  self.sessionFlow.loggedOut()
   # Logged out: the login screen binds the selected profile's settings again.
   self.accountsService.clear()
   if success and not restartRequired:

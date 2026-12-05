@@ -3,7 +3,7 @@ import unittest, json, options
 import app_service/service/accounts/dto/accounts
 import app/modules/onboarding/startup_login
 from app/modules/onboarding/states import LoginMethod, OnboardingFlow, SessionFlow,
-  loginRequested, sessionAdopted, marksProfileFresh
+  loginRequested, sessionAdopted, marksProfileFresh, nodeLoggedIn, requestAccepted
 
 proc reader(dto: LoginStateDto): proc(): LoginStateDto =
   proc(): LoginStateDto = dto
@@ -958,6 +958,7 @@ suite "startup login: a session adopted directly takes its own flow only":
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
     startup.requestSent(silent = false)
     startup.requestAccepted(2'u64)
+    flow.requestAccepted()
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xnew"))
     check adoption == LoginAdoption.OwnSession
@@ -969,6 +970,7 @@ suite "startup login: a session adopted directly takes its own flow only":
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
     startup.requestSent(silent = false)
     startup.requestAccepted(2'u64)
+    flow.requestAccepted()
     startup.requestSent(silent = false)
     check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR,
       proc(): LoginStateDto = ending(2)) == LoginAdoption.WaitForGate
@@ -992,6 +994,7 @@ suite "startup login: a session adopted directly takes its own flow only":
     var flow = SessionFlow()
     startup.zeroOnboardingRequestSent()
     startup.requestAccepted(3'u64)
+    flow.requestAccepted()
     flow.loginRequested()
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(3, "0xzero"))
@@ -1004,7 +1007,43 @@ suite "startup login: a session adopted directly takes its own flow only":
     flow.loginRequested()
     startup.requestSent(silent = false)
     startup.requestAccepted(2'u64)
+    flow.requestAccepted()
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xme"))
     flow.adopt(startup, adoption)
     check not flow.marksProfileFresh()
+
+  # A plain login of A logged in, its messenger start failed; "Create profile" is rejected.
+  test "a plain login's own session, a creation rejected after its node.login: not fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var flow = SessionFlow()
+    flow.loginRequested()
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2'u64)
+    flow.requestAccepted()
+    let owner = startup.classifyNodeLogin(2)
+    flow.nodeLoginAdmitted(owner)
+    flow.nodeLoggedIn()
+    flow.requested = OnboardingFlow.CreateProfileWithPassword
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xA"))
+    check adoption == LoginAdoption.OwnSession
+    flow.adopt(startup, adoption)
+    check not flow.marksProfileFresh()
+
+  # A creation logged in, its messenger start failed; a plain login retry is rejected.
+  test "a creation's own session, a plain login rejected after its node.login: fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2'u64)
+    flow.requestAccepted()
+    let owner = startup.classifyNodeLogin(2)
+    flow.nodeLoginAdmitted(owner)
+    flow.nodeLoggedIn()
+    flow.loginRequested()
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xnew"))
+    check adoption == LoginAdoption.OwnSession
+    flow.adopt(startup, adoption)
+    check flow.marksProfileFresh()
