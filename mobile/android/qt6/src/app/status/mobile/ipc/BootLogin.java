@@ -31,6 +31,12 @@ public final class BootLogin {
      */
     static final long LOGIN_TIMEOUT_MS = 5 * 60_000L;
 
+    /** How long ending the process after failed messenger starts waits on an unreadable login state. */
+    static final long OWNERSHIP_RECHECK_MS = 60_000L;
+
+    /** Whether the boot login still owns status-go's session. */
+    private enum Ownership { OWNED, LOST, UNKNOWN }
+
     /** status-go's rejections of a login request over another login (pkg/backend/login_state.go). */
     private static final String ERR_LOGIN_IN_PROGRESS = "a login is already in progress";
     private static final String ERR_ALREADY_LOGGED_IN = "already logged in";
@@ -132,6 +138,8 @@ public final class BootLogin {
     private boolean earlyPause;
     /** ACTION_STOP or destroy: no replay may start. */
     private boolean stopping;
+    /** Ending the process waits for a readable login state. */
+    private Runnable pendingOwnershipRecheck;
 
     BootLogin(boolean enabled, Store store, StatusGo statusGo, Host host) {
         this.enabled = enabled;
@@ -302,10 +310,14 @@ public final class BootLogin {
 
     /** ACTION_STOP or the service being destroyed: a pending boot login is abandoned. */
     void onStop() {
+        final Runnable recheck;
         synchronized (lock) {
             stopping = true;
+            recheck = pendingOwnershipRecheck;
+            pendingOwnershipRecheck = null;
         }
         takeAwaitingNodeLogin(null);
+        if (recheck != null) host.cancel(recheck);
     }
 
     /** Whether the boot-login record JSON names keyUid as its profile. */
@@ -325,7 +337,7 @@ public final class BootLogin {
 
     /** Queued before the pause, so the pause applies to a started messenger. */
     private void bootLoginOutcome(boolean loggedIn, long seq) {
-        host.execute(loggedIn ? this::startMessenger : () -> failUnlessSuperseded(seq));
+        host.execute(loggedIn ? () -> startMessenger(seq) : () -> failUnlessSuperseded(seq));
     }
 
     /** A newer login may have run since the node.login error: it owns the session and the record. */
@@ -333,28 +345,77 @@ public final class BootLogin {
         final JSONObject state = parse(statusGo.call("GetLoginState", "[]"));
         final long stateSeq = state == null || state.optString("state", "").isEmpty() ? -1 : state.optLong("seq", -1);
         if (stateSeq > seq) {
-            abandoned(stateSeq);
+            abandoned("a newer login (seq " + stateSeq + ") runs");
             return;
         }
         fail("node.login error");
     }
 
-    private void abandoned(long newerSeq) {
-        host.warn("boot login abandoned: a newer login (seq " + newerSeq + ") runs");
+    private void abandoned(String reason) {
+        host.warn("boot login abandoned: " + reason);
     }
 
     /**
      * Starts the messenger as the UI does after its login, retrying once (status-go undoes a
-     * failed start). After a second failure a bound UI keeps the session (its own start retries);
-     * with none the process ends rather than keep a logged-in node in a cached process.
+     * failed start). The UI may have signed the boot login out and started a newer login since
+     * node.login: then nothing starts. After a second failure a bound UI keeps the session (its
+     * own start retries); with none the process ends rather than keep a logged-in node in a
+     * cached process.
      */
-    private void startMessenger() {
-        final boolean started = messengerStarted() || messengerStarted();
-        if (!started && !host.uiBound()) {
+    private void startMessenger(long seq) {
+        if (ownership(seq) == Ownership.LOST) return;
+        if (!messengerStarted() && !messengerStarted()) endProcessUnlessSuperseded(seq);
+    }
+
+    /**
+     * Ends the process only while no UI is bound and the boot login owns the session; an
+     * unreadable login state waits and checks again.
+     */
+    private void endProcessUnlessSuperseded(long seq) {
+        if (host.uiBound()) {
+            host.warn("boot login: wakuext_startMessenger rejected twice, left to the bound UI");
+            return;
+        }
+        final Ownership ownership = ownership(seq);
+        if (ownership == Ownership.OWNED) {
             failEndingProcess("wakuext_startMessenger rejected twice");
             return;
         }
-        if (!started) host.warn("boot login: wakuext_startMessenger rejected twice, left to the bound UI");
+        if (ownership == Ownership.LOST) return;
+        final Runnable recheck = () -> host.execute(() -> recheckOwnership(seq));
+        synchronized (lock) {
+            if (stopping) return;
+            pendingOwnershipRecheck = recheck;
+        }
+        host.warn("boot login: wakuext_startMessenger rejected twice, login state unreadable, checking again in "
+                + OWNERSHIP_RECHECK_MS + " ms");
+        host.schedule(recheck, OWNERSHIP_RECHECK_MS);
+    }
+
+    private void recheckOwnership(long seq) {
+        synchronized (lock) {
+            if (stopping || pendingOwnershipRecheck == null) return;
+            pendingOwnershipRecheck = null;
+        }
+        endProcessUnlessSuperseded(seq);
+    }
+
+    /** LOST is logged as an abandon: a newer login runs, or the boot login was logged out. */
+    private Ownership ownership(long seq) {
+        final JSONObject state = parse(statusGo.call("GetLoginState", "[]"));
+        final String kind = state == null ? "" : state.optString("state", "");
+        if (kind.isEmpty()) return Ownership.UNKNOWN;
+        final long stateSeq = state.optLong("seq", -1);
+        if (stateSeq > seq) {
+            abandoned("a newer login (seq " + stateSeq + ") runs");
+            return Ownership.LOST;
+        }
+        if (stateSeq != seq) return Ownership.UNKNOWN;
+        if ("none".equals(kind) || state.optBoolean("endingLoggedOut", false)) {
+            abandoned("it was logged out");
+            return Ownership.LOST;
+        }
+        return "loggedIn".equals(kind) ? Ownership.OWNED : Ownership.UNKNOWN;
     }
 
     private boolean messengerStarted() {
@@ -393,7 +454,7 @@ public final class BootLogin {
         final String kind = state == null ? "" : state.optString("state", "");
         final long stateSeq = kind.isEmpty() ? -1 : state.optLong("seq", -1);
         if (stateSeq > seq) {
-            if (takeAwaitingNodeLogin(null)) abandoned(stateSeq);
+            if (takeAwaitingNodeLogin(null)) abandoned("a newer login (seq " + stateSeq + ") runs");
             return;
         }
         final boolean endingLoggedOut = !kind.isEmpty() && state.optBoolean("endingLoggedOut", false);
