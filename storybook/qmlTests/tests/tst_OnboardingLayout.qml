@@ -189,10 +189,13 @@ Item {
                 signal loginCredentialUnverified()
             }
 
+            // false: login requests get no simulated answer
+            property bool simulateLoginResult: true
+
             onLoginRequested: (keyUid, method, data) => {
                 // SIMULATION: emit an error in case of wrong password/PIN (a DEK is taken as valid)
-                if ((method === Onboarding.LoginMethod.Password && !data.dek && data.password !== mockDriver.dummyNewPassword) ||
-                    (method === Onboarding.LoginMethod.Keycard && data.pin !== mockDriver.existingPin) ){
+                if (simulateLoginResult && ((method === Onboarding.LoginMethod.Password && !data.dek && data.password !== mockDriver.dummyNewPassword) ||
+                    (method === Onboarding.LoginMethod.Keycard && data.pin !== mockDriver.existingPin))) {
                     onboardingStore.accountLoginError("", true)
                 }
             }
@@ -746,6 +749,80 @@ Item {
             compare(passwordBox.detailedError, "the login already running failed")
             passwordInput.text = "typed"
             compare(loginButton.enabled, true)
+        }
+
+        function test_autoLogin_declinedSessionKeepsTheNextLoginError_data() {
+            return [{ tag: "busy rejection by a signed-out profile's session" }]
+        }
+
+        // The silent attempt rejected by a declined session never gets its login error:
+        // the next one (a password typed on the login screen) must still be shown.
+        function test_autoLogin_declinedSessionKeepsTheNextLoginError() {
+            controlUnderTest.onboardingStore.loginAccountsModel = loginAccountsModel
+            controlUnderTest.restartFlow()
+            const page = getCurrentPage(controlUnderTest.stack, LoginScreen)
+            findChild(page, "loginUserSelector").setSelection("uid_1")
+
+            controlUnderTest.simulateLoginResult = false
+            setupAutoLogin("uid_1", "dek:" + dummyDekHex)
+            tryCompare(loginSpy, "count", 1)
+
+            controlUnderTest.onboardingStore.loginCredentialUnverified()
+            controlUnderTest.onboardingStore.adoptedLoginFailed("")
+            controlUnderTest.onboardingStore.accountLoginError("login failed", false)
+
+            compare(findChild(page, "passwordBox").detailedError, "login failed")
+        }
+
+        function test_declinedSession_dropsTheTypedLogin_data() {
+            return [{ tag: "typed login dropped by a signed-out profile's session" }]
+        }
+
+        // A typed login dropped by a declined session was never tried: "try again" on
+        // the login screen, also after a silent attempt that session declined first.
+        function test_declinedSession_dropsTheTypedLogin() {
+            controlUnderTest.onboardingStore.loginAccountsModel = loginAccountsModel
+            controlUnderTest.restartFlow()
+            const page = getCurrentPage(controlUnderTest.stack, LoginScreen)
+            findChild(page, "loginUserSelector").setSelection("uid_1")
+
+            controlUnderTest.simulateLoginResult = false
+            setupAutoLogin("uid_1", "dek:" + dummyDekHex)
+            tryCompare(loginSpy, "count", 1)
+            controlUnderTest.onboardingStore.adoptedLoginFailed("")
+            compare(controlUnderTest.consumeAutoLoginFailure(), "")
+
+            controlUnderTest.onboardingStore.loginCredentialUnverified()
+            controlUnderTest.onboardingStore.accountLoginError("Please try again", false)
+
+            compare(findChild(page, "passwordBox").detailedError, "Please try again")
+        }
+
+        function test_autoLogin_declinedSessionRetryErrorIsSilent_data() {
+            return [{ tag: "silent attempt dropped by a signed-out profile's session" }]
+        }
+
+        // The silent attempt dropped by a declined session: its try-again error is not
+        // shown, its credential kept, the next login error shown.
+        function test_autoLogin_declinedSessionRetryErrorIsSilent() {
+            controlUnderTest.onboardingStore.loginAccountsModel = loginAccountsModel
+            controlUnderTest.restartFlow()
+            const page = getCurrentPage(controlUnderTest.stack, LoginScreen)
+            findChild(page, "loginUserSelector").setSelection("uid_1")
+
+            controlUnderTest.simulateLoginResult = false
+            setupAutoLogin("uid_1", "dek:" + dummyDekHex)
+            tryCompare(loginSpy, "count", 1)
+
+            controlUnderTest.onboardingStore.loginCredentialUnverified()
+            controlUnderTest.onboardingStore.accountLoginError("Please try again", false)
+
+            compare(findChild(page, "passwordBox").detailedError, "")
+            compare(controlUnderTest.consumeAutoLoginFailure(), "")
+            compare(controlUnderTest.secureStorage.creds["uid_1"], "dek:" + dummyDekHex)
+
+            controlUnderTest.onboardingStore.accountLoginError("login failed", false)
+            compare(findChild(page, "passwordBox").detailedError, "login failed")
         }
 
         function test_autoLogin_noAttempt_data() {

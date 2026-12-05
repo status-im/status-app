@@ -27,8 +27,9 @@ method onMainFailedToLoad*(self: AccessInterface) {.base.} =
 method onNodeLogin*(self: AccessInterface, loginSeq: uint64, error: string, account: AccountDto, settings: SettingsDto) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method load*(self: AccessInterface, coldStart: bool): Result[void, string] {.base.} =
+method load*(self: AccessInterface, coldStart: bool, startupDeclinedKeyUid = ""): Result[void, string] {.base.} =
   ## Err when the backend could not list the profiles (InitializeApplication failed).
+  ## `startupDeclinedKeyUid`: the profile whose session the app controller declined at startup.
   raise newException(ValueError, "No implementation available")
 
 method resetKeycardProgressStates*(self: AccessInterface) {.base.} =

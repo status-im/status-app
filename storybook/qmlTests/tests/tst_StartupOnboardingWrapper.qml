@@ -1297,6 +1297,66 @@ Item {
             compare(wrapper.secureStorage.recordDeleteCalls, 0)
         }
 
+        // A declined session (a signed-out profile's boot login) never tested the
+        // silent attempt's credential, nor the user's next request: both stay, with
+        // the record
+        function test_declinedSessionKeepsTheCredentialAndRecord_data() {
+            return [
+                { tag: "declined on the busy rejection", adopted: false,
+                  retryError: "Please try again" },
+                { tag: "adopted, then declined", adopted: true,
+                  retryError: "Please try again" },
+                { tag: "the declined session's logout failed", adopted: false,
+                  retryError: "Couldn't sign out the previous session" },
+            ]
+        }
+
+        function test_declinedSessionKeepsTheCredentialAndRecord(data) {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            if (data.adopted)
+                wrapper.onboardingStore.loginAdopted()
+            else
+                wrapper.onboardingStore.loginCredentialUnverified()
+            wrapper.onboardingStore.adoptedLoginFailed("")
+
+            // The user's request, dropped by the declined session
+            wrapper.onboardingStore.loginCredentialUnverified()
+            wrapper.onboardingStore.accountLoginError(data.retryError, false)
+
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            compare(wrapper.secureStorage.recordDeleteCalls, 0)
+        }
+
+        // A silent request held at the teardown gate, its re-check declining a session: no
+        // busy rejection reaches the UI, and the next manual-login error isn't the silent one's
+        function test_declinedAtTheGateKeepsTheSilentCredential() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.adoptedLoginFailed("")
+
+            wrapper.onboardingStore.accountLoginError("wrong password", true)
+
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            compare(wrapper.secureStorage.recordDeleteCalls, 0)
+        }
+
         function startFailedSilentLogin(error) {
             wrapper = createTemporaryObject(wrapperComponent, root)
             verify(!!wrapper)

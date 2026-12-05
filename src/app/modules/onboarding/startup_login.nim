@@ -1,5 +1,6 @@
-import std/[json, options, strutils]
+import std/[json, monotimes, options, strutils, times]
 from states import LoginMethod
+import chronicles
 from app_service/service/accounts/dto/accounts import LoginState, LoginStateDto, readFailed,
   LOGIN_IN_PROGRESS_ERROR, ALREADY_LOGGED_IN_ERROR
 
@@ -16,6 +17,7 @@ type
     OwnLoginRunning # the UI's own accepted login runs: its node.login decides, nothing to report
     AdoptedSession  # logged in, not by the flow: adopt the session directly, the flow is abandoned
     OwnSession      # logged in by the flow's own login or pairing: adopt it directly, the flow goes on
+    DeclinedSession # logged in, not by the flow, by a profile with automatic login suppressed: log it out
     ReadFailed      # the login state can't be read: report it
     WaitForGate     # none: a logged-out login still tears down, the request is re-sent once it ended
     TryAgain        # the re-sent request was refused again: "Please try again"
@@ -26,6 +28,7 @@ type
     KeepWaiting     # still in progress
     AdoptedSession  # logged in without its node.login: adopt the session directly
     OwnSession      # the same, by the UI's own login
+    DeclinedSession # logged in by a profile with automatic login suppressed: log it out, back to the login screen
     LoginEnded      # none: it ended unseen, back to the login screen without a retry
     EndedReplay     # none: it ended, its failed node.login was ignored before: replay it
     ResendRequest   # the logged-out login's teardown ended: re-send the held login request, once
@@ -69,6 +72,12 @@ type
     shortRecheckDue: bool         # a gate wait began: re-check once, shortly
     zeroOnboardingRequest: bool   # the last request is the zero-onboarded profile's creation
     zeroOnboardedSeq: uint64      # of the accepted zero-onboarded creation, 0: none
+    declinedRequest: bool         # the last declined session dropped the user's login request
+
+# Shown on the login screen when the user's login request was dropped by a declined session.
+const DECLINED_LOGIN_RETRY_ERROR* = "Please try again"
+# The same, when that session's logout failed.
+const DECLINED_LOGOUT_FAILED_ERROR* = "Couldn't sign out the previous session"
 
 proc initStartupLogin*(state: LoginState, seq: uint64): StartupLogin =
   result = StartupLogin(state: state, knownSeq: seq, holdable: true)
@@ -81,11 +90,92 @@ proc initStartupLogin*(state: LoginState, seq: uint64): StartupLogin =
 proc loginAdopted*(self: StartupLogin): bool =
   self.adopted
 
+# The UI's own login logged in (its node.login, or its session adopted directly): an
+# explicit login, not one the UI adopted or declined.
+proc explicitLogin*(self: StartupLogin): bool =
+  self.admitted and not self.adopted
+
 proc action*(self: StartupLogin): StartupAction =
   case self.state
   of LoginState.None: StartupAction.ShowOnboarding
   of LoginState.InProgress: StartupAction.WaitForLogin
   of LoginState.LoggedIn: StartupAction.AdoptSession
+
+# Logged in at startup by a profile signed out with automatic login suppressed: not
+# resumed, logged out instead.
+proc declinesStartupSession*(state: LoginState, autoLoginSuppressed: bool): bool =
+  state == LoginState.LoggedIn and autoLoginSuppressed
+
+# logout is unscoped: it returns its error, "" on success. The login state is read before
+# each attempt and the logout sent only while the declined session (keyUid, seq) is still
+# the logged-in one: anything else means it ended, e.g. replaced by another session. Nothing
+# logs in between the read and the logout: during a decline the UI sends no login and the
+# boot login doesn't run under a bound UI. A failed read or logout is retried once. True when
+# logged out. stateUnread: not logged out and the last read failed, so the session may still
+# be logged in. Blocks the main thread.
+proc logOutDeclinedSession*(keyUid: string, seq: uint64, logout: proc(): string,
+    readLoginState: proc(): LoginStateDto, stateUnread: var bool): bool =
+  stateUnread = false
+  info "logging out the session of a signed-out profile", keyUid, seq
+  let started = getMonoTime()
+  defer:
+    info "logging out the session of a signed-out profile ended", keyUid, seq, loggedOut = result,
+      elapsedMs = (getMonoTime() - started).inMilliseconds
+  for attempt in 1 .. 2:
+    let loginState = readLoginState()
+    stateUnread = loginState.readFailed
+    if loginState.readFailed:
+      error "reading the login state before logging out a signed-out profile's session failed",
+        keyUid, seq, attempt, readError = loginState.error
+      continue
+    if loginState.state != LoginState.LoggedIn or loginState.seq != seq or
+        loginState.account.keyUid != keyUid:
+      info "the session of a signed-out profile already ended", keyUid, seq,
+        loginState = loginState.state, loginSeq = loginState.seq
+      return true
+    let err = logout()
+    if err.len == 0:
+      return true
+    error "logging out the session of a signed-out profile failed", keyUid, seq, attempt, error = err
+  false
+
+proc logOutDeclinedSession*(keyUid: string, seq: uint64, logout: proc(): string,
+    readLoginState: proc(): LoginStateDto): bool =
+  var stateUnread: bool
+  logOutDeclinedSession(keyUid, seq, logout, readLoginState, stateUnread)
+
+# The startup login state with a declined session logged out and the state re-read. A
+# re-read still declined is none (seq kept): never resumed. declinedBefore: the profile
+# the app controller already declined, not logged out a second time.
+proc declineStartupSession*(loginState: LoginStateDto,
+    autoLoginSuppressed: proc(keyUid: string): bool, logout: proc(): string,
+    readLoginState: proc(): LoginStateDto, declinedBefore = ""): LoginStateDto =
+  if not declinesStartupSession(loginState.state, autoLoginSuppressed(loginState.account.keyUid)):
+    return loginState
+  if declinedBefore.len > 0 and loginState.account.keyUid == declinedBefore:
+    warn "the session of a signed-out profile is still logged in after the startup decline, not resumed",
+      keyUid = declinedBefore, seq = loginState.seq
+    return LoginStateDto(state: LoginState.None, seq: loginState.seq)
+  discard logOutDeclinedSession(loginState.account.keyUid, loginState.seq, logout, readLoginState)
+  result = readLoginState()
+  if declinesStartupSession(result.state, autoLoginSuppressed(result.account.keyUid)):
+    warn "the session of a signed-out profile is still logged in after its logout, not resumed",
+      keyUid = result.account.keyUid, seq = result.seq
+    result = LoginStateDto(state: LoginState.None, seq: result.seq)
+
+# An explicit login (the UI's own, not adopted) lifts the profile's automatic-login
+# suppression. True when lifted.
+proc liftAutoLoginSuppression*(loginAdopted: bool, keyUid: string,
+    autoLoginSuppressed: proc(keyUid: string): bool,
+    setAutoLoginSuppressed: proc(keyUid: string, value: bool): bool): bool =
+  if loginAdopted or not autoLoginSuppressed(keyUid):
+    return false
+  result = setAutoLoginSuppressed(keyUid, false)
+  if result:
+    info "automatic login no longer suppressed after an explicit login", keyUid
+  else:
+    error "lifting the automatic-login suppression failed, this profile's next boot login or adopted session will be declined",
+      keyUid
 
 proc lastLoginState*(self: StartupLogin): LoginStateDto =
   self.lastLoginState
@@ -194,6 +284,31 @@ proc waitingForGate*(self: StartupLogin): bool =
 proc needsRecheck*(self: StartupLogin): bool =
   self.waitingForAdoptedLogin or self.waitingForGate
 
+# A successful node.login of a login the UI didn't start, by a profile with automatic login
+# suppressed: logged out, never adopted.
+proc declinesAdoptedLogin*(self: var StartupLogin, owner: NodeLoginOwner, err: string,
+    keyUid: string, autoLoginSuppressed: proc(keyUid: string): bool): bool =
+  if owner != NodeLoginOwner.Adopted or err.len > 0 or not autoLoginSuppressed(keyUid):
+    return false
+  self.declinedRequest = self.adoptedByRequest
+  self.adoptedByRequest = false
+  self.adopted = false
+  self.admitted = false
+  true
+
+# The last declined session dropped the user's login request (not a silent one).
+proc declinedUserRequest*(self: StartupLogin): bool =
+  self.declinedRequest
+
+# The login error when the last declined session dropped the user's login request: try
+# again, or a sign-out error when its logout failed. Also the sign-out error, request or
+# not, when the login state was never read. "" otherwise.
+proc declinedLoginError*(self: StartupLogin, loggedOut = true, stateUnread = false): string =
+  if not loggedOut and stateUnread: DECLINED_LOGOUT_FAILED_ERROR
+  elif not self.declinedRequest: ""
+  elif loggedOut: DECLINED_LOGIN_RETRY_ERROR
+  else: DECLINED_LOGOUT_FAILED_ERROR
+
 proc isLoginBusyError*(error: string): bool =
   error == LOGIN_IN_PROGRESS_ERROR or error == ALREADY_LOGGED_IN_ERROR
 
@@ -226,6 +341,25 @@ proc adoptSession(self: var StartupLogin, loginState: LoginStateDto, pairingKeyU
   result = self.ownsSession(loginState, pairingKeyUid)
   # Not the flow's own (most likely the boot login's): its boot-login record is kept current
   self.adopted = not result
+
+# Not the flow's own and of a profile with automatic login suppressed: logged out, never
+# adopted (as declinesStartupSession).
+proc declinesSession(self: var StartupLogin, loginState: LoginStateDto,
+    autoLoginSuppressed: proc(keyUid: string): bool, byRequest: bool, pairingKeyUid = ""): bool =
+  if autoLoginSuppressed.isNil or self.ownsSession(loginState, pairingKeyUid) or
+      not autoLoginSuppressed(loginState.account.keyUid):
+    return false
+  self.declinedRequest = byRequest
+  self.adoptedByRequest = false
+  self.knownSeq = max(self.knownSeq, loginState.seq)
+  self.expecting = Expecting.Nothing
+  self.adopted = false
+  self.admitted = false
+  self.ignoredSeq = none(uint64)
+  self.atGate = false
+  self.resent = false
+  self.requestHeld = false
+  true
 
 proc waitFor(self: var StartupLogin, seq: uint64) =
   self.knownSeq = max(self.knownSeq, seq)
@@ -260,7 +394,7 @@ proc waitForGate(self: var StartupLogin, loginState: LoginStateDto): LoginAdopti
 # the request waits for the teardown to end. A pairing's own login finished before its login
 # request: only a logged-in session can be the pairing's, a login to come is another's.
 proc adoptRunningLogin*(self: var StartupLogin, loginState: LoginStateDto,
-    pairingKeyUid = ""): LoginAdoption =
+    pairingKeyUid = "", autoLoginSuppressed: proc(keyUid: string): bool = nil): LoginAdoption =
   self.lastLoginState = loginState
   if loginState.readFailed:
     self.requestHeld = false
@@ -268,6 +402,9 @@ proc adoptRunningLogin*(self: var StartupLogin, loginState: LoginStateDto,
   let seq = loginState.seq
   case loginState.state
   of LoginState.LoggedIn:
+    if self.declinesSession(loginState, autoLoginSuppressed, byRequest = not self.silentRequest,
+        pairingKeyUid):
+      return LoginAdoption.DeclinedSession
     if self.adoptSession(loginState, pairingKeyUid): LoginAdoption.OwnSession
     else: LoginAdoption.AdoptedSession
   of LoginState.InProgress:
@@ -300,17 +437,19 @@ proc adoptRunningLogin*(self: var StartupLogin, state: LoginState, seq: uint64):
 # Only a busy rejection reads the login state (once) and may adopt the login it reports.
 # pairingKeyUid: the request is the login of a completed local pairing, for that profile.
 proc loginRequestFailed*(self: var StartupLogin, error: string,
-    readLoginState: proc(): LoginStateDto, pairingKeyUid = ""): LoginAdoption =
+    readLoginState: proc(): LoginStateDto, pairingKeyUid = "",
+    autoLoginSuppressed: proc(keyUid: string): bool = nil): LoginAdoption =
   if not isLoginBusyError(error):
     self.requestHeld = false
     return LoginAdoption.NotAdopted
-  self.adoptRunningLogin(readLoginState(), pairingKeyUid)
+  self.adoptRunningLogin(readLoginState(), pairingKeyUid, autoLoginSuppressed)
 
 # A busy rejection reported as a login error never tested the credential: e.g. the
 # "Stay logged in" one of a silent login must not be dropped for it.
 proc credentialUnverified*(error: string, adoption: LoginAdoption): bool =
   isLoginBusyError(error) and
-    adoption in {LoginAdoption.NotAdopted, LoginAdoption.ReadFailed, LoginAdoption.TryAgain}
+    adoption in {LoginAdoption.NotAdopted, LoginAdoption.ReadFailed, LoginAdoption.TryAgain,
+      LoginAdoption.DeclinedSession}
 
 proc keepWaitingAtGate(self: var StartupLogin): LoginRecheck =
   inc self.gateRechecks
@@ -322,7 +461,8 @@ proc keepWaitingAtGate(self: var StartupLogin): LoginRecheck =
 
 # Waiting for a logged-out login's teardown: still ending keeps waiting (capped); ended
 # re-sends the held request (none) or adopts what runs now.
-proc recheckGate(self: var StartupLogin, loginState: LoginStateDto): LoginRecheck =
+proc recheckGate(self: var StartupLogin, loginState: LoginStateDto,
+    autoLoginSuppressed: proc(keyUid: string): bool): LoginRecheck =
   self.lastLoginState = loginState
   if loginState.readFailed:
     return self.keepWaitingAtGate()
@@ -332,6 +472,8 @@ proc recheckGate(self: var StartupLogin, loginState: LoginStateDto): LoginRechec
     self.adoptedByRequest = not self.silentRequest
     LoginRecheck.AdoptedLogin
   of LoginState.LoggedIn:
+    if self.declinesSession(loginState, autoLoginSuppressed, byRequest = not self.silentRequest):
+      return LoginRecheck.DeclinedSession
     if self.adoptSession(loginState): LoginRecheck.OwnSession else: LoginRecheck.AdoptedSession
   of LoginState.None:
     self.knownSeq = max(self.knownSeq, loginState.seq)
@@ -345,9 +487,10 @@ proc recheckGate(self: var StartupLogin, loginState: LoginStateDto): LoginRechec
 # (periodically and on node.stopped): its node.login may never come, e.g. a pairing
 # login or one logged out mid-flight. A failed read decides nothing: the node.login, a
 # node.stopped or a later read does.
-proc recheckWaitingLogin*(self: var StartupLogin, loginState: LoginStateDto): LoginRecheck =
+proc recheckWaitingLogin*(self: var StartupLogin, loginState: LoginStateDto,
+    autoLoginSuppressed: proc(keyUid: string): bool = nil): LoginRecheck =
   if self.waitingForGate:
-    return self.recheckGate(loginState)
+    return self.recheckGate(loginState, autoLoginSuppressed)
   if not self.waitingForAdoptedLogin:
     return LoginRecheck.NotWaiting
   self.lastLoginState = loginState
@@ -358,6 +501,8 @@ proc recheckWaitingLogin*(self: var StartupLogin, loginState: LoginStateDto): Lo
     self.waitFor(loginState.seq)
     LoginRecheck.KeepWaiting
   of LoginState.LoggedIn:
+    if self.declinesSession(loginState, autoLoginSuppressed, byRequest = self.adoptedByRequest):
+      return LoginRecheck.DeclinedSession
     if self.adoptSession(loginState): LoginRecheck.OwnSession else: LoginRecheck.AdoptedSession
   of LoginState.None:
     self.knownSeq = max(self.knownSeq, loginState.seq)

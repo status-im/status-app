@@ -538,8 +538,12 @@ Page {
 
         // The zero-onboarded profile is the only one when it exists: the failed login
         // (in progress at startup, or waited for by its rejected reopen) was its.
+        // Also a declined session: the silent attempt's login error never comes, and its
+        // credential was never tested.
         function onAdoptedLoginFailed(error: string) : void {
             console.info("login the UI didn't start failed (", error, ") — login screen, no silent retry")
+            d.autoLoginErrorPending = false
+            d.autoLoginPendingKeyUid = ""
             if (root.onboardingStore.zeroOnboardedKeyUid !== "")
                 d.zeroOnboardedProfileUnavailable = true
         }

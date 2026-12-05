@@ -217,6 +217,16 @@ method cleanupAfterMainTransition*[T](self: Module[T]) =
 method onMainFailedToLoad*[T](self: Module[T]) =
   self.view.accountLoginError("Failed to load main module, please restart the app and try again.", wrongPassword = false)
 
+proc autoLoginSuppressed(keyUid: string): bool =
+  singletonInstance.localAppSettings.isAutoLoginSuppressed(keyUid)
+
+# The logout of a declined session: its error, "" on success.
+proc logoutForDecline[T](self: Module[T]): proc(): string =
+  let generalService = self.generalService
+  result = proc(): string =
+    let logout = generalService.logout()
+    if logout.isErr: logout.error else: ""
+
 proc setZeroOnboardedKeyUid[T](self: Module[T], keyUid: string) =
   self.zeroOnboardedKeyUid = keyUid
   self.view.setZeroOnboardedKeyUid(keyUid)
@@ -306,13 +316,16 @@ proc decideZeroOnboarding[T](self: Module[T], coldStart: bool) =
     info "zero-onboarding disabled", reason = blockedBy
   self.setZeroOnboardingAllowed(blockedBy.len == 0)
 
-method load*[T](self: Module[T], coldStart: bool): Result[void, string] =
+method load*[T](self: Module[T], coldStart: bool, startupDeclinedKeyUid = ""): Result[void, string] =
   singletonInstance.setSessionContextProperty("onboardingModule", self.viewVariant)
   self.controller.init()
 
   # Read after controller.init subscribed to node.login: a login in progress now
   # can't finish unseen.
-  let loginState = self.accountsService.fetchLoginState()
+  let accountsService = self.accountsService
+  let loginState = declineStartupSession(accountsService.fetchLoginState(), autoLoginSuppressed,
+    self.logoutForDecline(), proc(): LoginStateDto = accountsService.fetchLoginState(),
+    declinedBefore = startupDeclinedKeyUid)
   self.startupLogin = initStartupLogin(loginState.state, loginState.seq)
   if self.startupLogin.action == StartupAction.AdoptSession:
     # The login in progress when the app controller read the state finished since:
@@ -653,6 +666,15 @@ method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
 proc abandonRequest[T](self: Module[T]) =
   self.postLoginTasks.abandon()
 
+# Lifted as soon as the explicit login logged in, not only after its messenger start: a
+# UI dying in between would decline the session the user just logged in to.
+proc liftAutoLoginSuppressionOfExplicitLogin[T](self: Module[T], keyUid: string) =
+  if not self.startupLogin.explicitLogin:
+    return
+  discard liftAutoLoginSuppression(loginAdopted = false, keyUid, autoLoginSuppressed,
+    proc(keyUid: string, value: bool): bool =
+      singletonInstance.localAppSettings.setAutoLoginSuppressed(keyUid, value))
+
 # Logged in, the session's node.login (if any) is not to come for the UI: adopt it
 # directly. The messenger start that follows is the onboarding flow's.
 # own: the flow's own login's session.
@@ -662,6 +684,7 @@ proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   # Never opened without its generated password saved, whichever flow's request was rejected
   if self.startupLogin.adoptsZeroOnboardedSession:
     self.postLoginTasks.resumeZeroOnboardedSession()
+  self.liftAutoLoginSuppressionOfExplicitLogin(account.keyUid)
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -674,12 +697,28 @@ proc replayIgnoredNodeLogin[T](self: Module[T], loginSeq: uint64): bool =
   self.onNodeLogin(ignored.loginSeq, ignored.err, ignored.account, ignored.settings)
   true
 
+# A declined session: logged out, never adopted. Back to the login screen, with an error
+# when it dropped the user's login request or its login state was never read.
+proc declineSession[T](self: Module[T], keyUid: string, seq: uint64) =
+  let accountsService = self.accountsService
+  var stateUnread = false
+  let loggedOut = logOutDeclinedSession(keyUid, seq, self.logoutForDecline(),
+    proc(): LoginStateDto = accountsService.fetchLoginState(), stateUnread)
+  let retryError = self.startupLogin.declinedLoginError(loggedOut, stateUnread)
+  # Not the user's request: back to the login screen as for a failed adopted login (a silent
+  # attempt's credential is kept), then the error, if any.
+  if not self.startupLogin.declinedUserRequest:
+    self.view.adoptedLoginFailed("")
+  if retryError.len > 0:
+    self.view.accountLoginError(retryError, wrongPassword = false)
+
 # Rejected because another login (most likely the boot login) runs or just ran: adopt it
 # instead of reporting a login error.
 proc handleLoginRequestFailed[T](self: Module[T], error: string): LoginAdoption =
   let accountsService = self.accountsService
   let adoption = self.startupLogin.loginRequestFailed(error,
-    proc(): LoginStateDto = accountsService.fetchLoginState(), self.pairingLoginKeyUid)
+    proc(): LoginStateDto = accountsService.fetchLoginState(), self.pairingLoginKeyUid,
+    autoLoginSuppressed)
   result = adoption
   if credentialUnverified(error, adoption):
     self.view.loginCredentialUnverified()
@@ -701,6 +740,11 @@ proc handleLoginRequestFailed[T](self: Module[T], error: string): LoginAdoption 
     self.postLoginTasks.resumeOwnLogin()
     self.view.loginAdopted()
     self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = true)
+  of LoginAdoption.DeclinedSession:
+    warn "login request rejected by a signed-out profile's session, dropped without a retry", error
+    self.abandonRequest()
+    self.declineSession(self.startupLogin.lastLoginState.account.keyUid,
+      self.startupLogin.lastLoginState.seq)
   of LoginAdoption.AdoptedSession:
     info "login request rejected, adopting the logged-in session", error
     # The rejected request's flow (e.g. a password typed during the boot login) never
@@ -723,7 +767,8 @@ method onLoginRequestFailed*[T](self: Module[T], error: string) =
 
 proc recheckWaitingLogin[T](self: Module[T]) =
   let atGate = self.startupLogin.waitingForGate
-  let recheck = self.startupLogin.recheckWaitingLogin(self.accountsService.fetchLoginState())
+  let recheck = self.startupLogin.recheckWaitingLogin(self.accountsService.fetchLoginState(),
+    autoLoginSuppressed)
   if atGate and recheck in {LoginRecheck.AdoptedLogin, LoginRecheck.AdoptedSession}:
     # Not the held request's login: none of its post-login work runs.
     self.abandonRequest()
@@ -758,6 +803,11 @@ proc recheckWaitingLogin[T](self: Module[T]) =
     let endedSeq = self.startupLogin.lastLoginState.seq
     if not self.replayIgnoredNodeLogin(endedSeq):
       warn "no failed node.login to replay, the next re-check decides", loginSeq = endedSeq
+  of LoginRecheck.DeclinedSession:
+    if atGate:
+      self.abandonRequest()
+    self.declineSession(self.startupLogin.lastLoginState.account.keyUid,
+      self.startupLogin.lastLoginState.seq)
   of LoginRecheck.LoginEnded:
     info "the login the UI waited for ended without its node.login"
     if self.startupLogin.adoptedByRequest:
@@ -789,7 +839,12 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
     self.sessionFlow.nodeLoginFailed(loginSeq)
     self.onAccountLoginError(err)
     return
+  if self.startupLogin.declinesAdoptedLogin(owner, err, account.keyUid, autoLoginSuppressed):
+    warn "the login the UI didn't start is of a signed-out profile, declined", keyUid = account.keyUid
+    self.declineSession(account.keyUid, loginSeq)
+    return
   info "account logged in", keyUid = account.keyUid
+  self.liftAutoLoginSuppressionOfExplicitLogin(account.keyUid)
   let zeroOnboarded = self.startupLogin.isZeroOnboardedLogin(loginSeq)
   if zeroOnboarded:
     self.postLoginTasks.zeroOnboardedLoggedIn()
@@ -904,6 +959,10 @@ method requestDeleteMultiaccount*[T](self: Module[T], keyUid: string): string =
   return ""
 
 proc runPostLoginTasks*[T](self: Module[T]) =
+  discard liftAutoLoginSuppression(self.startupLogin.loginAdopted,
+    self.accountsService.getLoggedInAccount().keyUid, autoLoginSuppressed,
+    proc(keyUid: string, value: bool): bool =
+      singletonInstance.localAppSettings.setAutoLoginSuppressed(keyUid, value))
   let tasks = self.postLoginTasks.loggedInTasks
   case bootLoginRecordAfterLogin(tasks, self.startupLogin.loginAdopted):
   of BootLoginRecordAfterLogin.KeptCurrent:
