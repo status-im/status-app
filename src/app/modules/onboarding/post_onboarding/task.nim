@@ -52,6 +52,9 @@ type PostLoginTasks* = object
   abandoned: bool
   beforeRetry: seq[PostOnboardingTask]
   retried: bool
+  # Saves the zero-onboarded profile's generated password, its only key: kept across new
+  # flows until the post-login tasks ran, as its session may still log in or be adopted.
+  zeroOnboardedCredential: PostOnboardingTask
 
 proc newPostLoginTasks*(): PostLoginTasks =
   PostLoginTasks()
@@ -63,7 +66,7 @@ proc loggedInTasks*(self: PostLoginTasks): seq[PostOnboardingTask] =
   self.loggedIn.get(self.tasks)
 
 proc startFlow*(self: var PostLoginTasks) =
-  self = PostLoginTasks(loggedIn: self.loggedIn)
+  self = PostLoginTasks(loggedIn: self.loggedIn, zeroOnboardedCredential: self.zeroOnboardedCredential)
 
 # A new login request: a credential queued by a previous (failed) attempt is never saved.
 proc retryLogin*(self: var PostLoginTasks) =
@@ -93,6 +96,28 @@ proc requestAccepted*(self: var PostLoginTasks) =
 
 proc nodeLoggedIn*(self: var PostLoginTasks) =
   self.loggedIn = some(self.tasks)
+
+proc addZeroOnboardedCredential*(self: var PostLoginTasks, task: PostOnboardingTask) =
+  self.zeroOnboardedCredential = task
+  self.add(task)
+
+proc zeroOnboardedTasks(self: PostLoginTasks): seq[PostOnboardingTask] =
+  if not self.zeroOnboardedCredential.isNil:
+    result.add(self.zeroOnboardedCredential)
+
+# The zero-onboarded creation's node.login: only its credential task runs, nothing a flow
+# started meanwhile queued.
+proc zeroOnboardedLoggedIn*(self: var PostLoginTasks) =
+  self.loggedIn = some(self.zeroOnboardedTasks)
+
+# A rejected request adopted the zero-onboarded session directly: the same.
+proc resumeZeroOnboardedSession*(self: var PostLoginTasks) =
+  self.loggedIn = some(self.zeroOnboardedTasks)
+  self.tasks = @[]
+  self.abandoned = true
+
+proc tasksRan*(self: var PostLoginTasks) =
+  self.zeroOnboardedCredential = nil
 
 proc loggedOut*(self: var PostLoginTasks) =
   self = PostLoginTasks()

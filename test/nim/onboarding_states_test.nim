@@ -82,19 +82,19 @@ suite "SessionFlow: a session adopted directly":
     flow.requestAccepted(1)
     flow.nodeLoggedIn(1, own = true)
     check flow.marksProfileFresh()
-    flow.sessionAdopted(2, own = false)
+    flow.sessionAdopted(2, "", own = false)
     check not flow.marksProfileFresh()
 
   test "the UI's own session takes the flow of its accepted login, not of a later request":
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
     flow.requestAccepted(4)
     flow.loginRequested()
-    flow.sessionAdopted(4, own = true)
+    flow.sessionAdopted(4, "", own = true)
     check flow.marksProfileFresh()
 
   test "own, with no accepted login of that seq: creates nothing":
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
-    flow.sessionAdopted(4, own = true)
+    flow.sessionAdopted(4, "", own = true)
     check not flow.marksProfileFresh()
 
 proc readLoginState(dto: LoginStateDto): proc(): LoginStateDto =

@@ -290,13 +290,15 @@ Page {
                 return
             }
             root.secureStorage.deleteCredential(probeAccount)
+            // A login failure falls back to Welcome without an error dialog, also one
+            // reported while the creation is requested
+            d.autoLoginErrorPending = true
             const error = root.onboardingStore.startZeroOnboarding()
             if (error !== "") {
+                d.autoLoginErrorPending = false
                 console.warn("zero-onboarding: creating the profile failed:", error)
                 return
             }
-            // A login failure falls back to Welcome without an error dialog
-            d.autoLoginErrorPending = true
             if (root.loadingScreen)
                 onboardingFlow.push(root.loadingScreen, {}, StackView.Immediate)
         }
@@ -514,13 +516,20 @@ Page {
         }
 
         // The next login error is a busy rejection: the silent attempt's credential
-        // was never tested, so it isn't stale.
+        // was never tested, so it isn't stale. The zero-onboarded profile stays closed.
         function onLoginCredentialUnverified() : void {
+            if (d.autoLoginPendingKeyUid !== ""
+                    && d.autoLoginPendingKeyUid === root.onboardingStore.zeroOnboardedKeyUid)
+                d.zeroOnboardedProfileUnavailable = true
             d.autoLoginPendingKeyUid = ""
         }
 
+        // The zero-onboarded profile is the only one when it exists: the failed login
+        // (in progress at startup, or waited for by its rejected reopen) was its.
         function onAdoptedLoginFailed(error: string) : void {
             console.info("login the UI didn't start failed (", error, ") — login screen, no silent retry")
+            if (root.onboardingStore.zeroOnboardedKeyUid !== "")
+                d.zeroOnboardedProfileUnavailable = true
         }
     }
 

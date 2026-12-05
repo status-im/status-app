@@ -35,29 +35,44 @@ proc createsFreshProfile*(flow: OnboardingFlow): bool =
 type SessionFlow* = object
   requested*: OnboardingFlow
   bySeq: Table[uint64, OnboardingFlow]
+  # The completed local pairing's profile and flow: its login is logged in by the pairing
+  # itself, its login request is never accepted.
+  pairingKeyUid: string
+  pairingFlow: OnboardingFlow
   loggedIn: OnboardingFlow
 
 # A plain login creates nothing, whatever flow was picked before it.
 proc loginRequested*(self: var SessionFlow) =
   self.requested = OnboardingFlow.Unknown
 
-proc requestAccepted*(self: var SessionFlow, seq: uint64) =
-  self.bySeq[seq] = self.requested
+# zeroOnboarded: the zero-onboarded profile's creation, created like any password profile.
+proc requestAccepted*(self: var SessionFlow, seq: uint64, zeroOnboarded = false) =
+  self.bySeq[seq] = if zeroOnboarded: OnboardingFlow.CreateProfileWithPassword else: self.requested
+
+proc pairingBegan*(self: var SessionFlow, keyUid: string) =
+  self.pairingKeyUid = keyUid
+  self.pairingFlow = self.requested
 
 # own: the node.login of the UI's own accepted login. A login the UI adopted creates nothing.
 proc nodeLoggedIn*(self: var SessionFlow, seq: uint64, own: bool) =
   self.loggedIn = if own: self.bySeq.getOrDefault(seq, OnboardingFlow.Unknown) else: OnboardingFlow.Unknown
 
 # A session adopted directly, with no node.login for the UI: like nodeLoggedIn. own: the
-# session of the UI's own login (its seq).
-proc sessionAdopted*(self: var SessionFlow, seq: uint64, own: bool) =
-  self.nodeLoggedIn(seq, own)
+# session of the UI's own login (its seq) or of the pairing (its profile).
+proc sessionAdopted*(self: var SessionFlow, seq: uint64, keyUid: string, own: bool) =
+  self.loggedIn =
+    if not own: OnboardingFlow.Unknown
+    elif self.bySeq.hasKey(seq): self.bySeq[seq]
+    elif keyUid.len > 0 and keyUid == self.pairingKeyUid: self.pairingFlow
+    else: OnboardingFlow.Unknown
 
 proc nodeLoginFailed*(self: var SessionFlow, seq: uint64) =
   self.bySeq.del(seq)
 
 proc loggedOut*(self: var SessionFlow) =
   self.bySeq.clear()
+  self.pairingKeyUid = ""
+  self.pairingFlow = OnboardingFlow.Unknown
   self.loggedIn = OnboardingFlow.Unknown
 
 proc marksProfileFresh*(self: SessionFlow): bool =

@@ -140,9 +140,11 @@ Item {
                 }
                 property bool zeroOnboardingAllowed: false
                 property int startZeroOnboardingCalls: 0
+                // Called by startZeroOnboarding when set, e.g. to report an error while it runs
+                property var startZeroOnboardingHook: null
                 function startZeroOnboarding() {
                     startZeroOnboardingCalls++
-                    return ""
+                    return startZeroOnboardingHook ? startZeroOnboardingHook() : ""
                 }
                 property var deleteMultiaccountCalls: []
                 function deleteMultiaccountRequested(keyUid) {
@@ -574,6 +576,10 @@ Item {
             root.loginModel = emptyModel
         }
 
+        function cleanup() {
+            root.startupLoginState = Onboarding.LoginState.None
+        }
+
         // A device whose only profile, if any, is the zero-onboarded one (left out of the login list)
         function createWrapper(zeroOnboardedKeyUid, zeroOnboardingAllowed) {
             const wrapper = createTemporaryObject(wrapperComponent, root)
@@ -829,6 +835,62 @@ Item {
             tryVerify(() => !!notice(wrapper) && notice(wrapper).visible)
         }
 
+        // A login the UI didn't start (e.g. the boot login) opened the zero-onboarded profile,
+        // or its reopen was rejected and waited for it, and it failed: the notice is the only
+        // warning before a new profile deletes it
+        function test_failedAdoptedLoginOfZeroOnboardedProfileShowsTheNotice_data() {
+            return [
+                { tag: "in progress at startup", inProgress: true, busyError: false, ended: false },
+                { tag: "reopen rejected, running login adopted", inProgress: false, busyError: false, ended: false },
+                { tag: "reopen rejected, adopted login ended unseen", inProgress: false, busyError: false, ended: true },
+                { tag: "reopen rejected, reported as busy", inProgress: false, busyError: true, ended: false },
+            ]
+        }
+        function test_failedAdoptedLoginOfZeroOnboardedProfileShowsTheNotice(data) {
+            root.startupLoginState = data.inProgress ? Onboarding.LoginState.InProgress
+                                                     : Onboarding.LoginState.None
+            const wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const store = wrapper.onboardingStore
+            store.zeroOnboardedKeyUid = zeroKeyUid
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            const storage = wrapper.secureStorage
+            wrapper.secureStorage = null
+            wrapper.secureStorage = storage
+            wrapper.autoLoginEnabled = true
+            compare(store.loginRequestedCalls.length, data.inProgress ? 0 : 1)
+
+            if (data.busyError) {
+                store.loginCredentialUnverified()
+                store.accountLoginError("already logged in", false)
+            } else {
+                if (!data.inProgress)
+                    store.loginAdopted()
+                store.adoptedLoginFailed(data.ended ? "" : "node.login failed")
+            }
+
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+            tryVerify(() => !!notice(wrapper) && notice(wrapper).visible)
+            compare(store.deleteMultiaccountCalls.length, 0)
+            compare(wrapper.secureStorage.creds[zeroKeyUid], "dek:" + root.dummyDekHex)
+        }
+
+        // The creation's busy rejection is reported while startZeroOnboarding still runs
+        // (the login state can't be read): silent like any failed creation, no error dialog
+        function test_creationRejectedWhileStartingShowsNoErrorDialog() {
+            const wrapper = createWrapper("", true)
+            const store = wrapper.onboardingStore
+            store.startZeroOnboardingHook = () => {
+                store.accountLoginError("failed to read the login state", false)
+                return "createAccountAndLogin failed: a login is already in progress"
+            }
+            wrapper.autoLoginEnabled = true
+
+            compare(store.startZeroOnboardingCalls, 1)
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+            verify(!findChild(layoutOf(wrapper), "accountsLoadErrorDialog"))
+        }
+
         // A wrong key and a corrupted database look the same: never delete on a login error
         function test_loginErrorOfZeroOnboardedProfile_data() {
             return [
@@ -916,6 +978,31 @@ Item {
             compare(moveSpy.count, 1)
             compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
             verifyCredentialKept()
+        }
+
+        // A login the UI didn't start runs: no zero-onboarded profile is created or reopened
+        // over it (logged in, the module allows no creation)
+        function test_adoptingCreatesOrOpensNoZeroOnboardedProfile_data() {
+            return [
+                { tag: "in progress, create", state: Onboarding.LoginState.InProgress, zeroKeyUid: "" },
+                { tag: "in progress, reopen", state: Onboarding.LoginState.InProgress, zeroKeyUid: "uid_zero" },
+            ]
+        }
+        function test_adoptingCreatesOrOpensNoZeroOnboardedProfile(data) {
+            root.startupLoginState = data.state
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.onboardingStore.zeroOnboardedKeyUid = data.zeroKeyUid
+            wrapper.onboardingStore.zeroOnboardingAllowed = data.zeroKeyUid === ""
+            if (data.zeroKeyUid !== "")
+                wrapper.secureStorage.creds[data.zeroKeyUid] = "dek:" + root.dummyDekHex
+            const storage = wrapper.secureStorage
+            wrapper.secureStorage = null
+            wrapper.secureStorage = storage
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
         }
 
         // In progress, then node.login fails: the login screen, no silent "Stay logged

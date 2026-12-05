@@ -417,6 +417,7 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
         # The pairing was already done directly through inputConnectionStringForBootstrapping, we can login.
         # The pairing receive most likely logged in already: the rejected request adopts that session.
         self.pairingLoginKeyUid = self.localPairingStatus.account.keyUid
+        self.sessionFlow.pairingBegan(self.pairingLoginKeyUid)
         self.controller.loginLocalPairingAccount(
           self.localPairingStatus.account,
           self.localPairingStatus.password,
@@ -525,13 +526,16 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
     self.loginRequestFailedEarly()
     return e.msg
 
-method startZeroOnboarding*[T](self: Module[T]): string =
-  if not self.zeroOnboardingAllowed:
-    return "zero-onboarding is not allowed"
-  self.setZeroOnboardingAllowed(false)
+proc createZeroOnboardedProfile[T](self: Module[T]): string =
   self.resetFlowTasks()
-  # Created here like any password profile, so it is marked fresh too
-  self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
+  self.startupLogin.zeroOnboardingRequestSent()
+  let module = self
+  self.heldLoginRequest = proc() =
+    let reported = resentRequestError(module.createZeroOnboardedProfile())
+    if reported.len > 0:
+      module.onAccountLoginError(reported)
+  # Marked fresh by its accepted creation's seq, never for a session this request adopts
+  self.onboardingFlow = OnboardingFlow.Unknown
   self.controller.selectLoginAccount("")
 
   # Never stored or shown: the stored DEK reopens the profile until the user sets a password.
@@ -540,17 +544,31 @@ method startZeroOnboarding*[T](self: Module[T]): string =
     password = urandom(32).toHex()
   except OSError as e:
     error "failed to generate the zero-onboarded profile password", msg = e.msg
+    self.loginRequestFailedEarly()
     return e.msg
 
   info "creating a zero-onboarded profile"
   # The silent user never sees the third-party services toggle
   let err = self.controller.createAccountAndLogin(password, thirdpartyServicesEnabled = true,
     zeroOnboarded = true)
+  # Rejected because another login runs: adopted or waited for like a login request
+  let busyError = loginRequestBusyError(err)
+  if busyError.len > 0 and self.handleLoginRequestFailed(busyError) == LoginAdoption.WaitForGate:
+    return ""
   if err.len > 0:
+    if busyError.len == 0:
+      self.loginRequestFailedEarly()
     return err
   # Preference ON: with it OFF, the next DEK login would delete the credential.
-  self.postLoginTasks.add(newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
+  self.postLoginTasks.addZeroOnboardedCredential(
+    newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
   ""
+
+method startZeroOnboarding*[T](self: Module[T]): string =
+  if not self.zeroOnboardingAllowed:
+    return "zero-onboarding is not allowed"
+  self.setZeroOnboardingAllowed(false)
+  self.createZeroOnboardedProfile()
 
 method setSelectedLoginAccount*[T](self: Module[T], keyUid: string) =
   self.controller.selectLoginAccount(keyUid)
@@ -626,7 +644,8 @@ method onAccountLoginError*[T](self: Module[T], error: string) =
 method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
   self.startupLogin.requestAccepted(loginSeq)
   self.postLoginTasks.requestAccepted()
-  self.sessionFlow.requestAccepted(loginSeq)
+  self.sessionFlow.requestAccepted(loginSeq,
+    zeroOnboarded = self.startupLogin.isZeroOnboardedLogin(loginSeq))
   self.releaseHeldRequest()
   self.updateLoginRecheck()
 
@@ -639,7 +658,10 @@ proc abandonRequest[T](self: Module[T]) =
 # own: the flow's own login's session.
 proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   info "adopting the logged-in session", keyUid = account.keyUid
-  self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, own)
+  self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, account.keyUid, own)
+  # Never opened without its generated password saved, whichever flow's request was rejected
+  if self.startupLogin.adoptsZeroOnboardedSession:
+    self.postLoginTasks.resumeZeroOnboardedSession()
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -768,8 +790,12 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
     self.onAccountLoginError(err)
     return
   info "account logged in", keyUid = account.keyUid
-  self.postLoginTasks.nodeLoggedIn()
-  self.sessionFlow.nodeLoggedIn(loginSeq, own = owner == NodeLoginOwner.Own)
+  let zeroOnboarded = self.startupLogin.isZeroOnboardedLogin(loginSeq)
+  if zeroOnboarded:
+    self.postLoginTasks.zeroOnboardedLoggedIn()
+  else:
+    self.postLoginTasks.nodeLoggedIn()
+  self.sessionFlow.nodeLoggedIn(loginSeq, own = owner == NodeLoginOwner.Own or zeroOnboarded)
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -887,5 +913,6 @@ proc runPostLoginTasks*[T](self: Module[T]) =
       LocalBackupTask(task).run(self)
     else:
       error "unknown post login task"
+  self.postLoginTasks.tasksRan()
 
 {.pop.}

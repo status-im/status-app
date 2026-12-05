@@ -66,6 +66,8 @@ type
     requestHeld: bool             # the last request is kept to be re-sent: sent, not settled yet
     gateRechecks: int
     shortRecheckDue: bool         # a gate wait began: re-check once, shortly
+    zeroOnboardingRequest: bool   # the last request is the zero-onboarded profile's creation
+    zeroOnboardedSeq: uint64      # of the accepted zero-onboarded creation, 0: none
 
 proc initStartupLogin*(state: LoginState, seq: uint64): StartupLogin =
   result = StartupLogin(state: state, knownSeq: seq, holdable: true)
@@ -111,6 +113,7 @@ proc requestSent*(self: var StartupLogin, silent: bool, holdable = true, continu
   self.holdable = holdable
   self.requestHeld = holdable
   self.shortRecheckDue = false
+  self.zeroOnboardingRequest = false
 
 # Only the password method's auto-login is silent.
 proc loginRequestSent*(self: var StartupLogin, loginMethod: LoginMethod, data: JsonNode,
@@ -118,11 +121,17 @@ proc loginRequestSent*(self: var StartupLogin, loginMethod: LoginMethod, data: J
   self.requestSent(silent = loginMethod == LoginMethod.Password and isSilentLoginRequest(data),
     holdable = loginMethod != LoginMethod.Keycard, continued)
 
+# The zero-onboarded profile's creation: the app's request, silent like the auto-login.
+proc zeroOnboardingRequestSent*(self: var StartupLogin) =
+  self.requestSent(silent = true)
+  self.zeroOnboardingRequest = true
+
 proc requestAccepted*(self: var StartupLogin, seq: uint64) =
   self.adoptedByRequest = false
   self.expecting = Expecting.Own
   self.expectedSeq = seq
   self.ownSeq = seq
+  self.zeroOnboardedSeq = if self.zeroOnboardingRequest: seq else: 0'u64
   self.atGate = false
   self.resent = false
   self.requestHeld = false
@@ -346,3 +355,12 @@ proc recheckWaitingLogin*(self: var StartupLogin, loginState: LoginStateDto): Lo
       self.waitFor(loginState.seq)
       return LoginRecheck.EndedReplay
     LoginRecheck.LoginEnded
+
+# The login of seq is the zero-onboarded profile's creation: its generated password is
+# saved by that creation's credential task only.
+proc isZeroOnboardedLogin*(self: StartupLogin, seq: uint64): bool =
+  seq != 0 and seq == self.zeroOnboardedSeq
+
+# The session adopted directly is the zero-onboarded creation's.
+proc adoptsZeroOnboardedSession*(self: StartupLogin): bool =
+  self.lastLoginState.state == LoginState.LoggedIn and self.isZeroOnboardedLogin(self.lastLoginState.seq)
