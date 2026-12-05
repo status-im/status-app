@@ -29,6 +29,10 @@ public final class StatusGoServiceClient {
     private static final int LARGE_SIGNAL_WARN_BYTES = 256 * 1024;
     private static final long RESTART_KILL_DELAY_MS = 250L;
     private static final long DISCONNECT_SUPPRESSION_WINDOW_MS = 1000L;
+    private static final String FRONTEND_RESTARTS_PREFS = "status_frontend_restarts";
+    private static final String FRONTEND_RESTARTS_COUNT = "count";
+    private static final String FRONTEND_RESTARTS_BOOT = "boot_id";
+    private static final String FRONTEND_RESTARTS_AT = "written_at";
 
     private static final String LOGIN_INTERRUPTED_PREFS = "status_login_interrupted";
     private static final String LOGIN_INTERRUPTED_PID = "writer_pid";
@@ -195,7 +199,54 @@ public final class StatusGoServiceClient {
         };
     }
 
+    // Written by the dying UI process, read by the next one: commit() and a multi-process read
+    @SuppressWarnings("deprecation")
+    private static FrontendRestart.RestartCount restartCountStore(Context context) {
+        final SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(FRONTEND_RESTARTS_PREFS, Context.MODE_MULTI_PROCESS);
+        return new FrontendRestart.RestartCount() {
+            @Override public int count() { return prefs.getInt(FRONTEND_RESTARTS_COUNT, 0); }
+            @Override public long bootId() { return prefs.getLong(FRONTEND_RESTARTS_BOOT, 0L); }
+            @Override public long writtenAt() { return prefs.getLong(FRONTEND_RESTARTS_AT, 0L); }
+            @Override public void write(int count, long bootId, long writtenAt) {
+                prefs.edit().putInt(FRONTEND_RESTARTS_COUNT, count)
+                        .putLong(FRONTEND_RESTARTS_BOOT, bootId)
+                        .putLong(FRONTEND_RESTARTS_AT, writtenAt).commit();
+            }
+            @Override public void clear() { prefs.edit().clear().commit(); }
+        };
+    }
+
+    // Without a context nothing is counted
+    private static final FrontendRestart.RestartCount NO_RESTART_COUNT =
+            new FrontendRestart.RestartCount() {
+                @Override public int count() { return 0; }
+                @Override public long bootId() { return 0L; }
+                @Override public long writtenAt() { return 0L; }
+                @Override public void write(int count, long bootId, long writtenAt) {}
+                @Override public void clear() {}
+            };
+
     private static final class AndroidRestartPlatform implements FrontendRestart.Platform {
+        @Override
+        public FrontendRestart.RestartCount restartCount() {
+            final Context app = StatusGoStub.getContext();
+            if (app == null) return NO_RESTART_COUNT;
+            return restartCountStore(app);
+        }
+
+        @Override
+        public long currentBootId() {
+            final Context app = StatusGoStub.getContext();
+            if (app == null) return 0L;
+            return bootId(app);
+        }
+
+        @Override
+        public long elapsedRealtimeMs() {
+            return SystemClock.elapsedRealtime();
+        }
+
         @Override
         public void markLoginInterrupted() {
             final Context app = StatusGoStub.getContext();
@@ -353,6 +404,14 @@ public final class StatusGoServiceClient {
     public IpcPayload call(Context context, String method, ByteBuffer argsUtf8) {
         final Context app = context.getApplicationContext();
         try {
+            return callRecovering(app, method, argsUtf8);
+        } finally {
+            frontendRestart.sessionActivity();
+        }
+    }
+
+    private IpcPayload callRecovering(Context app, String method, ByteBuffer argsUtf8) {
+        try {
             return deathRecovery.call(new BinderConnection(app), method, argsUtf8);
         } catch (TransactionTooLargeException e) {
             return transactionTooLarge(method, argsUtf8, e);
@@ -424,6 +483,20 @@ public final class StatusGoServiceClient {
         @Override
         public void diedUnderCall() {
             suppressDisconnectRestart();
+        }
+
+        @Override
+        public void messengerStarted() {
+            frontendRestart.messengerStarted();
+        }
+
+        @Override
+        public boolean rpcSucceeded(IpcPayload response) {
+            try {
+                return ServiceDeathRecovery.rpcSucceeded(response.buffer());
+            } catch (ErrnoException e) {
+                return false;
+            }
         }
 
         @Override

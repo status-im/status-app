@@ -1,6 +1,7 @@
 package app.status.mobile.ipc;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Restarts the UI process after the status-go service went away: the next service is a fresh
@@ -9,6 +10,22 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 final class FrontendRestart {
     static final String LOST_WHILE_HIDDEN = "statusgo_service_restarted";
+    // After this many restarts without a healthy session in between, a restart carries the
+    // login-interrupted mark: the restarted UI logs in only when asked, so a service that dies on
+    // every login can't restart the UI forever
+    static final int QUICK_RESTARTS_CAP = 2;
+    // Without a death this long after a successful messenger start: healthy, the count resets
+    static final long HEALTHY_SESSION_MS = 10 * 60_000L;
+
+    /** The restarts since the last healthy session, kept across UI processes. */
+    interface RestartCount {
+        /** 0 when nothing is stored. */
+        int count();
+        long bootId();
+        long writtenAt();
+        void write(int count, long bootId, long writtenAt);
+        void clear();
+    }
 
     interface Platform {
         /** Persists "the service died during the login" for the restarted UI process. */
@@ -22,6 +39,14 @@ final class FrontendRestart {
          * False when the start failed; the process is then kept.
          */
         boolean relaunch(String reason);
+
+        RestartCount restartCount();
+
+        /** Settings.Global.BOOT_COUNT */
+        long currentBootId();
+
+        /** Milliseconds since boot. */
+        long elapsedRealtimeMs();
     }
 
     interface Starter {
@@ -52,6 +77,8 @@ final class FrontendRestart {
     private volatile boolean lostWhileHidden;
     // The binding went away after the last connect
     private volatile boolean disconnectedSinceConnect;
+    // When the messenger started in this session, -1 when not (any more)
+    private final AtomicLong messengerStartedAt = new AtomicLong(-1);
 
     FrontendRestart(ServiceDeathRecovery recovery, Platform platform) {
         this.recovery = recovery;
@@ -134,8 +161,26 @@ final class FrontendRestart {
         if (everConnected) restart(reason);
     }
 
+    /** The messenger start answered with a result: the session may become healthy. */
+    void messengerStarted() {
+        messengerStartedAt.set(platform.elapsedRealtimeMs());
+    }
+
+    /**
+     * For every status-go call: the first one HEALTHY_SESSION_MS after the messenger start, with
+     * no death since, resets the restart count. No timer: the uptime clock stops in deep sleep.
+     */
+    void sessionActivity() {
+        final long startedAt = messengerStartedAt.get();
+        if (startedAt < 0) return;
+        if (platform.elapsedRealtimeMs() - startedAt < HEALTHY_SESSION_MS) return;
+        if (!messengerStartedAt.compareAndSet(startedAt, -1)) return;
+        platform.restartCount().clear();
+    }
+
     /** Now, or once the UI is visible again. */
     void restart(String reason) {
+        messengerStartedAt.set(-1);
         if (hasUiVisibilityHint && uiVisible) now(reason);
         else lostWhileHidden = true;
     }
@@ -144,12 +189,28 @@ final class FrontendRestart {
     boolean now(String cause) {
         final String reason = recovery.restartReason(cause);
         if (!requested.compareAndSet(false, true)) return true;
-        final boolean marked = ServiceDeathRecovery.SERVICE_DIED_DURING_LOGIN.equals(reason);
+        final RestartCount count = platform.restartCount();
+        final long bootId = platform.currentBootId();
+        final long at = platform.elapsedRealtimeMs();
+        final int quick = quickRestarts(count, bootId, at);
+        final boolean marked = ServiceDeathRecovery.SERVICE_DIED_DURING_LOGIN.equals(reason)
+                || quick >= QUICK_RESTARTS_CAP;
         if (marked) platform.markLoginInterrupted();
+        // Before the relaunch: the process ends soon after it
+        count.write(quick + 1, bootId, at);
         if (platform.relaunch(reason)) return true;
+        if (quick == 0) count.clear();
+        else count.write(quick, bootId, at);
         if (marked) platform.clearLoginInterrupted();
         lostWhileHidden = true;
         requested.set(false);
         return false;
+    }
+
+    // Counted in this boot only
+    private static int quickRestarts(RestartCount count, long bootId, long now) {
+        final int n = count.count();
+        if (n <= 0 || count.bootId() != bootId || count.writtenAt() > now) return 0;
+        return n;
     }
 }

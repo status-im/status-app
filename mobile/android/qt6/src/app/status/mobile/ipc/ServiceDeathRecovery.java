@@ -18,6 +18,7 @@ import org.json.JSONObject;
  * successful InitializeApplication. A death under any call but a login restarts the frontend;
  * a restart after a death during a login (until node.login) carries the login-interrupted mark.
  * A login without node.login (local pairing) stays open, so a later death skips one silent login.
+ * After node.login the window stays open until the messenger start answers.
  */
 final class ServiceDeathRecovery {
     static final String INITIALIZE_APPLICATION = "InitializeApplication";
@@ -25,6 +26,12 @@ final class ServiceDeathRecovery {
     static final String SERVICE_DIED_ERROR = "status-go service died";
     static final String SERVICE_DIED_RESPONSE = "{\"error\":\"" + SERVICE_DIED_ERROR + "\"}";
     static final String CALL_PRIVATE_RPC = "CallPrivateRPC";
+    // The CallPrivateRPC method that starts the messenger after node.login
+    static final String MESSENGER_START = "wakuext_startMessenger";
+    private static final byte[] MESSENGER_START_UTF8 =
+            MESSENGER_START.getBytes(StandardCharsets.UTF_8);
+    // A JSON-RPC answer's "error" or "result" key comes within its first bytes
+    private static final int RPC_ANSWER_PREFIX_BYTES = 256;
     static final String NODE_LOGIN_SIGNAL = "node.login";
     // Marks the login interrupted for the restarted UI (FrontendRestart)
     static final String SERVICE_DIED_DURING_LOGIN = "statusgo_service_died_during_login";
@@ -51,6 +58,14 @@ final class ServiceDeathRecovery {
 
         /** The service died under a call, before anything about the loss is counted. */
         default void diedUnderCall() {}
+
+        /** Whether a CallPrivateRPC answer is a JSON-RPC result, read from its first bytes. */
+        default boolean rpcSucceeded(R response) {
+            return succeeded(response);
+        }
+
+        /** The messenger start answered with a result. */
+        default void messengerStarted() {}
 
         /** Drops the dead binding and binds a new service process. */
         void rebind();
@@ -81,6 +96,10 @@ final class ServiceDeathRecovery {
     // Counts the service processes lost; written without the lock (binder callbacks)
     private final AtomicInteger losses = new AtomicInteger();
     private final AtomicBoolean loginInProgress = new AtomicBoolean();
+    // From node.login until the messenger start reaches a service: still the login window
+    private final AtomicBoolean messengerStartPending = new AtomicBoolean();
+    // A messenger start succeeded in this process
+    private volatile boolean messengerStarted;
     // A service was lost during a login, until a later login reaches node.login
     private final AtomicBoolean lostDuringLogin = new AtomicBoolean();
     // The last loss was under the login call, until a service answers a login or node.login
@@ -121,6 +140,7 @@ final class ServiceDeathRecovery {
             if (isLogin && !answered) loginInProgress.set(false);
         }
         if (isLogin && connection.reachedService(response)) lostUnderTheLoginCall.set(false);
+        if (isMessengerStart(method, argsUtf8)) messengerStartAnswered(connection, response);
         // Other responses can be multi-MB: never parsed here
         if (!isLogin && !isInit) return response;
         final boolean succeeded = connection.succeeded(response);
@@ -132,7 +152,9 @@ final class ServiceDeathRecovery {
     /** The service process went away. True when a login was in progress; it is over. */
     boolean serviceLost() {
         losses.incrementAndGet();
-        final boolean duringLogin = loginInProgress.getAndSet(false);
+        // Both cleared
+        final boolean duringLogin =
+                loginInProgress.getAndSet(false) | messengerStartPending.getAndSet(false);
         if (duringLogin) lostDuringLogin.set(true);
         return duringLogin;
     }
@@ -146,13 +168,27 @@ final class ServiceDeathRecovery {
     }
 
     void signalReceived(String type) {
-        if (NODE_LOGIN_SIGNAL.equals(type)) loggedIn();
+        if (!NODE_LOGIN_SIGNAL.equals(type)) return;
+        loggedIn();
+        messengerStartPending.set(true);
     }
 
     /** The reason every frontend restart carries: a death during login wins over the cause. */
     String restartReason(String reason) {
         return lostDuringLogin.get() || lostUnderTheLoginCall.get()
                 ? SERVICE_DIED_DURING_LOGIN : reason;
+    }
+
+    /** A JSON-RPC answer has a "result" and no "error" before it, within its first bytes. */
+    static boolean rpcSucceeded(ByteBuffer responseUtf8) {
+        final ByteBuffer prefix = responseUtf8.duplicate();
+        if (prefix.remaining() > RPC_ANSWER_PREFIX_BYTES) {
+            prefix.limit(prefix.position() + RPC_ANSWER_PREFIX_BYTES);
+        }
+        final String head = StandardCharsets.UTF_8.decode(prefix).toString();
+        final int result = head.indexOf("\"result\"");
+        final int error = head.indexOf("\"error\"");
+        return result >= 0 && (error < 0 || result < error);
     }
 
     boolean loginInProgress() {
@@ -181,6 +217,34 @@ final class ServiceDeathRecovery {
         loginInProgress.set(false);
         lostDuringLogin.set(false);
         lostUnderTheLoginCall.set(false);
+    }
+
+    // Searched in the request in the login window, or until a messenger start succeeded
+    private boolean isMessengerStart(String method, ByteBuffer argsUtf8) {
+        return (messengerStartPending.get() || !messengerStarted)
+                && CALL_PRIVATE_RPC.equals(method)
+                && contains(argsUtf8, MESSENGER_START_UTF8);
+    }
+
+    private <R> void messengerStartAnswered(Connection<?, R, ?> connection, R response) {
+        if (!connection.reachedService(response)) return;
+        messengerStartPending.set(false);
+        if (!connection.rpcSucceeded(response)) return;
+        messengerStarted = true;
+        connection.messengerStarted();
+    }
+
+    private static boolean contains(ByteBuffer haystack, byte[] needle) {
+        final int start = haystack.position();
+        final int last = haystack.limit() - needle.length;
+        outer:
+        for (int i = start; i <= last; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (haystack.get(i + j) != needle[j]) continue outer;
+            }
+            return true;
+        }
+        return false;
     }
 
     // Guarded by lock
