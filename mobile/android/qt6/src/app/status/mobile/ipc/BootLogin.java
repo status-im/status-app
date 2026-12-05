@@ -351,7 +351,8 @@ public final class BootLogin {
     private void failUnlessSuperseded(long seq) {
         final JSONObject state = parse(statusGo.call("GetLoginState", "[]"));
         if (state == null || state.optString("state", "").isEmpty()) {
-            recheckLater(() -> failUnlessSuperseded(seq), "node.login error", () -> fail("node.login error"));
+            recheckLater(() -> failUnlessSuperseded(seq), "node.login error",
+                    () -> failAsOwned("node.login error"));
             return;
         }
         loginStateRead();
@@ -569,9 +570,21 @@ public final class BootLogin {
         if (!host.uiBound()) host.endProcess();
     }
 
+    /** Nothing read the login state: a bound UI may have written the record since, so it stays. */
+    private void failAsOwned(String reason) {
+        final boolean uiBound = host.uiBound();
+        if (uiBound) host.warn("boot login: a UI is bound, the record stays");
+        failed(reason, !uiBound);
+        stopUnlessUiBound();
+    }
+
     private void failed(String reason) {
+        failed(reason, true);
+    }
+
+    private void failed(String reason, boolean deleteRecord) {
         host.warn("boot login failed: " + reason);
-        store.deleteRecord();
+        if (deleteRecord) store.deleteRecord();
         if (!host.uiVisible()) host.notifyFailure();
     }
 
