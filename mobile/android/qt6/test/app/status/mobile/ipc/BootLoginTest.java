@@ -1489,6 +1489,68 @@ public class BootLoginTest {
         assertFailedOnce();
     }
 
+    // Nothing says a newer login owns the session yet: the cleanup waits for a readable state
+    @Test
+    public void aNodeLoginErrorWithAnUnreadableLoginStateDefersTheCleanup() {
+        bootLogin.run();
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, recordDeletes);
+        assertEquals(0, notifications);
+        assertEquals(0, stops);
+        assertEquals("one recheck pending", 1, otherScheduled.size());
+    }
+
+    @Test
+    public void aDeferredNodeLoginErrorFindingANewerLoginKeepsIt() {
+        bootLogin.run();
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+        responses.put("GetLoginState", "{\"state\":\"loggedIn\",\"seq\":2,\"account\":{}}");
+
+        otherScheduled.remove(0).run();
+
+        assertTheNewerLoginKeptTheSession();
+        assertTrue(otherScheduled.isEmpty());
+        assertLoggedOnce("boot login abandoned: a newer login (seq 2)");
+    }
+
+    @Test
+    public void aDeferredNodeLoginErrorFailsOnceTheStateShowsNoNewerLogin() {
+        bootLogin.run();
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+
+        otherScheduled.remove(0).run();
+        assertEquals("still unreadable: checks again", 1, otherScheduled.size());
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        responses.put("GetLoginState", "{\"state\":\"none\",\"seq\":1}");
+        otherScheduled.remove(0).run();
+
+        assertFailedOnce();
+        assertTrue(otherScheduled.isEmpty());
+    }
+
+    @Test
+    public void aStopCancelsADeferredNodeLoginErrorCleanup() {
+        bootLogin.run();
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+        final Runnable recheck = otherScheduled.get(0);
+        responses.put("GetLoginState", "{\"state\":\"none\",\"seq\":1}");
+
+        bootLogin.onStop();
+        recheck.run();
+
+        assertTrue(otherScheduled.isEmpty());
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, notifications);
+        assertEquals(0, stops);
+    }
+
     @Test
     public void lateNodeLoginAfterTheTimeoutDoesNotNotifyAgain() {
         bootLogin.run();
