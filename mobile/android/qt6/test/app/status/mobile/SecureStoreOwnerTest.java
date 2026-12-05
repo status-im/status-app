@@ -185,6 +185,25 @@ public class SecureStoreOwnerTest {
         assertEquals(OTHER_KEY_UID, new JSONObject(out[0]).getString("keyUid"));
     }
 
+    /** The boot login's half-pair check reads the entries at rest: a write must not land halfway through it. */
+    @Test
+    public void aReadUnderTheLockKeepsACredentialWriteOut() throws Exception {
+        final MapEntries entries = new MapEntries();
+        final SecureStoreOwner owner = owner(entries);
+        final Thread[] write = new Thread[1];
+
+        final boolean read = owner.underLock(() -> {
+            write[0] = new Thread(() -> client(owner).setCredential(KEY_UID, "secret"));
+            write[0].start();
+            while (write[0].getState() != Thread.State.BLOCKED && write[0].isAlive()) Thread.yield();
+            return !entries.log.contains("set " + KEY_UID);
+        });
+        write[0].join();
+
+        assertTrue("the write waited for the read", read);
+        assertEquals("secret", entries.map.get(KEY_UID));
+    }
+
     @Test
     public void anUnreachableOwnerIsAnErrorNeverAbsence() {
         final SecureStoreOwner.Ops ui = SecureStoreOwner.client((method, arg, value) -> {

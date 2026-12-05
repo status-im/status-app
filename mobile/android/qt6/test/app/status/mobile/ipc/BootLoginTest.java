@@ -110,6 +110,9 @@ public class BootLoginTest {
     private long scheduledDelayMs = -1;
     /** Timers armed with any delay other than the login timeout's. */
     private int otherSchedules;
+    private final List<Runnable> otherScheduled = new ArrayList<>();
+    /** The login state status-go reports once the boot login's messenger start is called. */
+    private String loginStateOnMessengerStart;
     private BootLogin bootLogin;
 
     @Before
@@ -220,6 +223,9 @@ public class BootLoginTest {
                     if ("LoginAccount".equals(method)) {
                         for (String signal : nodeLoginsDuringLoginAccount) bootLogin.onNodeLogin(signal);
                     }
+                    if ("CallPrivateRPC".equals(method) && loginStateOnMessengerStart != null) {
+                        responses.put("GetLoginState", loginStateOnMessengerStart);
+                    }
                     if ("CallPrivateRPC".equals(method) && failingMessengerStarts > 0) {
                         failingMessengerStarts--;
                         return MESSENGER_START_ERROR;
@@ -249,6 +255,7 @@ public class BootLoginTest {
                     public void schedule(Runnable task, long delayMs) {
                         if (delayMs != BootLogin.LOGIN_TIMEOUT_MS) {
                             otherSchedules++;
+                            otherScheduled.add(task);
                             return;
                         }
                         scheduled = task;
@@ -257,6 +264,7 @@ public class BootLoginTest {
 
                     @Override
                     public void cancel(Runnable task) {
+                        otherScheduled.remove(task);
                         if (scheduled == task) scheduled = null;
                     }
 
@@ -800,6 +808,23 @@ public class BootLoginTest {
 
         assertEquals(BootLogin.runStamp(7, 42) + "#2", store.get(REPLAYS_KEY));
         assertLoggedOnce("I: boot login: the session ran");
+    }
+
+    @Test
+    public void aSecondBootLoginInTheSameProcessResetsTheCountAgain() {
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+        bootLogin.onSessionActivity();
+        assertFalse(store.containsKey(REPLAYS_KEY));
+
+        assertTrue("the next boot login in this process", bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        assertEquals(BootLogin.runStamp(7, 42) + "#1", store.get(REPLAYS_KEY));
+        elapsedMs += BootLogin.HEALTHY_SESSION_MS;
+        bootLogin.onSessionActivity();
+
+        assertFalse(store.containsKey(REPLAYS_KEY));
     }
 
     @Test
@@ -1849,6 +1874,7 @@ public class BootLoginTest {
     public void aMessengerStartThatFailsTwiceWithNoUiEndsTheProcess() {
         responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
         assertTrue(bootLogin.run());
+        responses.put("GetLoginState", LOGGED_IN_AS_THE_BOOT_LOGIN);
 
         bootLogin.onNodeLogin(NODE_LOGIN_OK);
 
@@ -1862,6 +1888,7 @@ public class BootLoginTest {
     public void anEmptyMessengerStartResponseTwiceEndsTheProcess() {
         responses.put("CallPrivateRPC", "");
         assertTrue(bootLogin.run());
+        responses.put("GetLoginState", LOGGED_IN_AS_THE_BOOT_LOGIN);
 
         bootLogin.onNodeLogin(NODE_LOGIN_OK);
 
@@ -1882,6 +1909,155 @@ public class BootLoginTest {
         assertEquals(0, processEnds);
         assertEquals(0, stops);
         assertFalse(store.containsKey(ATTEMPT_KEY));
+    }
+
+    private static final String LOGGED_IN_AS_THE_BOOT_LOGIN = "{\"state\":\"loggedIn\",\"seq\":1,\"account\":{}}";
+
+    private void assertTheNewerLoginKeptTheSession() {
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, recordDeletes);
+        assertEquals(0, notifications);
+        assertEquals(0, stops);
+        assertEquals(0, processEnds);
+        assertFalse("the attempt ended", store.containsKey(ATTEMPT_KEY));
+    }
+
+    // The messenger start is queued: the UI signing the boot login out and logging in meanwhile owns the session
+    @Test
+    public void aQueuedMessengerStartOfABootLoginANewerLoginReplacedStartsNothing() {
+        runBackgroundInline = false;
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        responses.put("GetLoginState", "{\"state\":\"inProgress\",\"seq\":2}");
+
+        runBackground();
+
+        assertFalse(methods().contains("CallPrivateRPC"));
+        assertTheNewerLoginKeptTheSession();
+        assertLoggedOnce("boot login abandoned: a newer login (seq 2)");
+    }
+
+    @Test
+    public void aQueuedMessengerStartOfABootLoginSignedOutStartsNothing() {
+        runBackgroundInline = false;
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        responses.put("GetLoginState", "{\"state\":\"none\",\"seq\":1}");
+
+        runBackground();
+
+        assertFalse(methods().contains("CallPrivateRPC"));
+        assertTheNewerLoginKeptTheSession();
+    }
+
+    @Test
+    public void aQueuedMessengerStartOfABootLoginStillTearingDownStartsNothing() {
+        runBackgroundInline = false;
+        assertTrue(bootLogin.run());
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        responses.put("GetLoginState", "{\"state\":\"loggedIn\",\"seq\":1,\"endingLoggedOut\":true}");
+
+        runBackground();
+
+        assertFalse(methods().contains("CallPrivateRPC"));
+        assertTheNewerLoginKeptTheSession();
+    }
+
+    @Test
+    public void aMessengerStartFailingTwiceUnderANewerLoginKeepsThatLogin() {
+        responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
+        assertTrue(bootLogin.run());
+        responses.put("GetLoginState", LOGGED_IN_AS_THE_BOOT_LOGIN);
+        loginStateOnMessengerStart = "{\"state\":\"inProgress\",\"seq\":2}";
+
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+
+        assertEquals(2, Collections.frequency(methods(), "CallPrivateRPC"));
+        assertTheNewerLoginKeptTheSession();
+        assertLoggedOnce("boot login abandoned: a newer login (seq 2)");
+    }
+
+    @Test
+    public void aMessengerStartFailingTwiceWithAnUnreadableLoginStateDefersTheCleanup() {
+        responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
+        assertTrue(bootLogin.run());
+        responses.put("GetLoginState", LOGGED_IN_AS_THE_BOOT_LOGIN);
+        loginStateOnMessengerStart = "{\"error\":\"no backend\"}";
+
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, notifications);
+        assertEquals(0, processEnds);
+        assertEquals("one recheck pending", 1, otherScheduled.size());
+    }
+
+    @Test
+    public void aDeferredCleanupEndsTheProcessOnceTheBootLoginStillOwnsTheSession() {
+        responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
+        assertTrue(bootLogin.run());
+        loginStateOnMessengerStart = "{\"error\":\"no backend\"}";
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        final Runnable recheck = otherScheduled.remove(0);
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+
+        recheck.run();
+        assertEquals("still unreadable: checks again", 1, otherScheduled.size());
+        assertEquals(0, processEnds);
+        responses.put("GetLoginState", LOGGED_IN_AS_THE_BOOT_LOGIN);
+        otherScheduled.remove(0).run();
+
+        assertTimedOutOnce();
+        assertTrue(otherScheduled.isEmpty());
+    }
+
+    @Test
+    public void aDeferredCleanupFindingANewerLoginKeepsIt() {
+        responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
+        assertTrue(bootLogin.run());
+        loginStateOnMessengerStart = "{\"error\":\"no backend\"}";
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        responses.put("GetLoginState", "{\"state\":\"loggedIn\",\"seq\":2,\"account\":{}}");
+
+        otherScheduled.remove(0).run();
+
+        assertTheNewerLoginKeptTheSession();
+        assertTrue(otherScheduled.isEmpty());
+    }
+
+    @Test
+    public void aDeferredCleanupWithAUiBoundLeavesTheSessionToIt() {
+        responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
+        assertTrue(bootLogin.run());
+        loginStateOnMessengerStart = "{\"error\":\"no backend\"}";
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        uiBound = true;
+        responses.put("GetLoginState", LOGGED_IN_AS_THE_BOOT_LOGIN);
+
+        otherScheduled.remove(0).run();
+
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, processEnds);
+        assertEquals(0, notifications);
+        assertTrue(otherScheduled.isEmpty());
+    }
+
+    @Test
+    public void aStopCancelsADeferredCleanup() {
+        responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
+        assertTrue(bootLogin.run());
+        loginStateOnMessengerStart = "{\"error\":\"no backend\"}";
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        final Runnable recheck = otherScheduled.get(0);
+        responses.put("GetLoginState", LOGGED_IN_AS_THE_BOOT_LOGIN);
+
+        bootLogin.onStop();
+        recheck.run();
+
+        assertTrue(otherScheduled.isEmpty());
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, processEnds);
+        assertEquals(0, notifications);
     }
 
     // ── Round 2: an existing session, node.login attribution, destroy ────────
@@ -1937,6 +2113,24 @@ public class BootLoginTest {
         assertEquals(0, notifications);
         assertEquals(0, recordDeletes);
         assertEquals(0, stops);
+    }
+
+    // A late BOOT_COMPLETED after the user logged in and swiped the UI away
+    @Test
+    public void aLoggedInStateWithABadCredentialLeavesTheServiceRunning() {
+        for (String credential : Arrays.asList(null, "dek:zz", "password")) {
+            setUp();
+            stops = 0;
+            if (credential == null) store.remove(KEY_UID);
+            else store.put(KEY_UID, credential);
+            responses.put("GetLoginState", "{\"state\":\"loggedIn\",\"seq\":1,\"account\":{}}");
+
+            assertFalse(bootLogin.run());
+
+            assertEquals(String.valueOf(credential), 0, stops);
+            assertEquals(String.valueOf(credential), RECORD, store.get(RECORD_KEY));
+        }
+        assertEquals(0, notifications);
     }
 
     @Test
