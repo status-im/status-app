@@ -123,6 +123,7 @@ public final class BootLogin {
      * the outcome arrives later as node.login. With nothing to replay, or when the login fails,
      * the service stops unless a UI is bound. A bound UI or an existing login (BOOT_COMPLETED
      * can arrive minutes after unlock) owns the session: nothing is replayed and the record stays.
+     * An unreadable login state says nothing is gone either: no replay, no stop.
      */
     boolean run() {
         if (!enabled) {
@@ -137,7 +138,6 @@ public final class BootLogin {
         final String loginState = loginState();
         if (!"none".equals(loginState)) {
             log.warn("boot login skipped: login state " + loginState);
-            if (loginState == null) stopUnlessUiBound();
             return false;
         }
         final JSONObject record = parse(records.read());
