@@ -88,6 +88,18 @@ public final class SecureStoreOwner {
         this.versionCode = versionCode;
     }
 
+    /** A read of the entries at rest that is not one of the operations. */
+    public interface Read {
+        boolean get();
+    }
+
+    /** Runs read under the operations' lock, so no write lands halfway through it. */
+    public boolean underLock(Read read) {
+        synchronized (lock) {
+            return read.get();
+        }
+    }
+
     /** The owner side of a Transport call, in the owner process; never throws. */
     public Reply dispatch(String method, String arg, String value) {
         final String[] out = new String[1];
