@@ -134,6 +134,12 @@ public final class BootLogin {
             log.warn("boot login skipped: a UI is bound");
             return false;
         }
+        final String loginState = loginState();
+        if (!"none".equals(loginState)) {
+            log.warn("boot login skipped: login state " + loginState);
+            if (loginState == null) stopUnlessUiBound();
+            return false;
+        }
         final JSONObject record = parse(records.read());
         final String keyUid = record == null ? "" : record.optString("keyUid", "");
         final JSONObject initRequest = record == null ? null : record.optJSONObject("initRequest");
@@ -141,12 +147,6 @@ public final class BootLogin {
         final String dek = keyUid.isEmpty() ? null : dekFrom(credentials.credential(keyUid));
         if (initRequest == null || loginRequest == null || dek == null) {
             stopUnlessUiBound();
-            return false;
-        }
-        final String loginState = loginState();
-        if (!"none".equals(loginState)) {
-            log.warn("boot login skipped: login state " + loginState);
-            if (loginState == null) stopUnlessUiBound();
             return false;
         }
 
