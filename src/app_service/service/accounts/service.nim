@@ -7,6 +7,7 @@ import ./dto/accounts as dto_accounts
 import ./dto/generated_accounts as dto_generated_accounts
 import ./dto/login_request
 import ./dto/restore_account_request
+import ./login_error
 
 from ../keycardV2/dto import KeycardExportedKeysDto, KeyDetailsV2
 from ../wallet_account/dto/keypair_dto import ColdWalletTypeStatusKeycard
@@ -287,11 +288,11 @@ QtObject:
         return ""
 
       error "createAccountAndLogin status-go error: ", error
-      return "createAccountAndLogin failed: " & error
+      return loginCallError("createAccountAndLogin", error)
 
     except Exception as e:
       error "failed to create account or login", procName="createAccountAndLogin", errName = e.name, errDesription = e.msg
-      return e.msg
+      return loginCallError("createAccountAndLogin", e)
 
   proc importAccountAndLogin*(self: Service,
     mnemonic: string,
@@ -365,10 +366,11 @@ QtObject:
         return ""
 
       error "restoreAccountAndLogin status-go error: ", error
-      return "restoreAccountAndLogin failed: " & error
+      return loginCallError("restoreAccountAndLogin", error)
 
     except Exception as e:
       error "restore account failed", procName="restoreAccountAndLogin", errName = e.name, errDesription = e.msg
+      return loginCallError("restoreAccountAndLogin", e)
 
   proc deleteMultiaccount*(self: Service, keyUid: string): string =
     let (displayName, otherProfiles) = self.localProfileNames(keyUid)
