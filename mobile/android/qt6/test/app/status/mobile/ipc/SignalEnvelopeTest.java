@@ -1,6 +1,8 @@
 package app.status.mobile.ipc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -68,5 +70,58 @@ public class SignalEnvelopeTest {
         assertEquals("", SignalEnvelope.typeOf(
                 ByteBuffer.wrap("{\"type\":\"t\u00e9\"}".getBytes(StandardCharsets.UTF_8))));
         assertEquals("", SignalEnvelope.typeOf((ByteBuffer) null));
+    }
+
+    @Test
+    public void readsAnEventErrorFromGoMarshalledEnvelope() {
+        assertTrue(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"epoch\":3,\"event\":{\"error\":\"bad\"},\"timestamp\":1}"));
+        assertTrue(SignalEnvelope.hasEventError(" { \"type\" : \"node.login\" , \"epoch\" : 0 ,"
+                + " \"event\" : { \"error\" : \"bad\" } }"));
+        assertTrue(SignalEnvelope.hasEventError(ByteBuffer.wrap(
+                "{\"type\":\"node.login\",\"event\":{\"error\":\"b\u00e9d\"}}"
+                        .getBytes(StandardCharsets.UTF_8))));
+    }
+
+    @Test
+    public void anEventWithoutALeadingErrorHasNone() {
+        assertFalse(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"epoch\":3,\"event\":{\"error\":\"\"},\"timestamp\":1}"));
+        assertFalse(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"epoch\":3,\"event\":{\"settings\":{\"error\":\"x\"}}}"));
+        assertFalse(SignalEnvelope.hasEventError("{\"type\":\"node.login\",\"event\":null}"));
+        assertFalse(SignalEnvelope.hasEventError("{\"type\":\"node.login\",\"epoch\":3}"));
+        assertFalse(SignalEnvelope.hasEventError("{\"type\":\"node.login\",\"epoch\":3,\"event\":{\"error\":"));
+        assertFalse(SignalEnvelope.hasEventError("{\"type\":\"a\\\"b\",\"event\":{\"error\":\"bad\"}}"));
+        assertFalse(SignalEnvelope.hasEventError("{\"type\":{},\"event\":{\"error\":\"bad\"}}"));
+        assertFalse(SignalEnvelope.hasEventError((String) null));
+        assertFalse(SignalEnvelope.hasEventError((ByteBuffer) null));
+        assertFalse(SignalEnvelope.hasEventError(""));
+    }
+
+    @Test
+    public void readsAnEventErrorWhateverItsPositionInTheEvent() {
+        assertTrue(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"event\":{\"seq\":3,\"error\":\"bad\"}}"));
+        assertTrue(SignalEnvelope.hasEventError("{\"type\":\"node.login\",\"epoch\":1,\"event\":"
+                + "{ \"seq\" : 3 , \"done\":true,\"none\":null,\"settings\":{\"a\":[1,{\"b\":\"}\\\"]\"}],"
+                + "\"error\":\"\"},\"names\":[\"x\"],\"error\":\"bad\"},\"timestamp\":1}"));
+        assertTrue(SignalEnvelope.hasEventError(ByteBuffer.wrap(
+                "{\"type\":\"node.login\",\"event\":{\"seq\":3,\"error\":\"b\u00e9d\"}}"
+                        .getBytes(StandardCharsets.UTF_8))));
+    }
+
+    @Test
+    public void anEventWithoutAnErrorAnywhereAtItsTopHasNone() {
+        assertFalse(SignalEnvelope.hasEventError("{\"type\":\"node.login\",\"event\":"
+                + "{\"seq\":3,\"settings\":{\"error\":\"x\",\"k\":[\"error\"]},\"account\":{}}}"));
+        assertFalse(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"event\":{\"seq\":3,\"error\":\"\"}}"));
+        assertFalse(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"event\":{\"seq\":3,\"error\":null}}"));
+        assertFalse(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"event\":{\"seq\":3,\"settings\":{\"a\":\"b\"}"));
+        assertFalse(SignalEnvelope.hasEventError(
+                "{\"type\":\"node.login\",\"event\":{\"seq\":3,\"error\":"));
     }
 }

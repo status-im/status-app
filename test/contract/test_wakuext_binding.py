@@ -119,6 +119,10 @@ _MENTION_ALLOWLIST: dict[str, int] = {
     # the boot login's request is an escaped JSON literal and log/exit lines name it;
     # the same method is called from Nim (backend/general.nim), checked there
     "mobile/android/qt6/src/app/status/mobile/ipc/BootLogin.java": 5,
+    # JVM test fixtures: escaped CallPrivateRPC JSON for the messenger start (and a
+    # non-start call); test sources, never sent to status-go
+    "mobile/android/qt6/test/app/status/mobile/ipc/ServiceDeathRecoveryTest.java": 2,
+    "mobile/android/qt6/test/app/status/mobile/ipc/FrontendRestartTest.java": 1,
 }
 
 # These floors detect parser rot; they are not coverage targets. Set at ~80%
