@@ -18,7 +18,7 @@ proc asyncImportLocalBackupFileTask(argEncoded: string) {.gcsafe, nimcall.} =
 
 type
   AsyncStartMessengerTaskArg = ref object of QObjectTaskArg
-    discard
+    generation: int
 
 proc asyncStartMessengerTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncStartMessengerTaskArg](argEncoded)
@@ -31,8 +31,10 @@ proc asyncStartMessengerTask(argEncoded: string) {.gcsafe, nimcall.} =
     arg.finish(%* {
       "response": trimmed,
       "error": "",
+      "generation": arg.generation,
     })
   except Exception as e:
     arg.finish(%* {
       "error": e.msg,
+      "generation": arg.generation,
     })

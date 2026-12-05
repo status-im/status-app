@@ -27,6 +27,23 @@ proc createsFreshProfile*(flow: OnboardingFlow): bool =
   else:
     false
 
+# The flow of the latest login request, and of the session that logged in: taken at
+# node.login, so a flow picked while that session's messenger start retries never
+# applies to it.
+type SessionFlow* = object
+  requested*: OnboardingFlow
+  loggedIn: OnboardingFlow
+
+# A plain login creates nothing, whatever flow was picked before it.
+proc loginRequested*(self: var SessionFlow) =
+  self.requested = OnboardingFlow.Unknown
+
+proc nodeLoggedIn*(self: var SessionFlow) =
+  self.loggedIn = self.requested
+
+proc marksProfileFresh*(self: SessionFlow): bool =
+  self.loggedIn.createsFreshProfile()
+
 type LoginMethod* {.pure} = enum
   Unknown = 0,
   Password,
