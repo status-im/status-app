@@ -16,6 +16,10 @@ public final class LoginInterruptedMarker {
         long bootId();
         long writtenAt();
         void clear();
+        /** Clears the mark, keeping the boot and write time of the fresh mark taken. */
+        void taken(long bootId, long writtenAt);
+        /** The write time of the fresh mark taken; 0 when none since the last write or clear. */
+        long takenMarkWrittenAt();
     }
 
     private LoginInterruptedMarker() {}
@@ -33,7 +37,11 @@ public final class LoginInterruptedMarker {
         final int writer = store.writerPid();
         if (writer == 0 || writer == myPid) return false;
         final boolean fresh = fresh(store, myPid, bootId, now);
-        store.clear();
+        if (fresh) {
+            store.taken(store.bootId(), store.writtenAt());
+        } else {
+            store.clear();
+        }
         return fresh;
     }
 
@@ -42,14 +50,22 @@ public final class LoginInterruptedMarker {
     }
 
     /**
-     * Whether another process wrote the mark less than MAX_AGE_MS ago; the mark stays. bootId
-     * (Settings.Global.BOOT_COUNT) is read only for such a mark.
+     * Whether another process wrote a mark, taken or not (the restarted UI may take it before
+     * this read), less than MAX_AGE_MS ago; the mark stays. bootId (Settings.Global.BOOT_COUNT)
+     * is read only for such a mark.
      */
     static boolean fresh(Store store, int myPid, java.util.function.LongSupplier bootId, long now) {
         final int writer = store.writerPid();
-        if (writer == 0 || writer == myPid) return false;
+        final long at;
+        if (writer != 0) {
+            if (writer == myPid) return false;
+            at = store.writtenAt();
+        } else {
+            at = store.takenMarkWrittenAt();
+            if (at == 0) return false;
+        }
         if (store.bootId() != bootId.getAsLong()) return false;
-        final long age = now - store.writtenAt();
+        final long age = now - at;
         return age >= 0 && age <= MAX_AGE_MS;
     }
 }

@@ -155,6 +155,11 @@ public final class StatusGoService extends Service {
                 }
 
                 @Override
+                public boolean uiRestartsAfterInterruptedLogin() {
+                    return StatusGoServiceClient.loginInterruptedFresh(StatusGoService.this);
+                }
+
+                @Override
                 public void pauseServices(BootLogin.Condition stillHidden) {
                     scheduleBackendLifecycleUpdate(false, stillHidden);
                 }
@@ -201,6 +206,32 @@ public final class StatusGoService extends Service {
                 @Override
                 public void warn(String message) {
                     Log.w(TAG, message);
+                }
+
+                @Override
+                public void info(String message) {
+                    Log.i(TAG, message);
+                }
+
+                @Override
+                public long bootCount() {
+                    return android.provider.Settings.Global.getInt(getContentResolver(),
+                            android.provider.Settings.Global.BOOT_COUNT, -1);
+                }
+
+                @Override
+                public long versionCode() {
+                    try {
+                        return androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
+                                getPackageManager().getPackageInfo(getPackageName(), 0));
+                    } catch (Exception e) {
+                        return -1;
+                    }
+                }
+
+                @Override
+                public long elapsedRealtimeMs() {
+                    return android.os.SystemClock.elapsedRealtime();
                 }
             });
 
@@ -266,6 +297,8 @@ public final class StatusGoService extends Service {
     /** String convenience for in-process callers (e.g. NotificationReplyReceiver). */
     public static String callRpc(String method, String argsJson) {
         final ByteBuffer result = nativeCall(method, argsJson.getBytes(StandardCharsets.UTF_8));
+        final StatusGoService service = sInstance;
+        if (service != null) service.bootLogin.onSessionActivity();
         if (result == null) return NULL_RESPONSE;
         try {
             return StandardCharsets.UTF_8.decode(result).toString();
@@ -349,6 +382,7 @@ public final class StatusGoService extends Service {
     private void onNativeSignal(ByteBuffer utf8) {
         if (utf8 == null) return;
         final String type = signalTypes.resolve(utf8);
+        bootLogin.onSessionActivity();
         if (utf8.remaining() >= LARGE_SIGNAL_WARN_BYTES) {
             Log.w(TAG, "large status-go signal type=" + type + " sizeBytes=" + utf8.remaining());
         }
@@ -698,6 +732,7 @@ public final class StatusGoService extends Service {
                 Log.w(TAG, "rpcCall: reading request failed", t);
                 return IpcPayload.inline("{\"error\":\"request transfer failed\"}");
             }
+            bootLogin.onSessionActivity();
             if (result == null) return IpcPayload.inline(NULL_RESPONSE);
             try {
                 maybeStopOnLogoutCall(method, result);
@@ -784,7 +819,7 @@ public final class StatusGoService extends Service {
     @Override
     public void onDestroy() {
         sInstance = null;
-        // Abandons a pending boot login; its timeout is dropped below
+        // A deliberate stop, not a crash; the boot login timeout is dropped below
         bootLogin.onStop();
         mainHandler.removeCallbacksAndMessages(null);
         unregisterNetworkCallback();

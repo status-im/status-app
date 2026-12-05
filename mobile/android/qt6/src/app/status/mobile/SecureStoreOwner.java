@@ -43,6 +43,11 @@ public final class SecureStoreOwner {
         long get() throws Exception;
     }
 
+    /** Writes the stamped boot-login record, under the owner's lock. */
+    public interface RecordWriter {
+        int write(String stampedRecordJson);
+    }
+
     /** The store's operations, the same whether run by the owner or forwarded to it. */
     public interface Ops {
         int setCredential(String account, String secret);
@@ -82,10 +87,18 @@ public final class SecureStoreOwner {
     private final Object lock = new Object();
     private final Entries entries;
     private final VersionCode versionCode;
+    private final RecordWriter recordWriter;
 
     public SecureStoreOwner(Entries entries, VersionCode versionCode) {
+        this(entries, versionCode, null);
+    }
+
+    /** recordWriter: null writes the stamped record as the BOOT_LOGIN_RECORD_KEY entry. */
+    public SecureStoreOwner(Entries entries, VersionCode versionCode, RecordWriter recordWriter) {
         this.entries = entries;
         this.versionCode = versionCode;
+        this.recordWriter = recordWriter != null ? recordWriter
+                : stamped -> entries.set(BOOT_LOGIN_RECORD_KEY, stamped);
     }
 
     /** A read of the entries at rest that is not one of the operations. */
@@ -163,7 +176,7 @@ public final class SecureStoreOwner {
             try {
                 final JSONObject record = new JSONObject(recordJson);
                 record.put("versionCode", versionCode.get());
-                return entries.set(BOOT_LOGIN_RECORD_KEY, record.toString());
+                return recordWriter.write(record.toString());
             } catch (Throwable t) {
                 return STATUS_ERROR;
             }

@@ -2,6 +2,7 @@ package app.status.mobile.ipc;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -15,6 +16,11 @@ import org.json.JSONObject;
  * <p>A bound UI or an existing login owns the session: nothing is replayed and the record stays.
  * A failed boot login deletes the record (never the credential), ends the session unless a UI
  * is bound and notifies unless a UI is visible. A store error is transient: the record stays.
+ *
+ * <p>Crash-loop guard: a replay holds an attempt marker stamped with the boot and app version,
+ * so a replay that finds its own run's marker (the last one ended the process) fails. Replays
+ * are also counted per boot and version up to MAX_REPLAYS_PER_BOOT, for a status-go that dies
+ * after the replay ended; a UI login or a healthy session resets the count.
  *
  * <p>It also owns the pause rule: logged in with no visible UI means paused, as a backgrounded
  * app (messaging stays on).
@@ -43,6 +49,15 @@ public final class BootLogin {
     private static final String ERR_LOGIN_IN_PROGRESS = "a login is already in progress";
     private static final String ERR_ALREADY_LOGGED_IN = "already logged in";
 
+    /** Replays of the record allowed in one boot of one app version. */
+    static final int MAX_REPLAYS_PER_BOOT = 3;
+    private static final String REPLAYS_SEPARATOR = "#";
+    /**
+     * A replayed session alive this long after its messenger start, on elapsedRealtime, is
+     * healthy. A crash loop dies within seconds of the start.
+     */
+    static final long HEALTHY_SESSION_MS = 10 * 60_000L;
+
     /** The secure store cannot give the entry: a store error, or a corrupt entry. */
     static final class StoreException extends Exception {
         /** An incomplete blob pair rather than a store error. */
@@ -61,6 +76,8 @@ public final class BootLogin {
         /** The record JSON, or null when there is none. */
         String readRecord() throws StoreException;
 
+        boolean writeRecord(String recordJson);
+
         void deleteRecord();
 
         /** Checked without decrypting. */
@@ -68,6 +85,19 @@ public final class BootLogin {
 
         /** The account's "Stay logged in" credential, or null when there is none. */
         String readCredential(String keyUid) throws StoreException;
+
+        /** The stamp of a replay that started and never ended, or null. */
+        String attempt() throws StoreException;
+
+        boolean markAttempt(String stamp);
+
+        void clearAttempt();
+
+        /** The replay count entry, {@code stamp#count}, or null. */
+        String replays() throws StoreException;
+
+        /** Stores the replay count entry, or clears it (null). */
+        boolean setReplays(String entry);
     }
 
     /** The secure store's presence checks for one entry. */
@@ -100,6 +130,9 @@ public final class BootLogin {
 
         boolean uiBound();
 
+        /** A UI restarts after the service died during its login: its skip-once decides. */
+        boolean uiRestartsAfterInterruptedLogin();
+
         /** Pauses the services unless stillHidden no longer holds when the pause runs. */
         void pauseServices(Condition stillHidden);
 
@@ -120,6 +153,15 @@ public final class BootLogin {
         void execute(Runnable task);
 
         void warn(String message);
+
+        void info(String message);
+
+        /** Settings.Global.BOOT_COUNT. */
+        long bootCount();
+
+        long versionCode();
+
+        long elapsedRealtimeMs();
     }
 
     private final boolean enabled;
@@ -138,12 +180,16 @@ public final class BootLogin {
     private final Map<Long, Boolean> earlyNodeLogins = new HashMap<>();
     /** A successful node.login arrived during LoginAccount: its pause waits for the answer. */
     private boolean earlyPause;
-    /** ACTION_STOP or destroy: no replay may start. */
+    /** This process marked an attempt: a second trigger must not read it as a crash. */
+    private boolean replaying;
+    /** ACTION_STOP or destroy: no replay may start or mark an attempt. */
     private boolean stopping;
     /** A failure cleanup waits for a readable login state. */
     private Runnable pendingOwnershipRecheck;
     /** Rechecks since the login state was last readable. */
     private int unreadableRechecks;
+    /** The boot login's messenger start on elapsedRealtime; -1 before it or once reset. */
+    private final AtomicLong messengerStartedAtMs = new AtomicLong(-1);
 
     BootLogin(boolean enabled, Store store, StatusGo statusGo, Host host) {
         this.enabled = enabled;
@@ -151,6 +197,16 @@ public final class BootLogin {
         this.statusGo = statusGo;
         this.host = host;
         this.loginTimeout = () -> host.execute(this::onLoginTimeout);
+    }
+
+    /**
+     * The UI's record write. A new record clears an unfinished attempt of an older one. The
+     * replay count stays: a resumed session rewrites the record too.
+     */
+    static boolean writeFromUi(Store store, String recordJson) {
+        if (!store.writeRecord(recordJson)) return false;
+        store.clearAttempt();
+        return true;
     }
 
     /**
@@ -192,10 +248,15 @@ public final class BootLogin {
             return false;
         }
         synchronized (lock) {
-            if (stopping) return false;
+            if (replaying || stopping) return false;
         }
         if (host.uiBound()) {
             host.warn("boot login skipped: a UI is bound");
+            return false;
+        }
+        // Before the login state query: the restarted UI may take the mark meanwhile
+        if (host.uiRestartsAfterInterruptedLogin()) {
+            host.warn("boot login skipped: the UI restarts after a login the service died in");
             return false;
         }
         if (!loggedOut()) return false;
@@ -208,6 +269,27 @@ public final class BootLogin {
         } catch (StoreException e) {
             return storeFailure("record", e);
         }
+
+        // An unreadable marker or count leaves the guard off, so nothing replays
+        final String attempt;
+        try {
+            attempt = store.attempt();
+        } catch (StoreException e) {
+            return skipOnStoreError("attempt marker");
+        }
+        if (stamp().equals(attempt)) return fail("the previous boot login never finished");
+        if (attempt != null) {
+            host.warn("boot login: the previous attempt ended with a restart or an update, replaying");
+            store.clearAttempt();
+        }
+        final String replaysEntry;
+        try {
+            replaysEntry = store.replays();
+        } catch (StoreException e) {
+            return skipOnStoreError("replay count");
+        }
+        final int replays = replaysOfThisRun(replaysEntry);
+        if (replays >= MAX_REPLAYS_PER_BOOT) return stopReplaying(replays);
 
         final String recordJson;
         try {
@@ -234,6 +316,21 @@ public final class BootLogin {
         final String dek = dekFrom(credential);
         if (dek == null) return fail("credential is a malformed DEK");
 
+        // Under the lock with the stop check: a stop lands before the marker, or clears it
+        final boolean marked;
+        final String countedEntry;
+        synchronized (lock) {
+            if (stopping) return false;
+            countedEntry = stamp() + REPLAYS_SEPARATOR + (replays + 1);
+            marked = store.markAttempt(stamp()) && store.setReplays(countedEntry);
+            if (!marked) store.clearAttempt();
+            replaying = marked;
+        }
+        if (!marked) {
+            host.warn("boot login skipped: the attempt marker or the replay count cannot be written");
+            stopUnlessUiBound();
+            return false;
+        }
         if (!succeeded(statusGo.call("InitializeApplication", args(initRequest.toString())))) {
             return fail("InitializeApplication rejected");
         }
@@ -253,6 +350,7 @@ public final class BootLogin {
         final String error = response == null ? "unparsable response" : response.optString("error", "");
         Boolean earlyOutcome = null;
         long seq = 0;
+        boolean uiLoggedInEarly = false;
         final boolean pauseLater;
         synchronized (lock) {
             loginCallInFlight = false;
@@ -268,12 +366,19 @@ public final class BootLogin {
                 earlyOutcome = earlyNodeLogins.get(bootLoginSeq);
                 awaitingNodeLogin = earlyOutcome == null;
             }
+            // A rejected LoginAccount started no login: every buffered node.login is another's
+            for (Map.Entry<Long, Boolean> early : earlyNodeLogins.entrySet()) {
+                if (early.getValue() && (!error.isEmpty() || early.getKey() != bootLoginSeq)) uiLoggedInEarly = true;
+            }
             earlyNodeLogins.clear();
         }
+        if (uiLoggedInEarly) host.execute(this::resetReplays);
         if (!error.isEmpty()) {
             if (pauseLater) pauseIfHidden();
             if (ERR_LOGIN_IN_PROGRESS.equals(error) || ERR_ALREADY_LOGGED_IN.equals(error)) {
                 host.warn("boot login skipped: LoginAccount rejected: " + error);
+                endAttempt();
+                handBackReplay(countedEntry, replaysEntry);
                 return false;
             }
             return fail("LoginAccount rejected");
@@ -289,9 +394,9 @@ public final class BootLogin {
 
     /**
      * For every node.login: a successful login (the UI's too) removes a failure notification,
-     * the boot login's own node.login (matched by seq) is its outcome, and the pause rule
-     * applies. One that arrives before LoginAccount answered waits for the answer's seq, and
-     * so does its pause.
+     * the boot login's own node.login (matched by seq) is its outcome, a UI login resets the
+     * replay count, and the pause rule applies. One that arrives before LoginAccount answered
+     * waits for the answer's seq, and so does its pause.
      */
     void onNodeLogin(String signalJson) {
         final JSONObject signal = parse(signalJson);
@@ -308,20 +413,45 @@ public final class BootLogin {
                 return;
             }
         }
-        if (takeAwaitingNodeLogin(seq)) bootLoginOutcome(loggedIn, seq);
+        if (takeAwaitingNodeLogin(seq)) {
+            bootLoginOutcome(loggedIn, seq);
+        } else if (enabled && loggedIn && !isBootLoginSeq(seq)) {
+            host.execute(this::resetReplays);
+        }
         if (loggedIn) pauseIfHidden();
     }
 
-    /** ACTION_STOP or the service being destroyed: a pending boot login is abandoned. */
+    /**
+     * For every status-go signal and call the service handles: the first one HEALTHY_SESSION_MS
+     * after the boot login's messenger start resets the replay count, once per start. No timer: the
+     * uptime clock stops in deep sleep.
+     */
+    void onSessionActivity() {
+        final long startedAtMs = messengerStartedAtMs.get();
+        if (!enabled || startedAtMs < 0) return;
+        if (host.elapsedRealtimeMs() - startedAtMs < HEALTHY_SESSION_MS) return;
+        if (!messengerStartedAtMs.compareAndSet(startedAtMs, -1)) return;
+        host.info("boot login: the session ran " + HEALTHY_SESSION_MS + " ms after its messenger start, resetting the replay count");
+        host.execute(this::resetReplays);
+    }
+
+    /**
+     * ACTION_STOP or the service being destroyed: a deliberate stop, so a replay running in this
+     * process clears its marker. A pending boot login is abandoned.
+     */
     void onStop() {
+        final boolean wasReplaying;
         final Runnable recheck;
         synchronized (lock) {
             stopping = true;
+            wasReplaying = replaying;
+            replaying = false;
             recheck = pendingOwnershipRecheck;
             pendingOwnershipRecheck = null;
         }
         takeAwaitingNodeLogin(null);
         if (recheck != null) host.cancel(recheck);
+        if (wasReplaying) store.clearAttempt();
     }
 
     /** Whether the boot-login record JSON names keyUid as its profile. */
@@ -366,6 +496,7 @@ public final class BootLogin {
 
     private void abandoned(String reason) {
         host.warn("boot login abandoned: " + reason);
+        endAttempt();
     }
 
     /**
@@ -377,7 +508,12 @@ public final class BootLogin {
      */
     private void startMessenger(long seq) {
         if (ownership(seq) == Ownership.LOST) return;
-        if (!messengerStarted() && !messengerStarted()) endProcessUnlessSuperseded(seq);
+        if (!messengerStarted() && !messengerStarted()) {
+            endProcessUnlessSuperseded(seq);
+            return;
+        }
+        endAttempt();
+        messengerStartedAtMs.set(host.elapsedRealtimeMs());
     }
 
     /**
@@ -386,6 +522,7 @@ public final class BootLogin {
      */
     private void endProcessUnlessSuperseded(long seq) {
         if (host.uiBound()) {
+            endAttempt();
             host.warn("boot login: wakuext_startMessenger rejected twice, left to the bound UI");
             return;
         }
@@ -468,6 +605,12 @@ public final class BootLogin {
 
     private void pauseIfHidden() {
         if (enabled && !host.uiVisible()) host.pauseServices(() -> !host.uiVisible());
+    }
+
+    private boolean isBootLoginSeq(long seq) {
+        synchronized (lock) {
+            return seq == bootLoginSeq;
+        }
     }
 
     /** Clears the pending boot login; true when there was one. With a seq, only its own. */
@@ -585,7 +728,61 @@ public final class BootLogin {
     private void failed(String reason, boolean deleteRecord) {
         host.warn("boot login failed: " + reason);
         if (deleteRecord) store.deleteRecord();
+        endAttempt();
         if (!host.uiVisible()) host.notifyFailure();
+    }
+
+    private void endAttempt() {
+        synchronized (lock) {
+            replaying = false;
+        }
+        store.clearAttempt();
+    }
+
+    /** A UI login or a healthy session: replays of this boot no longer follow one another. */
+    private void resetReplays() {
+        store.setReplays(null);
+    }
+
+    /** A replay that never ran gives its count back, unless a reset changed the entry since. */
+    private void handBackReplay(String countedEntry, String previousEntry) {
+        try {
+            if (countedEntry.equals(store.replays())) store.setReplays(previousEntry);
+        } catch (StoreException e) {
+            host.warn("boot login: the replay count cannot be read, keeping it");
+        }
+    }
+
+    private int replaysOfThisRun(String entry) {
+        if (entry == null) return 0;
+        final String[] parts = entry.split(REPLAYS_SEPARATOR, -1);
+        if (parts.length != 2 || !stamp().equals(parts[0])) return 0;
+        try {
+            return Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** The cap: the record stays for the next boot; moving the count past it notifies once. */
+    private boolean stopReplaying(int replays) {
+        host.warn("boot login skipped: " + replays + " replays in this boot, keeping the record for the next one");
+        if (replays == MAX_REPLAYS_PER_BOOT
+                && store.setReplays(stamp() + REPLAYS_SEPARATOR + (replays + 1))
+                && !host.uiVisible()) {
+            host.notifyFailure();
+        }
+        stopUnlessUiBound();
+        return false;
+    }
+
+    /** This boot and app version: a marker or count of any other run is stale. */
+    private String stamp() {
+        return runStamp(host.bootCount(), host.versionCode());
+    }
+
+    static String runStamp(long bootCount, long versionCode) {
+        return bootCount + ":" + versionCode;
     }
 
     private void stopUnlessUiBound() {
