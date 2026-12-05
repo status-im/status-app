@@ -40,12 +40,16 @@ let TEST_PEER_ENR = getEnv("TEST_PEER_ENR").string
 const SIGNAL_CONVERTING_PROFILE_KEYPAIR* = "convertingProfileKeypair"
 const SIGNAL_DERIVED_ADDRESSES_FROM_NOT_IMPORTED_MNEMONIC_FETCHED* = "derivedAddressesFromNotImportedMnemonicFetched"
 const SIGNAL_LOGIN_ERROR* = "errorWhileLogin"
+const SIGNAL_LOGIN_REQUEST_ACCEPTED* = "loginRequestAccepted"
 
 type ResultArgs* = ref object of Args
   success*: bool
 
 type LoginErrorArgs* = ref object of Args
   error*: string
+
+type LoginRequestAcceptedArgs* = ref object of Args
+  seq*: uint64 # the login seq its node.login will carry
 
 type DerivedAddressesFromNotImportedMnemonicArgs* = ref object of Args
   error*: string
@@ -284,6 +288,7 @@ QtObject:
       let error = response.result["error"].getStr
       if error == "":
         debug "Account saved succesfully"
+        self.events.emit(SIGNAL_LOGIN_REQUEST_ACCEPTED, LoginRequestAcceptedArgs(seq: toLoginSeq(response.result)))
         return ""
 
       error "createAccountAndLogin status-go error: ", error
@@ -362,6 +367,7 @@ QtObject:
       let error = response.result["error"].getStr
       if error == "":
         debug "Account saved succesfully"
+        self.events.emit(SIGNAL_LOGIN_REQUEST_ACCEPTED, LoginRequestAcceptedArgs(seq: toLoginSeq(response.result)))
         return ""
 
       error "restoreAccountAndLogin status-go error: ", error
@@ -523,6 +529,7 @@ QtObject:
       return
 
     debug "login request accepted, waiting for node.login signal"
+    self.events.emit(SIGNAL_LOGIN_REQUEST_ACCEPTED, LoginRequestAcceptedArgs(seq: toLoginSeq(response.result)))
 
   proc login*(self: Service, account: AccountDto, hashedPassword: string, chatPrivateKey: string = "", mnemonic: string = "",
     walletXPub: string = "", dek: string = "") =
@@ -628,10 +635,11 @@ QtObject:
   proc delete*(self: Service) =
     self.QObject.delete
 
-  proc fetchLoggedInAccount*(self: Service): AccountDto =
+  proc fetchLoginState*(self: Service): LoginStateDto =
     try:
-      let response = status_account.getActiveAccount()
-      result = toAccountDto(response.result)
+      let response = status_account.getLoginState()
+      result = toLoginStateDto(response.result)
     except Exception as e:
-      error "fetchLoggedInAccount failed", procName="fetchLoggedInAccount", errName = e.name, errDesription = e.msg
-      result = AccountDto()
+      result = LoginStateDto(state: LoginState.None, error: e.msg)
+    if result.readFailed:
+      error "fetchLoginState failed", error = result.error

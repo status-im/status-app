@@ -78,6 +78,11 @@ Item {
             d.removingCredentials = false
         }
 
+        // The onboarding flow's login failed while finishOnboardingFlow ran: no loading
+        // screen over the error (on a fresh device there is no login screen to return to).
+        property bool finishingOnboarding: false
+        property bool loginFailedWhileFinishing: false
+
         // The Android IPC transport's own errors: the request never reached status-go, or its
         // answer never came back
         readonly property var ipcTransportErrors: [
@@ -100,6 +105,11 @@ Item {
         function isIpcTransportError(error) {
             return d.ipcTransportErrors.some(e => error === e || error.endsWith(": " + e))
         }
+
+        // A login the UI didn't start is in progress: wait for its node.login. (Logged in
+        // at startup never gets here: the resume path opens the session directly.)
+        readonly property bool adoptingLogin:
+            root.onboardingStore.startupLoginState === Onboarding.LoginState.InProgress
 
         // Pops back to the existing login screen: recreating it would discard its error state
         function returnToLoginScreen() {
@@ -182,6 +192,8 @@ Item {
 
         function onAccountLoginError(error, wrongPassword) {
             d.loginRequestSent = false
+            if (d.finishingOnboarding)
+                d.loginFailedWhileFinishing = true
 
             // A failed silent auto-login falls back to the normal login screen. The
             // stored credential is stale (e.g. the DEK was rotated elsewhere, or a
@@ -204,6 +216,20 @@ Item {
 
             if (interrupted)
                 d.showInterruptedHint()
+        }
+
+        // Not the UI's login: no stored credential to drop, no error.
+        function onAdoptedLoginFailed(error) {
+            d.loginRequestSent = false
+            if (d.finishingOnboarding)
+                d.loginFailedWhileFinishing = true
+            d.returnToLoginScreen()
+        }
+
+        function onLoginAdopted() {
+            const item = onboardingLayout.stack.currentItem
+            if (!item || item.objectName !== "splashScreenV2")
+                onboardingLayout.stack.push(splashScreenV2, { runningProgressAnimation: true }, StackView.Immediate)
         }
 
         function onSaveBiometricsRequested(account, credential) {
@@ -298,11 +324,15 @@ Item {
         loadingScreen: splashScreenV2
         autoLoginEnabled: root.autoLoginEnabled && !root.loginInterrupted
         loginInterrupted: root.loginInterrupted
+        adoptingLogin: d.adoptingLogin
 
         privacyModeFeatureEnabled: root.featureFlagsStore.privacyModeFeatureEnabled
 
         onFinished: function(flow, data) {
+            d.finishingOnboarding = true
+            d.loginFailedWhileFinishing = false
             const error = root.onboardingStore.finishOnboardingFlow(flow, data)
+            d.finishingOnboarding = false
 
             if (error !== "") {
                 console.error("!!! ONBOARDING FINISHED WITH ERROR:", error)
@@ -313,6 +343,17 @@ Item {
                 }
                 return
             }
+            if (d.loginFailedWhileFinishing)
+                return
+
+            // Its login request was rejected and the running login adopted: the loading
+            // screen is already up (onLoginAdopted). Or it failed meanwhile: the login
+            // screen shows the error.
+            const currentItem = onboardingLayout.stack.currentItem
+            if (!!currentItem && currentItem.objectName === "splashScreenV2")
+                return
+            if (!!currentItem && currentItem === onboardingLayout.stack.loginScreen)
+                return
 
             if (flow === Onboarding.OnboardingFlow.LoginWithLostKeycardSeedphrase) {
                 convertingKeycardAccountPage.adopt(onboardingLayout.stack.push(convertingKeycardAccountPage.component(), convertingKeycardAccountPage.properties))
@@ -353,6 +394,8 @@ Item {
         }
 
         Component.onCompleted: {
+            if (d.adoptingLogin)
+                onboardingLayout.stack.push(splashScreenV2, { runningProgressAnimation: true }, StackView.Immediate)
             root.contentLoaded()
         }
 

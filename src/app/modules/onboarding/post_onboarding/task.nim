@@ -1,3 +1,5 @@
+import std/options
+
 type PostOnboardingTaskKind* = enum
   # NOTE: Call from Login page when the keycard was lost and is being replaced.
   kPostOnboardingTaskKeycardReplacement = 0
@@ -39,11 +41,17 @@ proc withoutCredentialTasks*(tasks: seq[PostOnboardingTask]): seq[PostOnboarding
       result.add(task)
 
 # The post-login tasks of the current flow, and those of the session that logged in, taken
-# at its node login. They run once its messenger starts, maybe by a retry after a failed
-# start, while another flow, whose login is rejected, may have queued its own.
+# at its node.login. They run once its messenger starts, maybe by a retry after a failed
+# start, while another flow, whose login is rejected, may have queued its own. A session
+# adopted directly has no node.login: the live tasks run, also those its flow queues after
+# the adopt. A flow whose request was rejected and replaced by an adopted login is
+# abandoned: none of its work runs, also what it queues after the rejection.
 type PostLoginTasks* = object
   tasks: seq[PostOnboardingTask]
-  loggedIn: seq[PostOnboardingTask]
+  loggedIn: Option[seq[PostOnboardingTask]]
+  abandoned: bool
+  beforeRetry: seq[PostOnboardingTask]
+  retried: bool
 
 proc newPostLoginTasks*(): PostLoginTasks =
   PostLoginTasks()
@@ -52,20 +60,39 @@ proc tasks*(self: PostLoginTasks): seq[PostOnboardingTask] =
   self.tasks
 
 proc loggedInTasks*(self: PostLoginTasks): seq[PostOnboardingTask] =
-  self.loggedIn
+  self.loggedIn.get(self.tasks)
 
 proc startFlow*(self: var PostLoginTasks) =
-  self.tasks = @[]
+  self = PostLoginTasks(loggedIn: self.loggedIn)
 
 # A new login request: a credential queued by a previous (failed) attempt is never saved.
 proc retryLogin*(self: var PostLoginTasks) =
+  self.beforeRetry = self.tasks
+  self.retried = true
   self.tasks = self.tasks.withoutCredentialTasks()
+  self.abandoned = false
+
+# The login request was rejected because the flow's own login runs or logged in: that
+# login's tasks run, not the rejected retry's.
+proc resumeOwnLogin*(self: var PostLoginTasks) =
+  if self.retried:
+    self.tasks = self.beforeRetry
+  self.abandoned = false
+
+proc abandon*(self: var PostLoginTasks) =
+  self.tasks = @[]
+  self.abandoned = true
 
 proc add*(self: var PostLoginTasks, task: PostOnboardingTask) =
-  self.tasks.add(task)
+  if not self.abandoned:
+    self.tasks.add(task)
+
+# A login request was accepted: the session logged in before it is gone.
+proc requestAccepted*(self: var PostLoginTasks) =
+  self.loggedIn = none(seq[PostOnboardingTask])
 
 proc nodeLoggedIn*(self: var PostLoginTasks) =
-  self.loggedIn = self.tasks
+  self.loggedIn = some(self.tasks)
 
 proc loggedOut*(self: var PostLoginTasks) =
   self = PostLoginTasks()

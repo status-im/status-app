@@ -1,0 +1,557 @@
+import unittest, json, options
+
+import app_service/service/accounts/dto/accounts
+import app/modules/onboarding/startup_login
+from app/modules/onboarding/states import LoginMethod
+
+proc reader(dto: LoginStateDto): proc(): LoginStateDto =
+  proc(): LoginStateDto = dto
+
+proc inProgress(seq: uint64): proc(): LoginStateDto =
+  reader(LoginStateDto(state: LoginState.InProgress, seq: seq))
+
+suite "toLoginStateDto":
+
+  test "parses state and seq":
+    let dto = toLoginStateDto(%*{"state": "inProgress", "seq": 7})
+    check dto.state == LoginState.InProgress
+    check dto.seq == 7'u64
+
+  test "an unknown state reads as none, keeping the seq":
+    let dto = toLoginStateDto(%*{"state": "somethingNew", "seq": 3})
+    check dto.state == LoginState.None
+    check dto.seq == 3'u64
+
+  test "logged in without an account reads as none":
+    check toLoginStateDto(%*{"state": "loggedIn", "seq": 2}).state == LoginState.None
+    check toLoginStateDto(%*{"state": "loggedIn", "seq": 2, "account": {}}).state == LoginState.None
+
+  test "logged in with an account":
+    let dto = toLoginStateDto(%*{"state": "loggedIn", "seq": 2,
+      "account": {"key-uid": "0xabc", "name": "Alice"}})
+    check dto.state == LoginState.LoggedIn
+    check dto.account.keyUid == "0xabc"
+    check dto.seq == 2'u64
+
+  test "no seq reads as zero":
+    check toLoginStateDto(%*{"state": "none"}).seq == 0'u64
+
+  test "an error response is a failed read, not none":
+    let dto = toLoginStateDto(%*{"error": "service not connected"})
+    check dto.error == "service not connected"
+    check dto.readFailed
+
+  test "a read without error didn't fail":
+    check not toLoginStateDto(%*{"state": "none", "seq": 1}).readFailed
+    check not toLoginStateDto(%*{"state": "none", "seq": 1, "error": ""}).readFailed
+
+suite "toLoginSeq":
+
+  test "reads the seq":
+    check toLoginSeq(%*{"error": "", "seq": 9}) == 9'u64
+
+suite "login busy errors":
+
+  test "only the exact rejection errors":
+    check isLoginBusyError("a login is already in progress")
+    check isLoginBusyError("already logged in")
+    check not isLoginBusyError("")
+    check not isLoginBusyError("loginAccount failed: a login is already in progress")
+    check not isLoginBusyError("incorrect password provided")
+
+suite "startup login: which node.login belongs to the UI":
+
+  test "none: nothing requested, every node.login is ignored":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+
+  test "only the node.login of the UI's own request is admitted, once":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestAccepted(6'u64)
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(6'u64) == NodeLoginOwner.Own
+    check startup.classifyNodeLogin(6'u64) == NodeLoginOwner.NotTheUIs
+
+  test "in progress: only the node.login of that login is adopted":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.Adopted
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.NotTheUIs
+
+  test "in progress, then that login ended: the next request's node.login counts":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.Adopted
+    startup.requestAccepted(5'u64)
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.Own
+
+  test "logged in: the late node.login of the adopted session is ignored":
+    var startup = initStartupLogin(LoginState.LoggedIn, seq = 4)
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+
+  test "startup action per login state":
+    check initStartupLogin(LoginState.None, 0).action == StartupAction.ShowOnboarding
+    check initStartupLogin(LoginState.InProgress, 1).action == StartupAction.WaitForLogin
+    check initStartupLogin(LoginState.LoggedIn, 1).action == StartupAction.AdoptSession
+
+suite "startup login: a request rejected because another login runs":
+
+  test "in progress: adopt that login":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.adoptRunningLogin(LoginState.InProgress, seq = 5) == LoginAdoption.Adopted
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.Adopted
+
+  test "logged in: the session is adopted directly, its late node.login is ignored":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.adoptRunningLogin(LoginState.LoggedIn, seq = 5) == LoginAdoption.AdoptedSession
+    check startup.ownsMessengerStart
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+
+  test "none, after a login the UI didn't know: adopt it, its failure is pending":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.Adopted
+    check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+
+  test "none, nothing new: not adopted":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.adoptRunningLogin(LoginState.None, seq = 4) == LoginAdoption.NotAdopted
+    startup.requestAccepted(5'u64)
+    check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.NotAdopted
+
+  test "logged in by the UI's own login whose node.login was admitted (its messenger start failed): its own session":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestAccepted(5'u64)
+    check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+    check startup.adoptRunningLogin(LoginState.LoggedIn, seq = 5) == LoginAdoption.OwnSession
+    check startup.ownsMessengerStart
+
+  test "logged in, any seq: adopted directly":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.adoptRunningLogin(LoginState.LoggedIn, seq = 3) == LoginAdoption.AdoptedSession
+    check startup.adoptRunningLogin(LoginState.LoggedIn, seq = 4) == LoginAdoption.AdoptedSession
+
+  test "already logged in by a login whose node.login was ignored: adopted directly, nothing replayed":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+    check startup.adoptRunningLogin(LoginState.LoggedIn, seq = 5) == LoginAdoption.AdoptedSession
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+
+  test "a stale ignored node.login is not replayed":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.NotTheUIs
+    check startup.adoptRunningLogin(LoginState.InProgress, seq = 5) == LoginAdoption.Adopted
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+
+  test "none after an ignored failed login: adopted with a replay of its failure":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.classifyNodeLogin(5'u64, failed = true) == NodeLoginOwner.NotTheUIs
+    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.AdoptedReplay
+    check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+
+  test "in progress with the UI's own accepted seq: not adopted, its own node.login still counts":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestAccepted(5'u64)
+    check startup.adoptRunningLogin(LoginState.InProgress, seq = 5) == LoginAdoption.OwnLoginRunning
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.Own
+
+  test "in progress at startup, a rejected request: still adopted (the seq is not the UI's own)":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.adoptRunningLogin(LoginState.InProgress, seq = 4) == LoginAdoption.Adopted
+
+  test "a newer login than the UI's own accepted one: adopted":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestAccepted(5'u64)
+    check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+    check startup.adoptRunningLogin(LoginState.InProgress, seq = 6) == LoginAdoption.Adopted
+
+suite "startup login: a login request's busy rejection":
+
+  test "the exact busy errors and the onboarding requests' prefixed ones":
+    check loginRequestBusyError("a login is already in progress") == "a login is already in progress"
+    check loginRequestBusyError("createAccountAndLogin failed: a login is already in progress") ==
+      "a login is already in progress"
+    check loginRequestBusyError("restoreAccountAndLogin failed: already logged in") == "already logged in"
+
+  test "other errors are not busy":
+    check loginRequestBusyError("") == ""
+    check loginRequestBusyError("restoreAccountAndLogin failed: invalid mnemonic") == ""
+    check loginRequestBusyError("a login is already in progress, or not") == ""
+
+suite "startup login: who handles the messenger start":
+
+  test "a session adopted at startup: the onboarding flow doesn't":
+    var startup = initStartupLogin(LoginState.LoggedIn, seq = 4)
+    check not startup.ownsMessengerStart
+
+  test "nothing logged in yet: the onboarding flow doesn't":
+    check not initStartupLogin(LoginState.None, seq = 4).ownsMessengerStart
+    check not initStartupLogin(LoginState.InProgress, seq = 4).ownsMessengerStart
+
+  test "after an admitted node.login (own, waited for or adopted): the onboarding flow does":
+    var own = initStartupLogin(LoginState.None, seq = 4)
+    own.requestAccepted(5'u64)
+    check own.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+    check own.ownsMessengerStart
+
+    var waited = initStartupLogin(LoginState.InProgress, seq = 4)
+    check waited.classifyNodeLogin(4'u64) != NodeLoginOwner.NotTheUIs
+    check waited.ownsMessengerStart
+
+    var adopted = initStartupLogin(LoginState.None, seq = 4)
+    check adopted.adoptRunningLogin(LoginState.InProgress, seq = 5) == LoginAdoption.Adopted
+    check adopted.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
+    check adopted.ownsMessengerStart
+
+    var direct = initStartupLogin(LoginState.None, seq = 4)
+    check direct.adoptRunningLogin(LoginState.LoggedIn, seq = 5) == LoginAdoption.AdoptedSession
+    check direct.ownsMessengerStart
+
+  test "an ignored node.login doesn't hand it over":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+    check not startup.ownsMessengerStart
+
+suite "startup login: a failed login request":
+
+  proc stateReader(state: LoginState, seq: uint64, reads: ref int): proc(): LoginStateDto =
+    result = proc(): LoginStateDto =
+      inc reads[]
+      LoginStateDto(state: state, seq: seq)
+
+  test "not a busy error: reported, the login state is not read":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    let reads = new int
+    check startup.loginRequestFailed("incorrect password provided",
+      stateReader(LoginState.InProgress, 5, reads)) == LoginAdoption.NotAdopted
+    check reads[] == 0
+
+  test "busy: the login state is read once and the running login adopted":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    let reads = new int
+    check startup.loginRequestFailed("a login is already in progress",
+      stateReader(LoginState.InProgress, 5, reads)) == LoginAdoption.Adopted
+    check reads[] == 1
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.Adopted
+
+  test "busy, its failed node.login ignored before: replayed, the replay is admitted as adopted":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.classifyNodeLogin(5'u64, failed = true) == NodeLoginOwner.NotTheUIs
+    let reads = new int
+    check startup.loginRequestFailed("already logged in",
+      stateReader(LoginState.None, 5, reads)) == LoginAdoption.AdoptedReplay
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.Adopted
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
+
+  test "busy, nothing to adopt: reported":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    let reads = new int
+    check startup.loginRequestFailed("already logged in",
+      stateReader(LoginState.None, 4, reads)) == LoginAdoption.NotAdopted
+    check reads[] == 1
+
+  test "busy, the login state read failed: reported, never taken as none":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    let reads = new int
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto =
+        inc reads[]
+        LoginStateDto(state: LoginState.None, seq: 0, error: "service not connected")) == LoginAdoption.ReadFailed
+    check reads[] == 1
+    check startup.lastLoginState.error == "service not connected"
+    check not startup.waitingForAdoptedLogin
+
+  test "busy, logged in: adopted directly with the session's account":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.LoggedIn, seq: 5,
+        account: AccountDto(keyUid: "0xabc", name: "Alice"))) == LoginAdoption.AdoptedSession
+    check startup.lastLoginState.account.keyUid == "0xabc"
+
+suite "startup login: one rule for already logged in":
+
+  proc loggedIn(seq: uint64, keyUid: string): proc(): LoginStateDto =
+    result = proc(): LoginStateDto =
+      LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid, name: "A"))
+
+  test "a completed pairing logged in without node.login: the pairing flow's own session":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in", loggedIn(1, "0xpaired"),
+      pairingKeyUid = "0xpaired") == LoginAdoption.OwnSession
+    check startup.ownsMessengerStart
+    check startup.classifyNodeLogin(1'u64) == NodeLoginOwner.NotTheUIs
+
+  test "logged in with another profile than the pairing's: not the flow's session":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("already logged in", loggedIn(1, "0xother"),
+      pairingKeyUid = "0xpaired") == LoginAdoption.AdoptedSession
+
+  test "the UI's own login, its messenger start failed, a retry: its own session, adopted directly":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestAccepted(3'u64)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.Own
+    check startup.loginRequestFailed("already logged in", loggedIn(3, "0xme")) == LoginAdoption.OwnSession
+    check startup.ownsMessengerStart
+
+  # The pairing's own login finished before its login request: a login in progress is
+  # another profile's, adopted like any other.
+  test "a pairing request rejected as in progress: another login, not the pairing's session":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("a login is already in progress",
+      inProgress(1),
+      pairingKeyUid = "0xpaired") == LoginAdoption.Adopted
+    check startup.waitingForAdoptedLogin
+    check startup.recheckWaitingLogin(loggedIn(1, "0xpaired")()) == LoginRecheck.AdoptedSession
+
+  test "the pairing's profile counts only for its own login request":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("a login is already in progress",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 0),
+      pairingKeyUid = "0xpaired") == LoginAdoption.NotAdopted
+    check startup.loginRequestFailed("already logged in", loggedIn(1, "0xpaired")) ==
+      LoginAdoption.AdoptedSession
+
+suite "startup login: waiting for a login the UI didn't start":
+
+  proc stateOf(state: LoginState, seq: uint64): LoginStateDto =
+    LoginStateDto(state: state, seq: seq, account: AccountDto(keyUid: "0xabc", name: "A"))
+
+  test "only while a login the UI didn't start is waited for":
+    check initStartupLogin(LoginState.InProgress, seq = 4).waitingForAdoptedLogin
+    check not initStartupLogin(LoginState.None, seq = 4).waitingForAdoptedLogin
+    check not initStartupLogin(LoginState.LoggedIn, seq = 4).waitingForAdoptedLogin
+    var own = initStartupLogin(LoginState.None, seq = 4)
+    own.requestAccepted(5'u64)
+    check not own.waitingForAdoptedLogin
+    var adopted = initStartupLogin(LoginState.None, seq = 4)
+    check adopted.adoptRunningLogin(LoginState.InProgress, seq = 5) == LoginAdoption.Adopted
+    check adopted.waitingForAdoptedLogin
+
+  test "every tick (timer or node.stopped) re-reads: still in progress keeps waiting, with no attempt limit":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    for i in 0 ..< 100:
+      check startup.recheckWaitingLogin(stateOf(LoginState.InProgress, 4)) == LoginRecheck.KeepWaiting
+    check startup.waitingForAdoptedLogin
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.Adopted
+
+  test "logged in without its node.login: adopted directly, the late node.login is ignored":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.recheckWaitingLogin(stateOf(LoginState.LoggedIn, 4)) == LoginRecheck.AdoptedSession
+    check not startup.waitingForAdoptedLogin
+    check startup.ownsMessengerStart
+    check startup.lastLoginState.account.keyUid == "0xabc"
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.NotTheUIs
+
+  test "none: the login ended unseen, back to the login screen, its late node.login ignored":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.recheckWaitingLogin(stateOf(LoginState.None, 4)) == LoginRecheck.LoginEnded
+    check not startup.waitingForAdoptedLogin
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.NotTheUIs
+    check not startup.ownsMessengerStart
+
+  test "a newer login in progress: that one is waited for":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.recheckWaitingLogin(stateOf(LoginState.InProgress, 6)) == LoginRecheck.KeepWaiting
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.NotTheUIs
+    check startup.classifyNodeLogin(6'u64) == NodeLoginOwner.Adopted
+
+  test "a failed read keeps waiting: its node.login still decides":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.recheckWaitingLogin(LoginStateDto(error: "service not connected")) == LoginRecheck.KeepWaiting
+    check startup.waitingForAdoptedLogin
+    check startup.lastLoginState.error == "service not connected"
+    check startup.classifyNodeLogin(4'u64) == NodeLoginOwner.Adopted
+
+  test "failed reads, then a successful one decides":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    for i in 0 ..< 5:
+      check startup.recheckWaitingLogin(LoginStateDto(error: "service not connected")) == LoginRecheck.KeepWaiting
+    check startup.recheckWaitingLogin(stateOf(LoginState.LoggedIn, 4)) == LoginRecheck.AdoptedSession
+
+  test "a failed read after a rejected request: still waiting for that login":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.adoptRunningLogin(LoginState.InProgress, seq = 5) == LoginAdoption.Adopted
+    check startup.recheckWaitingLogin(LoginStateDto(error: "service not connected")) == LoginRecheck.KeepWaiting
+    check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.Adopted
+
+  test "not waiting: nothing to do":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.recheckWaitingLogin(stateOf(LoginState.LoggedIn, 5)) == LoginRecheck.NotWaiting
+    check not startup.ownsMessengerStart
+
+suite "startup login: a busy rejection never verified the credential":
+
+  test "reported because nothing could be adopted: the credential is unverified":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    let adoption = startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 4))
+    check adoption == LoginAdoption.NotAdopted
+    check credentialUnverified("already logged in", adoption)
+
+  test "reported because the login state can't be read: the credential is unverified":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    let adoption = startup.loginRequestFailed("a login is already in progress",
+      proc(): LoginStateDto = LoginStateDto(error: "service not connected"))
+    check adoption == LoginAdoption.ReadFailed
+    check credentialUnverified("a login is already in progress", adoption)
+
+  test "a login error that isn't a busy rejection tested the credential":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    let adoption = startup.loginRequestFailed("envelope: invalid key-encryption key",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 4))
+    check adoption == LoginAdoption.NotAdopted
+    check not credentialUnverified("envelope: invalid key-encryption key", adoption)
+
+  test "adopted: not reported, nothing to say about the credential":
+    for adoption in [LoginAdoption.Adopted, LoginAdoption.AdoptedReplay, LoginAdoption.OwnLoginRunning,
+        LoginAdoption.AdoptedSession, LoginAdoption.OwnSession]:
+      check not credentialUnverified("already logged in", adoption)
+
+suite "startup login: a login adopted by a rejected login request":
+
+  # Its failure is shown on the login screen: the typed credential was never tested.
+  test "adopted while in progress: by the request, also once its node.login arrives":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    check startup.adoptedByRequest
+    check startup.classifyNodeLogin(1'u64) == NodeLoginOwner.Adopted
+    check startup.adoptedByRequest
+
+  test "a replayed failure: by the request":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.classifyNodeLogin(1'u64, failed = true) == NodeLoginOwner.NotTheUIs
+    check startup.loginRequestFailed("a login is already in progress",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1)) == LoginAdoption.AdoptedReplay
+    check startup.adoptedByRequest
+
+  test "a pairing request rejected as in progress: by the request, the tasks are abandoned":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("a login is already in progress", inProgress(1),
+      pairingKeyUid = "0xpaired") == LoginAdoption.Adopted
+    check startup.adoptedByRequest
+
+  test "in progress at startup: not by a request":
+    check not initStartupLogin(LoginState.InProgress, seq = 3).adoptedByRequest
+
+  test "the UI's next own request: not adopted any more":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    discard startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 1))
+    startup.requestAccepted(2'u64)
+    check not startup.adoptedByRequest
+
+  test "a session adopted directly: not waiting for a login any more":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.LoggedIn, seq: 1,
+      account: AccountDto(keyUid: "0xabc", name: "A"))) == LoginRecheck.AdoptedSession
+    check not startup.adoptedByRequest
+
+  # The silent "Stay logged in" request: the user typed nothing, so the adopted login's
+  # failure is not shown, as for a login in progress at startup.
+  test "the silent request rejected as in progress: not by a request the user made":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    check not startup.adoptedByRequest
+    check startup.classifyNodeLogin(1'u64) == NodeLoginOwner.Adopted
+    check not startup.adoptedByRequest
+
+  test "the silent request, a replayed failure: not by a request the user made":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    check startup.classifyNodeLogin(1'u64, failed = true) == NodeLoginOwner.NotTheUIs
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 1)) == LoginAdoption.AdoptedReplay
+    check not startup.adoptedByRequest
+
+  test "a typed request after the silent one: by the request":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = true)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    check startup.adoptedByRequest
+
+  # LoginEnded: the same rule as a failed node.login.
+  test "ended unseen: still by the typed request, not by the silent one":
+    var typed = initStartupLogin(LoginState.None, seq = 0)
+    typed.requestSent(silent = false)
+    check typed.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    check typed.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 1)) == LoginRecheck.LoginEnded
+    check typed.adoptedByRequest
+
+    var silent = initStartupLogin(LoginState.None, seq = 0)
+    silent.requestSent(silent = true)
+    check silent.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    check silent.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 1)) == LoginRecheck.LoginEnded
+    check not silent.adoptedByRequest
+
+suite "startup login: only a failed ignored node.login is replayed":
+
+  test "an ignored successful node.login, then none (logged out since): not adopted, nothing replayed":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.classifyNodeLogin(5'u64, failed = false) == NodeLoginOwner.NotTheUIs
+    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.NotAdopted
+    check not startup.waitingForAdoptedLogin
+    check not startup.adoptedByRequest
+
+# Only the login screen's auto-login is silent: it marks its request "autoLogin". A DEK
+# from a biometric prompt is the user's request.
+suite "startup login: a silent request is marked by the login screen":
+
+  test "the auto-login request is silent, a biometric DEK request is not":
+    check isSilentLoginRequest(%*{"dek": "ab", "autoLogin": true})
+    check not isSilentLoginRequest(%*{"dek": "ab"})
+    check not isSilentLoginRequest(%*{"password": "typed"})
+
+# What the module's loginRequested sends: the data of the login screen's request, per method.
+suite "startup login: the module's login request":
+
+  proc adoptsAFailingLogin(loginMethod: LoginMethod, data: JsonNode): bool =
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.loginRequestSent(loginMethod, data)
+    doAssert startup.loginRequestFailed("a login is already in progress", inProgress(1)) == LoginAdoption.Adopted
+    doAssert startup.classifyNodeLogin(1'u64, failed = true) == NodeLoginOwner.Adopted
+    startup.adoptedByRequest
+
+  test "the auto-login's {dek, autoLogin} is silent, a biometric {dek} is the user's":
+    check not adoptsAFailingLogin(LoginMethod.Password, %*{"dek": "ab", "autoLogin": true})
+    check adoptsAFailingLogin(LoginMethod.Password, %*{"dek": "ab"})
+    check adoptsAFailingLogin(LoginMethod.Password, %*{"password": "typed"})
+
+  test "keycard and mnemonic requests are the user's":
+    check adoptsAFailingLogin(LoginMethod.Keycard, %*{"pin": "123456", "autoLogin": true})
+    check adoptsAFailingLogin(LoginMethod.Mnemonic, %*{"mnemonic": "a b c", "autoLogin": true})
+
+suite "startup login: a re-check after a failed node.login of the login that ended":
+
+  test "its failed node.login was ignored before: replayed, admitted as adopted":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.classifyNodeLogin(5'u64, failed = true) == NodeLoginOwner.NotTheUIs
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 5)) == LoginRecheck.EndedReplay
+    check startup.classifyNodeLogin(5'u64, failed = true) == NodeLoginOwner.Adopted
+    check not startup.waitingForAdoptedLogin
+
+  test "an ignored node.login that succeeded: ended, nothing replayed":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.classifyNodeLogin(5'u64, failed = false) == NodeLoginOwner.NotTheUIs
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 5)) == LoginRecheck.LoginEnded
+
+  test "an ignored failed node.login of another seq: ended, nothing replayed":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 4)
+    check startup.classifyNodeLogin(3'u64, failed = true) == NodeLoginOwner.NotTheUIs
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 5)) == LoginRecheck.LoginEnded
+
+  test "a replay keeps who adopted it: by the typed request":
+    var startup = initStartupLogin(LoginState.None, seq = 0)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR,
+      inProgress(1)) == LoginAdoption.Adopted
+    check startup.classifyNodeLogin(2'u64, failed = true) == NodeLoginOwner.NotTheUIs
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 2)) == LoginRecheck.EndedReplay
+    check startup.adoptedByRequest

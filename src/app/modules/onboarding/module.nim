@@ -1,16 +1,20 @@
 import nimqml, chronicles, json, strutils, sequtils, sets, options, results
 import std/sysrand, stew/byteutils
+from seaqt/qtimer import QTimer, create, setInterval, start, stop, isActive
+from seaqt/qobject as seaqt_qobject import nil
 
-import io_interface, states
+import io_interface, states, startup_login
 import view, controller
 import app/modules/shared_modules/keycard_management/module as keycard_management_module
 
 import app/global/feature_flags
 import app/global/global_singleton
 import app/core/eventemitter
+import app/core/session_timer
 import app_service/common/account_constants
 import app_service/service/general/service as general_service
 import app_service/service/accounts/service as accounts_service
+from app_service/service/accounts/dto/accounts import LoginStateDto
 import app_service/service/wallet_account/service as wallet_account_service
 import app_service/service/devices/service as devices_service
 import app_service/service/keycardV2/service as keycard_serviceV2
@@ -28,8 +32,11 @@ logScope:
   topics = "onboarding-module"
 
 const IS_MOBILE = defined(ios) or defined(android)
+const LOGIN_RECHECK_INTERVAL_MS = 10_000
 
 type
+  IgnoredNodeLogin = tuple[loginSeq: uint64, err: string, account: AccountDto, settings: SettingsDto]
+
   Module*[T: io_interface.DelegateInterface] = ref object of io_interface.AccessInterface
     delegate: T
     view: View
@@ -43,7 +50,13 @@ type
     postLoginTasks: PostLoginTasks
     accountsService: accounts_service.Service
     generalService: general_service.Service
-    resumeLogin: bool
+    startupLogin: StartupLogin
+    # The last node.login that wasn't the UI's: a login adopted after it arrived replays it.
+    ignoredNodeLogin: Option[IgnoredNodeLogin]
+    # While a login the UI didn't start is waited for: re-reads the login state.
+    loginRecheckTimer: QTimer
+    # The profile of the completed local pairing whose login request is being made.
+    pairingLoginKeyUid: string
     # Profiles on the login screen; any other one logging in is new on this device.
     listedKeyUids: Option[HashSet[string]]
     zeroOnboardedKeyUid: string
@@ -94,6 +107,30 @@ proc newModule*[T](
 
 # Forward declarations (needed because some methods call procs defined later).
 proc finishAppLoading2*[T](self: Module[T])
+proc recheckWaitingLogin[T](self: Module[T])
+
+# Deleted, not only stopped: its slot closure holds the module. Later: it may be the
+# timer's own timeout running.
+proc stopLoginRecheck[T](self: Module[T]) =
+  if self.loginRecheckTimer.h.isNil:
+    return
+  var timer = move(self.loginRecheckTimer)
+  timer.stop()
+  timer.owned = false
+  seaqt_qobject.deleteLater(seaqt_qobject.QObject(h: timer.h))
+
+proc updateLoginRecheck[T](self: Module[T]) =
+  if not self.startupLogin.waitingForAdoptedLogin:
+    self.stopLoginRecheck()
+    return
+  if self.loginRecheckTimer.h.isNil:
+    self.loginRecheckTimer = QTimer.create()
+    self.loginRecheckTimer.setInterval(cint(LOGIN_RECHECK_INTERVAL_MS))
+    let module = self
+    self.loginRecheckTimer.onSessionTimeout("login state recheck",
+      proc() = module.recheckWaitingLogin())
+  if not self.loginRecheckTimer.isActive():
+    self.loginRecheckTimer.start()
 
 method prepareKeycardModule*[T](self: Module[T]) =
   if not self.keycardModule.isNil:
@@ -110,6 +147,7 @@ method destroyKeycardModule*[T](self: Module[T]) =
   self.view.setKeycardModule(newQVariant())
 
 method delete*[T](self: Module[T]) =
+  self.stopLoginRecheck()
   if not self.keycardModule.isNil:
     self.keycardModule.delete
     self.keycardModule = nil
@@ -132,6 +170,7 @@ method cleanupAfterMainTransition*[T](self: Module[T]) =
     return
 
   singletonInstance.setSessionContextProperty("onboardingModule", newQVariant())
+  self.stopLoginRecheck()
   if not self.keycardModule.isNil:
     self.keycardModule.delete
     self.keycardModule = nil
@@ -238,12 +277,19 @@ method load*[T](self: Module[T], coldStart: bool): Result[void, string] =
   singletonInstance.setSessionContextProperty("onboardingModule", self.viewVariant)
   self.controller.init()
 
-  let loggedInAccount = self.accountsService.fetchLoggedInAccount()
-  self.resumeLogin = loggedInAccount.isValid()
-  if self.resumeLogin:
-    self.controller.setLoggedInAccount(loggedInAccount)
+  # Read after controller.init subscribed to node.login: a login in progress now
+  # can't finish unseen.
+  let loginState = self.accountsService.fetchLoginState()
+  self.startupLogin = initStartupLogin(loginState.state, loginState.seq)
+  if self.startupLogin.action == StartupAction.AdoptSession:
+    # The login in progress when the app controller read the state finished since:
+    # take the resume path, main.qml opens straight on the session.
+    self.controller.setLoggedInAccount(loginState.account)
+    self.delegate.onboardingDidAdoptSession()
     self.finishAppLoading2()
     return ok()
+  self.view.setStartupLoginState(loginState.state)
+  self.updateLoginRecheck()
 
   # Credentials left from earlier runs are retried too
   self.view.setZeroOnboardedCredentialsToRemove(
@@ -286,6 +332,7 @@ method inputConnectionStringForBootstrapping*[T](self: Module[T], connectionStri
 
 method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string): string =
   self.resetFlowTasks()
+  self.startupLogin.requestSent(silent = false)
 
   try:
     self.onboardingFlow = OnboardingFlow(flowInt)
@@ -328,12 +375,15 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
           thirdpartyServicesEnabled,
         )
       of OnboardingFlow.LoginWithSyncing:
-        # The pairing was already done directly through inputConnectionStringForBootstrapping, we can login
+        # The pairing was already done directly through inputConnectionStringForBootstrapping, we can login.
+        # The pairing receive most likely logged in already: the rejected request adopts that session.
+        self.pairingLoginKeyUid = self.localPairingStatus.account.keyUid
         self.controller.loginLocalPairingAccount(
           self.localPairingStatus.account,
           self.localPairingStatus.password,
           self.localPairingStatus.chatKey,
         )
+        self.pairingLoginKeyUid = ""
       of OnboardingFlow.LoginWithKeycard:
         discard # not in use anymore
       of OnboardingFlow.LoginWithLostKeycardSeedphrase:
@@ -417,6 +467,11 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
     if backupImportFileUrl != "":
       self.postLoginTasks.add(newLocalBackupTask(backupImportFileUrl))
 
+    # Rejected because another login runs: adopt it or report the error, as for a login
+    # request. The error is still returned, the flow doesn't go on.
+    let busyError = loginRequestBusyError(err)
+    if busyError.len > 0:
+      self.onLoginRequestFailed(busyError)
     return err
   except Exception as e:
     error "Error finishing Onboarding Flow", msg = e.msg
@@ -458,11 +513,11 @@ method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJ
     self.loginFlow = LoginMethod(loginFlow)
     self.sessionFlow.loginRequested()
 
-    # drop any queued tasks by previous (failed) attempts so a stale credential can never be saved
     self.postLoginTasks.retryLogin()
 
     let data = parseJson(dataJson)
     let account = self.controller.getAccountByKeyUid(keyUid)
+    self.startupLogin.loginRequestSent(self.loginFlow, data)
 
     case self.loginFlow:
       of LoginMethod.Password:
@@ -510,18 +565,130 @@ method onAccountLoginError*[T](self: Module[T], error: string) =
   warn "failed to login", wrongPassword, error
   self.view.accountLoginError(error, wrongPassword)
 
-method onNodeLogin*[T](self: Module[T], err: string, account: AccountDto, settings: SettingsDto) =
+method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
+  self.startupLogin.requestAccepted(loginSeq)
+  self.postLoginTasks.requestAccepted()
+  self.sessionFlow.requestAccepted(loginSeq)
+
+# The rejected request never logs in: none of its post-login work runs.
+proc abandonRequest[T](self: Module[T]) =
+  self.postLoginTasks.abandon()
+
+# Logged in, the session's node.login (if any) is not to come for the UI: adopt it
+# directly. The messenger start that follows is the onboarding flow's.
+# own: the flow's own login's session.
+proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
+  info "adopting the logged-in session", keyUid = account.keyUid
+  self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, own)
+  let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
+  self.controller.setLoggedInAccount(account, newOnDevice)
+  discard self.delegate.userLoggedIn()
+
+proc replayIgnoredNodeLogin[T](self: Module[T], loginSeq: uint64): bool =
+  if self.ignoredNodeLogin.isNone or self.ignoredNodeLogin.get.loginSeq != loginSeq:
+    return false
+  let ignored = self.ignoredNodeLogin.get
+  self.ignoredNodeLogin = none(IgnoredNodeLogin)
+  self.onNodeLogin(ignored.loginSeq, ignored.err, ignored.account, ignored.settings)
+  true
+
+# Rejected because another login (most likely the boot login) runs or just ran: adopt it
+# instead of reporting a login error.
+method onLoginRequestFailed*[T](self: Module[T], error: string) =
+  let accountsService = self.accountsService
+  let adoption = self.startupLogin.loginRequestFailed(error,
+    proc(): LoginStateDto = accountsService.fetchLoginState(), self.pairingLoginKeyUid)
+  if credentialUnverified(error, adoption):
+    self.view.loginCredentialUnverified()
+  case adoption
+  of LoginAdoption.NotAdopted:
+    self.onAccountLoginError(error)
+  of LoginAdoption.ReadFailed:
+    self.onAccountLoginError(self.startupLogin.lastLoginState.error)
+  of LoginAdoption.OwnLoginRunning:
+    info "login request rejected while the UI's own login runs, waiting for it", error
+    self.postLoginTasks.resumeOwnLogin()
+  of LoginAdoption.OwnSession:
+    info "login request rejected, the flow's own login is logged in", error
+    self.postLoginTasks.resumeOwnLogin()
+    self.view.loginAdopted()
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = true)
+  of LoginAdoption.AdoptedSession:
+    info "login request rejected, adopting the logged-in session", error
+    # The rejected request's flow (e.g. a password typed during the boot login) never
+    # logs in: none of its post-login work runs, also what it queues after this rejection.
+    self.abandonRequest()
+    self.view.loginAdopted()
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = false)
+  of LoginAdoption.Adopted, LoginAdoption.AdoptedReplay:
+    info "login request rejected, adopting the running login", error, adoption = $adoption
+    # Not the flow's login, also for a pairing (its own login finished before the request).
+    self.abandonRequest()
+    self.view.loginAdopted()
+    if adoption == LoginAdoption.AdoptedReplay:
+      discard self.replayIgnoredNodeLogin(self.startupLogin.lastLoginState.seq)
+  self.updateLoginRecheck()
+
+proc recheckWaitingLogin[T](self: Module[T]) =
+  let recheck = self.startupLogin.recheckWaitingLogin(self.accountsService.fetchLoginState())
+  case recheck
+  of LoginRecheck.NotWaiting:
+    discard
+  of LoginRecheck.KeepWaiting:
+    if self.startupLogin.lastLoginState.readFailed:
+      warn "the login state re-read failed, still waiting", error = self.startupLogin.lastLoginState.error
+  of LoginRecheck.OwnSession:
+    self.postLoginTasks.resumeOwnLogin()
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = true)
+  of LoginRecheck.AdoptedSession:
+    self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = false)
+  of LoginRecheck.EndedReplay:
+    let endedSeq = self.startupLogin.lastLoginState.seq
+    if not self.replayIgnoredNodeLogin(endedSeq):
+      warn "no failed node.login to replay, the next re-check decides", loginSeq = endedSeq
+  of LoginRecheck.LoginEnded:
+    info "the login the UI waited for ended without its node.login"
+    if self.startupLogin.adoptedByRequest:
+      self.view.accountLoginError(ADOPTED_LOGIN_ENDED_ERROR, wrongPassword = false)
+    else:
+      self.view.adoptedLoginFailed("")
+  self.updateLoginRecheck()
+
+method onNodeStopped*[T](self: Module[T]) =
+  self.recheckWaitingLogin()
+
+method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: AccountDto, settings: SettingsDto) =
+  let owner = self.startupLogin.classifyNodeLogin(loginSeq, failed = err.len > 0)
+  self.updateLoginRecheck()
+  if owner == NodeLoginOwner.NotTheUIs:
+    info "ignoring the node.login of a login the UI didn't start", loginSeq
+    self.ignoredNodeLogin = some((loginSeq: loginSeq, err: err, account: account, settings: settings))
+    return
   if err.len != 0:
+    if owner == NodeLoginOwner.Adopted:
+      warn "the login the UI didn't start failed", error = err
+      if self.startupLogin.adoptedByRequest:
+        # Shown, but not as a wrong password: the typed one was never tested.
+        self.view.accountLoginError(err, wrongPassword = false)
+      else:
+        self.view.adoptedLoginFailed(err)
+      return
+    self.sessionFlow.nodeLoginFailed(loginSeq)
     self.onAccountLoginError(err)
     return
   info "account logged in", keyUid = account.keyUid
   self.postLoginTasks.nodeLoggedIn()
-  self.sessionFlow.nodeLoggedIn()
+  self.sessionFlow.nodeLoggedIn(loginSeq, own = owner == NodeLoginOwner.Own)
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
 
 method onMessengerStarted*[T](self: Module[T], err: string) =
+  if not self.startupLogin.ownsMessengerStart:
+    # A session adopted at startup: the app controller started the messenger.
+    if err.len != 0:
+      error "error starting the messenger of an adopted session", err
+    return
   if err.len != 0:
     error "error starting messenger", err
     self.onAccountLoginError(err)
@@ -576,6 +743,7 @@ method onKeycardAccountConverted*[T](self: Module[T], success: bool) =
   self.view.setConvertKeycardAccountRestartRequired(restartRequired)
   self.view.setConvertKeycardAccountState(state)
   discard self.generalService.logout()
+  self.sessionFlow.loggedOut()
   # Logged out: the login screen binds the selected profile's settings again.
   self.accountsService.clear()
   if success and not restartRequired:

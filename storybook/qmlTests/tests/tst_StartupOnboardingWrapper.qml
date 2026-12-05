@@ -24,6 +24,9 @@ Item {
     readonly property string dummyDekHex: "a".repeat(64)
     property var loginModel: accountsModel
 
+    // The login state the next wrapper's store reports at startup
+    property int startupLoginState: Onboarding.LoginState.None
+
     LoginAccountsModel {
         id: accountsModel
     }
@@ -120,6 +123,7 @@ Item {
                 function isMnemonicDuplicate(mnemonic) { return false }
                 function validateLocalPairingConnectionString(connectionString) { return false }
                 function inputConnectionStringForBootstrapping(connectionString) {}
+                // Called by finishOnboardingFlow when set, e.g. to emit loginAdopted
                 property var finishOnboardingFlowHook: null
                 function finishOnboardingFlow(flow, data) {
                     return finishOnboardingFlowHook ? finishOnboardingFlowHook() : ""
@@ -150,12 +154,19 @@ Item {
                 function confirmZeroOnboardedCredentialRemoved(keyUid) {
                     zeroOnboardedCredentialsToRemove = zeroOnboardedCredentialsToRemove.filter(k => k !== keyUid)
                 }
+
+                readonly property int startupLoginState: root.startupLoginState
+                signal appShellReady()
+                signal appLoaded()
                 property var selectLoginAccountCalls: []
                 function selectLoginAccount(keyUid) {
                     selectLoginAccountCalls.push(keyUid)
                 }
 
                 signal accountLoginError(string error, bool wrongPassword)
+                signal loginAdopted()
+                signal adoptedLoginFailed(string error)
+                signal loginCredentialUnverified()
                 signal stayLoggedInSaveRequested(string keyUid, string credential, bool enablePreference)
                 signal stayLoggedInDeleteRequested(string keyUid)
 
@@ -217,6 +228,27 @@ Item {
 
             compare(wrapper.secureStorage.deleteCalls.length, 1)
             compare(wrapper.secureStorage.creds["uid_2"], "dek:" + root.dummyDekHex)
+        }
+
+        // A busy rejection of the silent auto-login, reported as a login error (nothing to
+        // adopt, or the login state unreadable), never tested the credential: it stays.
+        function test_autoLoginBusyRejectionKeepsTheCredential() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            verify(!!layout)
+
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+
+            wrapper.onboardingStore.loginCredentialUnverified()
+            wrapper.onboardingStore.accountLoginError("already logged in", false)
+
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
         }
 
         // Lifecycle cleanup (keycard conversion): the store's delete request removes
@@ -530,39 +562,6 @@ Item {
             verify(!!passwordBox)
             compare(passwordBox.validationError, "Status was interrupted. Try again.")
         }
-
-        // finishOnboardingFlow answered an IPC transport error (the service died before the
-        // request was accepted): back to the login screen with the interrupted hint
-        function test_onboardingFlowTransportErrorShowsTheInterruptedHint_data() {
-            return [
-                { tag: "the request's prefixed error", error: "createAccountAndLogin failed: status-go service died", hint: true },
-                { tag: "a bare transport error", error: "status-go service not connected", hint: true },
-                { tag: "another error", error: "createAccountAndLogin failed: bad password", hint: false },
-            ]
-        }
-
-        function test_onboardingFlowTransportErrorShowsTheInterruptedHint(data) {
-            wrapper = createTemporaryObject(wrapperComponent, root)
-            verify(!!wrapper)
-            const layout = findChild(wrapper, "startupOnboardingLayout")
-            verify(!!layout)
-            tryVerify(() => !!layout.stack.loginScreen
-                      && layout.stack.currentItem === layout.stack.loginScreen)
-            const flowPage = layout.stack.push(dummyPageComponent)
-            wrapper.onboardingStore.finishOnboardingFlowHook = () => data.error
-
-            layout.finished(Onboarding.OnboardingFlow.CreateProfileWithPassword, {})
-
-            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
-            verify(!!passwordBox)
-            if (data.hint) {
-                compare(layout.stack.currentItem, layout.stack.loginScreen)
-                compare(passwordBox.validationError, "Status was interrupted. Try again.")
-            } else {
-                compare(layout.stack.currentItem, flowPage)
-                compare(passwordBox.validationError, "")
-            }
-        }
     }
 
     StatusTestCase {
@@ -851,13 +850,343 @@ Item {
         }
     }
 
+    StatusTestCase {
+        name: "StartupOnboardingWrapper_startupLoginState"
+        when: windowShown
+
+        property var wrapper: null
+        property var layout: null
+
+        function cleanup() {
+            wrapper = null
+            layout = null
+            root.startupLoginState = Onboarding.LoginState.None
+        }
+
+        function create(loginState) {
+            root.startupLoginState = loginState
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            layout = findChild(wrapper, "startupOnboardingLayout")
+            verify(!!layout)
+        }
+
+        function createWithStoredCredential(loginState) {
+            create(loginState)
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.autoLoginEnabled = true
+        }
+
+        function onLoginScreen() {
+            return !!layout.stack.loginScreen && layout.stack.currentItem === layout.stack.loginScreen
+        }
+
+        function verifyCredentialKept() {
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+        }
+
+        function isSplashOnTop() {
+            const item = layout.stack.currentItem
+            return !!item && item.objectName === "splashScreenV2"
+        }
+
+        // None: today's startup, the silent "Stay logged in" login is requested
+        function test_noneRequestsTheSilentLogin() {
+            createWithStoredCredential(Onboarding.LoginState.None)
+
+            tryVerify(() => layout.autoLoginAttempted)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+            compare(wrapper.onboardingStore.loginRequestedCalls[0].keyUid, "uid_1")
+        }
+
+        // In progress: a login the UI didn't start is running. Loading screen, no
+        // login request; when it succeeds the app opens and the credential is kept.
+        function test_inProgressWaitsAndAdoptsOnSuccess() {
+            createWithStoredCredential(Onboarding.LoginState.InProgress)
+            const moveSpy = signalSpy.createObject(wrapper, {
+                target: wrapper, signalName: "requestMoveToAppMain" })
+
+            tryVerify(() => isSplashOnTop(), 2000, "the loading screen must be shown")
+            verify(!layout.autoLoginAttempted)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+
+            wrapper.onboardingStore.appLoaded()
+
+            compare(moveSpy.count, 1)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            verifyCredentialKept()
+        }
+
+        // In progress, then node.login fails: the login screen, no silent "Stay logged
+        // in" retry, no error shown, and the stored credential is never deleted (the
+        // one-shot failure rule is for logins the UI started).
+        function test_inProgressFailureEndsOnTheLoginScreenWithoutSilentRetry() {
+            createWithStoredCredential(Onboarding.LoginState.InProgress)
+            tryVerify(() => isSplashOnTop(), 2000, "the loading screen must be shown")
+
+            wrapper.onboardingStore.adoptedLoginFailed("node.login failed")
+
+            tryVerify(() => onLoginScreen(), 2000, "the login screen must be shown")
+            verifyCredentialKept()
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+
+            compare(loginScreenError(), "")
+        }
+
+        // None, then the silent login request is rejected because a login the UI didn't
+        // start (the boot login) runs: the module adopts it. When it fails: the login
+        // screen without an error, no silent retry, and the credential is kept.
+        function test_rejectedSilentLoginAdoptsTheRunningLoginAndKeepsTheCredentialOnFailure() {
+            createWithStoredCredential(Onboarding.LoginState.None)
+            tryVerify(() => layout.autoLoginAttempted)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+
+            wrapper.onboardingStore.loginAdopted()
+            verify(isSplashOnTop(), "the loading screen stays while the adopted login runs")
+
+            wrapper.onboardingStore.adoptedLoginFailed("node.login failed")
+
+            tryVerify(() => onLoginScreen(), 2000, "the login screen must be shown")
+            verifyCredentialKept()
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+
+            compare(loginScreenError(), "")
+        }
+
+        // The adopted login succeeds: the app opens, the credential is kept.
+        function test_rejectedSilentLoginAdoptsTheRunningLoginOnSuccess() {
+            createWithStoredCredential(Onboarding.LoginState.None)
+            tryVerify(() => layout.autoLoginAttempted)
+            const moveSpy = signalSpy.createObject(wrapper, {
+                target: wrapper, signalName: "requestMoveToAppMain" })
+
+            wrapper.onboardingStore.loginAdopted()
+            wrapper.onboardingStore.appLoaded()
+
+            compare(moveSpy.count, 1)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+            verifyCredentialKept()
+        }
+
+        function loginScreenError() {
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            return passwordBox.validationError
+        }
+
+        // A password typed on the login screen, a stored "Stay logged in" credential
+        // for the same profile, no silent login attempted.
+        function typePasswordWithStoredCredential() {
+            create(Onboarding.LoginState.None)
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            layout.restartFlow()
+            tryVerify(() => !!layout.stack.currentItem)
+            const userSelector = findChild(layout.stack.currentItem, "loginUserSelector")
+            verify(!!userSelector)
+            userSelector.setSelection("uid_1")
+
+            layout.loginRequested("uid_1", Onboarding.LoginMethod.Password, { password: "typed" })
+            verify(!layout.autoLoginAttempted)
+        }
+
+        // While an adopted login runs, any error other than its failure is shown, e.g.
+        // the accounts failing to load or the messenger failing to start.
+        function test_errorOtherThanTheAdoptedLoginsFailureIsShown_data() {
+            return [
+                { tag: "typed request rejected", loginState: Onboarding.LoginState.None },
+                { tag: "in progress at startup", loginState: Onboarding.LoginState.InProgress },
+            ]
+        }
+
+        function test_errorOtherThanTheAdoptedLoginsFailureIsShown(data) {
+            if (data.loginState === Onboarding.LoginState.None) {
+                typePasswordWithStoredCredential()
+                wrapper.onboardingStore.loginAdopted()
+            } else {
+                createWithStoredCredential(data.loginState)
+            }
+            tryVerify(() => isSplashOnTop())
+
+            wrapper.onboardingStore.accountLoginError("Failed to load accounts", false)
+
+            tryVerify(() => onLoginScreen(), 2000, "the login screen must be shown")
+            verify(loginScreenError().indexOf("Login failed") >= 0)
+        }
+
+        // A rejected request adopted the running login, which then fails (node.login
+        // error, or ended unseen). The module reports the silent "Stay logged in"
+        // request's case as adoptedLoginFailed (the user typed nothing: no error) and a
+        // typed password's as a login error that isn't a wrong password (the hint). The
+        // stored credential was never tested: kept in both cases.
+        function test_rejectedRequestsAdoptedLoginFails_data() {
+            return [
+                { tag: "silent request", silent: true },
+                { tag: "typed password", silent: false },
+            ]
+        }
+
+        function test_rejectedRequestsAdoptedLoginFails(data) {
+            if (data.silent) {
+                createWithStoredCredential(Onboarding.LoginState.None)
+                tryVerify(() => layout.autoLoginAttempted)
+            } else {
+                typePasswordWithStoredCredential()
+            }
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+
+            wrapper.onboardingStore.loginAdopted()
+            tryVerify(() => isSplashOnTop())
+
+            if (data.silent)
+                wrapper.onboardingStore.adoptedLoginFailed("node.login failed")
+            else
+                wrapper.onboardingStore.accountLoginError("node.login failed", false)
+
+            tryVerify(() => onLoginScreen(), 2000, "the login screen must be shown")
+            if (data.silent) {
+                compare(loginScreenError(), "")
+            } else {
+                verify(loginScreenError().indexOf("Login failed") >= 0)
+                verify(loginScreenError().indexOf("Password incorrect") < 0)
+            }
+            verifyCredentialKept()
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+        }
+
+        // finishOnboardingFlow's request was rejected and the running login adopted
+        // (loginAdopted pushed the loading screen): no second loading screen.
+        function test_onboardingFlowAdoptingTheRunningLoginPushesOneLoadingScreen_data() {
+            return [
+                { tag: "no error returned", error: "" },
+                { tag: "busy error returned", error: "createAccountAndLogin failed: a login is already in progress" },
+            ]
+        }
+
+        function test_onboardingFlowAdoptingTheRunningLoginPushesOneLoadingScreen(data) {
+            create(Onboarding.LoginState.None)
+            const store = wrapper.onboardingStore
+            store.finishOnboardingFlowHook = () => {
+                store.loginAdopted()
+                return data.error
+            }
+            const depth = layout.stack.depth
+
+            layout.finished(Onboarding.OnboardingFlow.CreateProfileWithPassword, {})
+
+            compare(layout.stack.depth, depth + 1)
+            verify(isSplashOnTop())
+        }
+
+        // A completed pairing logged in without node.login: the module adopts that
+        // session directly (loginAdopted), the app opens once its shell is ready.
+        function test_pairingAdoptingItsSessionOpensTheApp() {
+            create(Onboarding.LoginState.None)
+            const store = wrapper.onboardingStore
+            store.finishOnboardingFlowHook = () => {
+                store.loginAdopted()
+                return ""
+            }
+            const moveSpy = signalSpy.createObject(wrapper, {
+                target: wrapper, signalName: "requestMoveToAppMain" })
+            const depth = layout.stack.depth
+
+            layout.finished(Onboarding.OnboardingFlow.LoginWithSyncing, {})
+
+            compare(layout.stack.depth, depth + 1)
+            verify(isSplashOnTop())
+
+            store.appShellReady()
+            tryCompare(moveSpy, "count", 1)
+        }
+
+        // The flow's login request failed while it ran (the login screen shows the
+        // error): no loading screen over it.
+        function test_onboardingFlowFailingToTheLoginScreenPushesNoLoadingScreen() {
+            create(Onboarding.LoginState.None)
+            tryVerify(() => onLoginScreen())
+            const store = wrapper.onboardingStore
+            store.finishOnboardingFlowHook = () => {
+                store.accountLoginError("already logged in", false)
+                return ""
+            }
+
+            layout.finished(Onboarding.OnboardingFlow.LoginWithSyncing, {})
+
+            verify(layout.stack.currentItem === layout.stack.loginScreen)
+            verify(!isSplashOnTop())
+        }
+
+        // finishOnboardingFlow answered an IPC transport error (the service died before the
+        // request was accepted): back to the login screen with the interrupted hint
+        function test_onboardingFlowTransportErrorShowsTheInterruptedHint_data() {
+            return [
+                { tag: "the request's prefixed error", error: "createAccountAndLogin failed: status-go service died", hint: true },
+                { tag: "a bare transport error", error: "status-go service not connected", hint: true },
+                { tag: "another error", error: "createAccountAndLogin failed: bad password", hint: false },
+            ]
+        }
+
+        function test_onboardingFlowTransportErrorShowsTheInterruptedHint(data) {
+            create(Onboarding.LoginState.None)
+            tryVerify(() => onLoginScreen())
+            const flowPage = layout.stack.push(dummyPageComponent)
+            wrapper.onboardingStore.finishOnboardingFlowHook = () => data.error
+
+            layout.finished(Onboarding.OnboardingFlow.CreateProfileWithPassword, {})
+
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            if (data.hint) {
+                compare(layout.stack.currentItem, layout.stack.loginScreen)
+                compare(passwordBox.validationError, "Status was interrupted. Try again.")
+            } else {
+                compare(layout.stack.currentItem, flowPage)
+                compare(passwordBox.validationError, "")
+            }
+        }
+
+        // A fresh device (no login screen): the flow's login failed while it ran. No
+        // loading screen over the error, it would never end.
+        function test_freshDeviceFlowFailingPushesNoLoadingScreen_data() {
+            return [
+                { tag: "login error", adopted: false },
+                { tag: "adopted login failed", adopted: true },
+            ]
+        }
+
+        function test_freshDeviceFlowFailingPushesNoLoadingScreen(data) {
+            create(Onboarding.LoginState.None)
+            const store = wrapper.onboardingStore
+            store.loginAccountsModel = createTemporaryObject(emptyModelComponent, root)
+            layout.restartFlow()
+            tryVerify(() => !!layout.stack.currentItem && !layout.stack.loginScreen)
+            store.finishOnboardingFlowHook = () => {
+                if (data.adopted)
+                    store.adoptedLoginFailed("node.login failed")
+                else
+                    store.accountLoginError("node.login failed", false)
+                return ""
+            }
+
+            layout.finished(Onboarding.OnboardingFlow.LoginWithSyncing, {})
+
+            verify(!isSplashOnTop())
+        }
+    }
+
     Component {
-        id: signalSpy
-        SignalSpy {}
+        id: emptyModelComponent
+        ListModel {}
     }
 
     Component {
         id: dummyPageComponent
         Item {}
+    }
+
+    Component {
+        id: signalSpy
+        SignalSpy {}
     }
 }

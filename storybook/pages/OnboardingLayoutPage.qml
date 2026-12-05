@@ -136,6 +136,9 @@ SplitView {
 
             // password signals
             signal accountLoginError(string error, bool wrongPassword)
+            signal loginAdopted()
+            signal adoptedLoginFailed(string error)
+            signal loginCredentialUnverified()
 
             // (test) error handler
             onAccountLoginError: function (error, wrongPassword) {

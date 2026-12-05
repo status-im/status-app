@@ -16,7 +16,8 @@ import org.json.JSONObject;
  * all in-memory state, so the call is never re-sent (a login that kills the service must not
  * loop): it answers {@link #SERVICE_DIED_RESPONSE}, and the next call first replays the last
  * successful InitializeApplication. A death under any call but a login restarts the frontend;
- * a restart after a death during a login (until node.login) carries the login-interrupted mark.
+ * a restart after a death during a login (one this UI sent, or a boot login GetLoginState reported
+ * in progress; until node.login) carries the login-interrupted mark.
  * A login without node.login (local pairing) stays open, so a later death skips one silent login.
  * After node.login the window stays open until the messenger start answers.
  * A successful Logout ends any login window.
@@ -38,7 +39,12 @@ final class ServiceDeathRecovery {
     static final String NODE_LOGIN_SIGNAL = "node.login";
     // Marks the login interrupted for the restarted UI (FrontendRestart)
     static final String SERVICE_DIED_DURING_LOGIN = "statusgo_service_died_during_login";
+    static final String GET_LOGIN_STATE = "GetLoginState";
     static final String SERVICE_DIED_UNDER_CALL = "statusgo_service_call_failed";
+    // Nim LoginState (src/app_service/service/accounts/dto/accounts.nim)
+    private static final String LOGIN_STATE_IN_PROGRESS = "inProgress";
+    private static final String LOGIN_STATE_LOGGED_IN = "loggedIn";
+    private static final String LOGIN_STATE_NONE = "none";
 
     // The status-go calls that start a login; it ends with node.login
     private static final Set<String> LOGIN_METHODS = new HashSet<>(Arrays.asList(
@@ -93,6 +99,9 @@ final class ServiceDeathRecovery {
 
         /** Frees the replayed InitializeApplication's response. */
         void release(R response);
+
+        /** The "state" of a GetLoginState answer, "" when none. */
+        String loginState(R response);
     }
 
     private final Object lock = new Object();
@@ -107,6 +116,9 @@ final class ServiceDeathRecovery {
     private final AtomicBoolean lostDuringLogin = new AtomicBoolean();
     // The last loss was under the login call, until a service answers a login or node.login
     private final AtomicBoolean lostUnderTheLoginCall = new AtomicBoolean();
+    // GetLoginState calls running: a node.login can arrive before the answer is read
+    private final AtomicInteger loginStateCalls = new AtomicInteger();
+    private final AtomicInteger nodeLogins = new AtomicInteger();
     // Guarded by lock
     private byte[] lastInitArgs;
     // Guarded by lock: the losses count the service was last initialized at
@@ -128,8 +140,22 @@ final class ServiceDeathRecovery {
             }
         }
         final boolean isLogin = LOGIN_METHODS.contains(method);
+        final boolean isLoginState = GET_LOGIN_STATE.equals(method);
+        if (isLoginState) loginStateCalls.incrementAndGet();
+        try {
+            return sendTracked(connection, service, method, argsUtf8, isInit, isLogin,
+                    isLoginState);
+        } finally {
+            if (isLoginState) loginStateCalls.decrementAndGet();
+        }
+    }
+
+    private <B, R, E extends Exception> R sendTracked(Connection<B, R, E> connection, B service,
+            String method, ByteBuffer argsUtf8, boolean isInit, boolean isLogin,
+            boolean isLoginState) throws E {
         if (isLogin) loginInProgress.set(true);
         final int seen = losses.get();
+        final int loginsSeen = nodeLogins.get();
         final R response;
         boolean answered = false;
         try {
@@ -146,10 +172,13 @@ final class ServiceDeathRecovery {
         if (isMessengerStart(method, argsUtf8)) messengerStartAnswered(connection, response);
         if (LOGOUT.equals(method)) logoutAnswered(connection, response);
         // Other responses can be multi-MB: never parsed here
-        if (!isLogin && !isInit) return response;
+        if (!isLogin && !isInit && !isLoginState) return response;
         final boolean succeeded = connection.succeeded(response);
         if (isLogin && !succeeded) loginInProgress.set(false);
         if (isInit && succeeded) remember(argsUtf8, seen);
+        if (isLoginState && succeeded) {
+            loginStateReported(connection.loginState(response), loginsSeen);
+        }
         return response;
     }
 
@@ -164,7 +193,7 @@ final class ServiceDeathRecovery {
     }
 
     boolean watchesSignals() {
-        return loginInProgress.get();
+        return loginInProgress.get() || loginStateCalls.get() > 0;
     }
 
     void signalReceived(ByteBuffer utf8) {
@@ -183,6 +212,7 @@ final class ServiceDeathRecovery {
     /** A failed node.login ends the login: no messenger start follows it. */
     void signalReceived(String type, boolean failed) {
         if (!NODE_LOGIN_SIGNAL.equals(type)) return;
+        nodeLogins.incrementAndGet();
         loggedIn();
         messengerStartPending.set(!failed);
     }
@@ -209,6 +239,15 @@ final class ServiceDeathRecovery {
         return loginInProgress.get();
     }
 
+    static String loginState(ByteBuffer responseUtf8) {
+        try {
+            final String json = StandardCharsets.UTF_8.decode(responseUtf8.duplicate()).toString();
+            return new JSONObject(json).optString("state", "");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     static String error(ByteBuffer responseUtf8) {
         try {
             final String json = StandardCharsets.UTF_8.decode(responseUtf8.duplicate()).toString();
@@ -224,6 +263,20 @@ final class ServiceDeathRecovery {
             return new JSONObject(json).optString("error", "").isEmpty();
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    // The adopt of a boot login this UI didn't start is inside the login window too
+    // An "inProgress" answer a node.login overtook is a finished login; "none": no login runs
+    private void loginStateReported(String state, int loginsSeen) {
+        if (LOGIN_STATE_IN_PROGRESS.equals(state)) {
+            loginInProgress.set(true);
+            // Re-checked after the set: a node.login counted later clears it itself
+            if (nodeLogins.get() != loginsSeen) loginInProgress.set(false);
+        } else if (LOGIN_STATE_LOGGED_IN.equals(state)) {
+            loggedIn();
+        } else if (LOGIN_STATE_NONE.equals(state)) {
+            loginInProgress.set(false);
         }
     }
 

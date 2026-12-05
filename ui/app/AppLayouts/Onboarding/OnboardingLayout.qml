@@ -38,6 +38,11 @@ Page {
     // zero-onboarded creation or reopen on this start, so such a login can't loop
     property bool loginInterrupted: false
 
+    // A login the UI didn't start is running: no auto-login attempt, and its failure
+    // falls back to the login screen without an error and without a silent "Stay
+    // logged in" retry (that login most likely used the same credential).
+    property bool adoptingLogin: false
+
     // (error) => bool: whether a login error means the login was interrupted, not refused;
     // the login screen then shows a hint instead of the error
     property var isInterruptedLoginError: error => false
@@ -194,6 +199,11 @@ Page {
         function tryAutoLogin() : void {
             if (d.autoLoginAttempted)
                 return
+            // Also no zero-onboarded profile is created or opened over it
+            if (root.adoptingLogin) {
+                console.info("auto-login: a login is already running, waiting for it")
+                return
+            }
             const zeroOnboardedKeyUid = root.onboardingStore.zeroOnboardedKeyUid
             if (root.loginInterrupted) {
                 // A restart opens it again
@@ -259,7 +269,8 @@ Page {
             d.autoLoginPendingKeyUid = keyUid
             d.autoLoginErrorPending = true
             root.loginRequested(keyUid, Onboarding.LoginMethod.Password,
-                                { dek: credential.slice(Constants.keychain.dekPrefix.length) })
+                                { dek: credential.slice(Constants.keychain.dekPrefix.length),
+                                  autoLogin: true })
         }
 
         // Needs storage for the credential that reopens the profile. Once per run.
@@ -492,6 +503,24 @@ Page {
                 return
             }
             accountsLoadErrorDialog.createObject(root).open()
+        }
+
+        // The UI's own request lost to a login the UI didn't start: that login's
+        // failure is not the UI's (no credential deletion, no error, no retry).
+        function onLoginAdopted() : void {
+            console.info("login request rejected: waiting for the login already running")
+            d.autoLoginPendingKeyUid = ""
+            d.autoLoginErrorPending = false
+        }
+
+        // The next login error is a busy rejection: the silent attempt's credential
+        // was never tested, so it isn't stale.
+        function onLoginCredentialUnverified() : void {
+            d.autoLoginPendingKeyUid = ""
+        }
+
+        function onAdoptedLoginFailed(error: string) : void {
+            console.info("login the UI didn't start failed (", error, ") — login screen, no silent retry")
         }
     }
 
