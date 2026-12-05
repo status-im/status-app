@@ -10,6 +10,12 @@ proc reader(dto: LoginStateDto): proc(): LoginStateDto =
 proc inProgress(seq: uint64): proc(): LoginStateDto =
   reader(LoginStateDto(state: LoginState.InProgress, seq: seq))
 
+proc ending(seq: uint64): LoginStateDto =
+  LoginStateDto(state: LoginState.None, seq: seq, endingLoggedOut: true)
+
+proc none(seq: uint64): LoginStateDto =
+  LoginStateDto(state: LoginState.None, seq: seq)
+
 suite "toLoginStateDto":
 
   test "parses state and seq":
@@ -44,6 +50,11 @@ suite "toLoginStateDto":
   test "a read without error didn't fail":
     check not toLoginStateDto(%*{"state": "none", "seq": 1}).readFailed
     check not toLoginStateDto(%*{"state": "none", "seq": 1, "error": ""}).readFailed
+
+  test "endingLoggedOut, absent or false: not ending":
+    check toLoginStateDto(%*{"state": "none", "seq": 6, "endingLoggedOut": true}).endingLoggedOut
+    check not toLoginStateDto(%*{"state": "none", "seq": 6}).endingLoggedOut
+    check not toLoginStateDto(%*{"state": "none", "seq": 6, "endingLoggedOut": false}).endingLoggedOut
 
 suite "toLoginSeq":
 
@@ -116,12 +127,13 @@ suite "startup login: a request rejected because another login runs":
     check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.Adopted
     check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
 
-  test "none, nothing new: not adopted":
+  test "none, nothing new: not adopted, the request waits for a teardown":
     var startup = initStartupLogin(LoginState.None, seq = 4)
-    check startup.adoptRunningLogin(LoginState.None, seq = 4) == LoginAdoption.NotAdopted
+    check startup.adoptRunningLogin(LoginState.None, seq = 4) == LoginAdoption.WaitForGate
     startup.requestAccepted(5'u64)
     check startup.classifyNodeLogin(5'u64) != NodeLoginOwner.NotTheUIs
-    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.NotAdopted
+    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.WaitForGate
+    check not startup.waitingForAdoptedLogin
 
   test "logged in by the UI's own login whose node.login was admitted (its messenger start failed): its own session":
     var startup = initStartupLogin(LoginState.None, seq = 4)
@@ -248,11 +260,11 @@ suite "startup login: a failed login request":
     check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.Adopted
     check startup.classifyNodeLogin(5'u64) == NodeLoginOwner.NotTheUIs
 
-  test "busy, nothing to adopt: reported":
+  test "busy, nothing to adopt: waits for a teardown, not reported":
     var startup = initStartupLogin(LoginState.None, seq = 4)
     let reads = new int
     check startup.loginRequestFailed("already logged in",
-      stateReader(LoginState.None, 4, reads)) == LoginAdoption.NotAdopted
+      stateReader(LoginState.None, 4, reads)) == LoginAdoption.WaitForGate
     check reads[] == 1
 
   test "busy, the login state read failed: reported, never taken as none":
@@ -312,7 +324,7 @@ suite "startup login: one rule for already logged in":
     var startup = initStartupLogin(LoginState.None, seq = 0)
     check startup.loginRequestFailed("a login is already in progress",
       proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 0),
-      pairingKeyUid = "0xpaired") == LoginAdoption.NotAdopted
+      pairingKeyUid = "0xpaired") == LoginAdoption.WaitForGate
     check startup.loginRequestFailed("already logged in", loggedIn(1, "0xpaired")) ==
       LoginAdoption.AdoptedSession
 
@@ -386,11 +398,16 @@ suite "startup login: waiting for a login the UI didn't start":
 
 suite "startup login: a busy rejection never verified the credential":
 
-  test "reported because nothing could be adopted: the credential is unverified":
+  test "reported because the re-sent request found nothing to adopt either: the credential is unverified":
     var startup = initStartupLogin(LoginState.None, seq = 4)
-    let adoption = startup.loginRequestFailed("already logged in",
-      proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 4))
-    check adoption == LoginAdoption.NotAdopted
+    let none4 = proc(): LoginStateDto = LoginStateDto(state: LoginState.None, seq: 4)
+    let waiting = startup.loginRequestFailed("already logged in", none4)
+    check waiting == LoginAdoption.WaitForGate
+    check not credentialUnverified("already logged in", waiting)
+    check startup.recheckWaitingLogin(none4()) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed("already logged in", none4)
+    check adoption == LoginAdoption.TryAgain
     check credentialUnverified("already logged in", adoption)
 
   test "reported because the login state can't be read: the credential is unverified":
@@ -496,7 +513,7 @@ suite "startup login: only a failed ignored node.login is replayed":
   test "an ignored successful node.login, then none (logged out since): not adopted, nothing replayed":
     var startup = initStartupLogin(LoginState.None, seq = 4)
     check startup.classifyNodeLogin(5'u64, failed = false) == NodeLoginOwner.NotTheUIs
-    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.NotAdopted
+    check startup.adoptRunningLogin(LoginState.None, seq = 5) == LoginAdoption.WaitForGate
     check not startup.waitingForAdoptedLogin
     check not startup.adoptedByRequest
 
@@ -528,6 +545,140 @@ suite "startup login: the module's login request":
     check adoptsAFailingLogin(LoginMethod.Keycard, %*{"pin": "123456", "autoLogin": true})
     check adoptsAFailingLogin(LoginMethod.Mnemonic, %*{"mnemonic": "a b c", "autoLogin": true})
 
+# While a logged-out login still tears down, status-go reads none and refuses every login
+# as in progress. The UI waits, keeps the request and re-sends it once the gate lifts.
+suite "startup login: a busy rejection while a logged-out login tears down":
+
+  test "busy + endingLoggedOut: wait, the gate lifts, one re-send, it logs in":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5)))
+    check adoption == LoginAdoption.WaitForGate
+    check not credentialUnverified(LOGIN_IN_PROGRESS_ERROR, adoption)
+    check startup.waitingForGate
+    check startup.needsRecheck
+    check not startup.waitingForAdoptedLogin
+    check startup.recheckWaitingLogin(ending(5)) == LoginRecheck.KeepWaiting
+    check startup.waitingForGate
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    check not startup.waitingForGate
+    check not startup.needsRecheck
+    startup.requestSent(silent = false)
+    startup.requestAccepted(6'u64)
+    check startup.classifyNodeLogin(6'u64) == NodeLoginOwner.Own
+
+  test "the re-sent request refused again: try again, the credential unverified":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5)))
+    check adoption == LoginAdoption.TryAgain
+    check credentialUnverified(LOGIN_IN_PROGRESS_ERROR, adoption)
+    check not startup.needsRecheck
+
+  test "the silent request: waits and re-sends silently, refused again it gives up the same way":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = true)
+    let adoption = startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5)))
+    check adoption == LoginAdoption.TryAgain
+    check credentialUnverified(LOGIN_IN_PROGRESS_ERROR, adoption)
+    check not startup.adoptedByRequest
+
+  test "a new request after giving up waits again":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    discard startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5)))
+    discard startup.recheckWaitingLogin(none(5))
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.TryAgain
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+
+  test "nothing is adopted during the wait: an unseen seq of the teardown is not a login to come":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(9))) == LoginAdoption.WaitForGate
+    check not startup.waitingForAdoptedLogin
+    check not startup.adoptedByRequest
+    check startup.classifyNodeLogin(9'u64) == NodeLoginOwner.NotTheUIs
+
+  test "busy + none without endingLoggedOut (a race): one re-check, then one re-send":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(none(4))) == LoginAdoption.WaitForGate
+    check startup.needsRecheck
+    check startup.recheckWaitingLogin(none(4)) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(none(4))) == LoginAdoption.TryAgain
+
+  test "already logged in + none: the same wait":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, reader(none(4))) == LoginAdoption.WaitForGate
+
+  test "no flag, then a re-check shows the teardown: wait until it ended":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(none(4))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(ending(4)) == LoginRecheck.KeepWaiting
+    check startup.recheckWaitingLogin(ending(4)) == LoginRecheck.KeepWaiting
+    check startup.recheckWaitingLogin(none(4)) == LoginRecheck.ResendRequest
+
+  # The Android IPC transport's error on the re-sent request (the service died under it):
+  # reported as is, for the wrapper's IPC transport error handling, not as a busy retry.
+  test "the re-sent request fails on the IPC transport: its error is reported, the next request waits again":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = true)
+    let transportError = "loginAccount failed: status-go service died"
+    let adoption = startup.loginRequestFailed(transportError, reader(ending(5)))
+    check adoption == LoginAdoption.NotAdopted
+    check not credentialUnverified(transportError, adoption)
+    check not startup.needsRecheck
+    startup.requestSent(silent = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(6))) == LoginAdoption.WaitForGate
+
+  test "a failed read during the wait keeps waiting":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(LoginStateDto(error: "service not connected")) == LoginRecheck.KeepWaiting
+    check startup.waitingForGate
+
+  test "the teardown ended and another login runs: adopted, not re-sent":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.InProgress, seq: 6)) ==
+      LoginRecheck.AdoptedLogin
+    check not startup.waitingForGate
+    check startup.waitingForAdoptedLogin
+    check startup.adoptedByRequest
+    check startup.classifyNodeLogin(6'u64) == NodeLoginOwner.Adopted
+
+  test "the teardown ended and a session logged in: adopted directly":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.LoggedIn, seq: 6,
+      account: AccountDto(keyUid: "0xabc", name: "A"))) == LoginRecheck.AdoptedSession
+    check not startup.needsRecheck
+
+  test "the request is accepted (re-sent by the user meanwhile): no longer waiting":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    startup.requestAccepted(6'u64)
+    check not startup.waitingForGate
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.NotWaiting
+
+  test "the try-again error is not a raw status-go error":
+    check LOGIN_BUSY_TRY_AGAIN_ERROR != LOGIN_IN_PROGRESS_ERROR
+    check LOGIN_BUSY_TRY_AGAIN_ERROR != ALREADY_LOGGED_IN_ERROR
+    check not isLoginBusyError(LOGIN_BUSY_TRY_AGAIN_ERROR)
+    check loginRequestBusyError(LOGIN_BUSY_TRY_AGAIN_ERROR) == ""
+
 suite "startup login: a re-check after a failed node.login of the login that ended":
 
   test "its failed node.login was ignored before: replayed, admitted as adopted":
@@ -555,3 +706,170 @@ suite "startup login: a re-check after a failed node.login of the login that end
     check startup.classifyNodeLogin(2'u64, failed = true) == NodeLoginOwner.NotTheUIs
     check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.None, seq: 2)) == LoginRecheck.EndedReplay
     check startup.adoptedByRequest
+
+suite "startup login: the held request during a logged-out login's teardown":
+
+  proc waitingAtGate(): StartupLogin =
+    result = initStartupLogin(LoginState.None, seq = 4)
+    result.requestSent(silent = false)
+    doAssert result.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+
+  test "the re-sent onboarding flow's own non-busy error is reported":
+    var startup = waitingAtGate()
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = false)
+    let err = "createAccountAndLogin failed: database is locked"
+    check resentRequestError(err) == err
+    startup.requestFailed()
+    check not startup.holdsRequest
+
+  test "a busy error of the re-sent flow was handled by its rejection, not reported twice":
+    check resentRequestError("createAccountAndLogin failed: a login is already in progress") == ""
+    check resentRequestError("already logged in") == ""
+    check resentRequestError("") == ""
+
+  test "a keycard request is never held: try again, the card is not read again later":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.loginRequestSent(LoginMethod.Keycard, %*{"pin": "123456"})
+    let adoption = startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5)))
+    check adoption == LoginAdoption.TryAgain
+    check credentialUnverified(LOGIN_IN_PROGRESS_ERROR, adoption)
+    check not startup.waitingForGate
+    check not startup.needsRecheck
+    check not startup.holdsRequest
+
+  test "a keycard request refused without the teardown flag: try again too":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.loginRequestSent(LoginMethod.Keycard, %*{"pin": "123456"})
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(none(4))) == LoginAdoption.TryAgain
+
+  test "password and mnemonic requests are still held":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.loginRequestSent(LoginMethod.Password, %*{"password": "x"})
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    startup.loginRequestSent(LoginMethod.Mnemonic, %*{"mnemonic": "a b c"})
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+
+  test "the request is held while sent and during the wait":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.holdsRequest
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.holdsRequest
+    check startup.recheckWaitingLogin(ending(5)) == LoginRecheck.KeepWaiting
+    check startup.holdsRequest
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    check startup.holdsRequest
+
+  test "released once accepted":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(5'u64)
+    check not startup.holdsRequest
+
+  test "released on a non-busy failure":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed("incorrect password provided", reader(none(4))) == LoginAdoption.NotAdopted
+    check not startup.holdsRequest
+
+  test "released on a failure that never reached a rejection":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    startup.requestFailed()
+    check not startup.holdsRequest
+
+  test "released when the rejection adopts another login or session, or reads nothing":
+    for dto in [LoginStateDto(state: LoginState.InProgress, seq: 6),
+        LoginStateDto(state: LoginState.LoggedIn, seq: 6, account: AccountDto(keyUid: "0xabc", name: "A")),
+        LoginStateDto(error: "service not connected")]:
+      var startup = initStartupLogin(LoginState.None, seq = 4)
+      startup.requestSent(silent = false)
+      check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(dto)) != LoginAdoption.WaitForGate
+      check not startup.holdsRequest
+
+  test "released when the re-sent request is refused again":
+    var startup = waitingAtGate()
+    discard startup.recheckWaitingLogin(none(5))
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.TryAgain
+    check not startup.holdsRequest
+
+  test "released when the teardown ends into another login or session":
+    var startup = waitingAtGate()
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.InProgress, seq: 6)) == LoginRecheck.AdoptedLogin
+    check not startup.holdsRequest
+    var other = waitingAtGate()
+    check other.recheckWaitingLogin(LoginStateDto(state: LoginState.LoggedIn, seq: 6,
+      account: AccountDto(keyUid: "0xabc", name: "A"))) == LoginRecheck.AdoptedSession
+    check not other.holdsRequest
+
+  test "the teardown wait is capped: try again after the last re-check":
+    var startup = waitingAtGate()
+    for i in 1 ..< GATE_RECHECK_LIMIT:
+      check startup.recheckWaitingLogin(ending(5)) == LoginRecheck.KeepWaiting
+    check startup.recheckWaitingLogin(ending(5)) == LoginRecheck.TryAgain
+    check not startup.waitingForGate
+    check not startup.needsRecheck
+    check not startup.holdsRequest
+    check startup.recheckWaitingLogin(ending(5)) == LoginRecheck.NotWaiting
+
+  test "failed reads count towards the cap":
+    var startup = waitingAtGate()
+    for i in 1 ..< GATE_RECHECK_LIMIT:
+      check startup.recheckWaitingLogin(LoginStateDto(error: "service not connected")) == LoginRecheck.KeepWaiting
+    check startup.recheckWaitingLogin(LoginStateDto(error: "service not connected")) == LoginRecheck.TryAgain
+
+  test "a new request after the cap waits with a fresh count":
+    var startup = waitingAtGate()
+    for i in 1 .. GATE_RECHECK_LIMIT:
+      discard startup.recheckWaitingLogin(ending(5))
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+    check startup.recheckWaitingLogin(ending(5)) == LoginRecheck.KeepWaiting
+
+  test "a gate wait begins with one short re-check, taken once":
+    var startup = waitingAtGate()
+    check startup.takeShortRecheck
+    check not startup.takeShortRecheck
+
+  test "also without the teardown flag":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(none(4))) == LoginAdoption.WaitForGate
+    check startup.takeShortRecheck
+
+  test "no short re-check when nothing waits at the gate":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    check not startup.takeShortRecheck
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR,
+      reader(LoginStateDto(state: LoginState.InProgress, seq: 6))) == LoginAdoption.Adopted
+    check not startup.takeShortRecheck
+
+  test "a short re-check not taken before the wait ended is dropped":
+    var startup = waitingAtGate()
+    startup.requestAccepted(6'u64)
+    check not startup.takeShortRecheck
+
+  # The lost-keycard flow sends its login through the module's login request: one request.
+  test "a re-sent lost-keycard flow: its nested login request is still the re-sent one":
+    var startup = waitingAtGate()
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.requestSent(silent = false)
+    startup.loginRequestSent(LoginMethod.Mnemonic, %*{"mnemonic": "m"}, continued = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(6))) == LoginAdoption.TryAgain
+
+  test "a lost-keycard flow sent first: its nested login request may still wait at the gate":
+    var startup = initStartupLogin(LoginState.None, seq = 4)
+    startup.requestSent(silent = false)
+    startup.loginRequestSent(LoginMethod.Mnemonic, %*{"mnemonic": "m"}, continued = true)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(5))) == LoginAdoption.WaitForGate
+
+  test "a re-send with nothing held: the user's next request isn't taken as the re-sent one":
+    var startup = waitingAtGate()
+    check startup.recheckWaitingLogin(none(5)) == LoginRecheck.ResendRequest
+    startup.resendDropped()
+    check not startup.holdsRequest
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR, reader(ending(6))) == LoginAdoption.WaitForGate

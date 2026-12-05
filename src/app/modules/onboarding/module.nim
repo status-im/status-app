@@ -1,6 +1,6 @@
 import nimqml, chronicles, json, strutils, sequtils, sets, options, results
 import std/sysrand, stew/byteutils
-from seaqt/qtimer import QTimer, create, setInterval, start, stop, isActive
+from seaqt/qtimer import QTimer, create, setInterval, setSingleShot, start, stop, isActive
 from seaqt/qobject as seaqt_qobject import nil
 
 import io_interface, states, startup_login
@@ -33,6 +33,7 @@ logScope:
 
 const IS_MOBILE = defined(ios) or defined(android)
 const LOGIN_RECHECK_INTERVAL_MS = 10_000
+const LOGIN_SHORT_RECHECK_MS = 1_000
 
 type
   IgnoredNodeLogin = tuple[loginSeq: uint64, err: string, account: AccountDto, settings: SettingsDto]
@@ -55,6 +56,11 @@ type
     ignoredNodeLogin: Option[IgnoredNodeLogin]
     # While a login the UI didn't start is waited for: re-reads the login state.
     loginRecheckTimer: QTimer
+    # A gate wait began: one re-check shortly (no node.stopped comes if no node ran).
+    shortRecheckTimer: QTimer
+    # The last login request, re-sent once if it was refused while a logged-out login
+    # still tore down.
+    heldLoginRequest: proc() {.closure.}
     # The profile of the completed local pairing whose login request is being made.
     pairingLoginKeyUid: string
     # Profiles on the login screen; any other one logging in is new on this device.
@@ -108,19 +114,35 @@ proc newModule*[T](
 # Forward declarations (needed because some methods call procs defined later).
 proc finishAppLoading2*[T](self: Module[T])
 proc recheckWaitingLogin[T](self: Module[T])
+proc handleLoginRequestFailed[T](self: Module[T], error: string): LoginAdoption
+proc sendLoginRequest[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string,
+  continued: bool)
 
 # Deleted, not only stopped: its slot closure holds the module. Later: it may be the
 # timer's own timeout running.
-proc stopLoginRecheck[T](self: Module[T]) =
-  if self.loginRecheckTimer.h.isNil:
+proc deleteTimer(timerField: var QTimer) =
+  if timerField.h.isNil:
     return
-  var timer = move(self.loginRecheckTimer)
+  var timer = move(timerField)
   timer.stop()
   timer.owned = false
   seaqt_qobject.deleteLater(seaqt_qobject.QObject(h: timer.h))
 
+proc stopLoginRecheck[T](self: Module[T]) =
+  deleteTimer(self.loginRecheckTimer)
+  deleteTimer(self.shortRecheckTimer)
+
+# The held request may hold a secret: dropped as soon as it settled.
+proc releaseHeldRequest[T](self: Module[T]) =
+  if not self.startupLogin.holdsRequest:
+    self.heldLoginRequest = nil
+
+proc loginRequestFailedEarly[T](self: Module[T]) =
+  self.startupLogin.requestFailed()
+  self.releaseHeldRequest()
+
 proc updateLoginRecheck[T](self: Module[T]) =
-  if not self.startupLogin.waitingForAdoptedLogin:
+  if not self.startupLogin.needsRecheck:
     self.stopLoginRecheck()
     return
   if self.loginRecheckTimer.h.isNil:
@@ -131,6 +153,15 @@ proc updateLoginRecheck[T](self: Module[T]) =
       proc() = module.recheckWaitingLogin())
   if not self.loginRecheckTimer.isActive():
     self.loginRecheckTimer.start()
+  if self.startupLogin.takeShortRecheck():
+    deleteTimer(self.shortRecheckTimer)
+    self.shortRecheckTimer = QTimer.create()
+    self.shortRecheckTimer.setSingleShot(true)
+    self.shortRecheckTimer.setInterval(cint(LOGIN_SHORT_RECHECK_MS))
+    let module = self
+    self.shortRecheckTimer.onSessionTimeout("login state short recheck",
+      proc() = module.recheckWaitingLogin())
+    self.shortRecheckTimer.start()
 
 method prepareKeycardModule*[T](self: Module[T]) =
   if not self.keycardModule.isNil:
@@ -148,6 +179,7 @@ method destroyKeycardModule*[T](self: Module[T]) =
 
 method delete*[T](self: Module[T]) =
   self.stopLoginRecheck()
+  self.heldLoginRequest = nil
   if not self.keycardModule.isNil:
     self.keycardModule.delete
     self.keycardModule = nil
@@ -171,6 +203,7 @@ method cleanupAfterMainTransition*[T](self: Module[T]) =
 
   singletonInstance.setSessionContextProperty("onboardingModule", newQVariant())
   self.stopLoginRecheck()
+  self.heldLoginRequest = nil
   if not self.keycardModule.isNil:
     self.keycardModule.delete
     self.keycardModule = nil
@@ -333,6 +366,12 @@ method inputConnectionStringForBootstrapping*[T](self: Module[T], connectionStri
 method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string): string =
   self.resetFlowTasks()
   self.startupLogin.requestSent(silent = false)
+  let module = self
+  let resendFlow = proc() =
+    let reported = resentRequestError(module.finishOnboardingFlow(flowInt, dataJson))
+    if reported.len > 0:
+      module.onAccountLoginError(reported)
+  self.heldLoginRequest = resendFlow
 
   try:
     self.onboardingFlow = OnboardingFlow(flowInt)
@@ -395,12 +434,17 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
         ))
         # 2. Set InProgress state
         self.view.setConvertKeycardAccountState(ProgressState.InProgress)
-        # 3. Call LoginAccount with `mnemonic` set
-        self.loginRequested(
+        # 3. Call LoginAccount with `mnemonic` set, as this flow's request
+        self.sendLoginRequest(
           keyUid = keyUid,
           LoginMethod.Mnemonic.int,
           $ %*{ "mnemonic": mnemonic },
+          continued = true,
         )
+        # Re-sent, the whole flow runs again: a re-sent loginRequested drops the
+        # biometrics and "stay logged in" tasks queued below.
+        if not self.heldLoginRequest.isNil:
+          self.heldLoginRequest = resendFlow
       of OnboardingFlow.LoginWithRestoredKeycard:
         discard # not in use anymore
 
@@ -468,13 +512,17 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
       self.postLoginTasks.add(newLocalBackupTask(backupImportFileUrl))
 
     # Rejected because another login runs: adopt it or report the error, as for a login
-    # request. The error is still returned, the flow doesn't go on.
+    # request. The error is still returned, the flow doesn't go on. Held until a
+    # logged-out login's teardown ended: no error, the loading screen shows meanwhile.
     let busyError = loginRequestBusyError(err)
-    if busyError.len > 0:
-      self.onLoginRequestFailed(busyError)
+    if busyError.len > 0 and self.handleLoginRequestFailed(busyError) == LoginAdoption.WaitForGate:
+      return ""
+    if busyError.len == 0 and err.len > 0:
+      self.loginRequestFailedEarly()
     return err
   except Exception as e:
     error "Error finishing Onboarding Flow", msg = e.msg
+    self.loginRequestFailedEarly()
     return e.msg
 
 method startZeroOnboarding*[T](self: Module[T]): string =
@@ -508,6 +556,10 @@ method setSelectedLoginAccount*[T](self: Module[T], keyUid: string) =
   self.controller.selectLoginAccount(keyUid)
 
 method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string) =
+  self.sendLoginRequest(keyUid, loginFlow, dataJson, continued = false)
+
+proc sendLoginRequest[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string,
+    continued: bool) =
   try:
     self.tmpKeyUid = keyUid
     self.loginFlow = LoginMethod(loginFlow)
@@ -517,7 +569,12 @@ method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJ
 
     let data = parseJson(dataJson)
     let account = self.controller.getAccountByKeyUid(keyUid)
-    self.startupLogin.loginRequestSent(self.loginFlow, data)
+    self.startupLogin.loginRequestSent(self.loginFlow, data, continued)
+    let module = self
+    # A keycard request is never held: its PIN isn't kept.
+    self.heldLoginRequest = nil
+    if self.startupLogin.holdsRequest:
+      self.heldLoginRequest = proc() = module.loginRequested(keyUid, loginFlow, dataJson)
 
     case self.loginFlow:
       of LoginMethod.Password:
@@ -548,6 +605,7 @@ method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJ
 
   except Exception as e:
     error "Error finishing Login Flow", msg = e.msg
+    self.loginRequestFailedEarly()
     self.view.accountLoginError(e.msg, wrongPassword = false)
 
 proc finishAppLoading2[T](self: Module[T]) =
@@ -569,6 +627,8 @@ method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
   self.startupLogin.requestAccepted(loginSeq)
   self.postLoginTasks.requestAccepted()
   self.sessionFlow.requestAccepted(loginSeq)
+  self.releaseHeldRequest()
+  self.updateLoginRecheck()
 
 # The rejected request never logs in: none of its post-login work runs.
 proc abandonRequest[T](self: Module[T]) =
@@ -594,15 +654,21 @@ proc replayIgnoredNodeLogin[T](self: Module[T], loginSeq: uint64): bool =
 
 # Rejected because another login (most likely the boot login) runs or just ran: adopt it
 # instead of reporting a login error.
-method onLoginRequestFailed*[T](self: Module[T], error: string) =
+proc handleLoginRequestFailed[T](self: Module[T], error: string): LoginAdoption =
   let accountsService = self.accountsService
   let adoption = self.startupLogin.loginRequestFailed(error,
     proc(): LoginStateDto = accountsService.fetchLoginState(), self.pairingLoginKeyUid)
+  result = adoption
   if credentialUnverified(error, adoption):
     self.view.loginCredentialUnverified()
   case adoption
   of LoginAdoption.NotAdopted:
     self.onAccountLoginError(error)
+  of LoginAdoption.WaitForGate:
+    info "login request rejected while a logged-out login tears down, re-sent once it ended", error
+  of LoginAdoption.TryAgain:
+    warn "the re-sent login request was rejected again", error
+    self.onAccountLoginError(LOGIN_BUSY_TRY_AGAIN_ERROR)
   of LoginAdoption.ReadFailed:
     self.onAccountLoginError(self.startupLogin.lastLoginState.error)
   of LoginAdoption.OwnLoginRunning:
@@ -627,10 +693,19 @@ method onLoginRequestFailed*[T](self: Module[T], error: string) =
     self.view.loginAdopted()
     if adoption == LoginAdoption.AdoptedReplay:
       discard self.replayIgnoredNodeLogin(self.startupLogin.lastLoginState.seq)
+  self.releaseHeldRequest()
   self.updateLoginRecheck()
 
+method onLoginRequestFailed*[T](self: Module[T], error: string) =
+  discard self.handleLoginRequestFailed(error)
+
 proc recheckWaitingLogin[T](self: Module[T]) =
+  let atGate = self.startupLogin.waitingForGate
   let recheck = self.startupLogin.recheckWaitingLogin(self.accountsService.fetchLoginState())
+  if atGate and recheck in {LoginRecheck.AdoptedLogin, LoginRecheck.AdoptedSession}:
+    # Not the held request's login: none of its post-login work runs.
+    self.abandonRequest()
+    self.view.loginAdopted()
   case recheck
   of LoginRecheck.NotWaiting:
     discard
@@ -642,6 +717,21 @@ proc recheckWaitingLogin[T](self: Module[T]) =
     self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = true)
   of LoginRecheck.AdoptedSession:
     self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = false)
+  of LoginRecheck.AdoptedLogin:
+    info "the logged-out login's teardown ended, adopting the running login"
+  of LoginRecheck.ResendRequest:
+    info "the logged-out login's teardown ended, re-sending the login request"
+    # A local copy: the re-sent request replaces or drops the held one while it runs.
+    let resend = self.heldLoginRequest
+    if resend.isNil:
+      self.startupLogin.resendDropped()
+      self.onAccountLoginError(LOGIN_BUSY_TRY_AGAIN_ERROR)
+    else:
+      resend()
+  of LoginRecheck.TryAgain:
+    warn "the logged-out login's teardown didn't end, giving up the held login request"
+    self.view.loginCredentialUnverified()
+    self.onAccountLoginError(LOGIN_BUSY_TRY_AGAIN_ERROR)
   of LoginRecheck.EndedReplay:
     let endedSeq = self.startupLogin.lastLoginState.seq
     if not self.replayIgnoredNodeLogin(endedSeq):
@@ -652,6 +742,7 @@ proc recheckWaitingLogin[T](self: Module[T]) =
       self.view.accountLoginError(ADOPTED_LOGIN_ENDED_ERROR, wrongPassword = false)
     else:
       self.view.adoptedLoginFailed("")
+  self.releaseHeldRequest()
   self.updateLoginRecheck()
 
 method onNodeStopped*[T](self: Module[T]) =
