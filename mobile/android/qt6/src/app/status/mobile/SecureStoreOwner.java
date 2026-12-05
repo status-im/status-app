@@ -201,7 +201,12 @@ public final class SecureStoreOwner {
         }
     }
 
-    /** The store as seen from a process that is not the owner: every call goes through transport. */
+    /**
+     * The store as seen from a process that is not the owner: every call goes through transport.
+     * An unreachable owner (DeadObjectException) reports STATUS_ERROR even for a write it may
+     * have committed: the JNI status contract has no indeterminate result, so a write error
+     * means "unknown", not "not written".
+     */
     public static Ops client(Transport transport) {
         return new Ops() {
             @Override
