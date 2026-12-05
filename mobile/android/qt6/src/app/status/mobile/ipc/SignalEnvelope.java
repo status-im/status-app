@@ -48,9 +48,9 @@ public final class SignalEnvelope {
     }
 
     /**
-     * Whether the event starts with a non-empty "error". status-go marshals it first
-     * (NodeLoginEvent), after the envelope's "type" and "epoch"; only string or number values
-     * may come before "event".
+     * Whether one of the event's top-level keys is a non-empty "error" string, in any position
+     * (NodeLoginEvent puts "seq" first). Other values are skipped without being parsed. Only
+     * string or number values may come before "event" in the envelope.
      */
     public static boolean hasEventError(CharSequence json) {
         if (json == null) return false;
@@ -63,10 +63,7 @@ public final class SignalEnvelope {
             if (regionMatches(json, i, n, EVENT_KEY)) {
                 i = afterColon(json, i + EVENT_KEY.length(), n);
                 if (i < 0 || i >= n || json.charAt(i) != '{') return false;
-                i = skipWhitespace(json, i + 1, n);
-                if (!regionMatches(json, i, n, ERROR_KEY)) return false;
-                i = afterColon(json, i + ERROR_KEY.length(), n);
-                return i >= 0 && i + 1 < n && json.charAt(i) == '"' && json.charAt(i + 1) != '"';
+                return objectHasError(json, i + 1, n);
             }
             i = skipString(json, i, n);
             if (i < 0) return false;
@@ -78,6 +75,67 @@ public final class SignalEnvelope {
             if (i >= n || json.charAt(i) != ',') return false;
             i++;
         }
+    }
+
+    // Scans the keys of the object whose '{' is just before i
+    private static boolean objectHasError(CharSequence s, int i, int n) {
+        i = skipWhitespace(s, i, n);
+        if (i < n && s.charAt(i) == '}') return false;
+        while (true) {
+            final boolean isError = regionMatches(s, i, n, ERROR_KEY);
+            i = skipString(s, i, n);
+            if (i < 0) return false;
+            i = afterColon(s, i, n);
+            if (i < 0) return false;
+            if (isError && i + 1 < n && s.charAt(i) == '"' && s.charAt(i + 1) != '"') return true;
+            i = skipValue(s, i, n);
+            if (i < 0) return false;
+            i = skipWhitespace(s, i, n);
+            if (i >= n || s.charAt(i) != ',') return false;
+            i = skipWhitespace(s, i + 1, n);
+        }
+    }
+
+    // The index after any JSON value, -1 when malformed or cut. Nested values are skipped by
+    // counting brackets outside strings.
+    private static int skipValue(CharSequence s, int i, int n) {
+        if (i >= n) return -1;
+        final char first = s.charAt(i);
+        if (first == '"') return skipEscapedString(s, i, n);
+        if (first != '{' && first != '[') {
+            final int start = i;
+            while (i < n && "-+.0123456789eEtrufalsn".indexOf(s.charAt(i)) >= 0) i++;
+            return i > start ? i : -1;
+        }
+        int depth = 0;
+        while (i < n) {
+            final char c = s.charAt(i);
+            if (c == '"') {
+                i = skipEscapedString(s, i, n);
+                if (i < 0) return -1;
+                continue;
+            }
+            if (c == '{' || c == '[') {
+                depth++;
+            } else if (c == '}' || c == ']') {
+                if (--depth == 0) return i + 1;
+            }
+            i++;
+        }
+        return -1;
+    }
+
+    // The index after a string that may hold escapes, -1 when cut
+    private static int skipEscapedString(CharSequence s, int i, int n) {
+        for (i++; i < n; i++) {
+            final char c = s.charAt(i);
+            if (c == '\\') {
+                i++;
+            } else if (c == '"') {
+                return i + 1;
+            }
+        }
+        return -1;
     }
 
     // The index after the ':' and its whitespace, -1 when none

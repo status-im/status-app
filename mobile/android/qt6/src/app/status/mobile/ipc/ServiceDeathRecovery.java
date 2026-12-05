@@ -169,7 +169,9 @@ final class ServiceDeathRecovery {
 
     void signalReceived(ByteBuffer utf8) {
         if (watchesSignals()) {
-            signalReceived(SignalEnvelope.typeOf(utf8), SignalEnvelope.hasEventError(utf8));
+            final String type = SignalEnvelope.typeOf(utf8);
+            signalReceived(type,
+                    NODE_LOGIN_SIGNAL.equals(type) && SignalEnvelope.hasEventError(utf8));
         }
     }
 
