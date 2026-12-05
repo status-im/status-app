@@ -273,6 +273,19 @@ public class FrontendRestartTest {
     }
 
     @Test
+    public void aSeqFirstFailedNodeLoginLeavesNoLoginWindowForALaterDeath() {
+        restart.connected();
+        restart.uiVisibility(true);
+        login();
+        recovery.signalReceived(utf8("{\"type\":\"node.login\",\"epoch\":3,"
+                + "\"event\":{\"seq\":4,\"error\":\"invalid password\"},\"timestamp\":1}"));
+
+        restart.serviceGone(false, DISCONNECTED);
+
+        assertEquals(relaunches(DISCONNECTED), platform.calls);
+    }
+
+    @Test
     public void aDeathAfterASuccessfulNodeLoginSignalBeforeTheMessengerStartMarksTheLogin() {
         restart.connected();
         restart.uiVisibility(true);

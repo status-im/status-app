@@ -323,6 +323,28 @@ public class ServiceDeathRecoveryTest {
     }
 
     @Test
+    public void aNodeLoginWithAnErrorAfterItsSeqEndsTheLogin() {
+        call("LoginAccount", "dek");
+
+        recovery.signalReceived(ByteBuffer.wrap(("{\"type\":\"node.login\",\"epoch\":1,"
+                + "\"event\":{\"seq\":3,\"error\":\"invalid password\"},\"timestamp\":1}")
+                .getBytes(StandardCharsets.UTF_8)));
+
+        assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void aSeqFirstNodeLoginWithoutAnErrorKeepsTheLoginOpenUntilTheMessengerStart() {
+        call("LoginAccount", "dek");
+
+        recovery.signalReceived(ByteBuffer.wrap(("{\"type\":\"node.login\",\"epoch\":1,"
+                + "\"event\":{\"seq\":3,\"settings\":{\"error\":\"x\"}},\"timestamp\":1}")
+                .getBytes(StandardCharsets.UTF_8)));
+
+        assertTrue(recovery.serviceLost());
+    }
+
+    @Test
     public void aNodeLoginSignalWithoutAnErrorKeepsTheLoginOpenUntilTheMessengerStart() {
         call("LoginAccount", "dek");
 
