@@ -1534,6 +1534,24 @@ public class BootLoginTest {
         assertTrue(otherScheduled.isEmpty());
     }
 
+    // Still unreadable after OWNERSHIP_RECHECK_LIMIT rechecks: as with no newer login, it fails
+    @Test
+    public void aNodeLoginErrorStillUnreadableAfterTheRecheckLimitFails() {
+        bootLogin.run();
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+
+        for (int i = 1; i < BootLogin.OWNERSHIP_RECHECK_LIMIT; i++) {
+            otherScheduled.remove(0).run();
+            assertEquals("recheck " + i + ": checks again", 1, otherScheduled.size());
+            assertEquals(RECORD, store.get(RECORD_KEY));
+        }
+        otherScheduled.remove(0).run();
+
+        assertFailedOnce();
+        assertTrue("no recheck left", otherScheduled.isEmpty());
+    }
+
     @Test
     public void aStopCancelsADeferredNodeLoginErrorCleanup() {
         bootLogin.run();
@@ -2074,6 +2092,25 @@ public class BootLoginTest {
     }
 
     @Test
+    public void aDeferredCleanupStillUnreadableAfterTheRecheckLimitEndsTheProcess() {
+        responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
+        assertTrue(bootLogin.run());
+        loginStateOnMessengerStart = "{\"error\":\"no backend\"}";
+        bootLogin.onNodeLogin(NODE_LOGIN_OK);
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+
+        for (int i = 1; i < BootLogin.OWNERSHIP_RECHECK_LIMIT; i++) {
+            otherScheduled.remove(0).run();
+            assertEquals("recheck " + i + ": checks again", 1, otherScheduled.size());
+            assertEquals(0, processEnds);
+        }
+        otherScheduled.remove(0).run();
+
+        assertTimedOutOnce();
+        assertTrue("no recheck left", otherScheduled.isEmpty());
+    }
+
+    @Test
     public void aDeferredCleanupFindingANewerLoginKeepsIt() {
         responses.put("CallPrivateRPC", MESSENGER_START_ERROR);
         assertTrue(bootLogin.run());
@@ -2218,6 +2255,7 @@ public class BootLoginTest {
         assertEquals(RECORD, store.get(RECORD_KEY));
     }
 
+    // Nothing says the session is gone: no replay, and the service isn't stopped either
     @Test
     public void anUnknownLoginStateReplaysNothingAndKeepsTheRecord() {
         responses.put("GetLoginState", "{\"error\":\"no backend\"}");
@@ -2225,7 +2263,7 @@ public class BootLoginTest {
         assertFalse(bootLogin.run());
 
         assertEquals(0, calls.size());
-        assertEquals(1, stops);
+        assertEquals(0, stops);
         assertEquals(0, notifications);
         assertEquals(RECORD, store.get(RECORD_KEY));
     }
