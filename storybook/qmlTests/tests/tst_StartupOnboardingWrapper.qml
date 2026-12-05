@@ -1297,6 +1297,35 @@ Item {
             compare(wrapper.secureStorage.recordDeleteCalls, 0)
         }
 
+        // The silent login of a relogin the user didn't request (the boot-login record
+        // refresh): a failure keeps the credential and record unless the password was wrong
+        function test_unrequestedReloginFailureKeepsTheCredentialUnlessWrongPassword_data() {
+            return [
+                { tag: "other error", wrongPassword: false, kept: true },
+                { tag: "wrong password", wrongPassword: true, kept: false }
+            ]
+        }
+
+        function test_unrequestedReloginFailureKeepsTheCredentialUnlessWrongPassword(data) {
+            wrapper = createTemporaryObject(wrapperComponent, root, { unrequestedRelogin: true })
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.accountLoginError("login failed", data.wrongPassword)
+
+            if (data.kept) {
+                compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+                compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            } else {
+                compare(wrapper.secureStorage.creds["uid_1"], undefined)
+                compare(wrapper.secureStorage.bootLoginRecord, "")
+            }
+        }
+
         // A declined session (a signed-out profile's boot login) never tested the
         // silent attempt's credential, nor the user's next request: both stay, with
         // the record
@@ -1510,6 +1539,26 @@ Item {
             const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
             verify(!!passwordBox)
             compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        // The silent login's FollowStored save replaces a stored record (here from another
+        // version) with the one it was given. The relogin and the versionCode stamp are not
+        // this unit's: see tst_BootLoginRecordRefresh and the Android SecureStorageHelper.
+        function test_silentLoginSaveReplacesTheStoredRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            const oldRecord = JSON.stringify({ version: 1, keyUid: "uid_1", versionCode: 1 })
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = oldRecord
+            wrapper.onboardingStore.stayLoggedIn = true
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex,
+                                                              false, root.dummyRecord)
+
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
         }
 
         // A login that stores no credential (recovery phrase, a profile not yet

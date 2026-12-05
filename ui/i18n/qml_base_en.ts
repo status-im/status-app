@@ -16167,6 +16167,18 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Still logging in again…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Logging in again did not complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status could not log in again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Still signing out…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16187,7 +16199,15 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The previous session may still be running. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Your account may still be signed in. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The login screen could not be prepared. Try again, or close Status.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -17890,7 +17910,7 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Status also signs in by itself after your phone restarts, so notifications keep coming.</source>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

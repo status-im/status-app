@@ -16261,6 +16261,18 @@ to load</source>
         <translation>Завершення фонових завдань…</translation>
     </message>
     <message>
+        <source>Still logging in again…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Logging in again did not complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status could not log in again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Still signing out…</source>
         <translation>Вихід усе ще триває…</translation>
     </message>
@@ -16281,8 +16293,16 @@ to load</source>
         <translation>Це триває довше, ніж зазвичай. Status продовжить роботу самостійно, щойно все завершиться, або ви можете закрити його зараз.</translation>
     </message>
     <message>
+        <source>The previous session may still be running. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Your account may still be signed in. Try again, or close Status.</source>
         <translation>Можливо, ви все ще в обліковому записі. Спробуйте ще раз або закрийте Status.</translation>
+    </message>
+    <message>
+        <source>The login screen could not be prepared. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Your account is signed out, but the login screen could not be prepared. Try again, or close Status.</source>
@@ -17996,7 +18016,7 @@ to load</source>
         <translation>Ваш пароль зберігається в стандартному&lt;br/&gt;захищеному сховищі вашої системи</translation>
     </message>
     <message>
-        <source>Status also signs in by itself after your phone restarts, so notifications keep coming.</source>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

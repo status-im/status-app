@@ -25,20 +25,36 @@ Item {
     required property SecureStorage secureStorage
     required property bool systemTrayIconAvailable
     required property bool portraitLayout
+    // The profile the login screen logs in silently ("Stay logged in")
+    required property string selectedProfileKeyUid
     // Whether the login screen may log in silently with the stored credential of a profile:
     // (keyUid) => bool
     required property var allowsAutoLogin
+    required property BootLoginRecordGuard bootLoginRecordGuard
+    // The session started for a relogin the user didn't request (the boot-login record
+    // refresh); read once, when the login / onboarding flow loads
+    required property bool unrequestedRelogin
+    // Replaced by tests: neither loads in the storybook
+    property url startupOnboardingFlowUrl: Qt.resolvedUrl("../AppLayouts/Onboarding/StartupOnboardingWrapper.qml")
+    property url appMainUrl: QmlCompiler.appMainUrl
     // () => bool: true once after Android restarted the UI for a login the service died under
     required property var consumeLoginInterrupted
 
     readonly property bool userLoggedIn: appMainLoader.item !== null
+    // The session moves to the app: AppMain loads once mainModule is available
+    readonly property bool appMainRequested: d.appMainTriggered
 
     signal contentLoaded()
     signal storeAppStateRequested()
     // End the session: the next one starts at the login screen
     signal signOutRequested()
-    // An adopted login finished in the login flow (see BootLoginRecordGuard.keepCurrent)
-    signal bootLoginRecordKeepCurrentRequested(string bootLoginRecord)
+    // End the session for one silent relogin the user didn't request (AutoLoginPolicy.AllowOnce)
+    signal reloginRequested()
+    // Links, shares and notification taps wait for the next session
+    signal intakeHoldRequested()
+    // Within the adopt, before Nim loads the app: the session ends for the relogin, so Nim
+    // doesn't load the app, start the messenger or deliver the intake for it
+    signal appLoadSkipRequested()
 
     // Provided by Nim before the session's UI loads (see AppController.initializeQmlContext())
     readonly property bool skipOnboarding: typeof skipOnboardingContextProperty !== "undefined"
@@ -89,7 +105,51 @@ Item {
         }
 
         function moveToAppMain() : void {
+            if (bootLoginRecordRefresh.reloginStarted)
+                return
             d.appMainTriggered = true
+        }
+
+        // On every adopt (logged in at start, or a boot login still in progress adopted by the
+        // login screen), before its appReady. True when the session ends for the record
+        // refresh relogin, which follows once the adopt has finished.
+        function adopt(record: string) : bool {
+            const keyUid = bootLoginRecordRefresh.keepCurrent(record)
+            if (keyUid === "")
+                return false
+            if (!d.canReloginSilently(keyUid)) {
+                console.warn("boot-login record from another app version, no relogin: the silent login can't log in this profile")
+                return false
+            }
+            bootLoginRecordRefresh.startRelogin()
+            root.appLoadSkipRequested()
+            Qt.callLater(bootLoginRecordRefresh.adoptFinished)
+            return true
+        }
+
+        // Mirrors the next session's silent login (OnboardingLayout.tryAutoLogin): without it
+        // the relogin would sign the user out. Keycard profiles have no record to adopt.
+        function canReloginSilently(keyUid: string) : bool {
+            return keyUid === root.selectedProfileKeyUid
+                    && root.allowsAutoLogin(keyUid)
+                    && d.hasReadableDek(keyUid)
+                    && d.silentLoginCanOpen(keyUid)
+        }
+
+        function hasReadableDek(keyUid: string) : bool {
+            const result = root.secureStorage.getCredential(keyUid)
+            return result.status === SecureStorage.StatusSuccess
+                    && result.credential.startsWith(Constants.keychain.dekPrefix)
+        }
+
+        // The login screen logs in silently only a profile it lists, or the zero-onboarded one.
+        // Logged in at start no login screen is loaded, and the next one lists the profile.
+        function silentLoginCanOpen(keyUid: string) : bool {
+            const flow = startupOnboardingLoader.item
+            if (!flow)
+                return true
+            return keyUid === flow.zeroOnboardedKeyUid
+                    || !!SQUtils.ModelUtils.getByKey(flow.loginAccountsModel, "keyUid", keyUid)
         }
 
         function setAppReady() : void {
@@ -101,8 +161,20 @@ Item {
 
     Component.onCompleted: {
         d.takeLoginInterrupted()
-        if (root.skipOnboarding)
+        // Logged in at start: runs within AppController.start() (engine.load)
+        if (root.skipOnboarding && !d.adopt(root.resumedBootLoginRecord))
             d.moveToAppMain()
+    }
+
+    BootLoginRecordRefresh {
+        id: bootLoginRecordRefresh
+
+        enabled: root.featureFlagsStore.resumeAfterRestartEnabled
+        secureStorage: root.secureStorage
+        bootLoginRecordGuard: root.bootLoginRecordGuard
+
+        onIntakeHoldNeeded: root.intakeHoldRequested()
+        onReloginNeeded: root.reloginRequested()
     }
 
     Component.onDestruction: Global.appIsReady = false
@@ -136,6 +208,7 @@ Item {
 
         active: d.appMainTriggered && (typeof mainModule !== "undefined")
         mainReady: typeof mainModule !== "undefined" && (mainModule?.mainLoaded ?? false)
+        appMainUrl: root.appMainUrl
 
         featureFlagsStore: root.featureFlagsStore
         languageStore: root.languageStore
@@ -204,7 +277,7 @@ Item {
         anchors.bottomMargin: root.SafeArea.margins.bottom
         active: !root.skipOnboarding
 
-        source: active ? "../AppLayouts/Onboarding/StartupOnboardingWrapper.qml" : ""
+        source: active ? root.startupOnboardingFlowUrl : ""
 
         onLoaded: {
             item.featureFlagsStore = root.featureFlagsStore
@@ -212,8 +285,9 @@ Item {
             item.keychain = appKeychain
             // Before the storage: assigning it may already create a zero-onboarded profile
             item.loginInterrupted = d.takeLoginInterrupted()
+            item.unrequestedRelogin = root.unrequestedRelogin
             item.secureStorage = root.secureStorage
-            item.lastSelectedProfileKeyUid = Qt.binding(() => localAppSettings.selectedProfileKeyUid)
+            item.lastSelectedProfileKeyUid = Qt.binding(() => root.selectedProfileKeyUid)
             item.biometricFlowPending = Qt.binding(() => d.biometricFlowPending)
             // MUST be assigned LAST: enabling triggers the one-shot auto-login
             // attempt, which needs the key UID (and storage) already in place.
@@ -256,8 +330,9 @@ Item {
         function onNewSessionRequested() : void {
             root.signOutRequested()
         }
+        // Within the login's post-login tasks, before the app loads
         function onBootLoginRecordKeepCurrentRequested(bootLoginRecord: string) : void {
-            root.bootLoginRecordKeepCurrentRequested(bootLoginRecord)
+            d.adopt(bootLoginRecord)
         }
     }
 

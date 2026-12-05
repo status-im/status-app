@@ -16260,6 +16260,18 @@ selhalo</translation>
         <translation>Dokončování práce na pozadí…</translation>
     </message>
     <message>
+        <source>Still logging in again…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Logging in again did not complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status could not log in again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Still signing out…</source>
         <translation>Stále probíhá odhlašování…</translation>
     </message>
@@ -16280,8 +16292,16 @@ selhalo</translation>
         <translation>Trvá to déle než obvykle. Status bude po dokončení pokračovat sám, nebo ho můžete nyní zavřít.</translation>
     </message>
     <message>
+        <source>The previous session may still be running. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Your account may still be signed in. Try again, or close Status.</source>
         <translation>Váš účet může být stále přihlášen. Zkuste to znovu, nebo zavřete Status.</translation>
+    </message>
+    <message>
+        <source>The login screen could not be prepared. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Your account is signed out, but the login screen could not be prepared. Try again, or close Status.</source>
@@ -17995,7 +18015,7 @@ selhalo</translation>
         <translation>Vaše heslo je uloženo ve výchozím&lt;br/&gt;zabezpečeném úložišti vašeho systému</translation>
     </message>
     <message>
-        <source>Status also signs in by itself after your phone restarts, so notifications keep coming.</source>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

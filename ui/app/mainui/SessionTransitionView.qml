@@ -24,6 +24,12 @@ Control {
     property int phase: SessionTransitionView.Phase.Active
     // "Close Status" on mobile, where the app is not quit from a menu
     property bool isMobile
+    // The user didn't request this session end (a relogin the app started)
+    property bool unrequestedEnd
+
+    // False while an unrequested end runs as usual: the window's loading screen stays in
+    // front. A timeout or failure is always shown.
+    readonly property bool showsProgress: !root.unrequestedEnd || d.failed || d.waiting
 
     signal retryRequested()
     signal quitRequested()
@@ -60,9 +66,19 @@ Control {
                 font.pixelSize: Theme.secondaryAdditionalTextSize
                 font.weight: Font.Medium
                 text: {
-                    switch (root.phase) {
-                    case SessionTransitionView.Phase.DrainTimeout:
+                    if (root.phase === SessionTransitionView.Phase.DrainTimeout)
                         return qsTr("Finishing background work…")
+                    if (root.unrequestedEnd) {
+                        switch (root.phase) {
+                        case SessionTransitionView.Phase.LogoutTimeout:
+                            return qsTr("Still logging in again…")
+                        case SessionTransitionView.Phase.LogoutFailed:
+                            return qsTr("Logging in again did not complete")
+                        case SessionTransitionView.Phase.StartFailed:
+                            return qsTr("Status could not log in again")
+                        }
+                    }
+                    switch (root.phase) {
                     case SessionTransitionView.Phase.LogoutTimeout:
                         return qsTr("Still signing out…")
                     case SessionTransitionView.Phase.LogoutFailed:
@@ -88,8 +104,12 @@ Control {
                     case SessionTransitionView.Phase.LogoutTimeout:
                         return qsTr("This is taking longer than usual. Status continues by itself once it's done, or you can close it now.")
                     case SessionTransitionView.Phase.LogoutFailed:
+                        if (root.unrequestedEnd)
+                            return qsTr("The previous session may still be running. Try again, or close Status.")
                         return qsTr("Your account may still be signed in. Try again, or close Status.")
                     case SessionTransitionView.Phase.StartFailed:
+                        if (root.unrequestedEnd)
+                            return qsTr("The login screen could not be prepared. Try again, or close Status.")
                         return qsTr("Your account is signed out, but the login screen could not be prepared. Try again, or close Status.")
                     default:
                         return ""

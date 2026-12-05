@@ -95,5 +95,59 @@ Item {
                                       isMobile: true })
             compare(findChild(view, "sessionTransitionQuitButton").text, "Close Status")
         }
+
+        function test_requestedEndShowsProgress() {
+            const view = createView({ phase: SessionTransitionView.Phase.Ending })
+            compare(view.showsProgress, true)
+        }
+
+        function test_unrequestedEndLeavesTheLoadingScreenInFront_data() {
+            return [
+                { tag: "ending", phase: SessionTransitionView.Phase.Ending, shows: false },
+                { tag: "active", phase: SessionTransitionView.Phase.Active, shows: false },
+                { tag: "drain timeout", phase: SessionTransitionView.Phase.DrainTimeout, shows: true },
+                { tag: "logout timeout", phase: SessionTransitionView.Phase.LogoutTimeout, shows: true },
+                { tag: "logout failed", phase: SessionTransitionView.Phase.LogoutFailed, shows: true },
+                { tag: "start failed", phase: SessionTransitionView.Phase.StartFailed, shows: true },
+            ]
+        }
+
+        function test_unrequestedEndLeavesTheLoadingScreenInFront(data) {
+            const view = createView({ phase: data.phase, unrequestedEnd: true })
+            compare(view.showsProgress, data.shows)
+        }
+
+        // The app ended the session to log in again: the user asked for no sign-out
+        function test_unrequestedEndSaysLoggingInAgain_data() {
+            return [
+                { tag: "drain timeout", phase: SessionTransitionView.Phase.DrainTimeout,
+                  title: "Finishing background work…" },
+                { tag: "logout timeout", phase: SessionTransitionView.Phase.LogoutTimeout,
+                  title: "Still logging in again…" },
+                { tag: "logout failed", phase: SessionTransitionView.Phase.LogoutFailed,
+                  title: "Logging in again did not complete" },
+                { tag: "start failed", phase: SessionTransitionView.Phase.StartFailed,
+                  title: "Status could not log in again" },
+            ]
+        }
+
+        function test_unrequestedEndSaysLoggingInAgain(data) {
+            const view = createView({ phase: data.phase, unrequestedEnd: true })
+            compare(findChild(view, "sessionTransitionTitle").text, data.title)
+        }
+
+        function test_unrequestedEndFailureDetailsSayNoSignOut_data() {
+            return [
+                { tag: "logout failed", phase: SessionTransitionView.Phase.LogoutFailed,
+                  details: "The previous session may still be running. Try again, or close Status." },
+                { tag: "start failed", phase: SessionTransitionView.Phase.StartFailed,
+                  details: "The login screen could not be prepared. Try again, or close Status." },
+            ]
+        }
+
+        function test_unrequestedEndFailureDetailsSayNoSignOut(data) {
+            const view = createView({ phase: data.phase, unrequestedEnd: true })
+            compare(findChild(view, "sessionTransitionDetails").text, data.details)
+        }
     }
 }

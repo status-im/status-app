@@ -1,6 +1,5 @@
 package app.status.mobile;
 
-import org.json.JSONObject;
 
 /**
  * The single owner of the prompt-free secure store's entries: the "Stay logged in" credentials
@@ -174,9 +173,8 @@ public final class SecureStoreOwner {
     private int setBootLoginRecord(String recordJson) {
         synchronized (lock) {
             try {
-                final JSONObject record = new JSONObject(recordJson);
-                record.put("versionCode", versionCode.get());
-                return recordWriter.write(record.toString());
+                return recordWriter.write(
+                        app.status.mobile.ipc.BootLoginRecordVersion.stamped(recordJson, versionCode.get()));
             } catch (Throwable t) {
                 return STATUS_ERROR;
             }

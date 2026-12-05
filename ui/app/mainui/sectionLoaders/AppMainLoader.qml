@@ -19,13 +19,14 @@ Loader {
 
     property SharedStores.UtilsStore utilsStore
     property bool mainReady: false
+    property url appMainUrl: QmlCompiler.appMainUrl
 
     function loadSection() {
         if (!root.active)
             return
-        if (root.source === QmlCompiler.appMainUrl)
+        if (root.source === root.appMainUrl)
             return
-        setSource(QmlCompiler.appMainUrl, {
+        setSource(root.appMainUrl, {
             objectName:             "appMain",
             featureFlagsStore:      Qt.binding(() => root.featureFlagsStore),
             languageStore:          Qt.binding(() => root.languageStore),
@@ -46,5 +47,5 @@ Loader {
 
     onMainReadyChanged: loadSection()
 
-    Component.onCompleted: QmlCompiler.precompile(QmlCompiler.appMainUrl, false)
+    Component.onCompleted: QmlCompiler.precompile(root.appMainUrl, false)
 }

@@ -16114,6 +16114,18 @@ to load</source>
         <translation>백그라운드 작업 마무리 중…</translation>
     </message>
     <message>
+        <source>Still logging in again…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Logging in again did not complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status could not log in again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Still signing out…</source>
         <translation>아직 로그아웃 중…</translation>
     </message>
@@ -16134,8 +16146,16 @@ to load</source>
         <translation>평소보다 오래 걸리고 있습니다. 완료되면 Status가 자동으로 계속 진행되며, 지금 닫을 수도 있습니다.</translation>
     </message>
     <message>
+        <source>The previous session may still be running. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Your account may still be signed in. Try again, or close Status.</source>
         <translation>계정이 아직 로그인된 상태일 수 있습니다. 다시 시도하거나 Status를 닫으세요.</translation>
+    </message>
+    <message>
+        <source>The login screen could not be prepared. Try again, or close Status.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Your account is signed out, but the login screen could not be prepared. Try again, or close Status.</source>
@@ -17827,7 +17847,7 @@ to load</source>
         <translation>비밀번호는 시스템의 기본&lt;br/&gt;보안 저장소를 사용하여 저장됩니다</translation>
     </message>
     <message>
-        <source>Status also signs in by itself after your phone restarts, so notifications keep coming.</source>
+        <source>Status also signs in by itself after your phone restarts or the app updates, so notifications keep coming.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

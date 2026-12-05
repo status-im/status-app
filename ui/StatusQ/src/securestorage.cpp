@@ -36,4 +36,9 @@ SecureStorage::Status SecureStorage::deleteBootLoginRecordFor(const QString &)
 {
     return StatusNotSupported;
 }
+
+bool SecureStorage::isBootLoginRecordFromOtherVersion() const
+{
+    return false;
+}
 #endif

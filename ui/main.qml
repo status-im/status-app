@@ -205,6 +205,12 @@ Window {
         resumeAfterRestartEnabled: applicationWindow.featureFlagsStore.resumeAfterRestartEnabled
     }
 
+    SessionLoadingScreen {
+        id: sessionLoadingScreen
+
+        relogin: () => sessionView.relogin()
+    }
+
     QtObject {
         id: d
         property bool splashDismissed: false
@@ -566,8 +572,6 @@ Window {
 
             anchors.fill: parent
 
-            onLoaded: bootLoginRecordGuard.keepCurrent(item.resumedBootLoginRecord)
-
             sourceComponent: SessionRoot {
                 featureFlagsStore: applicationWindow.featureFlagsStore
                 languageStore: applicationWindow.languageStore
@@ -575,17 +579,22 @@ Window {
                 secureStorage: appSecureStorage
                 systemTrayIconAvailable: systemTray.available
                 portraitLayout: applicationWindow.portraitLayout
+                selectedProfileKeyUid: localAppSettings.selectedProfileKeyUid
                 allowsAutoLogin: (keyUid) => sessionView.allowsAutoLogin(keyUid)
+                bootLoginRecordGuard: bootLoginRecordGuard
+                unrequestedRelogin: sessionLoadingScreen.unrequestedRelogin
                 consumeLoginInterrupted: () => SystemUtils.consumeLoginInterrupted()
 
                 onContentLoaded: {
-                    splashScreenLoader.active = false
+                    sessionLoadingScreen.sessionContentLoaded()
                     d.awaitingSessionContent = false
                     applicationWindow.contentLoaded()
                 }
                 onStoreAppStateRequested: applicationWindow.storeAppState()
                 onSignOutRequested: d.signOut()
-                onBootLoginRecordKeepCurrentRequested: bootLoginRecord => bootLoginRecordGuard.keepCurrent(bootLoginRecord)
+                onReloginRequested: sessionLoadingScreen.startUnrequestedRelogin()
+                onIntakeHoldRequested: sessionView.holdIntakeForNextSession()
+                onAppLoadSkipRequested: sessionView.skipAppLoad()
             }
         }
 
@@ -638,6 +647,7 @@ Window {
         Loader {
             id: splashScreenLoader
             anchors.fill: parent
+            active: sessionLoadingScreen.shown
             sourceComponent: DidYouKnowSplashScreen {
                 messagesEnabled: true
                 infiniteLoading: true
@@ -649,8 +659,10 @@ Window {
 
         SessionTransitionView {
             anchors.fill: parent
-            visible: phase !== SessionTransitionView.Phase.Active || d.awaitingSessionContent
+            visible: (phase !== SessionTransitionView.Phase.Active || d.awaitingSessionContent)
+                     && showsProgress
             phase: sessionView.phase
+            unrequestedEnd: sessionLoadingScreen.unrequestedRelogin
             isMobile: SQUtils.Utils.isMobile
 
             onRetryRequested: sessionView.retry()
