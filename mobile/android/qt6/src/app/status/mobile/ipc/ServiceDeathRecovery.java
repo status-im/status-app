@@ -19,6 +19,7 @@ import org.json.JSONObject;
  * a restart after a death during a login (until node.login) carries the login-interrupted mark.
  * A login without node.login (local pairing) stays open, so a later death skips one silent login.
  * After node.login the window stays open until the messenger start answers.
+ * A successful Logout ends any login window.
  */
 final class ServiceDeathRecovery {
     static final String INITIALIZE_APPLICATION = "InitializeApplication";
@@ -26,6 +27,8 @@ final class ServiceDeathRecovery {
     static final String SERVICE_DIED_ERROR = "status-go service died";
     static final String SERVICE_DIED_RESPONSE = "{\"error\":\"" + SERVICE_DIED_ERROR + "\"}";
     static final String CALL_PRIVATE_RPC = "CallPrivateRPC";
+    // Ends the session: no login is running after it
+    static final String LOGOUT = "Logout";
     // The CallPrivateRPC method that starts the messenger after node.login
     static final String MESSENGER_START = "wakuext_startMessenger";
     private static final byte[] MESSENGER_START_UTF8 =
@@ -141,6 +144,7 @@ final class ServiceDeathRecovery {
         }
         if (isLogin && connection.reachedService(response)) lostUnderTheLoginCall.set(false);
         if (isMessengerStart(method, argsUtf8)) messengerStartAnswered(connection, response);
+        if (LOGOUT.equals(method)) logoutAnswered(connection, response);
         // Other responses can be multi-MB: never parsed here
         if (!isLogin && !isInit) return response;
         final boolean succeeded = connection.succeeded(response);
@@ -240,6 +244,12 @@ final class ServiceDeathRecovery {
         if (!connection.rpcSucceeded(response)) return;
         messengerStarted = true;
         connection.messengerStarted();
+    }
+
+    private <R> void logoutAnswered(Connection<?, R, ?> connection, R response) {
+        if (!connection.reachedService(response) || !connection.succeeded(response)) return;
+        loginInProgress.set(false);
+        messengerStartPending.set(false);
     }
 
     private static boolean contains(ByteBuffer haystack, byte[] needle) {
