@@ -378,6 +378,46 @@ jobs:
       os: macos
       run-id: ${{ github.run_id }}
 
+  # The same suites with the app on the logos-delivery messaging backend.
+  e2e-linux-logos-delivery:
+    needs: linux
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.linux.result == 'success' }}
+    permissions: *e2e-permissions
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: linux
+      run-id: ${{ github.run_id }}
+      backend: logos-delivery
+      results-name: e2e-linux-logos-delivery-results
+
+  e2e-windows-logos-delivery:
+    needs: windows
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.windows.result == 'success' }}
+    permissions: *e2e-permissions
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: windows
+      run-id: ${{ github.run_id }}
+      backend: logos-delivery
+      results-name: e2e-windows-logos-delivery-results
+
+  e2e-macos-logos-delivery:
+    needs: macos
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.macos.result == 'success' }}
+    permissions: *e2e-permissions
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: macos
+      run-id: ${{ github.run_id }}
+      backend: logos-delivery
+      results-name: e2e-macos-logos-delivery-results
+
   # The check a branch rule can require. A skipped e2e-linux reports nothing
   # under the name of its tests, so a rule requiring that name waits forever.
   # Windows and macOS are not counted: they do not fail the workflow yet.
