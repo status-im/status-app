@@ -164,13 +164,21 @@ final class ServiceDeathRecovery {
     }
 
     void signalReceived(ByteBuffer utf8) {
-        if (watchesSignals()) signalReceived(SignalEnvelope.typeOf(utf8));
+        if (watchesSignals()) {
+            signalReceived(SignalEnvelope.typeOf(utf8), SignalEnvelope.hasEventError(utf8));
+        }
     }
 
+    /** A signal whose event has no error. */
     void signalReceived(String type) {
+        signalReceived(type, false);
+    }
+
+    /** A failed node.login ends the login: no messenger start follows it. */
+    void signalReceived(String type, boolean failed) {
         if (!NODE_LOGIN_SIGNAL.equals(type)) return;
         loggedIn();
-        messengerStartPending.set(true);
+        messengerStartPending.set(!failed);
     }
 
     /** The reason every frontend restart carries: a death during login wins over the cause. */
