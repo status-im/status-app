@@ -569,6 +569,11 @@ method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
   self.startupLogin.requestAccepted(loginSeq)
   self.postLoginTasks.requestAccepted()
 
+# The rejected request never logs in: none of its post-login work runs, it creates nothing.
+proc abandonRequest[T](self: Module[T]) =
+  self.postLoginTasks.abandon()
+  self.sessionFlow.loginRequested()
+
 # Logged in, the session's node.login (if any) is not to come for the UI: adopt it
 # directly. The messenger start that follows is the onboarding flow's.
 proc adoptSessionDirectly[T](self: Module[T], account: AccountDto) =
@@ -610,13 +615,13 @@ method onLoginRequestFailed*[T](self: Module[T], error: string) =
     info "login request rejected, adopting the logged-in session", error
     # The rejected request's flow (e.g. a password typed during the boot login) never
     # logs in: none of its post-login work runs, also what it queues after this rejection.
-    self.postLoginTasks.abandon()
+    self.abandonRequest()
     self.view.loginAdopted()
     self.adoptSessionDirectly(self.startupLogin.lastLoginState.account)
   of LoginAdoption.Adopted, LoginAdoption.AdoptedReplay:
     info "login request rejected, adopting the running login", error, adoption = $adoption
     # Not the flow's login, also for a pairing (its own login finished before the request).
-    self.postLoginTasks.abandon()
+    self.abandonRequest()
     self.view.loginAdopted()
     if adoption == LoginAdoption.AdoptedReplay:
       discard self.replayIgnoredNodeLogin(self.startupLogin.lastLoginState.seq)
@@ -668,6 +673,7 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
       return
     self.onAccountLoginError(err)
     return
+  self.sessionFlow.nodeLoginAdmitted(owner)
   info "account logged in", keyUid = account.keyUid
   self.postLoginTasks.nodeLoggedIn()
   self.sessionFlow.nodeLoggedIn()

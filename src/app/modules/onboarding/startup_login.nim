@@ -1,5 +1,5 @@
 import std/[json, options, strutils]
-from states import LoginMethod
+from states import LoginMethod, SessionFlow, loginRequested
 from app_service/service/accounts/dto/accounts import LoginState, LoginStateDto, readFailed,
   LOGIN_IN_PROGRESS_ERROR, ALREADY_LOGGED_IN_ERROR
 
@@ -105,6 +105,12 @@ proc classifyNodeLogin*(self: var StartupLogin, seq: uint64, failed = false): No
   result = if self.expecting == Expecting.Adopted: NodeLoginOwner.Adopted else: NodeLoginOwner.Own
   self.expecting = Expecting.Nothing
   self.admitted = true
+
+# An admitted node.login's session takes the request's flow only for the UI's own login:
+# a login the UI adopted creates nothing, whatever the rejected request was.
+proc nodeLoginAdmitted*(flow: var SessionFlow, owner: NodeLoginOwner) =
+  if owner != NodeLoginOwner.Own:
+    flow.loginRequested()
 
 # The messenger start that follows an admitted node.login is the onboarding flow's. A
 # session adopted at startup is attached by the app controller, which starts it itself.

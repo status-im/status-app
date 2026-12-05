@@ -1,6 +1,8 @@
 import unittest
 
 import app/modules/onboarding/states
+import app/modules/onboarding/startup_login
+import app_service/service/accounts/dto/accounts
 
 suite "OnboardingFlow fresh profile classification":
 
@@ -44,3 +46,43 @@ suite "SessionFlow: the flow of the session that logged in":
     var flow = SessionFlow()
     flow.requested = OnboardingFlow.CreateProfileWithPassword
     check not flow.marksProfileFresh()
+
+proc readLoginState(dto: LoginStateDto): proc(): LoginStateDto =
+  proc(): LoginStateDto = dto
+
+# A creation's request is busy-rejected because another login runs (e.g. a boot login of an
+# existing profile): that login's node.login is adopted and must not mark its profile fresh.
+suite "SessionFlow: the node.login of a login the UI adopted":
+
+  test "a rejected creation adopts a login in progress: its node.login creates nothing":
+    var startup = initStartupLogin(LoginState.None, 0)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR,
+      readLoginState(LoginStateDto(state: LoginState.InProgress, seq: 5))) == LoginAdoption.Adopted
+    let owner = startup.classifyNodeLogin(5)
+    check owner == NodeLoginOwner.Adopted
+    flow.nodeLoginAdmitted(owner)
+    flow.nodeLoggedIn()
+    check not flow.marksProfileFresh()
+
+  test "a creation picked while a login runs at startup: that login creates nothing":
+    var startup = initStartupLogin(LoginState.InProgress, 3)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR,
+      readLoginState(LoginStateDto(state: LoginState.InProgress, seq: 3))) == LoginAdoption.Adopted
+    flow.nodeLoginAdmitted(startup.classifyNodeLogin(3))
+    flow.nodeLoggedIn()
+    check not flow.marksProfileFresh()
+
+  test "the creation's own accepted login is fresh":
+    var startup = initStartupLogin(LoginState.None, 0)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    startup.requestAccepted(2)
+    let owner = startup.classifyNodeLogin(2)
+    check owner == NodeLoginOwner.Own
+    flow.nodeLoginAdmitted(owner)
+    flow.nodeLoggedIn()
+    check flow.marksProfileFresh()
