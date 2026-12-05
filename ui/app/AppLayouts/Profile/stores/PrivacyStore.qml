@@ -68,6 +68,11 @@ QtObject {
         return root.privacyModule.getStayLoggedInCredentialForStorage(keyUid, password)
     }
 
+    // The logged-in profile's boot-login record, "" when none may be written
+    function getBootLoginRecord(keyUid) {
+        return root.privacyModule.getBootLoginRecord(keyUid)
+    }
+
     function getMnemonic() {
         return root.privacyModule.getMnemonic()
     }

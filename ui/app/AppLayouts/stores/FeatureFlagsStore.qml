@@ -22,4 +22,5 @@ QtObject {
     property bool relayEnabled
     property bool swapProvidersEnabled
     property bool zeroOnboardingEnabled
+    property bool resumeAfterRestartEnabled
 }

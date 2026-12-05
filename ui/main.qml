@@ -52,6 +52,7 @@ Window {
         relayEnabled: featureFlags ? featureFlags.relayEnabled : false
         swapProvidersEnabled: featureFlags ? featureFlags.swapProvidersEnabled : false
         zeroOnboardingEnabled: featureFlags ? featureFlags.zeroOnboardingEnabled : false
+        resumeAfterRestartEnabled: featureFlags ? featureFlags.resumeAfterRestartEnabled : false
     }
 
     readonly property UtilsStore utilsStore: UtilsStore {}
@@ -173,6 +174,13 @@ Window {
 
     // Quits the app: during a session transition ending the session takes care of it
     function quitApp() : void {
+        // A surviving boot-login record would log the profile in after a phone restart
+        if (!bootLoginRecordGuard.quit()) {
+            Global.displayToastMessage(
+                        qsTr("Failed to turn off resuming after a phone restart — quit aborted, please try again"),
+                        "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+            return
+        }
         if (!sessionView.quit())
             Qt.exit(0)
     }
@@ -182,6 +190,19 @@ Window {
         if (SQUtils.Utils.isAndroid) {
             SystemUtils.setAndroidStatusBarIconColor(applicationWindow.appThemeDark)
         }
+    }
+
+    SecureStorage {
+        id: appSecureStorage
+
+        service: "StatusDesktop.AutoLogin"
+    }
+
+    BootLoginRecordGuard {
+        id: bootLoginRecordGuard
+
+        secureStorage: appSecureStorage
+        resumeAfterRestartEnabled: applicationWindow.featureFlagsStore.resumeAfterRestartEnabled
     }
 
     QtObject {
@@ -545,10 +566,13 @@ Window {
 
             anchors.fill: parent
 
+            onLoaded: bootLoginRecordGuard.keepCurrent(item.resumedBootLoginRecord)
+
             sourceComponent: SessionRoot {
                 featureFlagsStore: applicationWindow.featureFlagsStore
                 languageStore: applicationWindow.languageStore
                 utilsStore: applicationWindow.utilsStore
+                secureStorage: appSecureStorage
                 systemTrayIconAvailable: systemTray.available
                 portraitLayout: applicationWindow.portraitLayout
                 allowsAutoLogin: (keyUid) => sessionView.allowsAutoLogin(keyUid)
@@ -561,6 +585,7 @@ Window {
                 }
                 onStoreAppStateRequested: applicationWindow.storeAppState()
                 onSignOutRequested: d.signOut()
+                onBootLoginRecordKeepCurrentRequested: bootLoginRecord => bootLoginRecordGuard.keepCurrent(bootLoginRecord)
             }
         }
 

@@ -68,6 +68,9 @@ SplitView {
                     // DEK-only conversion: tagged DEK for migrated profiles, "" otherwise
                     return ctrlFastPasswordChange.checked ? "dek:" + "0".repeat(64) : ""
                 }
+                function getBootLoginRecord(keyUid) {
+                    return ""
+                }
 
                 readonly property string keyUid: keyUidInput.text
 

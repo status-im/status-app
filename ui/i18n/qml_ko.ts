@@ -21096,6 +21096,10 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Status Desktop</translation>
     </message>
     <message>
+        <source>Failed to turn off resuming after a phone restart — quit aborted, please try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Share logs or report a bug?</source>
         <translation>로그를 공유하거나 버그를 신고하시겠습니까?</translation>
     </message>

@@ -21190,6 +21190,10 @@ Si una transacción con un nonce más bajo está pendiente, las transacciones co
         <translation>Status Desktop</translation>
     </message>
     <message>
+        <source>Failed to turn off resuming after a phone restart — quit aborted, please try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Share logs or report a bug?</source>
         <translation>¿Compartir registros o reportar un error?</translation>
     </message>

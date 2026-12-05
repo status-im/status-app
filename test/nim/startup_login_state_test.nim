@@ -1075,3 +1075,56 @@ suite "startup login: a session adopted directly takes its own flow only":
     check adoption == LoginAdoption.OwnSession
     flow.adopt(startup, adoption)
     check not flow.marksProfileFresh()
+
+suite "StartupLogin.loginAdopted":
+
+  test "a login in progress at startup is adopted":
+    check initStartupLogin(LoginState.InProgress, seq = 3).loginAdopted
+
+  test "today's startup adopts nothing":
+    check not initStartupLogin(LoginState.None, seq = 3).loginAdopted
+
+  test "the UI's rejected request adopts the running login":
+    var startup = initStartupLogin(LoginState.None, seq = 3)
+    startup.requestAccepted(4'u64)
+    discard startup.adoptRunningLogin(LoginState.InProgress, seq = 5)
+    check startup.loginAdopted
+
+  test "a rejection that adopts nothing keeps the UI's own login":
+    var startup = initStartupLogin(LoginState.None, seq = 3)
+    check startup.adoptRunningLogin(LoginState.None, seq = 3) == LoginAdoption.WaitForGate
+    check not startup.loginAdopted
+
+  test "a login the UI requests after the adopted one failed is the UI's own":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.classifyNodeLogin(3'u64) == NodeLoginOwner.Adopted
+    startup.requestAccepted(4'u64)
+    check not startup.loginAdopted
+
+  test "a session adopted directly, not the flow's: adopted, its record kept current":
+    var startup = initStartupLogin(LoginState.None, seq = 3)
+    startup.requestAccepted(4'u64)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.LoggedIn, seq: 5,
+        account: AccountDto(keyUid: "0xboot", name: "A"))) == LoginAdoption.AdoptedSession
+    check startup.loginAdopted
+
+  test "the flow's own session adopted directly: its own tasks decide the record":
+    var startup = initStartupLogin(LoginState.None, seq = 3)
+    startup.requestAccepted(4'u64)
+    check startup.loginRequestFailed("already logged in",
+      proc(): LoginStateDto = LoginStateDto(state: LoginState.LoggedIn, seq: 4,
+        account: AccountDto(keyUid: "0xme", name: "A"))) == LoginAdoption.OwnSession
+    check not startup.loginAdopted
+
+  test "the UI's own login still running: its own tasks decide the record":
+    var startup = initStartupLogin(LoginState.None, seq = 3)
+    startup.requestAccepted(4'u64)
+    check startup.adoptRunningLogin(LoginState.InProgress, seq = 4) == LoginAdoption.OwnLoginRunning
+    check not startup.loginAdopted
+
+  test "a waited-for login found logged in on a re-check: adopted, its record kept current":
+    var startup = initStartupLogin(LoginState.InProgress, seq = 3)
+    check startup.recheckWaitingLogin(LoginStateDto(state: LoginState.LoggedIn, seq: 3,
+      account: AccountDto(keyUid: "0xboot", name: "A"))) == LoginRecheck.AdoptedSession
+    check startup.loginAdopted

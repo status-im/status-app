@@ -109,6 +109,9 @@ QtObject:
     ## conversion structurally cannot return a password (unlike the biometric one).
     return keychain_credential.dekCredentialForPasswordProfile(keyUid, password)
 
+  proc getBootLoginRecord*(self: Service, keyUid: string): string =
+    return self.accountsService.bootLoginRecord(keyUid)
+
   proc isMnemonicBackedUp*(self: Service): bool =
     return self.settingsService.getMnemonic().len == 0
 

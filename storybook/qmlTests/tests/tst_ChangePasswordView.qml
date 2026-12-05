@@ -28,6 +28,9 @@ Item {
     // profile or a helper failure (that converter never returns a raw password).
     property string silentTransformResult: "dek:silent-dek-hex"
 
+    // The logged-in profile's boot-login record from Nim; "" when none may be written.
+    property string bootLoginRecordResult: "{\"version\":1,\"keyUid\":\"key-uid-1\"}"
+
     property bool profileMigratedMock: true
     property var changePasswordCalls: []
 
@@ -111,6 +114,23 @@ Item {
                                                      : SecureStorage.StatusSuccess,
                          credential: value === undefined ? "" : value }
             }
+
+            property string bootLoginRecord: "{\"version\":1}"
+            property var setBootLoginRecordCalls: []
+            property int recordSetStatus: SecureStorage.StatusSuccess
+            function setBootLoginRecord(record) {
+                setBootLoginRecordCalls.push(record)
+                if (recordSetStatus !== SecureStorage.StatusSuccess)
+                    return recordSetStatus
+                bootLoginRecord = record
+                return SecureStorage.StatusSuccess
+            }
+            function deleteBootLoginRecord() {
+                if (bootLoginRecord === "")
+                    return SecureStorage.StatusNotFound
+                bootLoginRecord = ""
+                return SecureStorage.StatusSuccess
+            }
         }
     }
 
@@ -166,6 +186,9 @@ Item {
                     // DEK-only conversion: tagged DEK or "" (never a raw password)
                     return root.silentTransformResult
                 }
+                function getBootLoginRecord(keyUid) {
+                    return keyUid === root.testKeyUid ? root.bootLoginRecordResult : ""
+                }
             }
 
             keychain: root.keychainMock
@@ -181,6 +204,7 @@ Item {
             root.preference = "store"
             root.transformResult = "dek:fresh-dek-hex"
             root.silentTransformResult = "dek:silent-dek-hex"
+            root.bootLoginRecordResult = "{\"version\":1,\"keyUid\":\"key-uid-1\"}"
             root.profileMigratedMock = true
             root.changePasswordCalls = []
             root.keychainMock = createTemporaryObject(mockedKeychainComponent, root)
@@ -357,6 +381,64 @@ Item {
             compare(root.view.privacyStore.stayLoggedIn, true)
         }
 
+        // Turning it on from Settings writes the boot-login record, as a login does
+        function test_enablingStayLoggedInWritesTheBootLoginRecord() {
+            stayLoggedInSection().toggleStayLoggedIn(false)
+
+            Global.authenticationResult(Constants.authenticationReason.enableStayLoggedIn,
+                                        "password-1", "", root.testKeyUid, "")
+
+            compare(root.secureStorageMock.setBootLoginRecordCalls,
+                    ["{\"version\":1,\"keyUid\":\"key-uid-1\"}"])
+        }
+
+        // A record that can't be written is logged: the session won't resume after a
+        // phone restart
+        function test_failedBootLoginRecordWriteIsLogged() {
+            root.secureStorageMock.recordSetStatus = SecureStorage.StatusUnavailable
+            stayLoggedInSection().toggleStayLoggedIn(false)
+
+            ignoreWarning(new RegExp("boot-login record: write failed"))
+            Global.authenticationResult(Constants.authenticationReason.enableStayLoggedIn,
+                                        "password-1", "", root.testKeyUid, "")
+
+            compare(root.secureStorageMock.setBootLoginRecordCalls.length, 1)
+            compare(root.view.privacyStore.stayLoggedIn, true)
+        }
+
+        // No record from Nim (feature off, or no boot login on this platform): nothing written
+        function test_enablingStayLoggedInWithoutARecordWritesNone() {
+            root.bootLoginRecordResult = ""
+
+            stayLoggedInSection().toggleStayLoggedIn(false)
+            Global.authenticationResult(Constants.authenticationReason.enableStayLoggedIn,
+                                        "password-1", "", root.testKeyUid, "")
+
+            compare(root.secureStorageMock.setBootLoginRecordCalls.length, 0)
+            compare(root.view.privacyStore.stayLoggedIn, true)
+        }
+
+        function test_failedEnablingWritesNoBootLoginRecord_data() {
+            return [
+                { tag: "conversion failure", transform: "", setStatus: SecureStorage.StatusSuccess },
+                { tag: "store failure", transform: "dek:silent-dek-hex", setStatus: SecureStorage.StatusGenericError },
+                { tag: "indeterminate", transform: "dek:silent-dek-hex", setStatus: SecureStorage.StatusIndeterminate },
+            ]
+        }
+
+        // Only a stored credential gets a record next to it
+        function test_failedEnablingWritesNoBootLoginRecord(data) {
+            root.silentTransformResult = data.transform
+            root.secureStorageMock.setStatus = data.setStatus
+            root.secureStorageMock.deleteStatus = SecureStorage.StatusGenericError
+
+            stayLoggedInSection().toggleStayLoggedIn(false)
+            Global.authenticationResult(Constants.authenticationReason.enableStayLoggedIn,
+                                        "password-1", "", root.testKeyUid, "")
+
+            compare(root.secureStorageMock.setBootLoginRecordCalls.length, 0)
+        }
+
         // DEK-only conversion failure (legacy profile / helper error): nothing is
         // stored and the preference stays OFF.
         function test_stayLoggedInEnableConversionFailure() {
@@ -440,6 +522,7 @@ Item {
 
             compare(root.secureStorageMock.deleteCalls.length, 1)
             compare(root.view.privacyStore.stayLoggedIn, data.expectedPref)
+            compare(root.secureStorageMock.bootLoginRecord, "")
         }
 
         // A cancelled authentication leaves the feature enabled and the credential
@@ -455,6 +538,7 @@ Item {
             compare(root.secureStorageMock.deleteCalls.length, 0)
             compare(root.secureStorageMock.creds[root.testKeyUid], "dek:stored-dek-hex")
             compare(root.view.privacyStore.stayLoggedIn, true)
+            compare(root.secureStorageMock.bootLoginRecord, "{\"version\":1}")
         }
 
         // Password change with a stored silent credential: refreshed from the DEK-only
@@ -490,6 +574,7 @@ Item {
 
             compare(root.secureStorageMock.deleteCalls.length, 1)
             compare(root.view.privacyStore.stayLoggedIn, data.expectedPref)
+            compare(root.secureStorageMock.bootLoginRecord, "")
         }
 
         // A password change NOT requested through this view's form (e.g. the app-level

@@ -21281,6 +21281,10 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
         <translation>Status Desktop</translation>
     </message>
     <message>
+        <source>Failed to turn off resuming after a phone restart — quit aborted, please try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Share logs or report a bug?</source>
         <translation>Sdílet záznamy nebo nahlásit chybu?</translation>
     </message>

@@ -23,6 +23,17 @@ Item {
 
     readonly property string dummyDekHex: "a".repeat(64)
     property var loginModel: accountsModel
+    readonly property string dummyRecord: JSON.stringify({
+        version: 1, keyUid: "uid_1",
+        initRequest: { dataDir: "/data" },
+        loginRequest: { keyUid: "uid_1", kdfIterations: 3200 } })
+
+    QtObject {
+        id: flagsOff
+        readonly property bool keycardEnabled: false
+        readonly property bool privacyModeFeatureEnabled: false
+        readonly property bool resumeAfterRestartEnabled: false
+    }
 
     // The login state the next wrapper's store reports at startup
     property int startupLoginState: Onboarding.LoginState.None
@@ -44,6 +55,7 @@ Item {
             featureFlagsStore: QtObject {
                 readonly property bool keycardEnabled: false
                 readonly property bool privacyModeFeatureEnabled: false
+                readonly property bool resumeAfterRestartEnabled: true
             }
             languageStore: QtObject {
                 readonly property var availableLanguages: ["en"]
@@ -93,6 +105,32 @@ Item {
                     if (creds[account] === undefined)
                         return SecureStorage.StatusNotFound
                     delete creds[account]
+                    return SecureStorage.StatusSuccess
+                }
+
+                property string bootLoginRecord: ""
+                property int recordDeleteCalls: 0
+                property int recordSetStatus: SecureStorage.StatusSuccess
+                function setBootLoginRecord(record) {
+                    if (recordSetStatus !== SecureStorage.StatusSuccess)
+                        return recordSetStatus
+                    bootLoginRecord = record
+                    return SecureStorage.StatusSuccess
+                }
+                function deleteBootLoginRecord() {
+                    recordDeleteCalls++
+                    if (bootLoginRecord === "")
+                        return SecureStorage.StatusNotFound
+                    bootLoginRecord = ""
+                    return SecureStorage.StatusSuccess
+                }
+                property int recordDeleteForStatus: SecureStorage.StatusSuccess
+                function deleteBootLoginRecordFor(keyUid) {
+                    if (recordDeleteForStatus !== SecureStorage.StatusSuccess)
+                        return recordDeleteForStatus
+                    if (bootLoginRecord === "" || JSON.parse(bootLoginRecord).keyUid !== keyUid)
+                        return SecureStorage.StatusNotFound
+                    bootLoginRecord = ""
                     return SecureStorage.StatusSuccess
                 }
             }
@@ -151,6 +189,7 @@ Item {
                     deleteMultiaccountCalls.push(keyUid)
                     if (keyUid === zeroOnboardedKeyUid)
                         zeroOnboardedKeyUid = ""
+                    return ""
                 }
                 property var zeroOnboardedCredentialsToRemove: root.pendingCredentialsAtStart.slice()
                 function confirmZeroOnboardedCredentialRemoved(keyUid) {
@@ -169,8 +208,10 @@ Item {
                 signal loginAdopted()
                 signal adoptedLoginFailed(string error)
                 signal loginCredentialUnverified()
-                signal stayLoggedInSaveRequested(string keyUid, string credential, bool enablePreference)
+                signal stayLoggedInSaveRequested(string keyUid, string credential, bool enablePreference, string bootLoginRecord)
                 signal stayLoggedInDeleteRequested(string keyUid)
+                signal bootLoginRecordDeleteRequested()
+                signal bootLoginRecordKeepCurrentRequested(string bootLoginRecord)
 
                 // Settings wrappers the real store exposes (store-layer rule)
                 property bool stayLoggedIn: false
@@ -278,14 +319,14 @@ Item {
             const store = wrapper.onboardingStore
 
             wrapper.secureStorage.setStatus = SecureStorage.StatusUnavailable
-            store.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, true)
+            store.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, true, "")
             compare(store.stayLoggedIn, false)
             compare(store.suppressionCalls.length, 1)
             compare(store.suppressionCalls[0].keyUid, "uid_1")
             compare(store.suppressionCalls[0].value, false)
 
             wrapper.secureStorage.setStatus = SecureStorage.StatusSuccess
-            store.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, true)
+            store.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, true, "")
             compare(store.stayLoggedIn, true)
             compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
         }
@@ -337,7 +378,7 @@ Item {
             wrapper.onboardingStore.stayLoggedIn = true
             wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
 
-            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "", false)
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "", false, "")
 
             compare(wrapper.secureStorage.creds["uid_1"], undefined)
         }
@@ -349,7 +390,7 @@ Item {
             verify(!!wrapper)
 
             wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
-            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "", false)
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "", false, "")
 
             compare(wrapper.secureStorage.creds["uid_1"], undefined)
             compare(wrapper.onboardingStore.stayLoggedIn, false)
@@ -372,7 +413,7 @@ Item {
             wrapper.secureStorage.setStatus = SecureStorage.StatusIndeterminate
             wrapper.secureStorage.deleteStatus = data.deleteStatus
 
-            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, true)
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, true, "")
 
             compare(wrapper.secureStorage.deleteCalls.length, 1)
             compare(wrapper.onboardingStore.stayLoggedIn, data.enabled)
@@ -409,160 +450,10 @@ Item {
             wrapper.onboardingStore.stayLoggedIn = true
             wrapper.secureStorage.setStatus = SecureStorage.StatusIndeterminate
 
-            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, false)
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex, false, "")
 
             compare(wrapper.secureStorage.deleteCalls.length, 0)
             compare(wrapper.onboardingStore.stayLoggedIn, true)
-        }
-
-        function startFailedSilentLogin(error) {
-            wrapper = createTemporaryObject(wrapperComponent, root)
-            verify(!!wrapper)
-            const layout = findChild(wrapper, "startupOnboardingLayout")
-            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
-
-            wrapper.autoLoginEnabled = true
-            tryVerify(() => layout.autoLoginAttempted)
-            wrapper.onboardingStore.accountLoginError(error, false)
-
-            compare(layout.stack.currentItem, layout.stack.loginScreen)
-            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
-            verify(!!passwordBox)
-            return passwordBox
-        }
-
-        // The Android IPC transport's own errors: the login never reached status-go, or its
-        // answer never came back. Nothing was wrong with the credential.
-        function ipcTransportErrors() {
-            return [
-                "status-go service died",
-                "status-go service not connected",
-                "status-go service call failed",
-                "status-go service returned null",
-                "status-go transaction too large",
-                "shared memory request failed",
-                "status-go stub not initialized",
-                "StatusGoStub not initialized",
-                "java exception in status-go stub",
-                "unreadable status-go response",
-                "request transfer failed",
-                "shared memory transfer failed",
-                "null response",
-            ].map(error => ({ tag: error, error })).concat([
-                { tag: "the request's prefixed error", error: "loginAccount failed: status-go service died" },
-                { tag: "a twice-prefixed error", error: "loginAccount failed: call: status-go service died" }
-            ])
-        }
-
-        function test_transportErrorSilentLoginKeepsTheCredentialAndShowsAHint_data() {
-            return ipcTransportErrors()
-        }
-
-        function test_transportErrorSilentLoginKeepsTheCredentialAndShowsAHint(data) {
-            const passwordBox = startFailedSilentLogin(data.error)
-
-            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
-            compare(wrapper.secureStorage.deleteCalls.length, 0)
-            compare(passwordBox.validationError, "Status was interrupted. Try again.")
-        }
-
-        function startFailedManualLogin(keyUid, error) {
-            wrapper = createTemporaryObject(wrapperComponent, root)
-            verify(!!wrapper)
-            const layout = findChild(wrapper, "startupOnboardingLayout")
-            layout.restartFlow()
-            tryVerify(() => !!layout.stack.currentItem)
-            const userSelector = findChild(layout.stack.currentItem, "loginUserSelector")
-            verify(!!userSelector)
-            userSelector.setSelection(keyUid)
-
-            wrapper.onboardingStore.accountLoginError(error, false)
-
-            compare(layout.stack.currentItem, layout.stack.loginScreen)
-            return layout.stack.loginScreen
-        }
-
-        function test_transportErrorManualPasswordLoginShowsTheHint_data() {
-            return ipcTransportErrors()
-        }
-
-        function test_transportErrorManualPasswordLoginShowsTheHint(data) {
-            const screen = startFailedManualLogin("uid_1", data.error)
-            const passwordBox = findChild(screen, "passwordBox")
-            verify(!!passwordBox)
-
-            compare(passwordBox.validationError, "Status was interrupted. Try again.")
-            compare(passwordBox.detailedError, "")
-        }
-
-        // Keycard profiles have no silent login: the hint replaces the raw transport error
-        function test_transportErrorManualKeycardLoginShowsTheHint() {
-            const screen = startFailedManualLogin("uid_4", "status-go service died")
-            verify(screen.selectedProfileIsKeycard)
-            const keycardBox = findChild(screen, "keycardBox")
-            verify(!!keycardBox)
-
-            compare(keycardBox.loginError, "")
-            compare(keycardBox.loginHint, "Status was interrupted. Try again.")
-        }
-
-        function test_otherManualKeycardLoginErrorIsShownAsIs() {
-            const screen = startFailedManualLogin("uid_4", "keycard says no")
-            verify(screen.selectedProfileIsKeycard)
-            const keycardBox = findChild(screen, "keycardBox")
-            verify(!!keycardBox)
-
-            compare(keycardBox.loginError, "keycard says no")
-            compare(keycardBox.loginHint, "")
-        }
-
-        function test_otherSilentLoginErrorRemovesTheCredentialWithoutAHint_data() {
-            return [
-                { tag: "another error", error: "stale dek" },
-                { tag: "a transport error's text mid-string",
-                  error: "loginAccount failed: status-go service died: migration aborted" },
-                { tag: "a transport error's text without the separator",
-                  error: "loginAccount failed status-go service died" }
-            ]
-        }
-
-        function test_otherSilentLoginErrorRemovesTheCredentialWithoutAHint(data) {
-            const passwordBox = startFailedSilentLogin(data.error)
-
-            compare(wrapper.secureStorage.creds["uid_1"], undefined)
-            compare(passwordBox.validationError, "")
-        }
-
-        // The previous UI was restarted because the service died during its login: no
-        // silent login on this start, the credential stays, the hint says why
-        function test_loginInterruptedSkipsTheSilentLoginOnceAndShowsTheHint() {
-            wrapper = createTemporaryObject(wrapperComponent, root)
-            verify(!!wrapper)
-            const layout = findChild(wrapper, "startupOnboardingLayout")
-            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
-
-            wrapper.loginInterrupted = true
-            wrapper.autoLoginEnabled = true
-
-            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
-            verify(!layout.autoLoginAttempted)
-            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
-            compare(layout.stack.currentItem, layout.stack.loginScreen)
-            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
-            verify(!!passwordBox)
-            compare(passwordBox.validationError, "Status was interrupted. Try again.")
-        }
-
-        // Set before the login screen exists: the hint waits for it
-        function test_loginInterruptedSetAtCreationShowsTheHint() {
-            wrapper = createTemporaryObject(wrapperComponent, root, { loginInterrupted: true })
-            verify(!!wrapper)
-            const layout = findChild(wrapper, "startupOnboardingLayout")
-            tryVerify(() => !!layout.stack.loginScreen)
-
-            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
-            verify(!!passwordBox)
-            compare(passwordBox.validationError, "Status was interrupted. Try again.")
         }
     }
 
@@ -697,6 +588,34 @@ Item {
             wrapper.secureStorage.available = false
             wrapper.autoLoginEnabled = true
             verify(!notice(wrapper) || !notice(wrapper).visible)
+        }
+
+        // The boot-login record follows the credential: a removed profile's record goes too
+        function test_removedProfilesBootLoginRecordDeleted() {
+            const wrapper = createWrapper("", false)
+            wrapper.secureStorage.bootLoginRecord = JSON.stringify({ version: 1, keyUid: "uid_old" })
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_old"]
+
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+        }
+
+        function test_removedProfilesFailedBootLoginRecordDeleteWarns() {
+            const wrapper = createWrapper("", false)
+            wrapper.secureStorage.bootLoginRecord = JSON.stringify({ version: 1, keyUid: "uid_old" })
+            wrapper.secureStorage.recordDeleteForStatus = SecureStorage.StatusUnavailable
+            ignoreWarning(new RegExp("boot-login record: delete failed"))
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_old"]
+
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, [])
+        }
+
+        function test_otherProfilesBootLoginRecordKept() {
+            const wrapper = createWrapper("", false)
+            const record = JSON.stringify({ version: 1, keyUid: "uid_1" })
+            wrapper.secureStorage.bootLoginRecord = record
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_old"]
+
+            compare(wrapper.secureStorage.bootLoginRecord, record)
         }
 
         function test_removedProfilesCredentialsDeleted() {
@@ -1270,6 +1189,324 @@ Item {
     Component {
         id: dummyPageComponent
         Item {}
+    }
+
+    StatusTestCase {
+        name: "StartupOnboardingWrapper_bootLoginRecord"
+        when: windowShown
+
+        property var wrapper: null
+
+        function cleanup() {
+            wrapper = null
+        }
+
+        function test_loginWithStayLoggedInWritesTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex,
+                                                              true, root.dummyRecord)
+
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+        }
+
+        function test_failedCredentialWriteRemovesTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+            wrapper.secureStorage.setStatus = SecureStorage.StatusGenericError
+
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex,
+                                                              true, root.dummyRecord)
+
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+        }
+
+        // "Stay logged in" off, or a keycard profile: the request carries no credential
+        function test_stayLoggedInOffRemovesTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "", false, "")
+
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+        }
+
+        // Keycard conversion, or the login-screen toggle turned off
+        function test_stayLoggedInDeleteRequestRemovesTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.onboardingStore.stayLoggedInDeleteRequested("uid_1")
+
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+        }
+
+        function test_failedAutoLoginRemovesTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.accountLoginError("stale dek", false)
+
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+        }
+
+        // The record of another profile (the one that resumes after a phone restart)
+        // outlives this profile's failed auto-login
+        function test_failedAutoLoginKeepsAnotherProfilesRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            const otherRecord = JSON.stringify({ version: 1, keyUid: "uid_2" })
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = otherRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.accountLoginError("stale dek", false)
+
+            compare(wrapper.secureStorage.bootLoginRecord, otherRecord)
+            compare(wrapper.secureStorage.recordDeleteCalls, 0)
+        }
+
+        // A busy rejection of the silent auto-login never tested the credential: the
+        // profile's record stays with it
+        function test_autoLoginBusyRejectionKeepsTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.loginCredentialUnverified()
+            wrapper.onboardingStore.accountLoginError("already logged in", false)
+
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            compare(wrapper.secureStorage.recordDeleteCalls, 0)
+        }
+
+        function startFailedSilentLogin(error) {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.accountLoginError(error, false)
+
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            return passwordBox
+        }
+
+        // The Android IPC transport's own errors: the login never reached status-go, or its
+        // answer never came back. Nothing was wrong with the credential.
+        function ipcTransportErrors() {
+            return [
+                "status-go service died",
+                "status-go service not connected",
+                "status-go service call failed",
+                "status-go service returned null",
+                "status-go transaction too large",
+                "shared memory request failed",
+                "status-go stub not initialized",
+                "StatusGoStub not initialized",
+                "java exception in status-go stub",
+                "unreadable status-go response",
+                "request transfer failed",
+                "shared memory transfer failed",
+                "null response",
+            ].map(error => ({ tag: error, error })).concat([
+                { tag: "the request's prefixed error", error: "loginAccount failed: status-go service died" },
+                { tag: "a twice-prefixed error", error: "loginAccount failed: call: status-go service died" }
+            ])
+        }
+
+        function test_transportErrorSilentLoginKeepsTheCredentialAndShowsAHint_data() {
+            return ipcTransportErrors()
+        }
+
+        function test_transportErrorSilentLoginKeepsTheCredentialAndShowsAHint(data) {
+            const passwordBox = startFailedSilentLogin(data.error)
+
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        function startFailedManualLogin(keyUid, error) {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            layout.restartFlow()
+            tryVerify(() => !!layout.stack.currentItem)
+            const userSelector = findChild(layout.stack.currentItem, "loginUserSelector")
+            verify(!!userSelector)
+            userSelector.setSelection(keyUid)
+
+            wrapper.onboardingStore.accountLoginError(error, false)
+
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+            return layout.stack.loginScreen
+        }
+
+        function test_transportErrorManualPasswordLoginShowsTheHint_data() {
+            return ipcTransportErrors()
+        }
+
+        function test_transportErrorManualPasswordLoginShowsTheHint(data) {
+            const screen = startFailedManualLogin("uid_1", data.error)
+            const passwordBox = findChild(screen, "passwordBox")
+            verify(!!passwordBox)
+
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+            compare(passwordBox.detailedError, "")
+        }
+
+        // Keycard profiles have no silent login: the hint replaces the raw transport error
+        function test_transportErrorManualKeycardLoginShowsTheHint() {
+            const screen = startFailedManualLogin("uid_4", "status-go service died")
+            verify(screen.selectedProfileIsKeycard)
+            const keycardBox = findChild(screen, "keycardBox")
+            verify(!!keycardBox)
+
+            compare(keycardBox.loginError, "")
+            compare(keycardBox.loginHint, "Status was interrupted. Try again.")
+        }
+
+        function test_otherManualKeycardLoginErrorIsShownAsIs() {
+            const screen = startFailedManualLogin("uid_4", "keycard says no")
+            verify(screen.selectedProfileIsKeycard)
+            const keycardBox = findChild(screen, "keycardBox")
+            verify(!!keycardBox)
+
+            compare(keycardBox.loginError, "keycard says no")
+            compare(keycardBox.loginHint, "")
+        }
+
+        function test_otherSilentLoginErrorRemovesTheCredentialWithoutAHint_data() {
+            return [
+                { tag: "another error", error: "stale dek" },
+                { tag: "a transport error's text mid-string",
+                  error: "loginAccount failed: status-go service died: migration aborted" },
+                { tag: "a transport error's text without the separator",
+                  error: "loginAccount failed status-go service died" }
+            ]
+        }
+
+        function test_otherSilentLoginErrorRemovesTheCredentialWithoutAHint(data) {
+            const passwordBox = startFailedSilentLogin(data.error)
+
+            compare(wrapper.secureStorage.creds["uid_1"], undefined)
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+            compare(passwordBox.validationError, "")
+        }
+
+        // The previous UI was restarted because the service died during its login: no
+        // silent login on this start, the credential and the record stay, the hint says why
+        function test_loginInterruptedSkipsTheSilentLoginOnceAndShowsTheHint() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.loginInterrupted = true
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            verify(!layout.autoLoginAttempted)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        // Set before the login screen exists: the hint waits for it
+        function test_loginInterruptedSetAtCreationShowsTheHint() {
+            wrapper = createTemporaryObject(wrapperComponent, root, { loginInterrupted: true })
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            tryVerify(() => !!layout.stack.loginScreen)
+
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        // A login that stores no credential (recovery phrase, a profile not yet
+        // migrated to the DEK scheme) must not leave the previous login's record
+        function test_recordDeleteRequestRemovesOnlyTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+
+            wrapper.onboardingStore.bootLoginRecordDeleteRequested()
+
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+        }
+
+        // An adopted login (the boot login) runs no stay-logged-in task: the record is
+        // kept current by the window, under the resumed-session rule
+        function test_adoptedLoginHandsTheRecordOnToKeepItCurrent() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.bootLoginRecord = root.dummyRecord
+            const keepSpy = signalSpy.createObject(wrapper, {
+                target: wrapper, signalName: "bootLoginRecordKeepCurrentRequested" })
+
+            wrapper.onboardingStore.bootLoginRecordKeepCurrentRequested(root.dummyRecord)
+
+            compare(keepSpy.count, 1)
+            compare(keepSpy.signalArguments[0][0], root.dummyRecord)
+            compare(wrapper.secureStorage.bootLoginRecord, root.dummyRecord)
+            compare(wrapper.secureStorage.recordDeleteCalls, 0)
+        }
+
+        // A record that can't be written is logged: the session won't resume after a
+        // phone restart
+        function test_failedRecordWriteIsLogged() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.recordSetStatus = SecureStorage.StatusUnavailable
+
+            ignoreWarning(new RegExp("boot-login record: write failed"))
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex,
+                                                              true, root.dummyRecord)
+
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+        }
+
+        function test_flagOffNeverWritesTheRecord() {
+            wrapper = createTemporaryObject(wrapperComponent, root, { featureFlagsStore: flagsOff })
+            verify(!!wrapper)
+
+            wrapper.onboardingStore.stayLoggedInSaveRequested("uid_1", "dek:" + root.dummyDekHex,
+                                                              true, root.dummyRecord)
+
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.bootLoginRecord, "")
+        }
     }
 
     Component {

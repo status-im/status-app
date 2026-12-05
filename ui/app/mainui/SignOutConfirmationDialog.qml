@@ -13,11 +13,23 @@ ConfirmationDialog {
     required property SecureStorage secureStorage
     required property string keyUid
 
-    // Store exposing setAutoLoginSuppressed(keyUid, value) -> bool (PrivacyStore in the
-    // app) — an explicit dependency instead of a hidden context-property global.
+    // Store exposing setAutoLoginSuppressed(keyUid, value) -> bool and
+    // getBootLoginRecord(keyUid) -> string (PrivacyStore in the app) — an explicit
+    // dependency instead of a hidden context-property global.
     required property var privacyStore
 
     signal signOutRequested()
+
+    QtObject {
+        id: d
+
+        function abort() : void {
+            Global.displayToastMessage(
+                        qsTr("Failed to turn off automatic login — sign out aborted, please try again"),
+                        "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+            root.close()
+        }
+    }
 
     confirmButtonObjectName: "signOutConfirmation"
     headerSettings.title: qsTr("Sign out")
@@ -25,9 +37,20 @@ ConfirmationDialog {
     confirmButtonLabel: qsTr("Sign out")
 
     onConfirmButtonClicked: {
-        // Sign-out clears the auto-login credential first (startup trusts credential
-        // presence). The per-account preference deliberately survives (the next explicit
-        // login re-stores a fresh credential), and the biometric item is intentionally
+        // A record that may survive would log the profile in again after a phone
+        // restart (Android boot login): sign out only once it is verifiably gone. It
+        // goes first, so an abort leaves the credential untouched.
+        // NotSupported: no boot login on this platform, no record can exist.
+        const recordStatus = root.secureStorage.deleteBootLoginRecord()
+        if (recordStatus !== SecureStorage.StatusSuccess
+                && recordStatus !== SecureStorage.StatusNotFound
+                && recordStatus !== SecureStorage.StatusNotSupported) {
+            d.abort()
+            return
+        }
+        // Then the auto-login credential (startup trusts credential presence). The
+        // per-account preference deliberately survives (the next explicit login
+        // re-stores a fresh credential), and the biometric item is intentionally
         // untouched. NotSupported counts as verified: it only ever comes from the stub
         // backend (no implementation on this platform), where no build could ever have
         // stored a credential; a store THIS process merely cannot reach (e.g. an
@@ -48,10 +71,13 @@ ConfirmationDialog {
             // confirmed, keep the session so the user can retry.
             const suppressed = root.privacyStore.setAutoLoginSuppressed(root.keyUid, true)
             if (!suppressed) {
-                Global.displayToastMessage(
-                            qsTr("Failed to turn off automatic login — sign out aborted, please try again"),
-                            "", "warning", false, Constants.ephemeralNotificationType.danger, "")
-                root.close()
+                // The session stays: the record deleted above is written back
+                if (recordStatus === SecureStorage.StatusSuccess) {
+                    const record = root.privacyStore.getBootLoginRecord(root.keyUid)
+                    if (record !== "")
+                        root.secureStorage.setBootLoginRecord(record)
+                }
+                d.abort()
                 return
             }
         }

@@ -26,6 +26,7 @@ Item {
         function setStayLoggedIn(value) { stayLoggedInCalls.push(value) }
         function getBiometricCredentialForStorage(keyUid, password) { return "bio:" + password }
         function getStayLoggedInCredentialForStorage(keyUid, password) { return "dek:" + password }
+        function getBootLoginRecord(keyUid) { return "record:" + keyUid }
     }
 
     SecureStorage {
@@ -47,6 +48,22 @@ Item {
         function deleteCredential(account) {
             deleteCalls.push(account)
             return deleteStatus
+        }
+
+        property var recordSetCalls: []
+        property var recordDeleteCalls: []
+        function setBootLoginRecord(record) {
+            recordSetCalls.push(record)
+            return SecureStorage.StatusSuccess
+        }
+        function deleteBootLoginRecord() {
+            recordDeleteCalls.push("")
+            return SecureStorage.StatusSuccess
+        }
+        property int recordDeleteForStatus: SecureStorage.StatusSuccess
+        function deleteBootLoginRecordFor(keyUid) {
+            recordDeleteCalls.push(keyUid)
+            return recordDeleteForStatus
         }
     }
 
@@ -92,6 +109,9 @@ Item {
             secureStorageStub.hasStatus = SecureStorage.StatusSuccess
             secureStorageStub.setStatus = SecureStorage.StatusSuccess
             secureStorageStub.setCalls = []
+            secureStorageStub.recordSetCalls = []
+            secureStorageStub.recordDeleteCalls = []
+            secureStorageStub.recordDeleteForStatus = SecureStorage.StatusSuccess
             keychainStub.saveCalls = []
             successCalls = []
             cancelCalls = 0
@@ -226,9 +246,9 @@ Item {
         // The toggles are applied only once the password is set
         function test_togglesAppliedAfterSuccess_data() {
             return [
-                { tag: "both on", clickStay: false, clickBio: false, deletes: [], stay: [], saves: 1 },
-                { tag: "stay off", clickStay: true, clickBio: false, deletes: ["uid_zero"], stay: [false], saves: 1 },
-                { tag: "biometrics off", clickStay: false, clickBio: true, deletes: [], stay: [], saves: 0 },
+                { tag: "both on", clickStay: false, clickBio: false, deletes: [], stay: [], saves: 1, recordDeletes: [] },
+                { tag: "stay off", clickStay: true, clickBio: false, deletes: ["uid_zero"], stay: [false], saves: 1, recordDeletes: ["uid_zero"] },
+                { tag: "biometrics off", clickStay: false, clickBio: true, deletes: [], stay: [], saves: 0, recordDeletes: [] },
             ]
         }
         function test_togglesAppliedAfterSuccess(data) {
@@ -241,6 +261,8 @@ Item {
             privacyStoreStub.profilePasswordSet(true, "")
 
             compare(secureStorageStub.deleteCalls, data.deletes)
+            // The boot-login record follows the credential
+            compare(secureStorageStub.recordDeleteCalls, data.recordDeletes)
             compare(privacyStoreStub.stayLoggedInCalls, data.stay)
             compare(keychainStub.saveCalls.length, data.saves)
             if (data.saves) {
@@ -249,12 +271,24 @@ Item {
             }
         }
 
+        function test_failedBootLoginRecordDeleteWarns() {
+            secureStorageStub.recordDeleteForStatus = SecureStorage.StatusUnavailable
+            const handler = createTemporaryObject(handlerComponent, root)
+            const p = require(handler)
+            submit(p, true, false)
+            ignoreWarning(new RegExp("boot-login record: delete failed"))
+            privacyStoreStub.profilePasswordSet(true, "")
+
+            compare(secureStorageStub.recordDeleteCalls, ["uid_zero"])
+            compare(privacyStoreStub.stayLoggedInCalls, [false])
+        }
+
         // A credential lost after creation is saved again when the user keeps automatic login
         function test_stayOnRestoresMissingCredential_data() {
             return [
-                { tag: "present", has: SecureStorage.StatusSuccess, set: SecureStorage.StatusSuccess, saves: 0, stay: [] },
-                { tag: "missing", has: SecureStorage.StatusNotFound, set: SecureStorage.StatusSuccess, saves: 1, stay: [true] },
-                { tag: "missing, save fails", has: SecureStorage.StatusNotFound, set: SecureStorage.StatusUnavailable, saves: 1, stay: [] },
+                { tag: "present", has: SecureStorage.StatusSuccess, set: SecureStorage.StatusSuccess, saves: 0, stay: [], records: [] },
+                { tag: "missing", has: SecureStorage.StatusNotFound, set: SecureStorage.StatusSuccess, saves: 1, stay: [true], records: ["record:uid_zero"] },
+                { tag: "missing, save fails", has: SecureStorage.StatusNotFound, set: SecureStorage.StatusUnavailable, saves: 1, stay: [], records: [] },
             ]
         }
         function test_stayOnRestoresMissingCredential(data) {
@@ -271,6 +305,8 @@ Item {
                 compare(secureStorageStub.setCalls[0].credential, "dek:" + validPassword)
             }
             compare(privacyStoreStub.stayLoggedInCalls, data.stay)
+            // The boot-login record is written next to a credential saved here
+            compare(secureStorageStub.recordSetCalls, data.records)
             tryCompare(successCalls, "length", 1)
         }
 

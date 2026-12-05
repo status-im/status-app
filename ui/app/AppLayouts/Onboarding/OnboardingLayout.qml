@@ -319,8 +319,16 @@ Page {
         }
 
         function removeProfile(keyUid: string) : void {
-            root.secureStorage?.deleteCredential(keyUid)
-            root.onboardingStore.deleteMultiaccountRequested(keyUid)
+            // A profile still on the device keeps its credential and boot-login record
+            if (root.onboardingStore.deleteMultiaccountRequested(keyUid) !== "")
+                return
+            if (!root.secureStorage)
+                return
+            root.secureStorage.deleteCredential(keyUid)
+            const recordStatus = root.secureStorage.deleteBootLoginRecordFor(keyUid)
+            if (recordStatus !== SecureStorage.StatusSuccess && recordStatus !== SecureStorage.StatusNotFound
+                    && recordStatus !== SecureStorage.StatusNotSupported)
+                console.warn("boot-login record: delete failed, status", recordStatus)
         }
 
         Component.onCompleted: d.tryAutoLogin()

@@ -21185,6 +21185,10 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
         <translation>Status Desktop</translation>
     </message>
     <message>
+        <source>Failed to turn off resuming after a phone restart — quit aborted, please try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Share logs or report a bug?</source>
         <translation>Souhaitez-vous partager les logs ou signaler un bug ?</translation>
     </message>

@@ -31,7 +31,8 @@ Item {
                                               || root.lastSelectedProfileKeyUid
 
     // The Android service died during the previous UI's login: no silent login on this
-    // start, so such a login can't loop. The credential stays; the login screen says why.
+    // start, so such a login can't loop. The credential and the record stay; the login
+    // screen says why.
     property bool loginInterrupted
 
     // Injectable for tests; the default instance is backed by the onboarding module
@@ -49,6 +50,9 @@ Item {
     // The converted profile's databases need a fresh backend: end the session, the next
     // one starts at the login screen
     signal newSessionRequested()
+    // An adopted login (the boot login): keep its boot-login record current (see
+    // BootLoginRecordGuard.keepCurrent)
+    signal bootLoginRecordKeepCurrentRequested(string bootLoginRecord)
 
     OnboardingStore {
         id: defaultOnboardingStore
@@ -69,6 +73,8 @@ Item {
             d.removingCredentials = true
             for (const keyUid of keyUids) {
                 const status = root.secureStorage.deleteCredential(keyUid)
+                // The boot-login record follows the credential
+                d.deleteBootLoginRecordFor(keyUid)
                 if (status === SecureStorage.StatusSuccess || status === SecureStorage.StatusNotFound
                         || status === SecureStorage.StatusNotSupported)
                     root.onboardingStore.confirmZeroOnboardedCredentialRemoved(keyUid)
@@ -131,6 +137,24 @@ Item {
                     && !root.onboardingStore.loginAccountsModel.ModelCount.empty
             if (loginScreen)
                 loginScreen.showInterruptedHint()
+        }
+
+        function deleteBootLoginRecordFor(keyUid: string) : void {
+            const status = root.secureStorage.deleteBootLoginRecordFor(keyUid)
+            if (status !== SecureStorage.StatusSuccess && status !== SecureStorage.StatusNotFound
+                    && status !== SecureStorage.StatusNotSupported)
+                console.warn("boot-login record: delete failed, status", status)
+        }
+
+        // The boot-login record follows the "Stay logged in" credential
+        function storeBootLoginRecord(record) {
+            if (record !== "" && root.featureFlagsStore.resumeAfterRestartEnabled) {
+                const status = root.secureStorage.setBootLoginRecord(record)
+                if (status !== SecureStorage.StatusSuccess)
+                    console.warn("boot-login record: write failed, status", status)
+            } else {
+                root.secureStorage.deleteBootLoginRecord()
+            }
         }
     }
 
@@ -202,15 +226,17 @@ Item {
             // fresh credential. Consume-once with the RECORDED key UID: a later
             // manual-login error (possibly on another profile) finds nothing to
             // delete.
-            // An interrupted silent login (IPC transport error) keeps the credential, with no
-            // retry: a login that kills the service would loop.
+            // An interrupted silent login (IPC transport error) keeps the credential and the
+            // record, with no retry: a login that kills the service would loop.
             // The silent profile's credential is its only key, and a wrong key looks like a
             // corrupted database: keep both for the next start.
             const staleAutoLoginKeyUid = onboardingLayout.consumeAutoLoginFailure()
             const interrupted = staleAutoLoginKeyUid !== "" && d.isIpcTransportError(error)
             if (staleAutoLoginKeyUid !== "" && !interrupted && root.secureStorage
-                    && staleAutoLoginKeyUid !== root.onboardingStore.zeroOnboardedKeyUid)
+                    && staleAutoLoginKeyUid !== root.onboardingStore.zeroOnboardedKeyUid) {
                 root.secureStorage.deleteCredential(staleAutoLoginKeyUid)
+                d.deleteBootLoginRecordFor(staleAutoLoginKeyUid)
+            }
 
             d.returnToLoginScreen()
 
@@ -241,7 +267,7 @@ Item {
             root.keychain.deleteCredential(account)
         }
 
-        function onStayLoggedInSaveRequested(account, credential, enablePreference) {
+        function onStayLoggedInSaveRequested(account, credential, enablePreference, bootLoginRecord) {
             // The credential is guaranteed dek-tagged (enforced Nim-side; empty when the
             // preference is OFF, where the task skips the DEK export). The preference
             // survives logout by design: with it ON, an explicit login silently
@@ -257,6 +283,7 @@ Item {
                 // leftover credential.
                 if (root.secureStorage.hasCredential(account) === SecureStorage.StatusSuccess)
                     root.secureStorage.deleteCredential(account)
+                root.secureStorage.deleteBootLoginRecord()
                 return
             }
             // A non-empty credential is only sent when the preference is ON or the
@@ -264,6 +291,7 @@ Item {
             const status = root.secureStorage.setCredential(account, credential)
             if (status !== SecureStorage.StatusSuccess)
                 console.warn("stay logged in: saving the credential for", account, "failed (status:", status + ")")
+            d.storeBootLoginRecord(status === SecureStorage.StatusSuccess ? bootLoginRecord : "")
             if (!enablePreference)
                 return
             if (status === SecureStorage.StatusSuccess) {
@@ -285,10 +313,21 @@ Item {
             // deletion verifiably succeeded turn the preference off (delete-first
             // ordering; startup trusts credential presence).
             const status = root.secureStorage.deleteCredential(account)
+            root.secureStorage.deleteBootLoginRecord()
             if (status === SecureStorage.StatusSuccess
                     || status === SecureStorage.StatusNotFound
                     || status === SecureStorage.StatusNotSupported)
                 root.onboardingStore.setStayLoggedIn(false)
+        }
+
+        // A login that stored no credential: the previous login's record must not
+        // resume a different profile after a phone restart
+        function onBootLoginRecordDeleteRequested() {
+            root.secureStorage.deleteBootLoginRecord()
+        }
+
+        function onBootLoginRecordKeepCurrentRequested(bootLoginRecord) {
+            root.bootLoginRecordKeepCurrentRequested(bootLoginRecord)
         }
 
         function onKeycardStateChanged() {
