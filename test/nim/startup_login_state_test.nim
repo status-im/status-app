@@ -3,7 +3,8 @@ import unittest, json, options
 import app_service/service/accounts/dto/accounts
 import app/modules/onboarding/startup_login
 from app/modules/onboarding/states import LoginMethod, OnboardingFlow, SessionFlow,
-  loginRequested, sessionAdopted, marksProfileFresh, nodeLoggedIn, requestAccepted
+  loginRequested, sessionAdopted, marksProfileFresh, nodeLoggedIn, requestAccepted,
+  pairingBegan, nodeLoginFailed
 
 proc reader(dto: LoginStateDto): proc(): LoginStateDto =
   proc(): LoginStateDto = dto
@@ -948,17 +949,27 @@ suite "startup login: a session adopted directly takes its own flow only":
     proc(): LoginStateDto =
       LoginStateDto(state: LoginState.LoggedIn, seq: seq, account: AccountDto(keyUid: keyUid))
 
+  # As the module does on each accepted request, adopted session and node.login.
+  proc accept(flow: var SessionFlow, startup: var StartupLogin, seq: uint64) =
+    startup.requestAccepted(seq)
+    flow.requestAccepted(seq, zeroOnboarded = startup.isZeroOnboardedLogin(seq))
+
+  proc adopt(flow: var SessionFlow, startup: StartupLogin, own: bool) =
+    flow.sessionAdopted(startup.lastLoginState.seq, startup.lastLoginState.account.keyUid, own)
+
   proc adopt(flow: var SessionFlow, startup: StartupLogin, adoption: LoginAdoption) =
-    flow.sessionAdopted(own = adoption == LoginAdoption.OwnSession,
-      zeroOnboarded = startup.adoptsZeroOnboardedSession)
+    flow.adopt(startup, own = adoption == LoginAdoption.OwnSession)
+
+  proc nodeLogin(flow: var SessionFlow, startup: var StartupLogin, seq: uint64) =
+    let owner = startup.classifyNodeLogin(seq)
+    flow.nodeLoggedIn(seq, own = owner == NodeLoginOwner.Own or startup.isZeroOnboardedLogin(seq))
 
   # The creation logged in, its messenger start failed; "Create profile" again is rejected.
   test "a creation's own session, its retry rejected: fresh":
     var startup = initStartupLogin(LoginState.None, seq = 1)
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
     startup.requestSent(silent = false)
-    startup.requestAccepted(2'u64)
-    flow.requestAccepted()
+    flow.accept(startup, 2'u64)
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xnew"))
     check adoption == LoginAdoption.OwnSession
@@ -969,14 +980,13 @@ suite "startup login: a session adopted directly takes its own flow only":
     var startup = initStartupLogin(LoginState.None, seq = 1)
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
     startup.requestSent(silent = false)
-    startup.requestAccepted(2'u64)
-    flow.requestAccepted()
+    flow.accept(startup, 2'u64)
     startup.requestSent(silent = false)
     check startup.loginRequestFailed(LOGIN_IN_PROGRESS_ERROR,
       proc(): LoginStateDto = ending(2)) == LoginAdoption.WaitForGate
     let recheck = startup.recheckWaitingLogin(loggedIn(2, "0xnew")())
     check recheck == LoginRecheck.OwnSession
-    flow.sessionAdopted(own = true, zeroOnboarded = startup.adoptsZeroOnboardedSession)
+    flow.adopt(startup, own = true)
     check flow.marksProfileFresh()
 
   test "a creation rejected by another profile's session: not fresh":
@@ -993,12 +1003,19 @@ suite "startup login: a session adopted directly takes its own flow only":
     var startup = initStartupLogin(LoginState.None, seq = 2)
     var flow = SessionFlow()
     startup.zeroOnboardingRequestSent()
-    startup.requestAccepted(3'u64)
-    flow.requestAccepted()
+    flow.accept(startup, 3'u64)
     flow.loginRequested()
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(3, "0xzero"))
     flow.adopt(startup, adoption)
+    check flow.marksProfileFresh()
+
+  test "the zero-onboarded creation's node.login: fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 2)
+    var flow = SessionFlow()
+    startup.zeroOnboardingRequestSent()
+    flow.accept(startup, 3'u64)
+    flow.nodeLogin(startup, 3'u64)
     check flow.marksProfileFresh()
 
   test "a plain login's own session: not fresh":
@@ -1006,8 +1023,7 @@ suite "startup login: a session adopted directly takes its own flow only":
     var flow = SessionFlow()
     flow.loginRequested()
     startup.requestSent(silent = false)
-    startup.requestAccepted(2'u64)
-    flow.requestAccepted()
+    flow.accept(startup, 2'u64)
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xme"))
     flow.adopt(startup, adoption)
@@ -1019,11 +1035,8 @@ suite "startup login: a session adopted directly takes its own flow only":
     var flow = SessionFlow()
     flow.loginRequested()
     startup.requestSent(silent = false)
-    startup.requestAccepted(2'u64)
-    flow.requestAccepted()
-    let owner = startup.classifyNodeLogin(2)
-    flow.nodeLoginAdmitted(owner)
-    flow.nodeLoggedIn()
+    flow.accept(startup, 2'u64)
+    flow.nodeLogin(startup, 2'u64)
     flow.requested = OnboardingFlow.CreateProfileWithPassword
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xA"))
@@ -1036,14 +1049,29 @@ suite "startup login: a session adopted directly takes its own flow only":
     var startup = initStartupLogin(LoginState.None, seq = 1)
     var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
     startup.requestSent(silent = false)
-    startup.requestAccepted(2'u64)
-    flow.requestAccepted()
-    let owner = startup.classifyNodeLogin(2)
-    flow.nodeLoginAdmitted(owner)
-    flow.nodeLoggedIn()
+    flow.accept(startup, 2'u64)
+    flow.nodeLogin(startup, 2'u64)
     flow.loginRequested()
     startup.requestSent(silent = false)
     let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(2, "0xnew"))
     check adoption == LoginAdoption.OwnSession
     flow.adopt(startup, adoption)
     check flow.marksProfileFresh()
+
+  # A creation was accepted, its node.login failed; a local pairing then logs in its own
+  # profile and the pairing's login request is rejected (OwnSession by the pairing's keyUid).
+  test "a pairing's own session after a failed creation: not fresh":
+    var startup = initStartupLogin(LoginState.None, seq = 1)
+    var flow = SessionFlow(requested: OnboardingFlow.CreateProfileWithPassword)
+    startup.requestSent(silent = false)
+    flow.accept(startup, 2'u64)
+    check startup.classifyNodeLogin(2, failed = true) == NodeLoginOwner.Own
+    flow.nodeLoginFailed(2'u64)
+    flow.requested = OnboardingFlow.LoginWithSyncing
+    flow.pairingBegan("0xpaired")
+    startup.requestSent(silent = false)
+    let adoption = startup.loginRequestFailed(ALREADY_LOGGED_IN_ERROR, loggedIn(3, "0xpaired"),
+      pairingKeyUid = "0xpaired")
+    check adoption == LoginAdoption.OwnSession
+    flow.adopt(startup, adoption)
+    check not flow.marksProfileFresh()

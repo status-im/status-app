@@ -417,6 +417,7 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
         # The pairing was already done directly through inputConnectionStringForBootstrapping, we can login.
         # The pairing receive most likely logged in already: the rejected request adopts that session.
         self.pairingLoginKeyUid = self.localPairingStatus.account.keyUid
+        self.sessionFlow.pairingBegan(self.pairingLoginKeyUid)
         self.controller.loginLocalPairingAccount(
           self.localPairingStatus.account,
           self.localPairingStatus.password,
@@ -533,7 +534,7 @@ proc createZeroOnboardedProfile[T](self: Module[T]): string =
     let reported = resentRequestError(module.createZeroOnboardedProfile())
     if reported.len > 0:
       module.onAccountLoginError(reported)
-  # Marked fresh once its creation is accepted, never for a session this request adopts
+  # Marked fresh by its accepted creation's seq, never for a session this request adopts
   self.onboardingFlow = OnboardingFlow.Unknown
   self.controller.selectLoginAccount("")
 
@@ -558,8 +559,6 @@ proc createZeroOnboardedProfile[T](self: Module[T]): string =
     if busyError.len == 0:
       self.loginRequestFailedEarly()
     return err
-  # Created here like any password profile, so it is marked fresh too
-  self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
   # Preference ON: with it OFF, the next DEK login would delete the credential.
   self.postLoginTasks.addZeroOnboardedCredential(
     newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable))
@@ -645,21 +644,21 @@ method onAccountLoginError*[T](self: Module[T], error: string) =
 method onLoginRequestAccepted*[T](self: Module[T], loginSeq: uint64) =
   self.startupLogin.requestAccepted(loginSeq)
   self.postLoginTasks.requestAccepted()
-  self.sessionFlow.requestAccepted()
+  self.sessionFlow.requestAccepted(loginSeq,
+    zeroOnboarded = self.startupLogin.isZeroOnboardedLogin(loginSeq))
   self.releaseHeldRequest()
   self.updateLoginRecheck()
 
-# The rejected request never logs in: none of its post-login work runs, it creates nothing.
+# The rejected request never logs in: none of its post-login work runs.
 proc abandonRequest[T](self: Module[T]) =
   self.postLoginTasks.abandon()
-  self.sessionFlow.loginRequested()
 
 # Logged in, the session's node.login (if any) is not to come for the UI: adopt it
 # directly. The messenger start that follows is the onboarding flow's.
 # own: the flow's own login's session.
 proc adoptSessionDirectly[T](self: Module[T], account: AccountDto, own: bool) =
   info "adopting the logged-in session", keyUid = account.keyUid
-  self.sessionFlow.sessionAdopted(own, zeroOnboarded = self.startupLogin.adoptsZeroOnboardedSession)
+  self.sessionFlow.sessionAdopted(self.startupLogin.lastLoginState.seq, account.keyUid, own)
   # Never opened without its generated password saved, whichever flow's request was rejected
   if self.startupLogin.adoptsZeroOnboardedSession:
     self.postLoginTasks.resumeZeroOnboardedSession()
@@ -787,16 +786,16 @@ method onNodeLogin*[T](self: Module[T], loginSeq: uint64, err: string, account: 
       else:
         self.view.adoptedLoginFailed(err)
       return
+    self.sessionFlow.nodeLoginFailed(loginSeq)
     self.onAccountLoginError(err)
     return
-  self.sessionFlow.nodeLoginAdmitted(owner)
   info "account logged in", keyUid = account.keyUid
-  if self.startupLogin.isZeroOnboardedLogin(loginSeq):
-    self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
+  let zeroOnboarded = self.startupLogin.isZeroOnboardedLogin(loginSeq)
+  if zeroOnboarded:
     self.postLoginTasks.zeroOnboardedLoggedIn()
   else:
     self.postLoginTasks.nodeLoggedIn()
-  self.sessionFlow.nodeLoggedIn()
+  self.sessionFlow.nodeLoggedIn(loginSeq, own = owner == NodeLoginOwner.Own or zeroOnboarded)
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
   discard self.delegate.userLoggedIn()
@@ -861,6 +860,7 @@ method onKeycardAccountConverted*[T](self: Module[T], success: bool) =
   self.view.setConvertKeycardAccountRestartRequired(restartRequired)
   self.view.setConvertKeycardAccountState(state)
   discard self.generalService.logout()
+  self.sessionFlow.loggedOut()
   # Logged out: the login screen binds the selected profile's settings again.
   self.accountsService.clear()
   if success and not restartRequired:
