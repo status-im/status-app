@@ -16,6 +16,17 @@ import org.junit.Test;
 
 public class ServiceDeathRecoveryTest {
     private static final String INIT = ServiceDeathRecovery.INITIALIZE_APPLICATION;
+    private static final String CALL_PRIVATE_RPC = ServiceDeathRecovery.CALL_PRIVATE_RPC;
+    // As the Nim side sends it: one JSON-RPC request as a string in the argument list
+    private static final String MESSENGER_START_ARGS =
+            "[\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":7,\\\"method\\\":"
+            + "\\\"wakuext_startMessenger\\\",\\\"params\\\":[]}\"]";
+    private static final String OTHER_RPC_ARGS =
+            "[\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":8,\\\"method\\\":"
+            + "\\\"wakuext_chats\\\",\\\"params\\\":[]}\"]";
+    private static final String RPC_RESULT = "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{}}";
+    private static final String RPC_ERROR =
+            "{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32000,\"message\":\"x\"}}";
     private static final String DIED = "DIED";
     private static final String OK = "{\"error\":\"\"}";
 
@@ -40,6 +51,7 @@ public class ServiceDeathRecoveryTest {
         int bindings;
         // An answer made on this side of the binder: the service never saw the call
         String clientSideAnswer;
+        int messengerStarts;
 
         @Override
         public Integer bind() {
@@ -114,6 +126,17 @@ public class ServiceDeathRecoveryTest {
         public String loginState(String response) {
             return ServiceDeathRecovery.loginState(
                     ByteBuffer.wrap(response.getBytes(StandardCharsets.UTF_8)));
+        }
+
+        @Override
+        public boolean rpcSucceeded(String response) {
+            return ServiceDeathRecovery.rpcSucceeded(
+                    ByteBuffer.wrap(response.getBytes(StandardCharsets.UTF_8)));
+        }
+
+        @Override
+        public void messengerStarted() {
+            messengerStarts++;
         }
 
         void dieOnNextCall() {
@@ -279,12 +302,89 @@ public class ServiceDeathRecoveryTest {
     }
 
     @Test
-    public void nodeLoginEndsTheLogin() {
+    public void nodeLoginAndTheMessengerStartEndTheLogin() {
         call("LoginAccount", "dek");
 
         recovery.signalReceived("node.login");
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
 
         assertFalse(recovery.serviceLost());
+    }
+
+    @Test
+    public void aDeathUnderTheMessengerStartAfterNodeLoginIsADeathDuringTheLogin() {
+        call(INIT, "a");
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+        service.dieOnNextCall();
+
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
+
+        assertEquals(Arrays.asList(ServiceDeathRecovery.SERVICE_DIED_DURING_LOGIN),
+                service.restarts);
+    }
+
+    @Test
+    public void aDeathOnItsOwnBeforeTheMessengerStartAnsweredIsADeathDuringTheLogin() {
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+        call(CALL_PRIVATE_RPC, OTHER_RPC_ARGS);
+
+        assertTrue(recovery.serviceLost());
+        assertEquals(ServiceDeathRecovery.SERVICE_DIED_DURING_LOGIN,
+                recovery.restartReason("statusgo_service_disconnected"));
+    }
+
+    @Test
+    public void aMessengerStartErrorAlsoEndsTheLogin() {
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+        service.script.add(RPC_ERROR);
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
+        service.dieOnNextCall();
+
+        call(CALL_PRIVATE_RPC, OTHER_RPC_ARGS);
+
+        assertEquals(Arrays.asList(ServiceDeathRecovery.SERVICE_DIED_UNDER_CALL),
+                service.restarts);
+        assertEquals(0, service.messengerStarts);
+    }
+
+    @Test
+    public void aMessengerStartResultIsReported() {
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+        service.script.add(RPC_RESULT);
+
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
+        call(CALL_PRIVATE_RPC, OTHER_RPC_ARGS);
+
+        assertEquals(1, service.messengerStarts);
+    }
+
+    @Test
+    public void aMessengerStartAnswerMadeOnThisSideKeepsTheLoginOpen() {
+        call("LoginAccount", "dek");
+        recovery.signalReceived("node.login");
+        service.clientSideAnswer = "{\"error\":\"status-go service not connected\"}";
+        service.script.add(service.clientSideAnswer);
+
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
+
+        assertTrue(recovery.serviceLost());
+    }
+
+    @Test
+    public void anRpcAnswerSucceedsWhenItsResultComesBeforeAnyError() {
+        assertTrue(ServiceDeathRecovery.rpcSucceeded(utf8(RPC_RESULT)));
+        assertFalse(ServiceDeathRecovery.rpcSucceeded(utf8(RPC_ERROR)));
+        assertFalse(ServiceDeathRecovery.rpcSucceeded(utf8(ServiceDeathRecovery.SERVICE_DIED_RESPONSE)));
+        assertFalse(ServiceDeathRecovery.rpcSucceeded(utf8("")));
+        assertTrue(ServiceDeathRecovery.rpcSucceeded(
+                utf8("{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"error\":\"in a message\"}}")));
+        final StringBuilder big = new StringBuilder("{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":[");
+        for (int i = 0; i < 100_000; i++) big.append("\"error\",");
+        assertTrue(ServiceDeathRecovery.rpcSucceeded(utf8(big.append("1]}").toString())));
     }
 
     @Test
@@ -377,6 +477,7 @@ public class ServiceDeathRecoveryTest {
         // The new service has no session: the UI must not stay on it
         call("LoginAccount", "dek");
         recovery.signalReceived("node.login");
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
         service.dieOnNextCall();
 
         call("GetSettings", "x");
@@ -407,6 +508,7 @@ public class ServiceDeathRecoveryTest {
         call("GetLoginState", "");
 
         assertFalse(recovery.loginInProgress());
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
         assertFalse(recovery.serviceLost());
     }
 
@@ -429,6 +531,7 @@ public class ServiceDeathRecoveryTest {
     public void aServiceLostWhileLoggedInIsNotADeathDuringLogin() {
         call("LoginAccount", "dek");
         recovery.signalReceived("node.login");
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
         call("GetSettings", "x");
 
         assertFalse(recovery.serviceLost());
@@ -444,11 +547,12 @@ public class ServiceDeathRecoveryTest {
     }
 
     @Test
-    public void nodeLoginEndsAnAdoptedLogin() {
+    public void nodeLoginAndTheMessengerStartEndAnAdoptedLogin() {
         service.script.add("{\"state\":\"inProgress\",\"seq\":3}");
         call("GetLoginState", "");
 
         recovery.signalReceived("node.login");
+        call(CALL_PRIVATE_RPC, MESSENGER_START_ARGS);
 
         assertFalse(recovery.serviceLost());
     }

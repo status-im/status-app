@@ -1552,6 +1552,27 @@ public class BootLoginTest {
         assertTrue("no recheck left", otherScheduled.isEmpty());
     }
 
+    // A UI bound since may have written the record: it stays, the attempt still ends
+    @Test
+    public void aNodeLoginErrorStillUnreadableAfterTheRecheckLimitKeepsTheRecordOfABoundUi() {
+        bootLogin.run();
+        responses.put("GetLoginState", "{\"error\":\"no backend\"}");
+        bootLogin.onNodeLogin(NODE_LOGIN_FAILED);
+        for (int i = 1; i < BootLogin.OWNERSHIP_RECHECK_LIMIT; i++) {
+            otherScheduled.remove(0).run();
+        }
+        uiBound = true;
+
+        otherScheduled.remove(0).run();
+
+        assertEquals(RECORD, store.get(RECORD_KEY));
+        assertEquals(0, recordDeletes);
+        assertEquals(0, stops);
+        assertFalse("attempt marker cleared", store.containsKey(ATTEMPT_KEY));
+        assertTrue("no recheck left", otherScheduled.isEmpty());
+        assertLoggedOnce("boot login failed: node.login error");
+    }
+
     @Test
     public void aStopCancelsADeferredNodeLoginErrorCleanup() {
         bootLogin.run();

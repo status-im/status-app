@@ -15,9 +15,33 @@ import org.junit.Test;
 public class FrontendRestartTest {
     private static final String DURING_LOGIN = ServiceDeathRecovery.SERVICE_DIED_DURING_LOGIN;
 
+    private static final class FakeRestartCount implements FrontendRestart.RestartCount {
+        int count;
+        long bootId;
+        long writtenAt;
+
+        @Override public int count() { return count; }
+        @Override public long bootId() { return bootId; }
+        @Override public long writtenAt() { return writtenAt; }
+        @Override public void write(int count, long bootId, long writtenAt) {
+            this.count = count;
+            this.bootId = bootId;
+            this.writtenAt = writtenAt;
+        }
+        @Override public void clear() { write(0, 0L, 0L); }
+    }
+
+    /** Shared by the UI processes of a test, as the device is. */
     private static final class FakePlatform implements FrontendRestart.Platform {
         final List<String> calls = new ArrayList<>();
         boolean canRelaunch = true;
+        final FakeRestartCount restarts = new FakeRestartCount();
+        long boot = 7L;
+        long nowMs = 60_000L;
+
+        @Override public FrontendRestart.RestartCount restartCount() { return restarts; }
+        @Override public long currentBootId() { return boot; }
+        @Override public long elapsedRealtimeMs() { return nowMs; }
 
         @Override
         public void markLoginInterrupted() {
@@ -43,6 +67,147 @@ public class FrontendRestartTest {
 
     private void login() {
         recovery.call(new ServiceDeathRecoveryLogin(), "LoginAccount", ByteBuffer.allocate(0));
+    }
+
+    private static final String DISCONNECTED = "statusgo_service_disconnected";
+    private static final String MESSENGER_START_ARGS =
+            "[\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":7,\\\"method\\\":"
+            + "\\\"wakuext_startMessenger\\\",\\\"params\\\":[]}\"]";
+
+    /** A new UI process, visible and connected, on the same device. */
+    private FrontendRestart visibleProcess() {
+        final FrontendRestart process = new FrontendRestart(new ServiceDeathRecovery(), platform);
+        process.connected();
+        process.uiVisibility(true);
+        return process;
+    }
+
+    /** A UI process that logs in on its own and starts the messenger, then the service dies. */
+    private void autoLoginThenDeath(long sessionMs) {
+        final FrontendRestart process = visibleProcess();
+        platform.nowMs += 5_000L;
+        process.messengerStarted();
+        platform.nowMs += sessionMs;
+        process.sessionActivity();
+        process.serviceGone(false, DISCONNECTED);
+    }
+
+    private static List<String> relaunches(String... reasons) {
+        final List<String> calls = new ArrayList<>();
+        for (String r : reasons) {
+            if (r.startsWith("mark:")) {
+                calls.add("mark");
+                r = r.substring("mark:".length());
+            }
+            calls.add("relaunch:" + r);
+        }
+        return calls;
+    }
+
+    @Test
+    public void aDeathUnderTheMessengerStartAfterNodeLoginMarksTheLoginInterrupted() {
+        restart.connected();
+        restart.uiVisibility(true);
+        login();
+        recovery.signalReceived(ServiceDeathRecovery.NODE_LOGIN_SIGNAL);
+        final Scripted service = new Scripted();
+        service.dieNext = true;
+
+        recovery.call(service, ServiceDeathRecovery.CALL_PRIVATE_RPC,
+                ByteBuffer.wrap(MESSENGER_START_ARGS.getBytes(StandardCharsets.UTF_8)));
+
+        assertEquals(Arrays.asList("mark", "relaunch:" + DURING_LOGIN), platform.calls);
+    }
+
+    @Test
+    public void afterTwoQuickRestartsTheThirdCarriesTheLoginInterruptedMark() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED, "mark:" + DISCONNECTED,
+                "mark:" + DISCONNECTED), platform.calls);
+    }
+
+    @Test
+    public void aHealthySessionResetsTheRestartCount() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+
+        autoLoginThenDeath(FrontendRestart.HEALTHY_SESSION_MS);
+        autoLoginThenDeath(30_000L);
+
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED, DISCONNECTED, DISCONNECTED),
+                platform.calls);
+        assertEquals(2, platform.restarts.count);
+    }
+
+    @Test
+    public void aHealthySessionResetsTheCountEvenWhenTheProcessEndsWithoutADeath() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+        final FrontendRestart process = visibleProcess();
+        process.messengerStarted();
+        platform.nowMs += FrontendRestart.HEALTHY_SESSION_MS;
+
+        process.sessionActivity();
+
+        assertEquals(0, platform.restarts.count);
+    }
+
+    @Test
+    public void aSessionWithoutAMessengerStartIsNotHealthy() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+        final FrontendRestart process = visibleProcess();
+        platform.nowMs += 2 * FrontendRestart.HEALTHY_SESSION_MS;
+        process.sessionActivity();
+
+        process.serviceGone(false, DISCONNECTED);
+
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED, "mark:" + DISCONNECTED),
+                platform.calls);
+    }
+
+    @Test
+    public void aDeathBeforeTheSessionIsHealthyKeepsTheCountThoughTheRestartWaits() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+        final FrontendRestart process = visibleProcess();
+        process.messengerStarted();
+        process.uiVisibility(false);
+        process.serviceGone(false, DISCONNECTED);
+        platform.nowMs += FrontendRestart.HEALTHY_SESSION_MS;
+        process.sessionActivity();
+
+        assertTrue(process.uiVisibility(true));
+
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED,
+                "mark:" + FrontendRestart.LOST_WHILE_HIDDEN), platform.calls);
+    }
+
+    @Test
+    public void restartsCountInTheirOwnBootOnly() {
+        autoLoginThenDeath(30_000L);
+        autoLoginThenDeath(30_000L);
+        platform.boot = 8L;
+        platform.nowMs = 20_000L;
+
+        autoLoginThenDeath(30_000L);
+
+        assertEquals(relaunches(DISCONNECTED, DISCONNECTED, DISCONNECTED), platform.calls);
+        assertEquals(1, platform.restarts.count);
+    }
+
+    @Test
+    public void aRelaunchThatCouldNotStartIsNotCounted() {
+        autoLoginThenDeath(30_000L);
+        platform.canRelaunch = false;
+
+        visibleProcess().now("a");
+
+        assertEquals(1, platform.restarts.count);
     }
 
     @Test
@@ -391,11 +556,13 @@ public class FrontendRestartTest {
     }
 
     @Test
-    public void aNodeLoginEndsTheMarkOfADeathUnderTheLoginCall() {
+    public void aNodeLoginAndTheMessengerStartEndTheMarkOfADeathUnderTheLoginCall() {
         restart.connected();
         restart.uiVisibility(true);
         recovery.call(new DyingLogin(false, true), "LoginAccount", ByteBuffer.allocate(0));
         recovery.signalReceived(ServiceDeathRecovery.NODE_LOGIN_SIGNAL);
+        recovery.call(new ServiceDeathRecoveryLogin(), ServiceDeathRecovery.CALL_PRIVATE_RPC,
+                ByteBuffer.wrap(MESSENGER_START_ARGS.getBytes(StandardCharsets.UTF_8)));
 
         restart.serviceDied("statusgo_set_ui_visible_failed");
 
