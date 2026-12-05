@@ -31,7 +31,7 @@ public final class BootLogin {
      */
     static final long LOGIN_TIMEOUT_MS = 5 * 60_000L;
 
-    /** How long ending the process after failed messenger starts waits on an unreadable login state. */
+    /** How long a boot login's failure cleanup waits on an unreadable login state. */
     static final long OWNERSHIP_RECHECK_MS = 60_000L;
 
     /** Whether the boot login still owns status-go's session. */
@@ -138,7 +138,7 @@ public final class BootLogin {
     private boolean earlyPause;
     /** ACTION_STOP or destroy: no replay may start. */
     private boolean stopping;
-    /** Ending the process waits for a readable login state. */
+    /** A failure cleanup waits for a readable login state. */
     private Runnable pendingOwnershipRecheck;
 
     BootLogin(boolean enabled, Store store, StatusGo statusGo, Host host) {
@@ -340,10 +340,17 @@ public final class BootLogin {
         host.execute(loggedIn ? () -> startMessenger(seq) : () -> failUnlessSuperseded(seq));
     }
 
-    /** A newer login may have run since the node.login error: it owns the session and the record. */
+    /**
+     * A newer login may have run since the node.login error: it owns the session and the record.
+     * An unreadable login state waits and checks again.
+     */
     private void failUnlessSuperseded(long seq) {
         final JSONObject state = parse(statusGo.call("GetLoginState", "[]"));
-        final long stateSeq = state == null || state.optString("state", "").isEmpty() ? -1 : state.optLong("seq", -1);
+        if (state == null || state.optString("state", "").isEmpty()) {
+            recheckLater(() -> failUnlessSuperseded(seq), "node.login error");
+            return;
+        }
+        final long stateSeq = state.optLong("seq", -1);
         if (stateSeq > seq) {
             abandoned("a newer login (seq " + stateSeq + ") runs");
             return;
@@ -382,22 +389,26 @@ public final class BootLogin {
             return;
         }
         if (ownership == Ownership.LOST) return;
-        final Runnable recheck = () -> host.execute(() -> recheckOwnership(seq));
-        synchronized (lock) {
-            if (stopping) return;
-            pendingOwnershipRecheck = recheck;
-        }
-        host.warn("boot login: wakuext_startMessenger rejected twice, login state unreadable, checking again in "
-                + OWNERSHIP_RECHECK_MS + " ms");
-        host.schedule(recheck, OWNERSHIP_RECHECK_MS);
+        recheckLater(() -> endProcessUnlessSuperseded(seq), "wakuext_startMessenger rejected twice");
     }
 
-    private void recheckOwnership(long seq) {
+    /** Runs the cleanup again in OWNERSHIP_RECHECK_MS on the background executor, unless a stop comes first. */
+    private void recheckLater(Runnable cleanup, String failure) {
+        final Runnable[] recheck = new Runnable[1];
+        recheck[0] = () -> host.execute(() -> {
+            synchronized (lock) {
+                if (stopping || pendingOwnershipRecheck != recheck[0]) return;
+                pendingOwnershipRecheck = null;
+            }
+            cleanup.run();
+        });
         synchronized (lock) {
-            if (stopping || pendingOwnershipRecheck == null) return;
-            pendingOwnershipRecheck = null;
+            if (stopping) return;
+            pendingOwnershipRecheck = recheck[0];
         }
-        endProcessUnlessSuperseded(seq);
+        host.warn("boot login: " + failure + ", login state unreadable, checking again in "
+                + OWNERSHIP_RECHECK_MS + " ms");
+        host.schedule(recheck[0], OWNERSHIP_RECHECK_MS);
     }
 
     /** LOST is logged as an abandon: a newer login runs, or the boot login was logged out. */
