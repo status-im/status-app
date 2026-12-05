@@ -2,7 +2,7 @@ package app.status.mobile.ipc;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -189,8 +189,7 @@ public final class BootLogin {
     /** Rechecks since the login state was last readable. */
     private int unreadableRechecks;
     /** The boot login's messenger start on elapsedRealtime; -1 before it or once reset. */
-    private volatile long messengerStartedAtMs = -1;
-    private final AtomicBoolean healthyReset = new AtomicBoolean();
+    private final AtomicLong messengerStartedAtMs = new AtomicLong(-1);
 
     BootLogin(boolean enabled, Store store, StatusGo statusGo, Host host) {
         this.enabled = enabled;
@@ -424,15 +423,14 @@ public final class BootLogin {
 
     /**
      * For every status-go signal and call the service handles: the first one HEALTHY_SESSION_MS
-     * after the boot login's messenger start resets the replay count, once. No timer: the
+     * after the boot login's messenger start resets the replay count, once per start. No timer: the
      * uptime clock stops in deep sleep.
      */
     void onSessionActivity() {
-        final long startedAtMs = messengerStartedAtMs;
+        final long startedAtMs = messengerStartedAtMs.get();
         if (!enabled || startedAtMs < 0) return;
         if (host.elapsedRealtimeMs() - startedAtMs < HEALTHY_SESSION_MS) return;
-        if (!healthyReset.compareAndSet(false, true)) return;
-        messengerStartedAtMs = -1;
+        if (!messengerStartedAtMs.compareAndSet(startedAtMs, -1)) return;
         host.info("boot login: the session ran " + HEALTHY_SESSION_MS + " ms after its messenger start, resetting the replay count");
         host.execute(this::resetReplays);
     }
@@ -515,7 +513,7 @@ public final class BootLogin {
             return;
         }
         endAttempt();
-        messengerStartedAtMs = host.elapsedRealtimeMs();
+        messengerStartedAtMs.set(host.elapsedRealtimeMs());
     }
 
     /**
@@ -524,8 +522,8 @@ public final class BootLogin {
      */
     private void endProcessUnlessSuperseded(long seq) {
         if (host.uiBound()) {
-            host.warn("boot login: wakuext_startMessenger rejected twice, left to the bound UI");
             endAttempt();
+            host.warn("boot login: wakuext_startMessenger rejected twice, left to the bound UI");
             return;
         }
         final Ownership ownership = ownership(seq);
