@@ -4,19 +4,20 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.TransactionTooLargeException;
 import android.system.ErrnoException;
 import android.util.Log;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.nio.ByteBuffer;
 
 import app.status.mobile.StatusGoStub;
@@ -28,10 +29,17 @@ public final class StatusGoServiceClient {
     private static final int LARGE_SIGNAL_WARN_BYTES = 256 * 1024;
     private static final long RESTART_KILL_DELAY_MS = 250L;
     private static final long DISCONNECT_SUPPRESSION_WINDOW_MS = 1000L;
+    private static final String FRONTEND_RESTARTS_PREFS = "status_frontend_restarts";
+    private static final String FRONTEND_RESTARTS_COUNT = "count";
+    private static final String FRONTEND_RESTARTS_BOOT = "boot_id";
+    private static final String FRONTEND_RESTARTS_AT = "written_at";
+
+    private static final String LOGIN_INTERRUPTED_PREFS = "status_login_interrupted";
+    private static final String LOGIN_INTERRUPTED_PID = "writer_pid";
+    private static final String LOGIN_INTERRUPTED_AT = "written_at";
+    private static final String LOGIN_INTERRUPTED_BOOT = "boot_id";
 
     private static volatile StatusGoServiceClient sInstance;
-    private static final AtomicBoolean restartRequested = new AtomicBoolean(false);
-    private static final AtomicBoolean suppressDisconnectRestart = new AtomicBoolean(false);
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     /** Fire-and-forget background thread (dies when work finishes); avoids a long-lived executor. */
@@ -56,22 +64,16 @@ public final class StatusGoServiceClient {
     private CountDownLatch connectedLatch;
     private boolean bindingInProgress = false;
     private boolean bound = false;
-    // Last known UI visibility intent from app process. Replayed on (re)connect.
-    private volatile boolean desiredUiVisible = false;
-    // Set once UI process has explicitly reported visibility at least once.
-    private volatile boolean hasUiVisibilityHint = false;
-    // Tracks whether this process ever had a live Binder connection to status-go.
-    private volatile boolean everConnected = false;
-    // The service process went away while the UI was hidden: the service that comes up next
-    // is a fresh, logged-out backend the UI knows nothing about. The frontend restarts once
-    // it is visible again (an activity start from the background is blocked on Android 10+,
-    // or brings Status to the front on its own where it is allowed).
-    private volatile boolean serviceLostWhileHidden = false;
+    private final ServiceDeathRecovery deathRecovery = new ServiceDeathRecovery();
+    // Also holds the last UI visibility hint, replayed on (re)connect
+    private final FrontendRestart frontendRestart =
+            new FrontendRestart(deathRecovery, new AndroidRestartPlatform());
 
     private final IStatusGoSignalListener signalListener = new IStatusGoSignalListener.Stub() {
         @Override
         public void onSignal(byte[] utf8) {
             if (utf8 == null) return;
+            deathRecovery.signalReceived(ByteBuffer.wrap(utf8));
             // Forward into the native stub callback (SetSignalEventCallback).
             StatusGoStub.nativeDeliverSignal(utf8);
         }
@@ -85,6 +87,7 @@ public final class StatusGoServiceClient {
 
             try (IpcPayload payload = signalPayload) {
                 final ByteBuffer utf8 = payload.buffer();
+                deathRecovery.signalReceived(utf8);
                 if (utf8.remaining() >= LARGE_SIGNAL_WARN_BYTES) {
                     Log.w(TAG, "received large status-go signal type=" + SignalEnvelope.typeOf(utf8)
                             + " sizeBytes=" + utf8.remaining());
@@ -103,7 +106,6 @@ public final class StatusGoServiceClient {
                 service = IStatusGoService.Stub.asInterface(binder);
                 bindingInProgress = false;
                 bound = true;
-                everConnected = true;
                 try {
                     service.registerSignalListener(signalListener);
                 } catch (RemoteException e) {
@@ -111,15 +113,11 @@ public final class StatusGoServiceClient {
                 }
                 if (connectedLatch != null) connectedLatch.countDown();
             }
-            if (serviceLostWhileHidden && hasUiVisibilityHint && desiredUiVisible) {
-                serviceLostWhileHidden = false;
-                requestFrontendRestart(StatusGoStub.getContext(), "statusgo_service_restarted");
-                return;
-            }
+            if (frontendRestart.connected()) return;
             // Replay UI visibility on a background thread — the Binder call
             // reaches nativeCall("AppStateChange") which can block for seconds
             // if the Go runtime's memory was paged out (major faults).
-            if (hasUiVisibilityHint) {
+            if (frontendRestart.hasUiVisibilityHint()) {
                 final IStatusGoService s;
                 synchronized (lock) {
                     s = service;
@@ -127,7 +125,7 @@ public final class StatusGoServiceClient {
                 if (s != null) {
                     runUiVisibilityAsync(() -> {
                         try {
-                            s.setUiVisible(desiredUiVisible);
+                            s.setUiVisible(frontendRestart.uiVisible());
                         } catch (RemoteException e) {
                             Log.w(TAG, "onServiceConnected: setUiVisible replay failed", e);
                         }
@@ -138,38 +136,24 @@ public final class StatusGoServiceClient {
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
-            final boolean suppressed = suppressDisconnectRestart.getAndSet(false);
             synchronized (lock) {
                 service = null;
                 connectedLatch = null;
                 bindingInProgress = false;
                 bound = false;
             }
-            if (!suppressed && everConnected) {
-                if (hasUiVisibilityHint && desiredUiVisible) {
-                    requestFrontendRestart(StatusGoStub.getContext(), "statusgo_service_disconnected");
-                } else {
-                    serviceLostWhileHidden = true;
-                }
-            }
+            frontendRestart.disconnected("statusgo_service_disconnected");
         }
 
         @Override
         public void onBindingDied(ComponentName name) {
-            final boolean suppressed = suppressDisconnectRestart.getAndSet(false);
             synchronized (lock) {
                 service = null;
                 connectedLatch = null;
                 bindingInProgress = false;
                 bound = false;
             }
-            if (!suppressed && everConnected) {
-                if (hasUiVisibilityHint && desiredUiVisible) {
-                    requestFrontendRestart(StatusGoStub.getContext(), "statusgo_binding_died");
-                } else {
-                    serviceLostWhileHidden = true;
-                }
-            }
+            frontendRestart.disconnected("statusgo_binding_died");
         }
 
         @Override
@@ -185,31 +169,131 @@ public final class StatusGoServiceClient {
 
     private StatusGoServiceClient() {}
 
-    private void requestFrontendRestart(Context appContext, String reason) {
-        if (appContext == null) {
-            Log.w(TAG, "requestFrontendRestart: context is null, reason=" + reason);
-            return;
-        }
-        if (!restartRequested.compareAndSet(false, true)) return;
+    /** True once, in the UI process a frontend restart for a login the service died under started. */
+    public static boolean takeLoginInterrupted(Context context) {
+        return LoginInterruptedMarker.take(loginInterruptedStore(context),
+                Process.myPid(), () -> bootId(context), SystemClock.elapsedRealtime());
+    }
 
-        try {
-            Intent launch = appContext.getPackageManager()
-                    .getLaunchIntentForPackage(appContext.getPackageName());
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    private static long bootId(Context context) {
+        return android.provider.Settings.Global.getInt(
+                context.getApplicationContext().getContentResolver(),
+                android.provider.Settings.Global.BOOT_COUNT, 0);
+    }
+
+    // Written by the dying UI process, read by the next one: commit() and a multi-process read
+    @SuppressWarnings("deprecation")
+    private static LoginInterruptedMarker.Store loginInterruptedStore(Context context) {
+        final SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(LOGIN_INTERRUPTED_PREFS, Context.MODE_MULTI_PROCESS);
+        return new LoginInterruptedMarker.Store() {
+            @Override public void write(int writerPid, long bootId, long writtenAt) {
+                prefs.edit().putInt(LOGIN_INTERRUPTED_PID, writerPid)
+                        .putLong(LOGIN_INTERRUPTED_BOOT, bootId)
+                        .putLong(LOGIN_INTERRUPTED_AT, writtenAt).commit();
+            }
+            @Override public int writerPid() { return prefs.getInt(LOGIN_INTERRUPTED_PID, 0); }
+            @Override public long bootId() { return prefs.getLong(LOGIN_INTERRUPTED_BOOT, 0L); }
+            @Override public long writtenAt() { return prefs.getLong(LOGIN_INTERRUPTED_AT, 0L); }
+            @Override public void clear() { prefs.edit().clear().commit(); }
+        };
+    }
+
+    // Written by the dying UI process, read by the next one: commit() and a multi-process read
+    @SuppressWarnings("deprecation")
+    private static FrontendRestart.RestartCount restartCountStore(Context context) {
+        final SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(FRONTEND_RESTARTS_PREFS, Context.MODE_MULTI_PROCESS);
+        return new FrontendRestart.RestartCount() {
+            @Override public int count() { return prefs.getInt(FRONTEND_RESTARTS_COUNT, 0); }
+            @Override public long bootId() { return prefs.getLong(FRONTEND_RESTARTS_BOOT, 0L); }
+            @Override public long writtenAt() { return prefs.getLong(FRONTEND_RESTARTS_AT, 0L); }
+            @Override public void write(int count, long bootId, long writtenAt) {
+                prefs.edit().putInt(FRONTEND_RESTARTS_COUNT, count)
+                        .putLong(FRONTEND_RESTARTS_BOOT, bootId)
+                        .putLong(FRONTEND_RESTARTS_AT, writtenAt).commit();
+            }
+            @Override public void clear() { prefs.edit().clear().commit(); }
+        };
+    }
+
+    // Without a context nothing is counted
+    private static final FrontendRestart.RestartCount NO_RESTART_COUNT =
+            new FrontendRestart.RestartCount() {
+                @Override public int count() { return 0; }
+                @Override public long bootId() { return 0L; }
+                @Override public long writtenAt() { return 0L; }
+                @Override public void write(int count, long bootId, long writtenAt) {}
+                @Override public void clear() {}
+            };
+
+    private static final class AndroidRestartPlatform implements FrontendRestart.Platform {
+        @Override
+        public FrontendRestart.RestartCount restartCount() {
+            final Context app = StatusGoStub.getContext();
+            if (app == null) return NO_RESTART_COUNT;
+            return restartCountStore(app);
+        }
+
+        @Override
+        public long currentBootId() {
+            final Context app = StatusGoStub.getContext();
+            if (app == null) return 0L;
+            return bootId(app);
+        }
+
+        @Override
+        public long elapsedRealtimeMs() {
+            return SystemClock.elapsedRealtime();
+        }
+
+        @Override
+        public void markLoginInterrupted() {
+            final Context app = StatusGoStub.getContext();
+            if (app == null) return;
+            LoginInterruptedMarker.mark(loginInterruptedStore(app), Process.myPid(),
+                    bootId(app), SystemClock.elapsedRealtime());
+        }
+
+        @Override
+        public void clearLoginInterrupted() {
+            final Context app = StatusGoStub.getContext();
+            if (app == null) return;
+            loginInterruptedStore(app).clear();
+        }
+
+        @Override
+        public boolean relaunch(String reason) {
+            return FrontendRestart.relaunch(AndroidRestartPlatform::startLaunchActivity,
+                    () -> MAIN_HANDLER.postDelayed(
+                            () -> android.os.Process.killProcess(android.os.Process.myPid()),
+                            RESTART_KILL_DELAY_MS),
+                    reason);
+        }
+
+        private static boolean startLaunchActivity(String reason) {
+            final Context appContext = StatusGoStub.getContext();
+            if (appContext == null) {
+                Log.w(TAG, "relaunch: context is null, reason=" + reason);
+                return false;
+            }
+            try {
+                Intent launch = appContext.getPackageManager()
+                        .getLaunchIntentForPackage(appContext.getPackageName());
+                if (launch == null) {
+                    Log.w(TAG, "relaunch: launch intent is null, reason=" + reason);
+                    return false;
+                }
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 launch.putExtra("status.recovery_reason", reason);
                 appContext.startActivity(launch);
-            } else {
-                Log.w(TAG, "requestFrontendRestart: launch intent is null, reason=" + reason);
+                return true;
+            } catch (Throwable t) {
+                Log.w(TAG, "relaunch: failed to relaunch app, reason=" + reason, t);
+                return false;
             }
-        } catch (Throwable t) {
-            Log.w(TAG, "requestFrontendRestart: failed to relaunch app, reason=" + reason, t);
         }
-
-        MAIN_HANDLER.postDelayed(
-                () -> android.os.Process.killProcess(android.os.Process.myPid()),
-                RESTART_KILL_DELAY_MS
-        );
     }
 
     private void resetConnection(Context appContext) {
@@ -222,21 +306,25 @@ public final class StatusGoServiceClient {
         }
         try {
             if (shouldUnbind) {
-                suppressDisconnectRestart.set(true);
-                // Clear suppression even if no disconnect callback arrives for this unbind path.
-                MAIN_HANDLER.postDelayed(
-                        () -> suppressDisconnectRestart.compareAndSet(true, false),
-                        DISCONNECT_SUPPRESSION_WINDOW_MS
-                );
+                frontendRestart.suppressDisconnect();
                 appContext.getApplicationContext().unbindService(conn);
             }
         } catch (Throwable ignored) {
-            suppressDisconnectRestart.set(false);
+            // nothing unbound
         } finally {
+            // With nothing bound, the 1 s window ends a death's suppression
+            frontendRestart.unbindReturned(shouldUnbind);
             synchronized (lock) {
                 bound = false;
             }
         }
+    }
+
+    // A death under a call: ends with the unbind that follows, else after a window
+    private void suppressDisconnectRestart() {
+        if (!frontendRestart.diedUnderCall()) return;
+        MAIN_HANDLER.postDelayed(frontendRestart::disconnectSuppressionEnded,
+                DISCONNECT_SUPPRESSION_WINDOW_MS);
     }
 
     public void ensureStartedAndBound(Context context) {
@@ -315,6 +403,26 @@ public final class StatusGoServiceClient {
      */
     public IpcPayload call(Context context, String method, ByteBuffer argsUtf8) {
         final Context app = context.getApplicationContext();
+        try {
+            return callRecovering(app, method, argsUtf8);
+        } finally {
+            frontendRestart.sessionActivity();
+        }
+    }
+
+    private IpcPayload callRecovering(Context app, String method, ByteBuffer argsUtf8) {
+        try {
+            return deathRecovery.call(new BinderConnection(app), method, argsUtf8);
+        } catch (TransactionTooLargeException e) {
+            return transactionTooLarge(method, argsUtf8, e);
+        } catch (RemoteException e) {
+            Log.w(TAG, "call failed", e);
+            frontendRestart.ifEverConnected("statusgo_service_call_failed");
+            return IpcPayload.inline("{\"error\":\"status-go service call failed\"}");
+        }
+    }
+
+    private IStatusGoService awaitService(Context app) {
         ensureStartedAndBound(app);
         IStatusGoService s;
         CountDownLatch latch;
@@ -329,52 +437,111 @@ public final class StatusGoServiceClient {
             }
         }
         synchronized (lock) {
-            s = service;
+            return service;
         }
-        if (s == null) {
-            if (everConnected) {
-                requestFrontendRestart(app, "statusgo_service_not_connected");
-            }
-            return IpcPayload.inline("{\"error\":\"status-go service not connected\"}");
+    }
+
+    private final class BinderConnection
+            implements ServiceDeathRecovery.Connection<IStatusGoService, IpcPayload,
+                    RemoteException> {
+        private final Context app;
+        // One per call: the last answer made on this side of the binder
+        private IpcPayload clientSideAnswer;
+
+        BinderConnection(Context app) {
+            this.app = app;
         }
-        try {
-            return readRpc(s, method, argsUtf8);
-        } catch (TransactionTooLargeException e) {
-            return transactionTooLarge(method, argsUtf8, e);
-        } catch (RemoteException e) {
-            Log.w(TAG, "call failed", e);
-            // After reinstall/update (or service crash), binder can become a dead object.
-            // Reset, rebind, and retry once to avoid cascading JSON parse errors upstream.
-            if (e instanceof android.os.DeadObjectException) {
-                resetConnection(app);
-                ensureStartedAndBound(app);
-                synchronized (lock) {
-                    s = service;
-                    latch = connectedLatch;
-                }
-                if (s == null && latch != null) {
-                    try {
-                        latch.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-                    } catch (InterruptedException ignored) {
-                    }
-                }
-                synchronized (lock) {
-                    s = service;
-                }
-                if (s != null) {
-                    try {
-                        return readRpc(s, method, argsUtf8);
-                    } catch (TransactionTooLargeException e2) {
-                        return transactionTooLarge(method, argsUtf8, e2);
-                    } catch (RemoteException e2) {
-                        Log.w(TAG, "call retry failed", e2);
-                    }
-                }
+
+        @Override
+        public IStatusGoService bind() {
+            return awaitService(app);
+        }
+
+        @Override
+        public IpcPayload send(IStatusGoService s, String method, ByteBuffer argsUtf8)
+                throws ServiceDeathRecovery.ServiceDiedException, RemoteException {
+            if (s == null) {
+                frontendRestart.ifEverConnected("statusgo_service_not_connected");
+                clientSideAnswer =
+                        IpcPayload.inline("{\"error\":\"status-go service not connected\"}");
+                return clientSideAnswer;
             }
-            if (everConnected) {
-                requestFrontendRestart(app, "statusgo_service_call_failed");
+            try {
+                final IpcPayload response = readRpc(s, method, argsUtf8);
+                if (response == null) {
+                    clientSideAnswer = IpcPayload.inline(
+                            "{\"error\":\"shared memory request failed\"}");
+                    return clientSideAnswer;
+                }
+                return response;
+            } catch (android.os.DeadObjectException e) {
+                Log.w(TAG, "service died during " + method, e);
+                throw new ServiceDeathRecovery.ServiceDiedException(e);
             }
-            return IpcPayload.inline("{\"error\":\"status-go service call failed\"}");
+        }
+
+        @Override
+        public void diedUnderCall() {
+            suppressDisconnectRestart();
+        }
+
+        @Override
+        public void messengerStarted() {
+            frontendRestart.messengerStarted();
+        }
+
+        @Override
+        public boolean rpcSucceeded(IpcPayload response) {
+            try {
+                return ServiceDeathRecovery.rpcSucceeded(response.buffer());
+            } catch (ErrnoException e) {
+                return false;
+            }
+        }
+
+        @Override
+        public void rebind() {
+            // Our own unbind: its disconnect restarts nothing
+            resetConnection(app);
+            ensureStartedAndBound(app);
+        }
+
+        @Override
+        public void restartFrontend(String reason) {
+            frontendRestart.restart(reason);
+        }
+
+        @Override
+        public IpcPayload serviceDied(String response) {
+            return IpcPayload.inline(response);
+        }
+
+        @Override
+        public boolean reachedService(IpcPayload response) {
+            return response != clientSideAnswer;
+        }
+
+        @Override
+        public boolean succeeded(IpcPayload response) {
+            try {
+                return ServiceDeathRecovery.succeeded(response.buffer());
+            } catch (ErrnoException e) {
+                return false;
+            }
+        }
+
+        @Override
+        public String error(IpcPayload response) {
+            try {
+                return ServiceDeathRecovery.error(response.buffer());
+            } catch (ErrnoException e) {
+                return "";
+            }
+        }
+
+        @Override
+        public void release(IpcPayload response) {
+            response.close();
         }
     }
 
@@ -386,7 +553,7 @@ public final class StatusGoServiceClient {
         return IpcPayload.inline("{\"error\":\"status-go transaction too large\"}");
     }
 
-    /** Issues an rpcCall, sending large requests through SharedMemory. */
+    /** Issues an rpcCall, sending large requests through SharedMemory; null when that failed. */
     private static IpcPayload readRpc(IStatusGoService s, String method, ByteBuffer argsUtf8)
             throws RemoteException {
         try (IpcPayload request = IpcPayload.of(
@@ -398,7 +565,7 @@ public final class StatusGoServiceClient {
             return resp;
         } catch (ErrnoException e) {
             Log.w(TAG, "rpcCall: shared memory request failed", e);
-            return IpcPayload.inline("{\"error\":\"shared memory request failed\"}");
+            return null;
         }
     }
 
@@ -408,14 +575,8 @@ public final class StatusGoServiceClient {
      * blocked by the service-connection latch or the Binder call.
      */
     public void setUiVisible(Context context, boolean visible) {
-        desiredUiVisible = visible;
-        hasUiVisibilityHint = true;
         final Context app = context.getApplicationContext();
-        if (visible && serviceLostWhileHidden) {
-            serviceLostWhileHidden = false;
-            requestFrontendRestart(app, "statusgo_service_restarted");
-            return;
-        }
+        if (frontendRestart.uiVisibility(visible)) return;
         runUiVisibilityAsync(() -> setUiVisibleSync(app, visible));
     }
 
@@ -444,33 +605,10 @@ public final class StatusGoServiceClient {
         } catch (RemoteException e) {
             Log.w(TAG, "setUiVisible failed", e);
             if (e instanceof android.os.DeadObjectException) {
+                // Never re-sent: onServiceConnected replays the visibility to the new service
+                frontendRestart.serviceDied("statusgo_set_ui_visible_failed");
                 resetConnection(app);
                 ensureStartedAndBound(app);
-                synchronized (lock) {
-                    s = service;
-                    latch = connectedLatch;
-                }
-                if (s == null && latch != null) {
-                    try {
-                        latch.await(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        return;
-                    }
-                }
-                synchronized (lock) {
-                    s = service;
-                }
-                if (s != null) {
-                    try {
-                        s.setUiVisible(visible);
-                    } catch (RemoteException e2) {
-                        Log.w(TAG, "setUiVisible retry failed", e2);
-                        if (everConnected && visible) {
-                            requestFrontendRestart(app, "statusgo_set_ui_visible_failed");
-                        }
-                    }
-                }
             }
         }
     }

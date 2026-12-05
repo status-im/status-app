@@ -27,6 +27,8 @@ Item {
     // Whether the login screen may log in silently with the stored credential of a profile:
     // (keyUid) => bool
     required property var allowsAutoLogin
+    // () => bool: true once after Android restarted the UI for a login the service died under
+    required property var consumeLoginInterrupted
 
     readonly property bool userLoggedIn: appMainLoader.item !== null
 
@@ -67,6 +69,18 @@ Item {
 
         readonly property KeycardStateStore keycardStateStore: KeycardStateStore {}
 
+        property bool loginInterrupted: false
+        property bool loginInterruptedTaken: false
+
+        // Whichever of the session's creation and the login screen's load comes first
+        function takeLoginInterrupted() : bool {
+            if (!d.loginInterruptedTaken) {
+                d.loginInterruptedTaken = true
+                d.loginInterrupted = root.consumeLoginInterrupted()
+            }
+            return d.loginInterrupted
+        }
+
         function moveToAppMain() : void {
             d.appMainTriggered = true
         }
@@ -79,6 +93,7 @@ Item {
     }
 
     Component.onCompleted: {
+        d.takeLoginInterrupted()
         if (root.skipOnboarding)
             d.moveToAppMain()
     }
@@ -188,6 +203,8 @@ Item {
             item.featureFlagsStore = root.featureFlagsStore
             item.languageStore = root.languageStore
             item.keychain = appKeychain
+            // Before the storage: assigning it may already create a zero-onboarded profile
+            item.loginInterrupted = d.takeLoginInterrupted()
             item.secureStorage = appSecureStorage
             item.lastSelectedProfileKeyUid = Qt.binding(() => localAppSettings.selectedProfileKeyUid)
             item.biometricFlowPending = Qt.binding(() => d.biometricFlowPending)

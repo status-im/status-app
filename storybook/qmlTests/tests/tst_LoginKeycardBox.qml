@@ -150,6 +150,25 @@ Item {
             verify(!findChild(box, "touchIdIcon").visible, "nor offer biometrics, which would submit the stored PIN")
         }
 
+        // The interrupted login's hint replaces the PIN prompt's text; a card error still
+        // wins over it
+        function test_loginHintShowsTheHint() {
+            box.loginHint = "Status was interrupted. Try again."
+
+            compare(box.state, "loginHint")
+            compare(infoText().text, "Status was interrupted. Try again.")
+            compare(infoText().color, Theme.palette.dangerColor1)
+            verify(pinInput().visible)
+        }
+
+        function test_cardErrorWinsOverTheLoginHint() {
+            box.loginHint = "Status was interrupted. Try again."
+            box.isWrongKeycard = true
+
+            compare(box.state, "wrongKeycard")
+            compare(infoText().text, "Wrong Keycard for this profile")
+        }
+
         function test_blockedShowsUnblock_data() {
             return [
                 {tag: "blocked-pin", keycardState: Onboarding.KeycardState.BlockedPIN},

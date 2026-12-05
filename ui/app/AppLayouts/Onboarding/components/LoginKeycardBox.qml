@@ -21,6 +21,8 @@ Control {
     required property int keycardRemainingPinAttempts
     required property int keycardRemainingPukAttempts
     property string loginError
+    // Shown instead of the PIN prompt, e.g. "Status was interrupted. Try again."
+    property string loginHint
 
     required property bool isBiometricsLogin
     required property bool biometricsSuccessful
@@ -309,6 +311,15 @@ Control {
             PropertyChanges {
                 infoText.color: root.Theme.palette.dangerColor1
                 infoText.text: qsTr("PIN incorrect. %n attempt(s) remaining.", "", root.keycardRemainingPinAttempts)
+            }
+        },
+        State {
+            name: "loginHint"
+            when: !!root.loginHint
+            extend: "notEmpty"
+            PropertyChanges {
+                infoText.color: root.Theme.palette.dangerColor1
+                infoText.text: root.loginHint
             }
         },
         State {

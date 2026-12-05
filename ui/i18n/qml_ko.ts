@@ -11083,6 +11083,10 @@ to load</source>
 <context>
     <name>LoginScreen</name>
     <message>
+        <source>Status was interrupted. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Password incorrect. %1</source>
         <translation>비밀번호가 올바르지 않습니다. %1</translation>
     </message>

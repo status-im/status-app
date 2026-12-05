@@ -452,6 +452,24 @@ Item {
             compare(passwordBox.detailedError, "login failed")
         }
 
+        function test_accountLoginError_interruptedLoginShowsTheHint() {
+            controlUnderTest.isInterruptedLoginError = error => error.endsWith("service died")
+            controlUnderTest.onboardingStore.loginAccountsModel = loginAccountsModel
+            controlUnderTest.restartFlow()
+
+            const page = getCurrentPage(controlUnderTest.stack, LoginScreen)
+            const userSelector = findChild(page, "loginUserSelector")
+            verify(!!userSelector)
+            userSelector.setSelection("uid_1")
+
+            controlUnderTest.onboardingStore.accountLoginError("loginAccount failed: status-go service died", false)
+
+            const passwordBox = findChild(page, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+            compare(passwordBox.detailedError, "")
+        }
+
         // FLOW: Create Profile -> Start fresh (create profile with new password)
         function test_flow_createProfile_withPassword(data) {
             verify(!!controlUnderTest)

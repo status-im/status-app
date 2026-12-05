@@ -195,6 +195,19 @@ OnboardingPage {
         }
     }
 
+    // The login was interrupted (e.g. the service died under it), not refused
+    function showInterruptedHint() : void {
+        const hint = qsTr("Status was interrupted. Try again.")
+        d.resetBiometricsResult()
+        if (d.currentProfileIsKeycard) {
+            keycardBox.loginError = ""
+            keycardBox.loginHint = hint
+            return
+        }
+        passwordBox.validationError = hint
+        passwordBox.detailedError = ""
+    }
+
     // login errors reporting
     function setAccountLoginError(error: string, wrongPassword: bool) : void {
         if (!error && !wrongPassword) {
@@ -206,6 +219,7 @@ OnboardingPage {
         d.biometricsSuccessful = false
 
         if (d.currentProfileIsKeycard) { // Login with keycard
+            keycardBox.loginHint = ""
             if (root.keycardState === Onboarding.KeycardState.PairingPasswordRequired) {
                 keycardBox.loginError = ""
                 return
@@ -283,6 +297,7 @@ OnboardingPage {
 
                     if (d.currentProfileIsKeycard) {
                         keycardBox.loginError = ""
+                        keycardBox.loginHint = ""
                         keycardBox.clear()
                         d.lastPin = ""
                     } else {
@@ -349,6 +364,7 @@ OnboardingPage {
                 onPinEditedManually: {
                     // reset state when typing the PIN manually; not to break the bindings inside the component
                     loginError = ""
+                    loginHint = ""
                     d.resetBiometricsResult()
                 }
                 onDetailedErrorPopupRequested: detailedErrorPopupComp.createObject(root, {detailedError: loginError}).open()

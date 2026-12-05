@@ -1,0 +1,55 @@
+package app.status.mobile.ipc;
+
+/**
+ * Carries "the status-go service died during the login" from the dying UI process to the
+ * restarted one. Android first creates the restart activity in the old process, so the mark
+ * holds the writer's pid and only another process takes it, once. Times are milliseconds since
+ * boot, so the mark also holds its boot.
+ */
+public final class LoginInterruptedMarker {
+    static final long MAX_AGE_MS = 30_000L;
+
+    public interface Store {
+        void write(int writerPid, long bootId, long writtenAt);
+        /** 0 when nothing is stored. */
+        int writerPid();
+        long bootId();
+        long writtenAt();
+        void clear();
+    }
+
+    private LoginInterruptedMarker() {}
+
+    public static void mark(Store store, int writerPid, long bootId, long now) {
+        store.write(writerPid, bootId, now);
+    }
+
+    public static boolean take(Store store, int myPid, long bootId, long now) {
+        return take(store, myPid, () -> bootId, now);
+    }
+
+    /** bootId is read only when another process wrote the mark. */
+    public static boolean take(Store store, int myPid, java.util.function.LongSupplier bootId, long now) {
+        final int writer = store.writerPid();
+        if (writer == 0 || writer == myPid) return false;
+        final boolean fresh = fresh(store, myPid, bootId, now);
+        store.clear();
+        return fresh;
+    }
+
+    static boolean fresh(Store store, int myPid, long bootId, long now) {
+        return fresh(store, myPid, () -> bootId, now);
+    }
+
+    /**
+     * Whether another process wrote the mark less than MAX_AGE_MS ago; the mark stays. bootId
+     * (Settings.Global.BOOT_COUNT) is read only for such a mark.
+     */
+    static boolean fresh(Store store, int myPid, java.util.function.LongSupplier bootId, long now) {
+        final int writer = store.writerPid();
+        if (writer == 0 || writer == myPid) return false;
+        if (store.bootId() != bootId.getAsLong()) return false;
+        final long age = now - store.writtenAt();
+        return age >= 0 && age <= MAX_AGE_MS;
+    }
+}

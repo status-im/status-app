@@ -120,7 +120,10 @@ Item {
                 function isMnemonicDuplicate(mnemonic) { return false }
                 function validateLocalPairingConnectionString(connectionString) { return false }
                 function inputConnectionStringForBootstrapping(connectionString) {}
-                function finishOnboardingFlow(flow, data) { return "" }
+                property var finishOnboardingFlowHook: null
+                function finishOnboardingFlow(flow, data) {
+                    return finishOnboardingFlowHook ? finishOnboardingFlowHook() : ""
+                }
                 property var loginRequestedCalls: []
                 function loginRequested(keyUid, method, data) {
                     loginRequestedCalls.push({ keyUid, method, data })
@@ -377,6 +380,189 @@ Item {
             compare(wrapper.secureStorage.deleteCalls.length, 0)
             compare(wrapper.onboardingStore.stayLoggedIn, true)
         }
+
+        function startFailedSilentLogin(error) {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+
+            wrapper.autoLoginEnabled = true
+            tryVerify(() => layout.autoLoginAttempted)
+            wrapper.onboardingStore.accountLoginError(error, false)
+
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            return passwordBox
+        }
+
+        // The Android IPC transport's own errors: the login never reached status-go, or its
+        // answer never came back. Nothing was wrong with the credential.
+        function ipcTransportErrors() {
+            return [
+                "status-go service died",
+                "status-go service not connected",
+                "status-go service call failed",
+                "status-go service returned null",
+                "status-go transaction too large",
+                "shared memory request failed",
+                "status-go stub not initialized",
+                "StatusGoStub not initialized",
+                "java exception in status-go stub",
+                "unreadable status-go response",
+                "request transfer failed",
+                "shared memory transfer failed",
+                "null response",
+            ].map(error => ({ tag: error, error })).concat([
+                { tag: "the request's prefixed error", error: "loginAccount failed: status-go service died" },
+                { tag: "a twice-prefixed error", error: "loginAccount failed: call: status-go service died" }
+            ])
+        }
+
+        function test_transportErrorSilentLoginKeepsTheCredentialAndShowsAHint_data() {
+            return ipcTransportErrors()
+        }
+
+        function test_transportErrorSilentLoginKeepsTheCredentialAndShowsAHint(data) {
+            const passwordBox = startFailedSilentLogin(data.error)
+
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        function startFailedManualLogin(keyUid, error) {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            layout.restartFlow()
+            tryVerify(() => !!layout.stack.currentItem)
+            const userSelector = findChild(layout.stack.currentItem, "loginUserSelector")
+            verify(!!userSelector)
+            userSelector.setSelection(keyUid)
+
+            wrapper.onboardingStore.accountLoginError(error, false)
+
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+            return layout.stack.loginScreen
+        }
+
+        function test_transportErrorManualPasswordLoginShowsTheHint_data() {
+            return ipcTransportErrors()
+        }
+
+        function test_transportErrorManualPasswordLoginShowsTheHint(data) {
+            const screen = startFailedManualLogin("uid_1", data.error)
+            const passwordBox = findChild(screen, "passwordBox")
+            verify(!!passwordBox)
+
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+            compare(passwordBox.detailedError, "")
+        }
+
+        // Keycard profiles have no silent login: the hint replaces the raw transport error
+        function test_transportErrorManualKeycardLoginShowsTheHint() {
+            const screen = startFailedManualLogin("uid_4", "status-go service died")
+            verify(screen.selectedProfileIsKeycard)
+            const keycardBox = findChild(screen, "keycardBox")
+            verify(!!keycardBox)
+
+            compare(keycardBox.loginError, "")
+            compare(keycardBox.loginHint, "Status was interrupted. Try again.")
+        }
+
+        function test_otherManualKeycardLoginErrorIsShownAsIs() {
+            const screen = startFailedManualLogin("uid_4", "keycard says no")
+            verify(screen.selectedProfileIsKeycard)
+            const keycardBox = findChild(screen, "keycardBox")
+            verify(!!keycardBox)
+
+            compare(keycardBox.loginError, "keycard says no")
+            compare(keycardBox.loginHint, "")
+        }
+
+        function test_otherSilentLoginErrorRemovesTheCredentialWithoutAHint_data() {
+            return [
+                { tag: "another error", error: "stale dek" },
+                { tag: "a transport error's text mid-string",
+                  error: "loginAccount failed: status-go service died: migration aborted" },
+                { tag: "a transport error's text without the separator",
+                  error: "loginAccount failed status-go service died" }
+            ]
+        }
+
+        function test_otherSilentLoginErrorRemovesTheCredentialWithoutAHint(data) {
+            const passwordBox = startFailedSilentLogin(data.error)
+
+            compare(wrapper.secureStorage.creds["uid_1"], undefined)
+            compare(passwordBox.validationError, "")
+        }
+
+        // The previous UI was restarted because the service died during its login: no
+        // silent login on this start, the credential stays, the hint says why
+        function test_loginInterruptedSkipsTheSilentLoginOnceAndShowsTheHint() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+
+            wrapper.loginInterrupted = true
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            verify(!layout.autoLoginAttempted)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        // Set before the login screen exists: the hint waits for it
+        function test_loginInterruptedSetAtCreationShowsTheHint() {
+            wrapper = createTemporaryObject(wrapperComponent, root, { loginInterrupted: true })
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            tryVerify(() => !!layout.stack.loginScreen)
+
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "Status was interrupted. Try again.")
+        }
+
+        // finishOnboardingFlow answered an IPC transport error (the service died before the
+        // request was accepted): back to the login screen with the interrupted hint
+        function test_onboardingFlowTransportErrorShowsTheInterruptedHint_data() {
+            return [
+                { tag: "the request's prefixed error", error: "createAccountAndLogin failed: status-go service died", hint: true },
+                { tag: "a bare transport error", error: "status-go service not connected", hint: true },
+                { tag: "another error", error: "createAccountAndLogin failed: bad password", hint: false },
+            ]
+        }
+
+        function test_onboardingFlowTransportErrorShowsTheInterruptedHint(data) {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            verify(!!layout)
+            tryVerify(() => !!layout.stack.loginScreen
+                      && layout.stack.currentItem === layout.stack.loginScreen)
+            const flowPage = layout.stack.push(dummyPageComponent)
+            wrapper.onboardingStore.finishOnboardingFlowHook = () => data.error
+
+            layout.finished(Onboarding.OnboardingFlow.CreateProfileWithPassword, {})
+
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            if (data.hint) {
+                compare(layout.stack.currentItem, layout.stack.loginScreen)
+                compare(passwordBox.validationError, "Status was interrupted. Try again.")
+            } else {
+                compare(layout.stack.currentItem, flowPage)
+                compare(passwordBox.validationError, "")
+            }
+        }
     }
 
     StatusTestCase {
@@ -598,6 +784,52 @@ Item {
             compare(store.startZeroOnboardingCalls, 0)
         }
 
+        // The previous UI's login was interrupted (the Android status-go service died under
+        // it): no silent creation on this start, a creation that kills the service must not loop
+        function test_noCreationWhenLoginInterrupted() {
+            const wrapper = createWrapper("", true)
+            wrapper.loginInterrupted = true
+            // Assigning the storage runs the start-up attempt
+            const storage = wrapper.secureStorage
+            wrapper.secureStorage = null
+            wrapper.secureStorage = storage
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+            compare(layoutOf(wrapper).currentPageName, "WelcomePage")
+        }
+
+        // No login screen on this start: a login screen a later unwind creates has no hint
+        function test_loginInterruptedWithoutLoginScreenLeavesNoStaleHint() {
+            const wrapper = createTemporaryObject(wrapperComponent, root, { loginInterrupted: true })
+            verify(!!wrapper)
+            const layout = layoutOf(wrapper)
+            tryCompare(layout, "currentPageName", "WelcomePage")
+
+            root.loginModel = accountsModel
+            layout.unwindToLoginScreen()
+
+            tryVerify(() => !!layout.stack.loginScreen)
+            const passwordBox = findChild(layout.stack.loginScreen, "passwordBox")
+            verify(!!passwordBox)
+            compare(passwordBox.validationError, "")
+        }
+
+        // Not reopened on this start either: the notice says a restart tries again
+        function test_interruptedLoginKeepsZeroOnboardedProfileClosed() {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            wrapper.loginInterrupted = true
+            const storage = wrapper.secureStorage
+            wrapper.secureStorage = null
+            wrapper.secureStorage = storage
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            compare(wrapper.secureStorage.creds[zeroKeyUid], "dek:" + root.dummyDekHex)
+            tryVerify(() => !!notice(wrapper) && notice(wrapper).visible)
+        }
+
         // A wrong key and a corrupted database look the same: never delete on a login error
         function test_loginErrorOfZeroOnboardedProfile_data() {
             return [
@@ -622,5 +854,10 @@ Item {
     Component {
         id: signalSpy
         SignalSpy {}
+    }
+
+    Component {
+        id: dummyPageComponent
+        Item {}
     }
 }
