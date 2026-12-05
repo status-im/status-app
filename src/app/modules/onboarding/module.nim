@@ -742,7 +742,7 @@ proc handleLoginRequestFailed[T](self: Module[T], error: string): LoginAdoption 
     self.adoptSessionDirectly(self.startupLogin.lastLoginState.account, own = true)
   of LoginAdoption.DeclinedSession:
     warn "login request rejected by a signed-out profile's session, dropped without a retry", error
-    self.postLoginTasks.abandon()
+    self.abandonRequest()
     self.declineSession(self.startupLogin.lastLoginState.account.keyUid,
       self.startupLogin.lastLoginState.seq)
   of LoginAdoption.AdoptedSession:
@@ -805,7 +805,7 @@ proc recheckWaitingLogin[T](self: Module[T]) =
       warn "no failed node.login to replay, the next re-check decides", loginSeq = endedSeq
   of LoginRecheck.DeclinedSession:
     if atGate:
-      self.postLoginTasks.abandon()
+      self.abandonRequest()
     self.declineSession(self.startupLogin.lastLoginState.account.keyUid,
       self.startupLogin.lastLoginState.seq)
   of LoginRecheck.LoginEnded:
