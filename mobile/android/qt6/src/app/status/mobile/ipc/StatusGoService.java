@@ -32,6 +32,7 @@ import org.json.JSONObject;
 
 import app.status.mobile.BuildConfig;
 import app.status.mobile.R;
+import app.status.mobile.ipc.notifications.NotificationBuilder;
 import app.status.mobile.ipc.notifications.StatusNotificationManager;
 import im.status.mobileui.PushNotificationHelper;
 
@@ -141,43 +142,102 @@ public final class StatusGoService extends Service {
     private final BootLogin bootLogin = new BootLogin(
             app.status.mobile.BuildFlags.RESUME_AFTER_RESTART_ENABLED,
             bootLoginRecords,
-            keyUid -> {
-                final String[] out = new String[1];
-                final int status = app.status.mobile.SecureStorageHelper.getInstance(this)
-                        .getCredential(keyUid, out);
-                return status == app.status.mobile.SecureStorageHelper.STATUS_OK ? out[0] : null;
-            },
             StatusGoService::callRpc,
-            stillHidden -> scheduleBackendLifecycleUpdate(false, stillHidden),
-            new BootLogin.Ui() {
+            new BootLogin.Host() {
                 @Override
-                public boolean visible() {
+                public boolean uiVisible() {
                     return uiVisible;
                 }
 
                 @Override
-                public boolean bound() {
+                public boolean uiBound() {
                     return listeners.getRegisteredCallbackCount() > 0;
                 }
-            },
-            this::stopBootLoginService,
-            () -> {},
-            message -> Log.w(TAG, message),
-            task -> {
-                try {
-                    lifecycleExecutor.execute(task);
-                } catch (java.util.concurrent.RejectedExecutionException ignored) {
-                    // service shutting down; nothing to start
+
+                @Override
+                public void pauseServices(BootLogin.Condition stillHidden) {
+                    scheduleBackendLifecycleUpdate(false, stillHidden);
+                }
+
+                @Override
+                public void stop() {
+                    stopBootLoginService();
+                }
+
+                @Override
+                public void endProcess() {
+                    stopAndEndProcess();
+                }
+
+                @Override
+                public void notifyFailure() {
+                    NotificationBuilder.postBootLoginFailed(StatusGoService.this);
+                }
+
+                @Override
+                public void cancelFailureNotification() {
+                    NotificationBuilder.cancelBootLoginFailed(StatusGoService.this);
+                }
+
+                @Override
+                public void schedule(Runnable task, long delayMs) {
+                    mainHandler.postDelayed(task, delayMs);
+                }
+
+                @Override
+                public void cancel(Runnable task) {
+                    mainHandler.removeCallbacks(task);
+                }
+
+                @Override
+                public void execute(Runnable task) {
+                    try {
+                        lifecycleExecutor.execute(task);
+                    } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                        // service shutting down; nothing to start
+                    }
+                }
+
+                @Override
+                public void warn(String message) {
+                    Log.w(TAG, message);
                 }
             });
 
+    private final ServiceStop.Service serviceStop = new ServiceStop.Service() {
+        @Override
+        public boolean stopSelfResult(int startId) {
+            return StatusGoService.this.stopSelfResult(startId);
+        }
+
+        @Override
+        public void stopSelf() {
+            StatusGoService.this.stopSelf();
+        }
+
+        @Override
+        public void leaveForeground() {
+            try {
+                stopForeground(true);
+            } catch (Throwable ignored) {}
+            foregroundStarted = false;
+        }
+
+        @Override
+        public void killProcess() {
+            // Mirrors the force-kill of the UI process in StatusQtActivity.onDestroy.
+            android.os.Process.killProcess(android.os.Process.myPid());
+        }
+    };
+
     /** Nothing to resume after a restart: leave the foreground and stop. */
     private void stopBootLoginService() {
-        if (!stopSelfResult(bootLoginStartId)) return;
-        try {
-            stopForeground(true);
-        } catch (Throwable ignored) {}
-        foregroundStarted = false;
+        ServiceStop.stopForStart(serviceStop, bootLoginStartId);
+    }
+
+    /** Leaves the foreground, stops and ends the service process. */
+    private void stopAndEndProcess() {
+        ServiceStop.stopAndEndProcess(serviceStop);
     }
 
     private final SignalTypeResolver signalTypes = new SignalTypeResolver(
@@ -696,13 +756,8 @@ public final class StatusGoService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         final String action = intent != null ? intent.getAction() : null;
         if (ACTION_STOP.equals(action)) {
-            try {
-                stopForeground(true);
-            } catch (Throwable ignored) {}
-            foregroundStarted = false;
-            stopSelf();
-            // Mirrors the force-kill of the UI process in StatusQtActivity.onDestroy.
-            android.os.Process.killProcess(android.os.Process.myPid());
+            bootLogin.onStop();
+            stopAndEndProcess();
             return START_NOT_STICKY;
         }
         // Ensure we can be started from background components (e.g. FCM) without risking
@@ -729,6 +784,8 @@ public final class StatusGoService extends Service {
     @Override
     public void onDestroy() {
         sInstance = null;
+        // Abandons a pending boot login; its timeout is dropped below
+        bootLogin.onStop();
         mainHandler.removeCallbacksAndMessages(null);
         unregisterNetworkCallback();
         StatusNotificationManager.clearInstance();

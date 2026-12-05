@@ -116,9 +116,9 @@ _MENTION_ALLOWLIST: dict[str, int] = {
     "mobile/android/qt6/src/app/status/mobile/ipc/NotificationReplyReceiver.java": 1,
     # error text names wakuext_peers; the actual call is checked via .prefix
     "src/app_service/service/general/service.nim": 1,
-    # the boot login's request is an escaped JSON literal and a log line names it;
+    # the boot login's request is an escaped JSON literal and log/exit lines name it;
     # the same method is called from Nim (backend/general.nim), checked there
-    "mobile/android/qt6/src/app/status/mobile/ipc/BootLogin.java": 2,
+    "mobile/android/qt6/src/app/status/mobile/ipc/BootLogin.java": 5,
 }
 
 # These floors detect parser rot; they are not coverage targets. Set at ~80%

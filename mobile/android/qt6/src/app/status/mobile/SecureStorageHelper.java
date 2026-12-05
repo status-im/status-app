@@ -327,6 +327,23 @@ public final class SecureStorageHelper {
         }
     }
 
+    /**
+     * Whether exactly one half of the {iv, ct} pair is stored. Read-only: wipes nothing. Read
+     * under the owner's lock; only the owner process reads the entries.
+     */
+    public boolean hasIncompletePair(String account) {
+        if (mOwner == null) return false;
+        return mOwner.underLock(() -> {
+            try {
+                final android.content.SharedPreferences p = prefs();
+                return p.contains(KEY_IV_PREFIX + account) != p.contains(KEY_CT_PREFIX + account);
+            } catch (Throwable t) {
+                Log.w(TAG, "hasIncompletePair failed", t);
+                return false;
+            }
+        });
+    }
+
     /** Remove the stored blob for an account. */
     private int deleteEntry(String account) {
         try {

@@ -4,8 +4,8 @@ import android.content.Context;
 
 import app.status.mobile.SecureStorageHelper;
 
-/** The boot-login record in the prompt-free secure store (see SecureStorageHelper). */
-final class BootLoginRecordStore implements BootLogin.RecordStore {
+/** The boot login's entries in the prompt-free secure store (see SecureStorageHelper). */
+final class BootLoginRecordStore implements BootLogin.Store {
     private final Context context;
 
     BootLoginRecordStore(Context context) {
@@ -13,20 +13,30 @@ final class BootLoginRecordStore implements BootLogin.RecordStore {
     }
 
     @Override
-    public String read() {
+    public boolean recordExists() throws BootLogin.StoreException {
+        return SecureEntries.exists(context, SecureStorageHelper.BOOT_LOGIN_RECORD_KEY);
+    }
+
+    @Override
+    public String readRecord() throws BootLogin.StoreException {
         final String[] out = new String[1];
-        final int status = store().getBootLoginRecord(out);
-        return status == SecureStorageHelper.STATUS_OK ? out[0] : null;
+        return SecureEntries.read(store().getBootLoginRecord(out), out);
     }
 
     @Override
-    public boolean exists() {
-        return store().hasCredential(SecureStorageHelper.BOOT_LOGIN_RECORD_KEY) == SecureStorageHelper.STATUS_OK;
-    }
-
-    @Override
-    public void delete() {
+    public void deleteRecord() {
         store().deleteBootLoginRecord();
+    }
+
+    @Override
+    public boolean credentialExists(String keyUid) throws BootLogin.StoreException {
+        return SecureEntries.exists(context, keyUid);
+    }
+
+    @Override
+    public String readCredential(String keyUid) throws BootLogin.StoreException {
+        final String[] out = new String[1];
+        return SecureEntries.read(store().getCredential(keyUid, out), out);
     }
 
     private SecureStorageHelper store() {
