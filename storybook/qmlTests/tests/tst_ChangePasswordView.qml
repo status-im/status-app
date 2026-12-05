@@ -577,6 +577,22 @@ Item {
             compare(root.secureStorageMock.bootLoginRecord, "")
         }
 
+        function test_restartHint_data() {
+            return [
+                { tag: "boot login on", resumes: true },
+                { tag: "boot login off", resumes: false },
+            ]
+        }
+
+        // The restart hint only shows where a boot login can actually follow
+        function test_restartHint(data) {
+            root.view.resumesAfterRestart = data.resumes
+
+            const hint = findChild(stayLoggedInSection(), "resumesAfterRestartText")
+            verify(!!hint)
+            compare(hint.visible, data.resumes)
+        }
+
         // A password change NOT requested through this view's form (e.g. the app-level
         // encryption-migration flow, whose completion is handled by
         // ProfileEncryptionMigrationFlow) must be ignored: handling it here would

@@ -366,6 +366,8 @@ Item {
         adoptingLogin: d.adoptingLogin
 
         privacyModeFeatureEnabled: root.featureFlagsStore.privacyModeFeatureEnabled
+        resumesAfterRestart: SQUtils.Utils.isAndroid
+                             && !!root.featureFlagsStore?.resumeAfterRestartEnabled
 
         onFinished: function(flow, data) {
             d.finishingOnboarding = true

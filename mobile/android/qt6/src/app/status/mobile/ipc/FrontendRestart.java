@@ -5,8 +5,9 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Restarts the UI process after the status-go service went away: the next service is a fresh
- * backend the UI knows nothing about. Now when the UI is visible, else once it is visible again
- * (Android 10+ blocks activity starts from the background).
+ * backend the UI knows nothing about (logged out, or logged in by itself through the boot
+ * login). Now when the UI is visible, else once it is visible again (Android 10+ blocks
+ * activity starts from the background).
  */
 final class FrontendRestart {
     static final String LOST_WHILE_HIDDEN = "statusgo_service_restarted";

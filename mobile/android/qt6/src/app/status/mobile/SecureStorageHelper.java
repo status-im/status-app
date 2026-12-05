@@ -1,6 +1,10 @@
 package app.status.mobile;
 
+import android.app.Application;
+import android.content.ContentProviderClient;
 import android.content.Context;
+import android.content.pm.ProviderInfo;
+import android.os.Bundle;
 import android.util.Base64;
 import android.util.Log;
 
@@ -29,6 +33,9 @@ import android.security.keystore.KeyProperties;
  * (see res/xml/backup_rules.xml and data_extraction_rules.xml), keeping the credential
  * strictly device-local.
  *
+ * The :statusgo process owns the entries (SecureStoreOwner); in any other process every call is
+ * forwarded to it through SecureStoreProvider, so only one process ever commits this store.
+ *
  * Every operation returns an explicit STATUS_* code (kept in sync with
  * securestorage_android.cpp) — absence and backend failure are never conflated:
  * STATUS_NOT_FOUND is returned only for genuine absence or corruption whose cleanup has
@@ -48,14 +55,12 @@ public final class SecureStorageHelper {
     private static final String KEY_CT_PREFIX = "ct_"; // ciphertext
     private static final String KEY_IV_PREFIX = "iv_"; // iv
 
-    // The boot-login record's own entry. Account entries are keyed by key UID ("0x..."),
-    // so this can never collide with an account's credential.
-    public static final String BOOT_LOGIN_RECORD_KEY = "status.bootLoginRecord";
+    public static final String BOOT_LOGIN_RECORD_KEY = SecureStoreOwner.BOOT_LOGIN_RECORD_KEY;
 
     // Status codes (kept in sync with securestorage_android.cpp).
-    public static final int STATUS_OK = 1;
-    public static final int STATUS_NOT_FOUND = 2;
-    public static final int STATUS_ERROR = -1;
+    public static final int STATUS_OK = SecureStoreOwner.STATUS_OK;
+    public static final int STATUS_NOT_FOUND = SecureStoreOwner.STATUS_NOT_FOUND;
+    public static final int STATUS_ERROR = SecureStoreOwner.STATUS_ERROR;
 
     // Android Keystore-generated AES/GCM IVs are exactly this long; any other decoded
     // length is a corrupted blob, not something cipher init could ever accept.
@@ -69,9 +74,80 @@ public final class SecureStorageHelper {
     }
 
     private final Context mContext;
+    // Set in the owner process only.
+    private final SecureStoreOwner mOwner;
+    private final SecureStoreOwner.Ops mOps;
 
     private SecureStorageHelper(Context ctx) {
         this.mContext = ctx;
+        if (isOwnerProcess(ctx)) {
+            mOwner = new SecureStoreOwner(new SecureStoreOwner.Entries() {
+                @Override
+                public int set(String key, String value) {
+                    return setEntry(key, value);
+                }
+
+                @Override
+                public int get(String key, String[] out) {
+                    return getEntry(key, out);
+                }
+
+                @Override
+                public int has(String key) {
+                    return hasEntry(key);
+                }
+
+                @Override
+                public int delete(String key) {
+                    return deleteEntry(key);
+                }
+            }, this::currentVersionCode);
+            mOps = SecureStoreOwner.client(mOwner::dispatch);
+        } else {
+            mOwner = null;
+            mOps = SecureStoreOwner.client(this::callOwner);
+        }
+    }
+
+    static String ownerAuthority(Context ctx) {
+        return ctx.getPackageName() + ".securestore";
+    }
+
+    private static boolean isOwnerProcess(Context ctx) {
+        String ownerProcess = ctx.getPackageName() + ":statusgo";
+        try {
+            final ProviderInfo info = ctx.getPackageManager().resolveContentProvider(ownerAuthority(ctx), 0);
+            if (info != null && info.processName != null) ownerProcess = info.processName;
+        } catch (Throwable t) {
+            Log.w(TAG, "isOwnerProcess: provider lookup failed", t);
+        }
+        return ownerProcess.equals(Application.getProcessName());
+    }
+
+    /** SecureStoreProvider's call, in the owner process. */
+    SecureStoreOwner.Reply dispatchAsOwner(String method, String arg, String value) {
+        if (mOwner == null) return new SecureStoreOwner.Reply(STATUS_ERROR, null);
+        return mOwner.dispatch(method, arg, value);
+    }
+
+    /**
+     * An unstable provider reference: the owner process dying fails this call instead of
+     * killing the calling process with it.
+     */
+    private SecureStoreOwner.Reply callOwner(String method, String arg, String value) throws Exception {
+        final ContentProviderClient client =
+                mContext.getContentResolver().acquireUnstableContentProviderClient(ownerAuthority(mContext));
+        if (client == null) return null;
+        try {
+            final Bundle extras = new Bundle();
+            extras.putString(SecureStoreProvider.EXTRA_VALUE, value);
+            final Bundle reply = client.call(method, arg, extras);
+            if (reply == null || !reply.containsKey(SecureStoreProvider.EXTRA_STATUS)) return null;
+            return new SecureStoreOwner.Reply(reply.getInt(SecureStoreProvider.EXTRA_STATUS),
+                    reply.getString(SecureStoreProvider.EXTRA_VALUE));
+        } finally {
+            client.close();
+        }
     }
 
     /** Keystore reachable and usable (never prompts, never throws). */
@@ -88,6 +164,54 @@ public final class SecureStorageHelper {
 
     /** Encrypt and persist synchronously. */
     public int setCredential(String account, String secret) {
+        return mOps.setCredential(account, secret);
+    }
+
+    /** On STATUS_OK the secret is written to out[0]. */
+    public int getCredential(String account, String[] out) {
+        return mOps.getCredential(account, out);
+    }
+
+    public int hasCredential(String account) {
+        return mOps.hasCredential(account);
+    }
+
+    /** Remove the stored blob for an account. */
+    public int deleteCredential(String account) {
+        return mOps.deleteCredential(account);
+    }
+
+    /**
+     * Stores the boot-login record written by the UI, stamped with this build's versionCode
+     * so a later version can tell the record came from an older one.
+     */
+    public int setBootLoginRecord(String recordJson) {
+        return mOps.setBootLoginRecord(recordJson);
+    }
+
+    /** On STATUS_OK the record JSON is written to out[0]. */
+    public int getBootLoginRecord(String[] out) {
+        return mOps.getBootLoginRecord(out);
+    }
+
+    public int deleteBootLoginRecord() {
+        return mOps.deleteBootLoginRecord();
+    }
+
+    /** Deletes the record only when it belongs to keyUid; STATUS_NOT_FOUND otherwise. */
+    public int deleteBootLoginRecordFor(String keyUid) {
+        return mOps.deleteBootLoginRecordFor(keyUid);
+    }
+
+    private long currentVersionCode() throws android.content.pm.PackageManager.NameNotFoundException {
+        return androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
+                mContext.getPackageManager().getPackageInfo(mContext.getPackageName(), 0));
+    }
+
+    // ====== Entries at rest (owner process only) ======
+
+    /** Encrypt and persist synchronously. */
+    private int setEntry(String account, String secret) {
         try {
             Cipher enc;
             try {
@@ -121,7 +245,7 @@ public final class SecureStorageHelper {
      * is returned instead so hasCredential() cannot keep reporting ghost entries behind a
      * "does not exist" answer.
      */
-    public int getCredential(String account, String[] out) {
+    private int getEntry(String account, String[] out) {
         try {
             if (out == null || out.length < 1) return STATUS_ERROR;
             out[0] = null;
@@ -188,7 +312,7 @@ public final class SecureStorageHelper {
      * corruption: wiped (verified) and reported absent, or STATUS_ERROR when the wipe
      * fails.
      */
-    public int hasCredential(String account) {
+    private int hasEntry(String account) {
         try {
             final boolean hasIv = prefs().contains(KEY_IV_PREFIX + account);
             final boolean hasCt = prefs().contains(KEY_CT_PREFIX + account);
@@ -204,7 +328,7 @@ public final class SecureStorageHelper {
     }
 
     /** Remove the stored blob for an account. */
-    public int deleteCredential(String account) {
+    private int deleteEntry(String account) {
         try {
             final boolean hasIv = prefs().contains(KEY_IV_PREFIX + account);
             final boolean hasCt = prefs().contains(KEY_CT_PREFIX + account);
@@ -212,45 +336,6 @@ public final class SecureStorageHelper {
             return wipeEntry(account) ? STATUS_OK : STATUS_ERROR;
         } catch (Throwable t) {
             Log.w(TAG, "deleteCredential failed", t);
-            return STATUS_ERROR;
-        }
-    }
-
-    /**
-     * Stores the boot-login record written by the UI, stamped with this build's versionCode
-     * so a later version can tell the record came from an older one.
-     */
-    public int setBootLoginRecord(String recordJson) {
-        try {
-            final org.json.JSONObject record = new org.json.JSONObject(recordJson);
-            record.put("versionCode", androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
-                    mContext.getPackageManager().getPackageInfo(mContext.getPackageName(), 0)));
-            return setCredential(BOOT_LOGIN_RECORD_KEY, record.toString());
-        } catch (Throwable t) {
-            Log.w(TAG, "setBootLoginRecord failed", t);
-            return STATUS_ERROR;
-        }
-    }
-
-    /** On STATUS_OK the record JSON is written to out[0]. */
-    public int getBootLoginRecord(String[] out) {
-        return getCredential(BOOT_LOGIN_RECORD_KEY, out);
-    }
-
-    public int deleteBootLoginRecord() {
-        return deleteCredential(BOOT_LOGIN_RECORD_KEY);
-    }
-
-    /** Deletes the record only when it belongs to keyUid; STATUS_NOT_FOUND otherwise. */
-    public int deleteBootLoginRecordFor(String keyUid) {
-        try {
-            final String[] out = new String[1];
-            final int status = getBootLoginRecord(out);
-            if (status != STATUS_OK) return status;
-            if (!app.status.mobile.ipc.BootLogin.recordBelongsTo(out[0], keyUid)) return STATUS_NOT_FOUND;
-            return deleteBootLoginRecord();
-        } catch (Throwable t) {
-            Log.w(TAG, "deleteBootLoginRecordFor failed", t);
             return STATUS_ERROR;
         }
     }
@@ -328,6 +413,7 @@ public final class SecureStorageHelper {
     // ====== Storage helpers ======
 
     private android.content.SharedPreferences prefs() {
+        // Only the owner process (:statusgo) opens this file.
         return mContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 

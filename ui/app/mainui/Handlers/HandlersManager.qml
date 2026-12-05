@@ -369,5 +369,6 @@ QtObject {
         privacyStore: root.privacyStore
         secureStorage: root.secureStorage
         keychain: root.keychain
+        resumesAfterRestart: SQUtils.Utils.isAndroid && root.featureFlagsStore.resumeAfterRestartEnabled
     }
 }

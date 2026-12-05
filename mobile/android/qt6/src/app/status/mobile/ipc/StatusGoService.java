@@ -53,6 +53,8 @@ public final class StatusGoService extends Service {
             BuildConfig.APPLICATION_ID + ".ipc.StatusGoService.START";
     public static final String ACTION_STOP =
             BuildConfig.APPLICATION_ID + ".ipc.StatusGoService.STOP";
+    public static final String ACTION_BOOT_LOGIN =
+            BuildConfig.APPLICATION_ID + ".ipc.StatusGoService.BOOT_LOGIN";
 
     private static final String CHANNEL_ID = "statusgo";
     private static final int NOTIFICATION_ID = 4242;
@@ -74,6 +76,8 @@ public final class StatusGoService extends Service {
     // UI goes away.
     private volatile boolean loggedOut = false;
     private volatile boolean uiVisible = false;
+    // The start that ran the boot login: its stop must not cancel a later start from the UI.
+    private volatile int bootLoginStartId = 0;
 
     private final ExecutorService lifecycleExecutor = Executors.newSingleThreadExecutor();
     private final AtomicInteger lifecycleGen = new AtomicInteger(0);
@@ -131,6 +135,50 @@ public final class StatusGoService extends Service {
     }
 
     private StatusNotificationManager notificationManager;
+
+    private final BootLoginRecordStore bootLoginRecords = new BootLoginRecordStore(this);
+
+    private final BootLogin bootLogin = new BootLogin(
+            app.status.mobile.BuildFlags.RESUME_AFTER_RESTART_ENABLED,
+            bootLoginRecords,
+            keyUid -> {
+                final String[] out = new String[1];
+                final int status = app.status.mobile.SecureStorageHelper.getInstance(this)
+                        .getCredential(keyUid, out);
+                return status == app.status.mobile.SecureStorageHelper.STATUS_OK ? out[0] : null;
+            },
+            StatusGoService::callRpc,
+            stillHidden -> scheduleBackendLifecycleUpdate(false, stillHidden),
+            new BootLogin.Ui() {
+                @Override
+                public boolean visible() {
+                    return uiVisible;
+                }
+
+                @Override
+                public boolean bound() {
+                    return listeners.getRegisteredCallbackCount() > 0;
+                }
+            },
+            this::stopBootLoginService,
+            () -> {},
+            message -> Log.w(TAG, message),
+            task -> {
+                try {
+                    lifecycleExecutor.execute(task);
+                } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                    // service shutting down; nothing to start
+                }
+            });
+
+    /** Nothing to resume after a restart: leave the foreground and stop. */
+    private void stopBootLoginService() {
+        if (!stopSelfResult(bootLoginStartId)) return;
+        try {
+            stopForeground(true);
+        } catch (Throwable ignored) {}
+        foregroundStarted = false;
+    }
 
     private final SignalTypeResolver signalTypes = new SignalTypeResolver(
             utf8 -> new JSONObject(decode(utf8)).optString("type", ""),
@@ -249,6 +297,7 @@ public final class StatusGoService extends Service {
         if ("node.login".equals(type)) {
             json = decode(utf8);
             maybeStartForegroundFromSignal(json);
+            bootLogin.onNodeLogin(json);
         }
         if (notificationManager.wantsSignal(type)) {
             if (json == null) json = decode(utf8);
@@ -373,7 +422,9 @@ public final class StatusGoService extends Service {
         if (!method.equalsIgnoreCase("Logout")) return;
         if (!respUtf8.hasRemaining()) return;
         try {
-            final JSONObject resp = new JSONObject(decode(respUtf8));
+            final String response = decode(respUtf8);
+            BootLogin.onLogoutResponse(response, bootLoginRecords);
+            final JSONObject resp = new JSONObject(response);
             if (!resp.optString("error", "").isEmpty()) return;
             try {
                 stopForeground(true);
@@ -425,9 +476,15 @@ public final class StatusGoService extends Service {
      * list of service names), so argsJson must be: ["<escaped-names-json>"].
      */
     private void scheduleBackendLifecycleUpdate(boolean visible) {
+        scheduleBackendLifecycleUpdate(visible, null);
+    }
+
+    /** As above; the update is dropped when stillWanted no longer holds once it runs. */
+    private void scheduleBackendLifecycleUpdate(boolean visible, BootLogin.Condition stillWanted) {
         final int gen = lifecycleGen.incrementAndGet();
         lifecycleExecutor.execute(() -> {
             if (lifecycleGen.get() != gen) return;
+            if (stillWanted != null && !stillWanted.holds()) return;
             try {
                 final String namesJson = fetchPausableServiceNames();
                 if (namesJson == null) return;
@@ -651,6 +708,16 @@ public final class StatusGoService extends Service {
         // Ensure we can be started from background components (e.g. FCM) without risking
         // ForegroundServiceDidNotStartInTime. We can downgrade/stop later if needed.
         ensureForegroundStarted();
+        if (BootLogin.runsOnStart(app.status.mobile.BuildFlags.RESUME_AFTER_RESTART_ENABLED,
+                ACTION_BOOT_LOGIN.equals(action), intent == null,
+                listeners.getRegisteredCallbackCount() > 0)) {
+            bootLoginStartId = startId;
+            try {
+                lifecycleExecutor.execute(bootLogin::run);
+            } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                // service shutting down; nothing to resume
+            }
+        }
         return START_STICKY;
     }
 

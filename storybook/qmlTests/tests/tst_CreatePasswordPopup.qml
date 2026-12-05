@@ -80,6 +80,19 @@ Item {
             compare(info.tooltip.text, qsTr("The password used for this profile can't be recovered,<br/>to adopt this profile you need to set a new password."))
         }
 
+        function test_restartHint_data() {
+            return [
+                { tag: "resumes", resumes: true },
+                { tag: "does not resume", resumes: false }
+            ]
+        }
+        function test_restartHint(data) {
+            const popup = createPopup({ resumesAfterRestart: data.resumes })
+            const hint = findChild(popup, "resumesAfterRestartText")
+            verify(!!hint)
+            compare(hint.visible, data.resumes)
+        }
+
         function test_togglesOnByDefault() {
             const popup = createPopup()
             verify(findChild(popup, "stayLoggedInSwitch").checked)
