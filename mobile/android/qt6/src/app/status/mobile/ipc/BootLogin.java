@@ -491,7 +491,7 @@ public final class BootLogin {
 
     /**
      * Whether status-go has no login in progress, logged in or tearing down; any of those owns
-     * the session. An unknown state stops the service unless a UI is bound.
+     * the session. An unknown state says nothing is gone either: no replay, no stop.
      */
     private boolean loggedOut() {
         final JSONObject loginState = parse(statusGo.call("GetLoginState", "[]"));
@@ -502,7 +502,6 @@ public final class BootLogin {
         String described = state.isEmpty() ? "unknown" : state;
         if (endingLoggedOut) described = "endingLoggedOut";
         host.warn("boot login skipped: login state " + described);
-        if (state.isEmpty()) stopUnlessUiBound();
         return false;
     }
 
