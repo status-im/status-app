@@ -44,7 +44,7 @@ suite "launch_args":
       check fileUrlFromPath(r"C:\Users\me\a b.png") == "file:///C:/Users/me/a%20b.png"
       check fileUrlFromPath(r"D:\Мои документы\#1 50% off+tax.pdf") ==
         "file:///D:/%D0%9C%D0%BE%D0%B8%20%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D1%8B/" &
-        "%231%2050%25%20off%2Btax.pdf"
+        "%231%2050%25%20off+tax.pdf"
 
     test "a network share becomes a file url with the server as host":
       check fileUrlFromPath(r"\\server\My Share\a b.png") ==

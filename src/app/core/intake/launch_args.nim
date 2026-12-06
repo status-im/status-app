@@ -4,24 +4,13 @@
 ## Each becomes one intake URL; a path becomes a percent-encoded file: URL, so
 ## it survives the single-instance line protocol and decodes back exactly.
 
-import std/[os, strutils, uri]
+import std/[os, uri]
+import seaqt/qurl
 
 proc fileUrlFromPath*(path: string): string =
-  ## An absolute path as a file: URL, every segment percent-encoded.
-  let slashed = when defined(windows): path.replace('\\', '/') else: path
-  var segments = slashed.split('/')
-  for segment in segments.mitems:
-    let isDrive = segment.len == 2 and segment[1] == ':' and segment[0].isAlphaAscii
-    if not isDrive:
-      segment = encodeUrl(segment, usePlus = false)
-  let encoded = segments.join("/")
-  if encoded.startsWith("//"):
-    # A network share, \\server\share\a.png: the server is the URL's host.
-    "file:" & encoded
-  elif encoded.startsWith("/"):
-    "file://" & encoded
-  else:
-    "file:///" & encoded
+  ## An absolute path as a percent-encoded file: URL; the server of a
+  ## network share (`//server/share/a.png`) becomes the URL's host.
+  cast[string](QUrl.fromLocalFile(path).toEncoded())
 
 proc launchUri*(arg, cwd: string): string =
   ## A URL is kept as given; a path (or a name that only looks like a URL but
