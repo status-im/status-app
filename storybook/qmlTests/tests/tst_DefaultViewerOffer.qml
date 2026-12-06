@@ -15,14 +15,22 @@ Item {
             property string platformAll: "none"
             property bool wanted: true
             property var offers: []
-            property int dismissals: 0
+            property var neverAskedFormats: []
+            property string postponedRelease: ""
+            property var confirmations: []
+
+            appVersion: "2.40.1"
 
             fileTypeFn: file => ({ pdf: "application/pdf", png: "image/png", mp3: "audio/mpeg",
                                    html: "text/html" })[file.split(".").pop()] ?? ""
             defaultViewerFn: type => platform[type] ?? platformAll
             offerFn: type => { offers = offers.concat([type]); return true }
             suggestedFn: () => wanted
-            dismissFn: () => { dismissals++; wanted = false }
+            neverAskedFn: () => neverAskedFormats
+            neverAskFn: format => { neverAskedFormats = neverAskedFormats.concat([format]) }
+            postponedReleaseFn: () => postponedRelease
+            postponeFn: release => { postponedRelease = release }
+            onConfirmed: typeName => { confirmations = confirmations.concat([typeName]) }
         }
     }
 
@@ -109,12 +117,62 @@ Item {
             verify(!offer.shown)
         }
 
-        function test_dismissingHidesTheOfferForEveryTypeAndTellsTheHost() {
+        function test_neverAskHidesTheOfferForThatTypeOnlyAndTellsTheHost() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
-            offer.dismiss()
+            offer.neverAsk()
             verify(!offer.shown)
-            compare(offer.dismissals, 1)
+            compare(offer.neverAskedFormats, ["application/pdf"])
+            verify(offer.suggestedFn())
             offer.openedFile = "content://media/doc/photo.png"
+            verify(offer.shown)
+            offer.openedFile = "content://media/doc/report.pdf"
+            verify(!offer.shown)
+        }
+
+        function test_neverAskedTypeStaysHiddenInALaterRun() {
+            const offer = makeOffer({ neverAskedFormats: ["application/pdf"],
+                                      openedFile: "content://media/doc/report.pdf" })
+            verify(!offer.shown)
+        }
+
+        // audio/mp3 and audio/mpeg are one format to the user.
+        function test_neverAskCoversEverySpellingOfTheFormat() {
+            const offer = makeOffer({ neverAskedFormats: ["audio/mpeg"] })
+            offer.fileTypeFn = file => "audio/mp3"
+            offer.openedFile = "content://media/doc/song.mp3"
+            compare(offer.typeName, "MP3 audio")
+            verify(!offer.shown)
+        }
+
+        function test_laterHidesTheOfferForEveryTypeAndTellsTheHostTheRelease() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.postpone()
+            verify(!offer.shown)
+            compare(offer.postponedRelease, "2.40")
+            compare(offer.neverAskedFormats, [])
+            offer.openedFile = "content://media/doc/photo.png"
+            verify(!offer.shown)
+        }
+
+        function test_laterHoldsThroughPatchReleases() {
+            const offer = makeOffer({ postponedRelease: "2.40", appVersion: "2.40.3",
+                                      openedFile: "content://media/doc/report.pdf" })
+            verify(!offer.shown)
+        }
+
+        function test_offeredAgainAfterAMajorUpgrade() {
+            const offer = makeOffer({ postponedRelease: "2.39", appVersion: "2.40.0",
+                                      openedFile: "content://media/doc/report.pdf" })
+            verify(offer.shown)
+        }
+
+        // A build whose version names no release cannot tell an upgrade.
+        function test_laterHoldsForTheRunWhenTheVersionNamesNoRelease() {
+            const offer = makeOffer({ appVersion: "abc1234", openedFile: "content://media/doc/report.pdf" })
+            offer.postpone()
+            verify(!offer.shown)
+            compare(offer.postponedRelease, "")
+            offer.refresh()
             verify(!offer.shown)
         }
 
@@ -130,7 +188,8 @@ Item {
             offer.accept()
             compare(offer.offers, ["application/pdf"])
             verify(!offer.shown)
-            compare(offer.dismissals, 0)
+            compare(offer.neverAskedFormats, [])
+            compare(offer.postponedRelease, "")
         }
 
         function test_stillOffersAnotherTypeAfterAnAnswer() {
@@ -140,38 +199,29 @@ Item {
             verify(offer.shown)
         }
 
-        function test_confirmsWhenStatusOpensTheTypeAfterTheOffer() {
+        function test_confirmsOnceWhenStatusOpensTheTypeAfterTheOffer() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
             offer.accept()
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
             offer.platformAll = "self"
             offer.refresh()
-            verify(offer.confirmed)
+            compare(offer.confirmations, ["PDFs"])
             verify(!offer.shown)
+            offer.refresh()
+            compare(offer.confirmations, ["PDFs"])
         }
 
-        function test_confirmationGoesOnceAcknowledged() {
+        function test_noConfirmationWhenTheUserPickedNoApp() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
             offer.accept()
-            offer.platformAll = "self"
             offer.refresh()
-            offer.acknowledge()
-            verify(!offer.confirmed)
-        }
-
-        function test_confirmationStaysWithItsType() {
-            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
-            offer.accept()
-            offer.platformAll = "self"
-            offer.refresh()
-            offer.openedFile = "content://media/doc/photo.png"
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
         }
 
         function test_noConfirmationWhenStatusAlreadyOpenedTheType() {
             const offer = makeOffer({ platformAll: "self", openedFile: "content://media/doc/report.pdf" })
             offer.refresh()
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
         }
 
         function test_noConfirmationForATypeItDidNotAskAbout() {
@@ -179,7 +229,7 @@ Item {
             offer.accept()
             offer.platform = { "image/png": "self" }
             offer.openedFile = "content://media/doc/photo.png"
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
         }
 
         function test_asksThePlatformAboutTheShownType() {

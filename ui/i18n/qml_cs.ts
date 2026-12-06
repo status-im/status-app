@@ -2740,6 +2740,10 @@ Do you wish to override the security check and continue?</source>
 Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
     </message>
     <message>
+        <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation>Přidat záložku</translation>
     </message>
@@ -5837,39 +5841,31 @@ Pamatujte si své heslo a s nikým ho nesdílejte.</translation>
 <context>
     <name>DefaultViewerBanner</name>
     <message>
-        <source>Status opens your %1 now.</source>
-        <translation>Status nyní otevírá vaše &apos;%1&apos;.</translation>
+        <source>To open %1 in Status by default, Continue → select Status → tap Always</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open %1 in Status? Choose Status, then Always.</source>
-        <translation>Otevřít &apos;%1&apos; ve Statusu? Vyberte Status a potom Vždy.</translation>
+        <source>Never ask</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not now</source>
-        <translation>Nyní ne</translation>
+        <source>Later</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Choose</source>
-        <translation>Vybrat</translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation>Rozumím</translation>
+        <source>Continue</source>
+        <translation type="unfinished">Pokračovat</translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerSettings</name>
     <message>
-        <source>Suggest opening files in Status</source>
-        <translation>Navrhovat otevírání souborů ve Statusu</translation>
+        <source>Suggest Status as the default app for files opened from outside Status</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Opened in Status</source>
-        <translation>Otevřeno ve Statusu</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Zastavit</translation>
+        <source>Status is the default app for</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

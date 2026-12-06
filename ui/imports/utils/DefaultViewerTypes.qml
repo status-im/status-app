@@ -5,6 +5,19 @@ import QtQuick
 /// Names for the file types Status claims in "Open with"
 /// (mobile/android/qt6/AndroidManifest.xml).
 QtObject {
+    /// One type for all the ways a format is spelled; "" for a type Status does not claim.
+    function key(mimeType) {
+        const type = String(mimeType ?? "").toLowerCase()
+        switch (type) {
+        case "image/x-ms-bmp": return "image/bmp"
+        case "audio/mp3": return "audio/mpeg"
+        case "audio/x-wav":
+        case "audio/wave": return "audio/wav"
+        case "audio/x-m4a": return "audio/mp4"
+        default: return name(type) ? type : ""
+        }
+    }
+
     /// How the offer to open a type in Status names it; "" for any other type.
     function name(mimeType) {
         switch (String(mimeType ?? "").toLowerCase()) {
@@ -33,14 +46,26 @@ QtObject {
         }
     }
 
-    /// The names of the types, each once, in order.
-    function names(mimeTypes) {
+    /// The formats among the types, each once, in order.
+    function keys(mimeTypes) {
         const out = []
         for (const type of mimeTypes ?? []) {
-            const n = name(type)
-            if (n && !out.includes(n))
-                out.push(n)
+            const k = key(type)
+            if (k && !out.includes(k))
+                out.push(k)
         }
-        return out.join(", ")
+        return out
+    }
+
+    /// The names of the types, each once, in order.
+    function names(mimeTypes) {
+        return keys(mimeTypes).map(k => name(k)).join(", ")
+    }
+
+    /// The release an app version belongs to, "2.40" for "2.40.1": the part
+    /// that changes with a major upgrade. "" for a version without one.
+    function release(appVersion) {
+        const match = /^v?(\d+)\.(\d+)/.exec(String(appVersion ?? ""))
+        return match ? match[1] + "." + match[2] : ""
     }
 }

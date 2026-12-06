@@ -9,7 +9,7 @@ import StatusQ.Controls
 import utils
 
 /// Whether the browser offers to open files other apps send to Status, and the
-/// types Status opens by default, with the way to stop that (Android).
+/// types Status opens by default, each with the way to stop that (Android).
 ColumnLayout {
     id: root
 
@@ -17,10 +17,14 @@ ColumnLayout {
     property bool suggested: true
 
     property var typesFn: () => SystemUtils.defaultViewerTypes()
-    property var resetFn: () => SystemUtils.resetDefaultViewer()
+    /// Stops Status opening the format by default. Android keeps one choice
+    /// for all of them, so the platform clears every format at once.
+    property var resetFn: format => SystemUtils.resetDefaultViewer()
 
     /// The types Status opens by default, as the platform last said.
     property var types: []
+    /// Their formats, each once (DefaultViewerTypes.key).
+    readonly property var formats: DefaultViewerTypes.keys(types)
 
     signal suggestedToggled(bool suggested)
 
@@ -28,14 +32,14 @@ ColumnLayout {
         types = typesFn() ?? []
     }
 
-    function reset() {
-        resetFn()
+    function reset(format) {
+        resetFn(format)
         refresh()
         d.awaitingReturn = true
     }
 
-    /// The app is active again; only a return from Stop's system screen can
-    /// have changed the types.
+    /// The app is active again; only a return from the system screen a reset
+    /// opened can have changed the types.
     function applicationActivated() {
         if (!d.awaitingReturn)
             return
@@ -65,7 +69,7 @@ ColumnLayout {
         Layout.fillWidth: true
         leftPadding: 0
         bgColor: StatusColors.transparent
-        title: qsTr("Suggest opening files in Status")
+        title: qsTr("Suggest Status as the default app for files opened from outside Status")
         components: [
             StatusSwitch {
                 id: suggestSwitch
@@ -77,23 +81,41 @@ ColumnLayout {
         onClicked: suggestSwitch.click()
     }
 
-    StatusListItem {
-        objectName: "defaultViewerTypesItem"
+    StatusBaseText {
+        objectName: "defaultViewerTypesHeader"
         Layout.fillWidth: true
-        visible: root.types.length > 0
-        leftPadding: 0
-        bgColor: StatusColors.transparent
-        title: qsTr("Opened in Status")
-        subTitle: DefaultViewerTypes.names(root.types)
-        statusListItemSubTitle.font.pixelSize: Theme.fontSize(13)
-        components: [
-            StatusButton {
-                objectName: "resetDefaultViewerButton"
-                size: StatusBaseButton.Size.Small
-                type: StatusBaseButton.Type.Danger
-                text: qsTr("Stop")
-                onClicked: root.reset()
-            }
-        ]
+        Layout.topMargin: Theme.padding
+        visible: root.formats.length > 0
+        wrapMode: Text.Wrap
+        color: Theme.palette.baseColor1
+        font.pixelSize: Theme.additionalTextSize
+        text: qsTr("Status is the default app for")
+    }
+
+    Repeater {
+        model: root.formats
+
+        StatusListItem {
+            id: formatItem
+
+            required property string modelData
+
+            objectName: "defaultViewerTypeItem"
+            Layout.fillWidth: true
+            leftPadding: 0
+            bgColor: StatusColors.transparent
+            sensor.enabled: false
+            title: DefaultViewerTypes.name(modelData)
+            components: [
+                StatusFlatRoundButton {
+                    objectName: "clearDefaultViewerButton"
+                    width: 32
+                    height: 32
+                    type: StatusFlatRoundButton.Type.Tertiary
+                    icon.name: "close"
+                    onClicked: root.reset(formatItem.modelData)
+                }
+            ]
+        }
     }
 }

@@ -2740,6 +2740,10 @@ Do you wish to override the security check and continue?</source>
 Ви впевнені, що хочете обійти перевірку безпеки й продовжити?</translation>
     </message>
     <message>
+        <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation>Додати закладку</translation>
     </message>
@@ -5837,39 +5841,31 @@ Remember your password and don&apos;t share it with anyone.</source>
 <context>
     <name>DefaultViewerBanner</name>
     <message>
-        <source>Status opens your %1 now.</source>
+        <source>To open %1 in Status by default, Continue → select Status → tap Always</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open %1 in Status? Choose Status, then Always.</source>
+        <source>Never ask</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not now</source>
+        <source>Later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Choose</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation type="unfinished">Зрозуміло</translation>
+        <source>Continue</source>
+        <translation type="unfinished">Продовжити</translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerSettings</name>
     <message>
-        <source>Suggest opening files in Status</source>
+        <source>Suggest Status as the default app for files opened from outside Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Opened in Status</source>
+        <source>Status is the default app for</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation type="unfinished">Зупинити</translation>
     </message>
 </context>
 <context>

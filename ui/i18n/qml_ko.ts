@@ -2715,6 +2715,10 @@ Do you wish to override the security check and continue?</source>
 보안 검사를 무시하고 계속하시겠습니까?</translation>
     </message>
     <message>
+        <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation>북마크 추가</translation>
     </message>
@@ -5792,39 +5796,31 @@ Remember your password and don&apos;t share it with anyone.</source>
 <context>
     <name>DefaultViewerBanner</name>
     <message>
-        <source>Status opens your %1 now.</source>
+        <source>To open %1 in Status by default, Continue → select Status → tap Always</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open %1 in Status? Choose Status, then Always.</source>
+        <source>Never ask</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not now</source>
+        <source>Later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Choose</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation type="unfinished">확인했습니다</translation>
+        <source>Continue</source>
+        <translation type="unfinished">계속</translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerSettings</name>
     <message>
-        <source>Suggest opening files in Status</source>
+        <source>Suggest Status as the default app for files opened from outside Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Opened in Status</source>
+        <source>Status is the default app for</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation type="unfinished">중지</translation>
     </message>
 </context>
 <context>

@@ -708,12 +708,11 @@ StatusSectionLayout {
 
         DefaultViewerBanner {
             Layout.fillWidth: true
-            visible: defaultViewerOffer.shown || defaultViewerOffer.confirmed
+            visible: defaultViewerOffer.shown
             typeName: defaultViewerOffer.typeName
-            confirmed: defaultViewerOffer.confirmed
-            onAcceptRequested: defaultViewerOffer.accept()
-            onDismissRequested: defaultViewerOffer.dismiss()
-            onAcknowledged: defaultViewerOffer.acknowledge()
+            onContinueRequested: defaultViewerOffer.accept()
+            onLaterRequested: defaultViewerOffer.postpone()
+            onNeverAskRequested: defaultViewerOffer.neverAsk()
         }
 
         FindBar {
@@ -781,7 +780,12 @@ StatusSectionLayout {
         id: defaultViewerOffer
         openedFile: root.isMobile ? _internal.currentShownOpenedFile : ""
         suggestedFn: () => root.browserPreferencesStore.getSuggestDefaultViewer()
-        dismissFn: () => root.browserPreferencesStore.setSuggestDefaultViewer(false)
+        neverAskedFn: () => root.browserPreferencesStore.getDefaultViewerNeverAsked()
+        neverAskFn: format => root.browserPreferencesStore.addDefaultViewerNeverAsked(format)
+        postponedReleaseFn: () => root.browserPreferencesStore.getDefaultViewerPostponedRelease()
+        postponeFn: release => root.browserPreferencesStore.setDefaultViewerPostponedRelease(release)
+        onConfirmed: typeName => Global.displaySuccessToastMessage(
+                         qsTr("Status is now the default app to open %1").arg(typeName))
     }
 
     // The offer may have been turned off or on in the settings meanwhile.
