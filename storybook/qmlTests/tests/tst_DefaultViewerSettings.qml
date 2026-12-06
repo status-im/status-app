@@ -21,8 +21,7 @@ Item {
 
             width: 600
             typesFn: () => { reads++; return platform }
-            property var resetFormats: []
-            resetFn: format => { resets++; resetFormats = resetFormats.concat([format]); platform = []; return true }
+            resetFn: () => { resets++; platform = []; return true }
         }
     }
 
@@ -100,17 +99,16 @@ Item {
         }
 
         function test_namesBitmapsAndJsonLikeTheirSiblings() {
-            compare(DefaultViewerTypes.names(["application/json", "image/x-ms-bmp", "image/bmp"]),
-                    "JSON files, BMP images")
+            const settings = makeSettings({ platform: ["application/json", "image/x-ms-bmp", "image/bmp"] })
+            compare(typeItems(settings).map(item => item.title), ["JSON files", "BMP images"])
         }
 
-        function test_clearingAFormatResetsItAndReadsTheTypesAgain() {
+        function test_clearingAFormatClearsThemAllAndReadsTheTypesAgain() {
             const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
             const png = typeItems(settings)[1]
             compare(png.title, "PNG images")
             mouseClick(findChild(png, "clearDefaultViewerButton"))
             compare(settings.resets, 1)
-            compare(settings.resetFormats, ["image/png"])
             compare(settings.types, [])
             verify(!findChild(settings, "defaultViewerTypesHeader").visible)
         }
@@ -145,7 +143,7 @@ Item {
             const settings = makeSettings()
             settings.platform = ["text/plain"]
             settings.refresh()
-            compare(DefaultViewerTypes.names(settings.types), "text files")
+            compare(typeItems(settings).map(item => item.title), ["text files"])
         }
     }
 }

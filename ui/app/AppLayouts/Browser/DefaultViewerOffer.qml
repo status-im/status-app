@@ -24,14 +24,10 @@ QtObject {
     property var fileTypeFn: file => SystemUtils.openedFileInfo(file).mimeType ?? ""
     property var defaultViewerFn: type => SystemUtils.defaultViewer(type)
     property var offerFn: type => SystemUtils.offerDefaultViewer(type)
-    /// Whether the user wants the offer; the host keeps it.
-    property var suggestedFn: () => true
-    /// The formats (DefaultViewerTypes.key) the user said "Never ask" for; the host keeps them.
-    property var neverAskedFn: () => []
-    property var neverAskFn: format => {}
-    /// The release (DefaultViewerTypes.release) the user said "Later" in; the host keeps it.
-    property var postponedReleaseFn: () => ""
-    property var postponeFn: release => {}
+    /// Keeps what the user answered: whether they want the offer, the formats
+    /// (DefaultViewerTypes.key) they said "Never ask" for and the release
+    /// they said "Later" in.
+    property BrowserPreferencesStoreBase preferences: BrowserPreferencesStoreBase {}
 
     /// What the platform last said about fileType: "self", "none", "other:<app name>" or "".
     property string defaultViewer: ""
@@ -40,8 +36,13 @@ QtObject {
     property bool neverAsked: false
     /// The user said "Later" in this release, or in this run.
     property bool postponed: false
-    property bool postponedInRun: false
 
+    /// The release appVersion belongs to, "2.40" for "2.40.1": the part that
+    /// changes with a major upgrade. "" for a version without one.
+    readonly property string release: {
+        const match = /^v?(\d+)\.(\d+)/.exec(appVersion)
+        return match ? match[1] + "." + match[2] : ""
+    }
     readonly property string fileType: openedFile ? String(fileTypeFn(openedFile) || "").toLowerCase() : ""
     /// How the offer names fileType; "" for a type Status does not claim.
     readonly property string typeName: DefaultViewerTypes.name(fileType)
@@ -53,11 +54,10 @@ QtObject {
 
     // Reads fileType, not typeName: it runs on fileTypeChanged, maybe before typeName follows.
     function refresh() {
-        suggested = !!suggestedFn()
+        suggested = preferences.getSuggestDefaultViewer()
         const format = DefaultViewerTypes.key(fileType)
-        neverAsked = format !== "" && (neverAskedFn() ?? []).includes(format)
-        const release = DefaultViewerTypes.release(appVersion)
-        postponed = postponedInRun || (release !== "" && postponedReleaseFn() === release)
+        neverAsked = format !== "" && preferences.getDefaultViewerNeverAsked().includes(format)
+        postponed = postponed || (release !== "" && preferences.getDefaultViewerPostponedRelease() === release)
         const was = defaultViewer
         defaultViewer = format ? (defaultViewerFn(fileType) || "") : ""
         if (askedType && askedType === fileType && was !== "self" && defaultViewer === "self")
@@ -76,17 +76,15 @@ QtObject {
         if (!format)
             return
         neverAsked = true
-        neverAskFn(format)
+        preferences.addDefaultViewerNeverAsked(format)
     }
 
     /// Not again before the next major upgrade; a version that names no
     /// release holds the offer back for this run.
     function postpone() {
-        postponedInRun = true
         postponed = true
-        const release = DefaultViewerTypes.release(appVersion)
         if (release)
-            postponeFn(release)
+            preferences.setDefaultViewerPostponedRelease(release)
     }
 
     onFileTypeChanged: refresh()

@@ -779,11 +779,7 @@ StatusSectionLayout {
     DefaultViewerOffer {
         id: defaultViewerOffer
         openedFile: root.isMobile ? _internal.currentShownOpenedFile : ""
-        suggestedFn: () => root.browserPreferencesStore.getSuggestDefaultViewer()
-        neverAskedFn: () => root.browserPreferencesStore.getDefaultViewerNeverAsked()
-        neverAskFn: format => root.browserPreferencesStore.addDefaultViewerNeverAsked(format)
-        postponedReleaseFn: () => root.browserPreferencesStore.getDefaultViewerPostponedRelease()
-        postponeFn: release => root.browserPreferencesStore.setDefaultViewerPostponedRelease(release)
+        preferences: root.browserPreferencesStore
         onConfirmed: typeName => Global.displaySuccessToastMessage(
                          qsTr("Status is now the default app to open %1").arg(typeName))
     }

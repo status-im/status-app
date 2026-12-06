@@ -17,9 +17,9 @@ ColumnLayout {
     property bool suggested: true
 
     property var typesFn: () => SystemUtils.defaultViewerTypes()
-    /// Stops Status opening the format by default. Android keeps one choice
-    /// for all of them, so the platform clears every format at once.
-    property var resetFn: format => SystemUtils.resetDefaultViewer()
+    /// Stops Status opening files by default. Android keeps one choice for
+    /// all the formats, so clearing one clears them all.
+    property var resetFn: () => SystemUtils.resetDefaultViewer()
 
     /// The types Status opens by default, as the platform last said.
     property var types: []
@@ -32,8 +32,8 @@ ColumnLayout {
         types = typesFn() ?? []
     }
 
-    function reset(format) {
-        resetFn(format)
+    function reset() {
+        resetFn()
         refresh()
         d.awaitingReturn = true
     }
@@ -96,8 +96,6 @@ ColumnLayout {
         model: root.formats
 
         StatusListItem {
-            id: formatItem
-
             required property string modelData
 
             objectName: "defaultViewerTypeItem"
@@ -113,7 +111,7 @@ ColumnLayout {
                     height: 32
                     type: StatusFlatRoundButton.Type.Tertiary
                     icon.name: "close"
-                    onClicked: root.reset(formatItem.modelData)
+                    onClicked: root.reset()
                 }
             ]
         }

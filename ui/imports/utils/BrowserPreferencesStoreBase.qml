@@ -51,7 +51,7 @@ QtObject {
             JSON.stringify(formats.concat([format])))
     }
 
-    // The release (DefaultViewerTypes.release) the user put the offer off in.
+    // The release (DefaultViewerOffer.release) the user put the offer off in.
     function getDefaultViewerPostponedRelease() {
         return get(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keyDefaultViewerPostponedRelease) || ""
     }
