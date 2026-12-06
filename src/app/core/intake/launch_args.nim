@@ -1,5 +1,6 @@
 ## What a desktop launch hands over on the command line: the `--uri` link and
-## the URLs or paths a `.desktop` entry passes through `%U` ("Open with").
+## the URLs or paths "Open with" passes: a `.desktop` entry's `%U` on Linux,
+## the `"%1"` of a file type's open command on Windows.
 ## Each becomes one intake URL; a path becomes a percent-encoded file: URL, so
 ## it survives the single-instance line protocol and decodes back exactly.
 
@@ -14,7 +15,13 @@ proc fileUrlFromPath*(path: string): string =
     if not isDrive:
       segment = encodeUrl(segment, usePlus = false)
   let encoded = segments.join("/")
-  if encoded.startsWith("/"): "file://" & encoded else: "file:///" & encoded
+  if encoded.startsWith("//"):
+    # A network share, \\server\share\a.png: the server is the URL's host.
+    "file:" & encoded
+  elif encoded.startsWith("/"):
+    "file://" & encoded
+  else:
+    "file:///" & encoded
 
 proc launchUri*(arg, cwd: string): string =
   ## A URL is kept as given; a path (or a name that only looks like a URL but
