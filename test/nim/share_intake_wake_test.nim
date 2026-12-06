@@ -18,6 +18,7 @@
 
 import unittest, os, json
 import ./support/qt_app
+import ./support/second_instance
 import nimqml
 import app/core/eventemitter
 import app/core/custom_urls/url_scheme_event
@@ -410,7 +411,7 @@ suite "share_intake_wake":
     let forwardManager = newUrlsManager(events, urlSchemeEvent, receiving, @[])
     forwardManager.appReady()
 
-    discard newSingleInstance(name,
+    runSecondInstance(name,
       ["file:///home/me/a%20b.png", "status-app://u/abc", "file:///home/me/c%23d.pdf"])
     processEventsUntil(proc(): bool = openedFiles.len == 2 and deepLinks.len == 1)
 

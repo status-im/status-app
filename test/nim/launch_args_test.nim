@@ -38,6 +38,26 @@ suite "launch_args":
     defer: removeDir(dir)
     writeFile(dir / "notes:1.txt", "x")
     check launchUri("notes:1.txt", dir) == fileUrlFromPath(dir / "notes:1.txt")
+    writeFile(dir / "mailto:x", "x")
+    check launchUri("mailto:x", dir) == fileUrlFromPath(dir / "mailto:x")
+    check launchUri("mailto:y", dir) == "mailto:y"
+
+  when defined(windows):
+    test "a windows path keeps its drive and encodes the rest":
+      check fileUrlFromPath(r"C:\Users\me\a b.png") == "file:///C:/Users/me/a%20b.png"
+      check fileUrlFromPath(r"D:\Мои документы\#1 50% off+tax.pdf") ==
+        "file:///D:/%D0%9C%D0%BE%D0%B8%20%D0%B4%D0%BE%D0%BA%D1%83%D0%BC%D0%B5%D0%BD%D1%82%D1%8B/" &
+        "%231%2050%25%20off+tax.pdf"
+
+    test "a network share becomes a file url with the server as host":
+      check fileUrlFromPath(r"\\server\My Share\a b.png") ==
+        "file://server/My%20Share/a%20b.png"
+
+    test "a drive letter is not a url scheme":
+      check launchUri(r"C:\no\such\file.pdf", r"D:\work") == "file:///C:/no/such/file.pdf"
+
+    test "a relative windows path resolves against the working directory":
+      check launchUri(r"docs\a b.png", r"C:\Users\me") == "file:///C:/Users/me/docs/a%20b.png"
 
   test "--uri comes first, then the arguments in order, empty ones dropped":
     check launchUris("status-app://u/abc", ["/a.png", "", "file:///b.pdf"], "/") ==

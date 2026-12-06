@@ -7,7 +7,7 @@ from configs.system import get_platform
 from driver.aut import AUT
 from gui.main_window import MainWindow
 from helpers.open_with_helper import (
-    open_via_desktop_entry, open_via_running_instance, open_with_status, sample_file)
+    open_via_file_manager, open_via_running_instance, open_with_status, sample_file)
 
 pytestmark = [pytest.mark.browser]
 
@@ -47,13 +47,16 @@ def test_second_instance_opens_the_file_in_a_browser_tab(
         _assert_file_tab(main_screen, pdf.name)
 
 
-@pytest.mark.skipif(get_platform() != 'Linux', reason='"Open With" through a .desktop entry')
-def test_desktop_entry_opens_the_file_in_a_browser_tab(
+@pytest.mark.skipif(
+    get_platform() == 'Darwin',
+    reason='"Open With" passes a path on Linux (.desktop entry) and Windows (open command)',
+)
+def test_file_manager_opens_the_file_in_a_browser_tab(
         aut: AUT, main_screen: MainWindow, tmp_path):
     pdf = sample_file(tmp_path, 'Мой файл #1 + 50%')
 
     with step('Hand the file over the way a file manager does'):
-        open_via_desktop_entry(aut, pdf)
+        open_via_file_manager(aut, pdf)
 
     with step('The browser shows that file'):
         _assert_file_tab(main_screen, pdf.name)

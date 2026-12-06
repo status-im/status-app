@@ -12,12 +12,27 @@ from seaqt/qlocalserver import QLocalServer,
   listen, nextPendingConnection, removeServer
 from seaqt/qlocalsocket import QLocalSocket, create,
   connectToServer, disconnectFromServer, waitForConnected, waitForBytesWritten,
-  waitForReadyRead, canReadLine, close
+  waitForReadyRead, canReadLine, close, bytesToWrite
 from seaqt/qiodevice import write, readLine
 
 const
   ReadWriteTimeoutMs = 1000      # ad-hoc value
   ConnectProbeTimeoutMs = 100    # ad-hoc value
+  # A Windows pipe takes a write only once the first instance reads it, which
+  # it does from its event loop: give a busy one (logging in) time to get there.
+  ForwardTimeoutMs = 10000
+
+when defined(windows):
+  proc allowSetForegroundWindow(processId: uint32): int32
+    {.stdcall, dynlib: "user32", importc: "AllowSetForegroundWindow".}
+  const ASFW_ANY = high(uint32)
+
+proc letFirstInstanceTakeForeground() =
+  ## Windows lets only the process the user just started bring a window to the
+  ## front. That is the second instance: it passes the right on, or the first
+  ## one's window would only flash in the taskbar.
+  when defined(windows):
+    discard allowSetForegroundWindow(ASFW_ANY)
 
 QtObject:
   type SingleInstance* = ref object of QObject
@@ -59,12 +74,15 @@ QtObject:
         warn "SingleInstance: QLocalServer.listen failed", socketName
     else:
       # A server answered -> we are a second instance; forward the events.
+      letFirstInstanceTakeForeground()
       var payload = ""
       for event in events:
         payload.add(event.multiReplace(("\r", ""), ("\n", "")) & "\n")
       if payload.len > 0:
         discard probe.write(payload.cstring)
-        discard probe.waitForBytesWritten(ReadWriteTimeoutMs)
+        discard probe.waitForBytesWritten(ForwardTimeoutMs)
+        if probe.bytesToWrite() > 0:
+          warn "SingleInstance: the first instance did not take the events"
       probe.disconnectFromServer()
 
   proc delete*(self: SingleInstance) =

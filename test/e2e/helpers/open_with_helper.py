@@ -45,9 +45,10 @@ def open_via_running_instance(aut, path: Path) -> None:
     _run_second_instance(aut, f'--uri={file_uri(path)}')
 
 
-@allure.step('Hand {path} to the running Status, as a desktop entry does')
-def open_via_desktop_entry(aut, path: Path) -> None:
-    """A .desktop entry's %U gives a local file as its bare path."""
+@allure.step('Hand {path} to the running Status, as a file manager does')
+def open_via_file_manager(aut, path: Path) -> None:
+    """A local file arrives as its bare path: a .desktop entry's %U on Linux,
+    the "%1" of the registered open command on Windows."""
     _run_second_instance(aut, str(path))
 
 

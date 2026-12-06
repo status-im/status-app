@@ -4,6 +4,7 @@
 
 import unittest, os
 import ./support/qt_app
+import ./support/second_instance
 import nimqml
 import app/global/single_instance
 # Selective import: pulling all of gen_qcoreapplication would re-export the seaqt
@@ -59,7 +60,7 @@ suite "SingleInstance":
     let catcher = newCatcher()
     discard QObject.connect(first, eventReceived, catcher, onEvent)
 
-    discard newSingleInstance(name, ["status://open?x=1"])
+    runSecondInstance(name, ["status://open?x=1"])
     catcher.waitForEvents(1)
 
     check catcher.received == @["status://open?x=1"]
@@ -70,7 +71,7 @@ suite "SingleInstance":
     let catcher = newCatcher()
     discard QObject.connect(first, eventReceived, catcher, onEvent)
 
-    discard newSingleInstance(name, ["file:///a%20b.png", "", "status-app://u/abc",
+    runSecondInstance(name, ["file:///a%20b.png", "", "status-app://u/abc",
       "file:///c.pdf"])
     catcher.waitForEvents(3)
 
@@ -82,7 +83,7 @@ suite "SingleInstance":
     let catcher = newCatcher()
     discard QObject.connect(first, eventReceived, catcher, onEvent)
 
-    discard newSingleInstance(name, ["status-app://u/a\nb"])
+    runSecondInstance(name, ["status-app://u/a\nb"])
     catcher.waitForEvents(1)
 
     check catcher.received == @["status-app://u/ab"]
@@ -93,7 +94,7 @@ suite "SingleInstance":
     let catcher = newCatcher()
     discard QObject.connect(first, eventReceived, catcher, onEvent)
 
-    discard newSingleInstance(name, ["file:///My Docs/a.pdf"])
+    runSecondInstance(name, ["file:///My Docs/a.pdf"])
     catcher.waitForEvents(1)
 
     check catcher.received == @["file:///My Docs/a.pdf"]
