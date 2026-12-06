@@ -62,29 +62,55 @@ Item {
             compare(toggled.signalArguments[0][0], true)
         }
 
-        function test_noTypesRowWhileStatusOpensNoType() {
-            const settings = makeSettings()
-            verify(!findChild(settings, "defaultViewerTypesItem").visible)
+        function typeItems(settings) {
+            const items = []
+            const walk = item => {
+                if (item.objectName === "defaultViewerTypeItem")
+                    items.push(item)
+                for (const child of item.children)
+                    walk(child)
+            }
+            walk(settings)
+            return items
         }
 
-        function test_namesEachTypeStatusOpensOnce() {
+        function test_theSwitchSaysWhatItSuggests() {
+            const settings = makeSettings()
+            const toggle = findChild(settings, "suggestDefaultViewerSwitch")
+            verify(toggle.checked)
+            let item = toggle.parent
+            while (item && item.title === undefined)
+                item = item.parent
+            compare(item.title, "Suggest Status as the default app for files opened from outside Status")
+        }
+
+        function test_noSectionWhileStatusOpensNoType() {
+            const settings = makeSettings()
+            verify(!findChild(settings, "defaultViewerTypesHeader").visible)
+            compare(typeItems(settings).length, 0)
+        }
+
+        function test_listsEachFormatStatusOpensOnceUnderTheSection() {
             const settings = makeSettings({ platform: ["application/pdf", "audio/mpeg", "audio/mp3"] })
-            const item = findChild(settings, "defaultViewerTypesItem")
-            verify(item.visible)
-            compare(item.subTitle, "PDFs, MP3 audio")
+            const header = findChild(settings, "defaultViewerTypesHeader")
+            verify(header.visible)
+            compare(header.text, "Status is the default app for")
+            compare(typeItems(settings).map(item => item.title), ["PDFs", "MP3 audio"])
         }
 
         function test_namesBitmapsAndJsonLikeTheirSiblings() {
-            compare(DefaultViewerTypes.names(["application/json", "image/x-ms-bmp", "image/bmp"]),
-                    "JSON files, BMP images")
+            const settings = makeSettings({ platform: ["application/json", "image/x-ms-bmp", "image/bmp"] })
+            compare(typeItems(settings).map(item => item.title), ["JSON files", "BMP images"])
         }
 
-        function test_stoppingResetsAndHidesTheTypes() {
-            const settings = makeSettings({ platform: ["image/png"] })
-            mouseClick(findChild(settings, "resetDefaultViewerButton"))
+        function test_clearingAFormatClearsThemAllAndReadsTheTypesAgain() {
+            const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
+            const png = typeItems(settings)[1]
+            compare(png.title, "PNG images")
+            mouseClick(findChild(png, "clearDefaultViewerButton"))
             compare(settings.resets, 1)
             compare(settings.types, [])
-            verify(!findChild(settings, "defaultViewerTypesItem").visible)
+            verify(!findChild(settings, "defaultViewerTypesHeader").visible)
         }
 
         function test_comingBackToTheAppDoesNotAskThePlatformAgain() {
@@ -96,7 +122,7 @@ Item {
 
         function test_comingBackFromStopReadsTheTypesAgain() {
             const settings = makeSettings({ platform: ["image/png"] })
-            mouseClick(findChild(settings, "resetDefaultViewerButton"))
+            mouseClick(findChild(settings, "clearDefaultViewerButton"))
             settings.platform = ["text/plain"]
             settings.applicationActivated()
             compare(settings.types, ["text/plain"])
@@ -117,7 +143,7 @@ Item {
             const settings = makeSettings()
             settings.platform = ["text/plain"]
             settings.refresh()
-            compare(DefaultViewerTypes.names(settings.types), "text files")
+            compare(typeItems(settings).map(item => item.title), ["text files"])
         }
     }
 }

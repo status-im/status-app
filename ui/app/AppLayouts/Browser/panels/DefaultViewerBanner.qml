@@ -11,17 +11,17 @@ Rectangle {
 
     /// The type, as DefaultViewerTypes names it.
     property string typeName: ""
-    /// Status opens the type now: the banner says so instead of asking.
-    property bool confirmed: false
+    /// When set, the strip says this instead of asking, with no buttons.
+    property string confirmation: ""
 
-    signal acceptRequested()
-    signal dismissRequested()
-    signal acknowledged()
+    signal continueRequested()
+    signal laterRequested()
+    signal neverAskRequested()
 
     implicitHeight: layout.implicitHeight + 2 * Theme.halfPadding
     color: Theme.palette.primaryColor3
 
-    RowLayout {
+    ColumnLayout {
         id: layout
 
         anchors.fill: parent
@@ -30,27 +30,39 @@ Rectangle {
         spacing: Theme.halfPadding
 
         StatusBaseText {
+            objectName: "defaultViewerText"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             font.pixelSize: Theme.additionalTextSize
-            text: root.confirmed
-                  ? qsTr("Status opens your %1 now.").arg(root.typeName)
-                  : qsTr("Open %1 in Status? Choose Status, then Always.").arg(root.typeName)
+            text: root.confirmation
+                  || qsTr("To open %1 in Status by default, Continue → select Status → tap Always").arg(root.typeName)
         }
 
-        StatusFlatButton {
-            objectName: "defaultViewerNotNowButton"
-            visible: !root.confirmed
-            size: StatusBaseButton.Size.Small
-            text: qsTr("Not now")
-            onClicked: root.dismissRequested()
-        }
+        RowLayout {
+            visible: !root.confirmation
+            Layout.alignment: Qt.AlignRight
+            spacing: Theme.halfPadding
 
-        StatusButton {
-            objectName: "defaultViewerAcceptButton"
-            size: StatusBaseButton.Size.Small
-            text: root.confirmed ? qsTr("Got it") : qsTr("Choose")
-            onClicked: root.confirmed ? root.acknowledged() : root.acceptRequested()
+            StatusFlatButton {
+                objectName: "defaultViewerNeverAskButton"
+                size: StatusBaseButton.Size.Small
+                text: qsTr("Never ask")
+                onClicked: root.neverAskRequested()
+            }
+
+            StatusFlatButton {
+                objectName: "defaultViewerLaterButton"
+                size: StatusBaseButton.Size.Small
+                text: qsTr("Later")
+                onClicked: root.laterRequested()
+            }
+
+            StatusButton {
+                objectName: "defaultViewerContinueButton"
+                size: StatusBaseButton.Size.Small
+                text: qsTr("Continue")
+                onClicked: root.continueRequested()
+            }
         }
     }
 }

@@ -32,6 +32,34 @@ QtObject {
         put(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keySuggestDefaultViewer, value ? "true" : "false")
     }
 
+    // The formats (DefaultViewerTypes.key) the user does not want the offer for.
+    function getDefaultViewerNeverAsked() {
+        try {
+            const parsed = JSON.parse(get(BrowserPreferenceKeys.settingsCategory,
+                                          BrowserPreferenceKeys.keyDefaultViewerNeverAsked) || "[]")
+            return Array.isArray(parsed) ? parsed.filter(format => typeof format === "string") : []
+        } catch (e) {
+            return []
+        }
+    }
+
+    function addDefaultViewerNeverAsked(format) {
+        const formats = getDefaultViewerNeverAsked()
+        if (!format || formats.includes(format))
+            return
+        put(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keyDefaultViewerNeverAsked,
+            JSON.stringify(formats.concat([format])))
+    }
+
+    // The release (DefaultViewerOffer.release) the user put the offer off in.
+    function getDefaultViewerPostponedRelease() {
+        return get(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keyDefaultViewerPostponedRelease) || ""
+    }
+
+    function setDefaultViewerPostponedRelease(release) {
+        put(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keyDefaultViewerPostponedRelease, release || "")
+    }
+
     function getOpenTabs() {
         const raw = get(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keyOpenTabs)
         if (!raw)

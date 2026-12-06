@@ -708,12 +708,12 @@ StatusSectionLayout {
 
         DefaultViewerBanner {
             Layout.fillWidth: true
-            visible: defaultViewerOffer.shown || defaultViewerOffer.confirmed
+            visible: defaultViewerOffer.shown || confirmation !== ""
             typeName: defaultViewerOffer.typeName
-            confirmed: defaultViewerOffer.confirmed
-            onAcceptRequested: defaultViewerOffer.accept()
-            onDismissRequested: defaultViewerOffer.dismiss()
-            onAcknowledged: defaultViewerOffer.acknowledge()
+            confirmation: defaultViewerConfirmation.text
+            onContinueRequested: defaultViewerOffer.accept()
+            onLaterRequested: defaultViewerOffer.postpone()
+            onNeverAskRequested: defaultViewerOffer.neverAsk()
         }
 
         FindBar {
@@ -780,8 +780,24 @@ StatusSectionLayout {
     DefaultViewerOffer {
         id: defaultViewerOffer
         openedFile: root.isMobile ? _internal.currentShownOpenedFile : ""
-        suggestedFn: () => root.browserPreferencesStore.getSuggestDefaultViewer()
-        dismissFn: () => root.browserPreferencesStore.setSuggestDefaultViewer(false)
+        preferences: root.browserPreferencesStore
+        onConfirmed: typeName => defaultViewerConfirmation.show(
+                         qsTr("Status is now the default app to open %1").arg(typeName))
+    }
+
+    // Says so in the banner's strip: a toast would be drawn under the native mobile web view.
+    Timer {
+        id: defaultViewerConfirmation
+
+        property string text: ""
+
+        function show(message) {
+            text = message
+            restart()
+        }
+
+        interval: 5000
+        onTriggered: text = ""
     }
 
     // The offer may have been turned off or on in the settings meanwhile.

@@ -2735,6 +2735,10 @@ Do you wish to override the security check and continue?</source>
         <translation>Si vous le souhaitez, vous pouvez poursuivre avec un certificat non vérifié. L’acceptation d’un certificat non vérifié signifie que vous pourriez ne pas être connecté à l’hôte auquel vous avez tenté de vous connecter. Souhaitez-vous ignorer la vérification de sécurité et continuer&#xa0;?</translation>
     </message>
     <message>
+        <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation>Ajouter un favori</translation>
     </message>
@@ -5805,39 +5809,31 @@ Veuillez envoyer une demande de contact à la personne avec qui vous souhaitez d
 <context>
     <name>DefaultViewerBanner</name>
     <message>
-        <source>Status opens your %1 now.</source>
+        <source>To open %1 in Status by default, Continue → select Status → tap Always</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open %1 in Status? Choose Status, then Always.</source>
+        <source>Never ask</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not now</source>
+        <source>Later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Choose</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation type="unfinished">J’ai compris</translation>
+        <source>Continue</source>
+        <translation type="unfinished">Continuer</translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerSettings</name>
     <message>
-        <source>Suggest opening files in Status</source>
+        <source>Suggest Status as the default app for files opened from outside Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Opened in Status</source>
+        <source>Status is the default app for</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation type="unfinished">Arrêter</translation>
     </message>
 </context>
 <context>

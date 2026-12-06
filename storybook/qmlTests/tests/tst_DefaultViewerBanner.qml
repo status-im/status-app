@@ -14,7 +14,7 @@ Item {
 
         DefaultViewerBanner {
             width: 600
-            typeName: "PDFs"
+            typeName: "MP4 videos"
         }
     }
 
@@ -31,23 +31,46 @@ Item {
             return createTemporaryObject(signalSpy, root, { target, signalName })
         }
 
-        function test_choosingAsksTheSystem() {
+        function test_saysHowToMakeStatusTheDefaultForTheType() {
             const banner = createTemporaryObject(bannerComponent, root)
-            const accepted = spy(banner, "acceptRequested")
-            const acknowledged = spy(banner, "acknowledged")
-            mouseClick(findChild(banner, "defaultViewerAcceptButton"))
-            compare(accepted.count, 1)
-            compare(acknowledged.count, 0)
+            compare(findChild(banner, "defaultViewerText").text,
+                    "To open MP4 videos in Status by default, Continue → select Status → tap Always")
         }
 
-        function test_aConfirmationIsOnlyAcknowledged() {
-            const banner = createTemporaryObject(bannerComponent, root, { confirmed: true })
-            const accepted = spy(banner, "acceptRequested")
-            const acknowledged = spy(banner, "acknowledged")
-            verify(!findChild(banner, "defaultViewerNotNowButton").visible)
-            mouseClick(findChild(banner, "defaultViewerAcceptButton"))
-            compare(acknowledged.count, 1)
-            compare(accepted.count, 0)
+        function test_aConfirmationReplacesTheQuestionAndItsButtons() {
+            const banner = createTemporaryObject(bannerComponent, root,
+                                                 { confirmation: "Status is now the default app to open MP4 videos" })
+            compare(findChild(banner, "defaultViewerText").text, "Status is now the default app to open MP4 videos")
+            verify(!findChild(banner, "defaultViewerContinueButton").visible)
+            banner.confirmation = ""
+            verify(findChild(banner, "defaultViewerContinueButton").visible)
+        }
+
+        function test_eachButtonAsksForItsOwnAnswer_data() {
+            return [
+                { tag: "continue", button: "defaultViewerContinueButton", signalName: "continueRequested" },
+                { tag: "later", button: "defaultViewerLaterButton", signalName: "laterRequested" },
+                { tag: "never ask", button: "defaultViewerNeverAskButton", signalName: "neverAskRequested" },
+            ]
+        }
+
+        function test_eachButtonAsksForItsOwnAnswer(data) {
+            const banner = createTemporaryObject(bannerComponent, root)
+            const spies = ["continueRequested", "laterRequested", "neverAskRequested"]
+                .map(signalName => spy(banner, signalName))
+            mouseClick(findChild(banner, data.button))
+            for (const s of spies)
+                compare(s.count, s.signalName === data.signalName ? 1 : 0)
+        }
+
+        function test_theButtonsFitAPhonesWidth() {
+            const banner = createTemporaryObject(bannerComponent, root, { width: 320 })
+            for (const name of ["defaultViewerNeverAskButton", "defaultViewerLaterButton",
+                                "defaultViewerContinueButton"]) {
+                const button = findChild(banner, name)
+                const left = button.mapToItem(banner, 0, 0).x
+                verify(left >= 0 && left + button.width <= banner.width, name)
+            }
         }
     }
 }
