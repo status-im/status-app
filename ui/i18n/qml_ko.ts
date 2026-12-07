@@ -14275,6 +14275,13 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>ProfileButton</name>
+    <message>
+        <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ProfileContextMenu</name>
     <message>
         <source>Mark as trusted</source>

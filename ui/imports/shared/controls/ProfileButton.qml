@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 
 import StatusQ
+import StatusQ.Components
 import StatusQ.Controls
 import StatusQ.Core.Theme
 import StatusQ.Core.Utils as SQUtils
@@ -24,6 +25,7 @@ StatusIconTabButton {
     property bool loading: false
     property bool signOutAvailable: true
     property bool passwordSetupAvailable: false
+    property bool passwordSetupHighlighted: false
     property var getLinkToProfileFn: function(pubKey) { console.error("IMPLEMENT ME"); return "" }
     property var getEmojiHashFn: function(pubKey) { console.error("IMPLEMENT ME"); return "" }
 
@@ -80,6 +82,21 @@ StatusIconTabButton {
         }
     }
 
+    Accessible.description: attentionDot.visible ? qsTr("No password set for this profile") : ""
+
+    StatusBadge {
+        id: attentionDot
+        objectName: "profileAttentionDot"
+        x: root.width - width + border.width
+        y: -border.width
+        width: 12
+        height: 12
+        visible: root.passwordSetupAvailable && root.passwordSetupHighlighted && !root.loading
+        color: Theme.palette.warningColor1
+        border.width: 2
+        border.color: Theme.palette.statusAppNavBar.backgroundColor
+    }
+
     onClicked: {
         if (root.loading)
             return
@@ -111,6 +128,7 @@ StatusIconTabButton {
             bio: Qt.binding(() => root.bio),
             signOutAvailable: Qt.binding(() => root.signOutAvailable),
             passwordSetupAvailable: Qt.binding(() => root.passwordSetupAvailable),
+            passwordSetupHighlighted: Qt.binding(() => root.passwordSetupHighlighted),
             currentUserStatus: Qt.binding(() => root.currentUserStatus)
         })
 
