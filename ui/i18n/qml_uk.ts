@@ -7151,6 +7151,18 @@ key pair. Keycard will be required for signing</source>
         <source>Chat with the Status Team peer-to-peer bot</source>
         <translation>Спілкуйтеся з одноранговим ботом команди Status</translation>
     </message>
+    <message>
+        <source>By proceeding you accept Status %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">Умови використання</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">Політика приватності</translation>
+    </message>
 </context>
 <context>
     <name>EmptyPlaceholder</name>

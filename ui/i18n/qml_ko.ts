@@ -7094,6 +7094,18 @@ key pair. Keycard will be required for signing</source>
         <source>Chat with the Status Team peer-to-peer bot</source>
         <translation>Status 팀 P2P 봇과 채팅하기</translation>
     </message>
+    <message>
+        <source>By proceeding you accept Status %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">이용 약관</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">개인 정보 보호 정책</translation>
+    </message>
 </context>
 <context>
     <name>EmptyPlaceholder</name>

@@ -6,6 +6,8 @@ import Storybook
 
 import AppLayouts.Chat.panels
 
+import utils
+
 Item {
     id: root
 
@@ -14,8 +16,14 @@ Item {
         color: Theme.palette.background
 
         EmptyChatPanel {
-            anchors.fill: parent
+            Tracer {}
+            width: Math.min(480, parent.width)
+            height: parent.height
+            anchors.horizontalCenter: parent.horizontalCenter
             onShareChatKeyClicked: console.info("EmptyChatPanel::onShareChatKeyClicked")
+            onSupportBotChatRequested: console.info("EmptyChatPanel::onSupportBotChatRequested")
+            onTermsOfUseRequested: console.info("EmptyChatPanel::onTermsOfUseRequested")
+            onPrivacyPolicyRequested: console.info("EmptyChatPanel::onPrivacyPolicyRequested")
         }
     }
 }

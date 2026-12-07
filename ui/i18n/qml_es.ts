@@ -7123,6 +7123,18 @@ par de claves. Se requerirá Keycard para firmar</translation>
         <source>Chat with the Status Team peer-to-peer bot</source>
         <translation>Chatea con el bot peer-to-peer del equipo de Status</translation>
     </message>
+    <message>
+        <source>By proceeding you accept Status %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">Condiciones de uso</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">Política de privacidad</translation>
+    </message>
 </context>
 <context>
     <name>EmptyPlaceholder</name>

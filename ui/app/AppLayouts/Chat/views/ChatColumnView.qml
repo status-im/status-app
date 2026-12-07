@@ -558,6 +558,8 @@ Item {
         visible: d.effectiveChatId === "" || root.chatsCount == 0
         onShareChatKeyClicked: Global.shareProfileDialogRequested(userProfile.pubKey)
         onSupportBotChatRequested: root.supportBotChatRequested()
+        onTermsOfUseRequested: Global.termsOfUseRequested()
+        onPrivacyPolicyRequested: Global.privacyPolicyRequested()
     }
 
     // This is kind of a solution for applying backend refactored changes with the minimal qml changes.
