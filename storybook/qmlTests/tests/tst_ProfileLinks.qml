@@ -294,7 +294,7 @@ Item {
             const field = textField(message)
             const icon = field.inlineIconRects[0].rect
             for (const color of ["red", "blue"]) {
-                message.textAppearance.mentionBackground = color
+                message.textAppearance.inlineLinkBackground = color
                 const image = grabImage(root)
                 const scale = image.width / root.width
                 let matches = 0

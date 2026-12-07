@@ -141,10 +141,14 @@ void ChatSingleLineTextItem::rebuild()
             format.setBackground(m_appearance->codeBackground());
         }
         const auto role = ChatTextFormat::foregroundRole(segment, blockQuoteLevel);
+        // An inline link's label takes the inline link colours, as in the
+        // message it quotes, a mention the mention ones.
+        const bool inlineLink = !segment.inlineIconOffsets.isEmpty();
         if (segment.mention())
-            format.setBackground(m_appearance->mentionBackground());
+            format.setBackground(inlineLink ? m_appearance->inlineLinkBackground()
+                                            : m_appearance->mentionBackground());
         if (role == ChatTextFormat::ForegroundRole::Mention)
-            format.setForeground(m_appearance->mentionColor());
+            format.setForeground(inlineLink ? m_appearance->inlineLinkColor() : m_appearance->mentionColor());
         else if (role == ChatTextFormat::ForegroundRole::Link)
             format.setForeground(m_appearance->linkColor());
         else if (role == ChatTextFormat::ForegroundRole::Quote)

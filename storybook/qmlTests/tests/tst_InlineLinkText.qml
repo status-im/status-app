@@ -276,7 +276,7 @@ Item {
             item.hoverAt(avatar.x + avatar.width / 2, avatar.y + avatar.height / 2)
             verify(Qt.colorEqual(item.inlineLinkRects()[0].color, item.appearance.hoverHighlightColor))
             item.clearHover()
-            verify(Qt.colorEqual(item.inlineLinkRects()[0].color, item.appearance.mentionBackground))
+            verify(Qt.colorEqual(item.inlineLinkRects()[0].color, item.appearance.inlineLinkBackground))
 
             // Wrapped: one piece per line, rounded only at the link's real ends.
             item.width = 160
@@ -290,6 +290,16 @@ Item {
             }
             item.selectAll()
             compare(item.selectedText, "Before " + root.url + " after")
+        }
+
+        // Inline links have colours of their own, apart from mentions.
+        function test_backgroundIsTheInlineLinkOne() {
+            const item = createText({title: "Status App"})
+            item.appearance.mentionBackground = "lime"
+            item.appearance.inlineLinkBackground = "red"
+            verify(Qt.colorEqual(item.inlineLinkRects()[0].color, "red"))
+            item.appearance.inlineLinkBackground = "blue"
+            verify(Qt.colorEqual(item.inlineLinkRects()[0].color, "blue"))
         }
 
         function test_symmetricEndPaddingAndCopy() {

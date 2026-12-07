@@ -31,7 +31,7 @@ Rectangle {
 
     color: {
         const base = hover.hovered ? appearance?.hoverHighlightColor ?? Theme.palette.primaryColor3
-                                   : appearance?.mentionBackground ?? Theme.palette.baseColor2
+                                   : appearance?.inlineLinkBackground ?? Theme.palette.baseColor2
         // Keeps the colour's own alpha: the hover colour is a light tint.
         return selected ? Utils.setColorAlpha(base, base.a * 0.75) : base
     }
@@ -102,7 +102,7 @@ Rectangle {
         verticalAlignment: Text.AlignVCenter
         text: d.layout.text
         textFormat: Text.PlainText
-        color: root.appearance?.mentionColor ?? Theme.palette.primaryColor1
+        color: root.appearance?.inlineLinkColor ?? Theme.palette.primaryColor1
         font.bold: true
         elide: Text.ElideRight
     }

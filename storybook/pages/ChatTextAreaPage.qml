@@ -585,6 +585,8 @@ unclosed fence here (no closing triple-tick)
                                     codeFontFamily: Fonts.codeFont.family
                                     mentionColor: root.Theme.palette.primaryColor1
                                     mentionBackground: root.Theme.palette.baseColor2
+                                    inlineLinkColor: root.Theme.palette.primaryColor1
+                                    inlineLinkBackground: root.Theme.palette.baseColor2
                                     quoteColor: root.Theme.palette.baseColor1
                                     codeBackground: root.Theme.palette.baseColor4
                                     codeBorderColor: root.Theme.palette.baseColor2

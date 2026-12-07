@@ -246,7 +246,8 @@ private:
         MarkerAppearance = 8,
         EmojiAppearance = 16,
         MentionForegroundAppearance = 32,
-        QuoteAppearance = 64
+        QuoteAppearance = 64,
+        InlineLinkForegroundAppearance = 128
     };
     struct AppearanceRange
     {

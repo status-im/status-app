@@ -140,8 +140,12 @@ Item {
             verify(light.previewAppearance !== light.textAppearance)
             compare(light.textAppearance.color, light.Theme.palette.directColor1)
             compare(dark.textAppearance.color, dark.Theme.palette.directColor1)
-            compare(light.previewAppearance.mentionColor, light.Theme.palette.mentionColor1)
-            compare(dark.previewAppearance.mentionColor, dark.Theme.palette.mentionColor1)
+            // A quote shows mentions and inline links in the message's colours.
+            compare(light.previewAppearance.mentionColor, light.textAppearance.mentionColor)
+            compare(dark.previewAppearance.mentionColor, dark.textAppearance.mentionColor)
+            compare(dark.previewAppearance.mentionBackground, dark.textAppearance.mentionBackground)
+            compare(dark.previewAppearance.inlineLinkColor, dark.textAppearance.inlineLinkColor)
+            compare(dark.previewAppearance.inlineLinkBackground, dark.textAppearance.inlineLinkBackground)
             compare(light.textAppearance.inlineLinkRadius, light.Theme.radius)
             compare(dark.previewAppearance.inlineLinkRadius, dark.Theme.radius)
             const appearance = dark.textAppearance
@@ -181,7 +185,7 @@ Item {
                 compare(item.appearance, appearance)
                 compare(preview.appearance, previewStyle)
                 compare(item.appearance.color, owner.Theme.palette.directColor1)
-                compare(preview.appearance.mentionBackground, owner.Theme.palette.mentionColor4)
+                compare(preview.appearance.mentionBackground, owner.Theme.palette.baseColor2)
                 compare(item.selectedText, selected)
                 compare(spy.count, 0)
             }

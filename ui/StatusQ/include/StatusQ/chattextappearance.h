@@ -48,6 +48,12 @@ class ChatTextAppearance : public QObject
     Q_PROPERTY(QColor mentionColor READ mentionColor WRITE setMentionColor NOTIFY mentionColorChanged)
     Q_PROPERTY(QColor mentionBackground READ mentionBackground WRITE setMentionBackground
                NOTIFY mentionBackgroundChanged)
+    // Text and background of an inline link's label, wherever it shows, so
+    // the label looks the same where mentions are styled differently.
+    Q_PROPERTY(QColor inlineLinkColor READ inlineLinkColor WRITE setInlineLinkColor
+               NOTIFY inlineLinkColorChanged)
+    Q_PROPERTY(QColor inlineLinkBackground READ inlineLinkBackground WRITE setInlineLinkBackground
+               NOTIFY inlineLinkBackgroundChanged)
     Q_PROPERTY(QColor quoteColor READ quoteColor WRITE setQuoteColor NOTIFY quoteColorChanged)
     // Corner radius of inline link backgrounds, capped at half the line height.
     Q_PROPERTY(qreal inlineLinkRadius READ inlineLinkRadius WRITE setInlineLinkRadius
@@ -78,7 +84,9 @@ public:
         MentionBackground = 1u << 19,
         QuoteColor = 1u << 20,
         EditedMarkerText = 1u << 21,
-        InlineLinkRadius = 1u << 22
+        InlineLinkRadius = 1u << 22,
+        InlineLinkColor = 1u << 23,
+        InlineLinkBackground = 1u << 24
     };
     Q_DECLARE_FLAGS(Changes, Change)
     Q_FLAG(Changes)
@@ -145,6 +153,10 @@ public:
     void setMentionBackground(const QColor& value);
     QColor quoteColor() const { return m_quoteColor; }
     void setQuoteColor(const QColor& value);
+    QColor inlineLinkColor() const { return m_inlineLinkColor; }
+    void setInlineLinkColor(const QColor& value);
+    QColor inlineLinkBackground() const { return m_inlineLinkBackground; }
+    void setInlineLinkBackground(const QColor& value);
     qreal inlineLinkRadius() const { return m_inlineLinkRadius; }
     void setInlineLinkRadius(qreal value);
 signals:
@@ -172,6 +184,8 @@ signals:
     void mentionBackgroundChanged();
     void quoteColorChanged();
     void inlineLinkRadiusChanged();
+    void inlineLinkColorChanged();
+    void inlineLinkBackgroundChanged();
 
 private:
     QFont m_font = {};
@@ -199,6 +213,8 @@ private:
     QColor m_mentionBackground = QColor(0, 0, 0, 20);
     QColor m_quoteColor = Qt::gray;
     qreal m_inlineLinkRadius = 8;
+    QColor m_inlineLinkColor = QColor(0x43, 0x60, 0xDF);
+    QColor m_inlineLinkBackground = QColor(0, 0, 0, 20);
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(ChatTextAppearance::Changes)
