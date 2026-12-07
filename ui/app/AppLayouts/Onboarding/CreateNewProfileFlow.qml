@@ -18,8 +18,10 @@ OnboardingStackView {
         stayLoggedInAvailable: root.stayLoggedInAvailable
         biometricsAvailable: root.biometricsAvailable
 
-        onStayLoggedInRequested: (enabled) => root.stayLoggedInRequested(enabled)
-        onEnableBiometricsRequested: (enable) => root.enableBiometricsRequested(enable)
-        onSetPasswordRequested: (password) => root.finished(password)
+        onSetPasswordRequested: (password, stayLoggedIn, enableBiometrics) => {
+            root.stayLoggedInRequested(stayLoggedIn)
+            root.enableBiometricsRequested(enableBiometrics)
+            root.finished(password)
+        }
     }
 }

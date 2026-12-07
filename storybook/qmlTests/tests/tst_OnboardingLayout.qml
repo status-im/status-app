@@ -477,15 +477,6 @@ Item {
             // PAGE 3: Create password
             page = getCurrentPage(stack, CreatePasswordPage)
 
-            let infoButton = findChild(controlUnderTest, "infoButton")
-            verify(!!infoButton)
-            mouseClick(infoButton)
-            const passwordDetailsPopup = findChild(controlUnderTest, "passwordDetailsPopup")
-            verify(!!passwordDetailsPopup)
-            tryVerify(() => passwordDetailsPopup.opened)
-            keyClick(Qt.Key_Escape) // close the popup
-            tryVerify( () => passwordDetailsPopup.exit ? !passwordDetailsPopup.exit.running : true)
-
             // "Stay logged in" opt-in: offered and ON by default for new users
             const stayLoggedInSwitch = findChild(controlUnderTest, "stayLoggedInSwitch")
             verify(!!stayLoggedInSwitch)

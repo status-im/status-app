@@ -5297,24 +5297,8 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Створіть пароль профілю</translation>
     </message>
     <message>
-        <source>Confirm password</source>
-        <translation>Підтвердьте пароль</translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation>Зрозуміло</translation>
-    </message>
-    <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
-        <translation>Ваші ключі Status – основа вашої самосуверенної ідентичності у Web3. Ви повністю контролюєте ці ключі й можете використовувати їх для підписання транзакцій, доступу до своїх даних і взаємодії із сервісами Web3.
-
-Ваші ключі завжди надійно зберігаються на вашому пристрої та захищені паролем Профілю Status. Status не знає вашого пароля й не може скинути його для вас. Якщо ви забудете пароль, то можете втратити доступ до Status профілю і коштів у гаманці.
-
-Запам’ятайте пароль і нікому його не повідомляйте.</translation>
+        <source>Confirm</source>
+        <translation>Підтвердити</translation>
     </message>
 </context>
 <context>

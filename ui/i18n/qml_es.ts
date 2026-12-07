@@ -5275,24 +5275,8 @@ Envía una solicitud de contacto a la persona con la que quieres chatear, podrá
         <translation>Crear contraseña de perfil</translation>
     </message>
     <message>
-        <source>Confirm password</source>
-        <translation>Confirmar contraseña</translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation>Entendido</translation>
-    </message>
-    <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
-        <translation>Tus claves de Status son la base de tu identidad autónoma en Web3. Tienes control completo sobre estas claves, que puedes usar para firmar transacciones, acceder a tus datos e interactuar con servicios Web3.
-
-Tus claves siempre se almacenan de forma segura en tu dispositivo y están protegidas por tu contraseña de perfil de Status. Status no conoce tu contraseña y no puede restablecerla por ti. Si olvidas tu contraseña, puedes perder el acceso a tu perfil de Status y a los fondos de tu billetera.
-
-Recuerda tu contraseña y no la compartas con nadie.</translation>
+        <source>Confirm</source>
+        <translation>Confirmar</translation>
     </message>
 </context>
 <context>

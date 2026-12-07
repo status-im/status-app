@@ -86,9 +86,9 @@ OnboardingStackView {
             stayLoggedInAvailable: root.stayLoggedInAvailable
             biometricsAvailable: root.biometricsAvailable
 
-            onStayLoggedInRequested: (enabled) => root.stayLoggedInRequested(enabled)
-            onEnableBiometricsRequested: (enable) => root.enableBiometricsRequested(enable)
-            onSetPasswordRequested: function(password) {
+            onSetPasswordRequested: (password, stayLoggedIn, enableBiometrics) => {
+                root.stayLoggedInRequested(stayLoggedIn)
+                root.enableBiometricsRequested(enableBiometrics)
                 root.setPasswordRequested(password)
                 if (root.type === RecoveryPhraseFlowType.Type.Login)
                     root.push(importLocalBackupPage)
