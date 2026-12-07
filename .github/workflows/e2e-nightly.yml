@@ -1,7 +1,8 @@
 name: e2e nightly
 
 # The whole desktop suite and the keycard suite, each against a build made
-# here, on Linux, Windows and macOS. A system that fails does not stop the others.
+# here, on Linux, Windows and macOS, and the Android gate on BrowserStack
+# against an APK made here. A system that fails does not stop the others.
 on:
   schedule:
     - cron: '0 1 * * *'
@@ -11,7 +12,7 @@ on:
         description: The system to build and test.
         type: choice
         default: all
-        options: [all, linux, windows, macos]
+        options: [all, linux, windows, macos, android]
 
 permissions:
   contents: read
@@ -42,9 +43,10 @@ env:
   CCACHE_MAXSIZE: 2G
   IN_IMAGE: >-
     docker exec --env STATUS_BUILD_LIFI_API_KEY --env STATUS_BUILD_RELAY_API_KEY
-    --env STATUS_BUILD_KLIPY_API_KEY --env USE_SIMULATED_KEYCARD build
+    --env STATUS_BUILD_KLIPY_API_KEY --env USE_SIMULATED_KEYCARD
+    --env STATUS_APP_KEYSTORE_PASSWORD --env STATUS_APP_KEY_ALIAS --env STATUS_APP_KEY_PASSWORD build
 
-# Each system has a job that builds its two packages and a job that tests them:
+# Each system has a job that builds its packages and a job that tests them:
 # the tests of a system start when its own builds are done.
 jobs:
   # Which systems this run covers: the one chosen for a manual run, else all.
@@ -56,12 +58,13 @@ jobs:
       linux: ${{ steps.systems.outputs.linux }}
       windows: ${{ steps.systems.outputs.windows }}
       macos: ${{ steps.systems.outputs.macos }}
+      android: ${{ steps.systems.outputs.android }}
     steps:
       - id: systems
         env:
           SYSTEM: ${{ inputs.system || 'all' }}
         run: |
-          for system in linux windows macos; do
+          for system in linux windows macos android; do
             if [ "$SYSTEM" = all ] || [ "$SYSTEM" = "$system" ]; then
               echo "$system=true"
             else
@@ -441,3 +444,143 @@ jobs:
       allow-failure: false
       # The keycard simulator is a Java program: e2e.yml installs a JRE when the runner has none of version 11 or newer.
       java: ${{ matrix.suite == 'keycard' }}
+
+  # The APK of ci.yml's android job: a release build in test mode, signed with
+  # the pull request key so that it installs over an earlier one.
+  package-android:
+    name: android
+    needs: plan
+    if: ${{ needs.plan.outputs.android == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    outputs:
+      apk-artifact: ${{ steps.apk.outputs.name }}
+      producer-sha: ${{ steps.producer.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Producer commit
+        id: producer
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Fetch submodules
+        run: scripts/ci-fetch-submodules.sh --mobile
+      - uses: ./.github/actions/container
+        with:
+          image: android
+          env: |
+            QMAKE=/opt/qt/${{ env.QT_VERSION }}/android_arm64_v8a/bin/qmake
+            QMAKE_EXTRA_CONFIG=ccache
+            BUILD_VARIANT=pr
+            STATUSQ_TESTMODE=true
+            STATUS_APP_KEYSTORE_PATH=/tmp/pr.keystore
+      - name: Cache keys
+        id: keys
+        run: |
+          {
+            echo "day=$(date -u +%F)"
+            echo "status-go=$(git rev-parse HEAD:vendor/status-go)"
+            echo "openssl=$(git rev-parse HEAD:mobile/vendors/openssl)"
+          } >> "$GITHUB_OUTPUT"
+      # The caches ci.yml's android job saves on master.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ci-cache/go-build
+          key: go-android-${{ steps.keys.outputs.status-go }}
+          restore-keys: go-android-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ci-cache/ccache
+          key: ccache-android-${{ steps.keys.outputs.day }}
+          restore-keys: ccache-android-
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: nimble
+        with:
+          path: nimbledeps
+          key: nimbledeps-${{ runner.os }}-${{ runner.arch }}-${{ env.IMAGE }}-${{ hashFiles('nimble.lock', 'nim_status_client.nimble') }}
+      - name: Nim packages
+        id: nim-packages
+        run: $IN_IMAGE make nimble-deps
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: ${{ steps.nim-packages.outcome == 'success' && steps.nimble.outputs.cache-hit != 'true' }}
+        with:
+          path: nimbledeps
+          key: ${{ steps.nimble.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            tmp/openssl
+            mobile/lib/**/libssl_3.*
+            mobile/lib/**/libcrypto_3.*
+            mobile/build/**/openssl-*/include
+          key: >-
+            openssl-android-${{ steps.keys.outputs.openssl }}-${{
+            hashFiles('Makefile', 'mobile/Makefile', 'mobile/scripts/**', 'mobile/docker/Dockerfile') }}
+      - name: OpenSSL is up to date
+        run: touch -c mobile/lib/*/*/libssl_3.* mobile/lib/*/*/libcrypto_3.*
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_PR_KEYSTORE_BASE64 }}
+          STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
+          STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
+          STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            keystore="$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')"
+            if ! printf '%s' "$keystore" | grep -qE '^[A-Za-z0-9+/]+={0,2}$'; then
+              echo "::error::ANDROID_PR_KEYSTORE_BASE64 is not base64; set it to the output of base64 -i pr.keystore (macOS) or base64 -w0 pr.keystore (Linux)."
+              exit 1
+            fi
+            printf '%s' "$keystore" | base64 -d | docker exec -i build sh -c 'cat > "$STATUS_APP_KEYSTORE_PATH"'
+          else
+            echo "::warning::No ANDROID_PR_KEYSTORE_BASE64 secret: this APK will not install over an earlier one."
+            $IN_IMAGE sh -c 'keytool -genkeypair -keystore "$STATUS_APP_KEYSTORE_PATH" -storetype PKCS12 \
+              -storepass:env STATUS_APP_KEYSTORE_PASSWORD -alias "$STATUS_APP_KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Status PR build"'
+          fi
+          $IN_IMAGE sh -c 'keytool -list -v -keystore "$STATUS_APP_KEYSTORE_PATH" \
+            -storepass:env STATUS_APP_KEYSTORE_PASSWORD -alias "$STATUS_APP_KEY_ALIAS"' | grep SHA256:
+      - name: Package
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+          STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
+          STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
+          STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
+        run: |
+          $IN_IMAGE make mobile-build PACKAGE_TYPE=apk
+          ls -l mobile/bin/android/qt6/StatusPR.apk mobile/bin/android/qt6/StatusPR-mapping.txt
+      - uses: ./.github/actions/build-artifact
+        id: apk
+        with:
+          platform: android-arm64
+          file: mobile/bin/android/qt6/StatusPR.apk
+          suffix: .apk
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: android-arm64
+          file: mobile/bin/android/qt6/StatusPR-mapping.txt
+          suffix: -mapping.txt
+
+  tests-android:
+    name: android gate
+    needs: [plan, package-android]
+    if: ${{ !cancelled() && needs.plan.outputs.android == 'true' && needs.package-android.result == 'success' }}
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/e2e-android.yml
+    secrets:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+      BROWSERSTACK_USERNAME_2: ${{ secrets.BROWSERSTACK_USERNAME_2 }}
+      BROWSERSTACK_ACCESS_KEY_2: ${{ secrets.BROWSERSTACK_ACCESS_KEY_2 }}
+    with:
+      apk-artifact: ${{ needs.package-android.outputs.apk-artifact }}
+      apk-producer-sha: ${{ needs.package-android.outputs.producer-sha }}
+      selection: gate
+      # A run without BrowserStack credentials fails here, where a pull request's ends as NOT RUN.
+      require-credentials: true

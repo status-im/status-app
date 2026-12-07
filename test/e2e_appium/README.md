@@ -82,7 +82,7 @@ pytest -m onboarding --env=local -v
 `.github/workflows/e2e-android.yml` runs the lane on BrowserStack with a
 status-backend peer. It is advisory and QA-owned: do not make its check
 required, because a run in a repository without BrowserStack secrets ends as
-skipped (its summary says NOT RUN).
+skipped (its summary says NOT RUN), unless its caller sets `require-credentials`.
 
 **By hand:** Actions > E2E Android > Run workflow, with a `bs://` app id that a
 user in the account's BrowserStack group uploaded. Pick a branch whose
@@ -222,6 +222,13 @@ commit and how far it is behind its base branch, every failed test with its
 message, every test that passed only on a rerun and every skipped test with
 its reason. Each failure is an error annotation. Reports, logs and screenshots are in the `e2e-android-reports-*`
 artifact for 14 days.
+
+**Nightly:** `.github/workflows/e2e-nightly.yml` builds the APK on master at
+01:00 UTC and runs `gate` with it. It sets `require-credentials`, so a run
+without BrowserStack credentials fails instead of ending as NOT RUN. To run
+only Android by hand: `gh workflow run e2e-nightly.yml -f system=android`. A
+manual run waits while another run of the nightly on the same branch is in
+progress.
 
 ## Onboarding Fixture
 

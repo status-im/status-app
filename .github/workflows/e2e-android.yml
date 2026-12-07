@@ -2,7 +2,8 @@ name: E2E Android
 # Runs the Android e2e lane on BrowserStack with a headless status-backend peer.
 # Dispatch it by hand with an uploaded app, or call it from a workflow that
 # built an APK and pass the artifact name. Advisory and QA-owned: do not make
-# its check required, because a run without credentials ends as skipped.
+# its check required, because a run without credentials ends as skipped
+# (unless its caller sets require-credentials).
 on:
   workflow_dispatch:
     inputs:
@@ -70,6 +71,10 @@ on:
       workers:
         type: string
         default: auto
+      require-credentials:
+        description: 'Fail, rather than end as NOT RUN, when the account has no BrowserStack credentials'
+        type: boolean
+        default: false
     secrets:
       BROWSERSTACK_USERNAME:
         required: false
@@ -94,6 +99,7 @@ jobs:
         shell: bash
         env:
           ACCOUNT_INPUT: ${{ inputs.account }}
+          REQUIRE_CREDENTIALS: ${{ inputs.require-credentials }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           APK_ARTIFACT: ${{ inputs.apk-artifact }}
           # Only whether each account has credentials; the keys stay out of this job.
@@ -133,6 +139,10 @@ jobs:
             echo "::warning::NOT RUN: no BrowserStack credentials for account ${account} in this repository."
             echo "## E2E Android NOT RUN: no BrowserStack credentials for account ${account}" >> "$GITHUB_STEP_SUMMARY"
             echo "ready=false" >> "$GITHUB_OUTPUT"
+            if [[ "$REQUIRE_CREDENTIALS" == "true" ]]; then
+              echo "::error::The caller requires the tests to run, and account ${account} has no credentials."
+              exit 1
+            fi
           fi
 
   peer-image:
