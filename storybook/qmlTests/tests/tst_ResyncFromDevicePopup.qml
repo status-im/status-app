@@ -4,6 +4,7 @@ import QtTest
 
 import AppLayouts.Profile.popups
 
+import Storybook.Testing
 import utils
 
 Item {
@@ -24,6 +25,18 @@ Item {
     }
 
     property ResyncFromDevicePopup controlUnderTest: null
+
+    FakeVideoSource { id: fake }
+
+    QtObject {
+        id: grantedAccess
+        readonly property string status: "granted"
+        readonly property bool granted: true
+        readonly property bool canRequest: false
+        readonly property bool canOpenSettings: false
+        function request() {}
+        function openSettings() { return false }
+    }
 
     SignalSpy {
         id: resyncRequestedSpy
@@ -73,13 +86,15 @@ Item {
             controlUnderTest.localPairingState = Constants.LocalPairingState.Error
             tryCompare(errorText(), "visible", true)
             compare(errorText().text, qsTr("Can't pair different Status profiles"))
-            verify(!findChild(controlUnderTest.contentItem, "syncQrLoader").active)
+            const loader = findChild(controlUnderTest.contentItem, "syncQrLoader")
+            verify(loader.active && loader.item && loader.item.visible)
+            verify(!loader.item.scanningEnabled)
         }
 
         function test_differentProfileErrorIsShownOnScannerForFourSeconds() {
-            const scanner = findChild(controlUnderTest.contentItem, "syncQrLoader")
-            verify(scanner.active)
-            scanner.item.validTagFound("cs-code")
+            const loader = findChild(controlUnderTest.contentItem, "syncQrLoader")
+            verify(loader.active)
+            loader.item.validTagFound("cs-code")
             compare(resyncRequestedSpy.count, 1)
             controlUnderTest.localPairingErrorCode = Constants.LocalPairingErrorCode.DifferentProfile
             controlUnderTest.localPairingState = Constants.LocalPairingState.Error
@@ -88,15 +103,30 @@ Item {
             tryCompare(errorText(), "visible", true)
             compare(errorText().text, qsTr("Can't pair different Status profiles"))
 
-            verify(!scanner.active)
+            tryVerify(() => loader.active && loader.item && loader.item.visible)
+            const scanner = loader.item
+            scanner.cameraAccess = grantedAccess
+            verify(!scanner.scanningEnabled)
+            const uploadButton = findChild(scanner, "qrUploadImageButton")
+            verify(!!uploadButton)
+            verify(!uploadButton.enabled)
+            let output
+            tryVerify(() => {
+                output = findChild(scanner, "qrCaptureVideoOutput")
+                return !!output && !!output.videoSink
+            })
+            verify(fake.pushQr(output.videoSink, "cs-code", 640, 640))
+            scanner.validTagFound("cs-code")
             wait(3000)
             verify(errorText().visible)
-            verify(!scanner.active)
+            verify(loader.active && loader.item === scanner && scanner.visible)
+            verify(!scanner.scanningEnabled)
             compare(resyncRequestedSpy.count, 1)
             tryCompare(errorText(), "visible", false, 2000)
-            tryVerify(() => scanner.active && scanner.item)
-            scanner.item.validTagFound("cs-code")
-            compare(resyncRequestedSpy.count, 2)
+            verify(loader.active && loader.item === scanner && scanner.scanningEnabled)
+            verify(uploadButton.enabled)
+            verify(fake.pushQr(output.videoSink, "cs-code", 640, 640))
+            tryCompare(resyncRequestedSpy, "count", 2, 5000)
         }
 
         function test_errorMessageFollowsErrorCodeReceivedAfterErrorState() {
