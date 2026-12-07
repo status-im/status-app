@@ -1304,7 +1304,6 @@ Item {
         category: "AppMainLocalSettings_%1".arg(d.myPublicKey)
         property bool enableMessageBackupPopupSeen: false
         property int messageBackupVisitCount: 0
-        property bool messageBackupContactRequestCompleted: false
         property var whitelistedUnfurledDomains: []
         property string skinColor  // a name, not a `#rrggbb` value
         property int theme: ThemeUtils.Style.System
@@ -3100,14 +3099,6 @@ Item {
             messengerChatVisible: d.activeSectionType === Constants.appSection.chat &&
                                   personalChatLayoutLoader.messengerChatVisible
             onPromptRequested: Qt.callLater(d.scheduleMessageBackupPrompt, backupPromptTrigger, d.myPublicKey)
-        }
-    }
-
-    Connections {
-        target: messageBackupPromptTriggerLoader.item ? appMain.contactsStore : null
-
-        function onLocalContactRequestCompleted() {
-            messageBackupPromptTriggerLoader.item?.recordSuccessfulContactRequest()
         }
     }
 
