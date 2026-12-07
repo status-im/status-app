@@ -7,9 +7,6 @@ export response_type
 logScope:
   topics = "mailserver"
 
-proc toggleUseMailservers*(value: bool): RpcResponse[JsonNode] =
-  result = core.callPrivateRPC("toggleUseMailservers".prefix, %*[ value ])
-
 proc syncChatFromSyncedFrom*(chatId: string): RpcResponse[JsonNode] =
   let payload = %*[chatId]
   result = core.callPrivateRPC("syncChatFromSyncedFrom".prefix, payload)

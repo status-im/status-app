@@ -56,13 +56,6 @@ method viewDidLoad*(self: Module) =
 method getModuleAsVariant*(self: Module): QVariant =
   return self.viewVariant
 
-method getUseMailservers*(self: Module): bool =
-  return self.controller.getUseMailservers()
-
-method setUseMailservers*(self: Module, value: bool) =
-  if self.controller.setUseMailservers(value):
-    self.view.useMailserversChanged()
-
 method performLocalBackup*(self: Module) =
   self.controller.performLocalBackup()
 

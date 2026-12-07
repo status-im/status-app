@@ -48,12 +48,6 @@ proc init*(self: Controller) =
     let args = BackupCompletedArg(e)
     self.delegate.onBackupCompleted(args.error)
 
-proc getUseMailservers*(self: Controller): bool =
-  return self.settingsService.getUseMailservers()
-
-proc setUseMailservers*(self: Controller, value: bool): bool =
-  return self.settingsService.toggleUseMailservers(value)
-
 proc performLocalBackup*(self: Controller) =
   self.devicesService.performLocalBackup()
 

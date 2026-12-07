@@ -7,7 +7,6 @@ when defined(android):
 import app_service/common/types as common_types
 import app_service/common/utils as common_utils
 import backend/newsfeed as status_newsfeed
-import backend/mailservers as status_mailservers
 import backend/settings as status_settings
 import backend/status_update as status_update
 import backend/push_notifications as status_push_notifications
@@ -33,7 +32,6 @@ const SIGNAL_CURRENT_USER_STATUS_UPDATED* = "currentUserStatusUpdated"
 const SIGNAL_PROFILE_MIGRATION_NEEDED_UPDATED* = "profileMigrationNeededUpdated"
 const SIGNAL_AUTO_APPLY_KEYPAIR_MIGRATIONS_UPDATED* = "autoApplyKeypairMigrationsUpdated"
 const SIGNAL_URL_UNFURLING_MODE_UPDATED* = "urlUnfurlingModeUpdated"
-const SIGNAL_PINNED_MAILSERVER_CHANGED* = "pinnedMailserverChanged"
 const SIGNAL_AUTO_REFRESH_TOKENS_UPDATED* = "autoRefreshTokensUpdated"
 const SIGNAL_DISPLAY_ASSET_BELOW_BALANCE_UPDATED* = "displayAssetsBelowBalanceUpdated"
 const SIGNAL_DISPLAY_ASSET_BELOW_BALANCE_THRESHOLD_UPDATED* = "displayAssetsBelowBalanceThresholdUpdated"
@@ -550,22 +548,6 @@ QtObject:
 
   proc getAppearance*(self: Service): int =
     self.settings.appearance
-
-  proc toggleUseMailservers*(self: Service, value: bool): bool =
-    try:
-      let response = status_mailservers.toggleUseMailservers(value)
-      if not response.error.isNil:
-        error "error saving use mailservers: ", errDescription = response.error.message
-        return false
-      self.settings.useMailservers = value
-    except Exception as e:
-      let errDesription = e.msg
-      error "saving use mailservers error: ", errDesription
-      return false
-    return true
-
-  proc getUseMailservers*(self: Service): bool =
-    self.settings.useMailservers
 
   proc saveWalletRootAddress*(self: Service, value: string): bool =
     if(self.saveSetting(KEY_WALLET_ROOT_ADDRESS, value)):

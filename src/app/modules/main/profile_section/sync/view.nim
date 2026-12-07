@@ -1,5 +1,5 @@
 import nimqml
-import io_interface, model
+import io_interface
 
 type
   BackupImportState* {.pure.} = enum
@@ -11,8 +11,6 @@ QtObject:
   type
     View* = ref object of QObject
       delegate: io_interface.AccessInterface
-      model: Model
-      modelVariant: QVariant
       backupImportState: BackupImportState
       backupDataState: BackupImportState
       backupImportError: string
@@ -23,8 +21,6 @@ QtObject:
     new(result, delete)
     result.QObject.setup
     result.delegate = delegate
-    result.model = newModel()
-    result.modelVariant = newQVariant(result.model)
     result.backupImportState = BackupImportState.None
     result.backupDataState = BackupImportState.None
     result.backupImportError = ""
@@ -32,32 +28,6 @@ QtObject:
 
   proc load*(self: View) =
     self.delegate.viewDidLoad()
-
-  proc model*(self: View): Model =
-    return self.model
-
-  proc modelChanged*(self: View) {.signal.}
-  proc getModel(self: View): QVariant {.slot.} =
-    return self.modelVariant
-
-  QtProperty[QVariant] model:
-    read = getModel
-    notify = modelChanged
-
-  proc useMailserversChanged*(self: View) {.signal.}
-
-  proc getUseMailservers*(self: View): bool {.slot.} =
-    return self.delegate.getUseMailservers()
-
-  proc setUseMailservers*(self: View, value: bool) {.slot.} =
-    if value == self.delegate.getUseMailservers():
-      return
-    self.delegate.setUseMailservers(value)
-
-  QtProperty[bool] useMailservers:
-    read = getUseMailservers
-    notify = useMailserversChanged
-    write = setUseMailservers
 
   proc backupImportStateChanged*(self: View) {.signal.}
 
