@@ -9,7 +9,6 @@ from constants import (
     KEYCARD_STORES_KEY_PAIR_TITLE,
 )
 from driver.aut import AUT
-from gui.screens.onboarding import OnboardingWelcomeToStatusView
 from helpers.keycard_helper import (
     assert_status_account_matches_seed,
     read_keycard_details,
@@ -17,6 +16,7 @@ from helpers.keycard_helper import (
 from helpers.aut_helper import launch_fresh_aut
 from helpers.onboarding_helper import (
     open_create_profile_view,
+    open_welcome_screen,
     skip_post_login_popups_if_visible,
     wait_until_logged_in,
 )
@@ -57,7 +57,7 @@ def test_onboarding_login_with_this_keycard(keycard_simulator, main_window, aut:
     keycard_simulator.plug_reader()
     keycard_simulator.select_card(card_id).insert_card()
 
-    login_page = OnboardingWelcomeToStatusView().wait_until_appears().open_login_page()
+    login_page = open_welcome_screen().open_login_page()
     keycard_mng_popup = login_page.open_login_with_keycard()
     keycard_dtls_view = keycard_mng_popup.enter_keycard_pin(pin=DEFAULT_PIN)
     assert keycard_dtls_view.keycard_view_title.text == KEYCARD_STORES_KEY_PAIR_TITLE

@@ -179,8 +179,32 @@ userContextMenu_CopyLinkToProfile = {"container": statusDesktop_mainWindow_overl
 userContextMenu_SettingsAction = {"container": statusDesktop_mainWindow_overlay,
                                   "objectName": "userStatusSettingsAction", "type": "StatusMenuItem",
                                   "visible": True}
+userContextMenu_SetPasswordAction = {"container": statusDesktop_mainWindow_overlay,
+                                     "objectName": "userStatusSetPasswordAction", "type": "StatusMenuItem",
+                                     "visible": True}
+userContextMenu_CreateOrLoginAction = {"container": statusDesktop_mainWindow_overlay,
+                                       "objectName": "userStatusCreateOrLoginAction", "type": "StatusMenuItem",
+                                       "visible": True}
+userContextMenu_SignOutAction = {"container": statusDesktop_mainWindow_overlay,
+                                 "objectName": "userStatusSignOutAction", "type": "StatusMenuItem",
+                                 "visible": True}
 userStatusDisplayName = {"container": onlineIdentifier, "objectName": "userStatusDisplayName",
                          "type": "StatusBaseText", "visible": True}
+zeroOnboardingCreatePasswordPopup = {"container": statusDesktop_mainWindow_overlay,
+                                     "objectName": "createPasswordPopup", "type": "StatusDialog", "visible": True}
+zeroOnboardingCreatePasswordConfirmButton = {"container": statusDesktop_mainWindow_overlay,
+                                             "objectName": "createPasswordConfirmButton",
+                                             "type": "StatusButton", "visible": True}
+zeroOnboardingNewPasswordInput = {"container": zeroOnboardingCreatePasswordPopup,
+                                  "objectName": "passwordViewNewPassword", "type": "StatusPasswordInput",
+                                  "visible": True}
+zeroOnboardingNewPasswordConfirmInput = {"container": zeroOnboardingCreatePasswordPopup,
+                                         "objectName": "passwordViewNewPasswordConfirm",
+                                         "type": "StatusPasswordInput", "visible": True}
+zeroOnboardingBiometricsSwitch = {"container": zeroOnboardingCreatePasswordPopup,
+                                  "objectName": "biometricsSwitch", "type": "StatusSwitch", "visible": True}
+createOrLoginContinueButton = {"container": statusDesktop_mainWindow_overlay,
+                               "objectName": "createOrLoginContinueButton", "type": "StatusButton", "visible": True}
 
 # My Profile Popup (online identifier)
 ProfileDialogView = {"container": statusDesktop_mainWindow_overlay, "id": "profileView", "type": "ProfileDialogView",

@@ -12,8 +12,8 @@ from constants import UserAccount, RandomUser
 from constants.syncing import SyncingSettings
 from gui.components.splash_screen import SplashScreen
 from gui.main_window import MainWindow
-from gui.screens.onboarding import OnboardingWelcomeToStatusView, SyncResultView, OnboardingProfileSyncedView
-from helpers.onboarding_helper import skip_biometrics_popup_if_visible
+from gui.screens.onboarding import SyncResultView, OnboardingProfileSyncedView
+from helpers.onboarding_helper import open_welcome_screen, skip_biometrics_popup_if_visible
 
 @pytest.mark.critical
 @pytest.mark.smoke
@@ -47,7 +47,7 @@ def test_sync_devices_during_onboarding_change_settings_unpair(multiple_instance
         with step(f'Open sync code form in second instance {aut_two.aut_id}'):
             aut_two.attach()
             main_window.prepare()
-            welcome_screen = OnboardingWelcomeToStatusView().wait_until_appears()
+            welcome_screen = open_welcome_screen()
             sync_view = welcome_screen.sync_existing_user()
 
         with step('Paste sync code on second instance and wait until device is synced'):

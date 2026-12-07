@@ -3,7 +3,7 @@ import random
 import pytest
 from allure_commons._allure import step
 
-from gui.screens.onboarding import OnboardingWelcomeToStatusView
+from helpers.onboarding_helper import open_welcome_screen
 from . import marks
 
 from constants.onboarding import LanguageCodes
@@ -13,7 +13,7 @@ pytestmark = marks
 def test_check_language_selector(main_window, user_account):
 
     with step('Verify user can change language on onboarding screen'):
-        welcome_screen = OnboardingWelcomeToStatusView().wait_until_appears()
+        welcome_screen = open_welcome_screen()
         assert welcome_screen.language_selector.text == LanguageCodes.ENGLISH.value, f'English should be default'
 
         selector = welcome_screen.open_language_selector()
