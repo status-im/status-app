@@ -1090,7 +1090,7 @@ int ChatInputHighlighter::pasteFromClipboard(int start, int end, int characterLi
     };
     QVector<PasteItem> items;
     const bool inQuote = isInQuoteBlock(start);
-    if (m_mentionsEnabled && mime->hasFormat(kChatInputMimeType)) {
+    if (mime->hasFormat(kChatInputMimeType)) {
         QByteArray data = mime->data(kChatInputMimeType);
         QDataStream stream(&data, QIODevice::ReadOnly);
         stream.setVersion(QDataStream::Qt_6_0);
@@ -1107,6 +1107,9 @@ int ChatInputHighlighter::pasteFromClipboard(int start, int end, int characterLi
                 break;
             case ClipboardTag::Mention:
                 stream >> item.text >> item.pubKey;
+                // With mentions off, a mention is pasted as its name, as in the plain text.
+                if (!m_mentionsEnabled)
+                    item.tag = ClipboardTag::Text;
                 break;
             case ClipboardTag::ParagraphBreak:
                 break;

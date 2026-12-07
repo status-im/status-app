@@ -72,7 +72,7 @@ StatusTextArea {
     signal pasteImageRequested()
 
     // When false, "@" is plain text: no mention is ever entered, and neither paste nor
-    // loadText() turns anything into a mention pill.
+    // loadText() turns anything into a mention pill. Inline links are unaffected.
     property bool mentionsEnabled: true
 
     readonly property alias linksModel: highlighter.linksModel
