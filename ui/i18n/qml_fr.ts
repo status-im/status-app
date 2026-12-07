@@ -5273,24 +5273,8 @@ Veuillez envoyer une demande de contact à la personne avec qui vous souhaitez d
         <translation>Créer un mot de passe pour votre profil</translation>
     </message>
     <message>
-        <source>Confirm password</source>
-        <translation>Confirmer le mot de passe</translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation>J’ai compris</translation>
-    </message>
-    <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
-        <translation>Vos clés Status sont le fondement de votre identité autonome dans le Web3. Vous avez un contrôle total sur ces clés, que vous pouvez utiliser pour signer des transactions, accéder à vos données et interagir avec les services Web3.
-
-Vos clés sont toujours stockées en toute sécurité sur votre appareil et protégées par le mot de passe de votre profil Status. Status ne connaît pas votre mot de passe et ne peut pas le réinitialiser pour vous. Si vous oubliez votre mot de passe, vous risquez de perdre l’accès à votre profil Status et aux fonds de votre portefeuille.
-
-N’oubliez pas votre mot de passe et ne le partagez avec personne.</translation>
+        <source>Confirm</source>
+        <translation>Confirmer</translation>
     </message>
 </context>
 <context>

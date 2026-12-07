@@ -5252,24 +5252,8 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>프로필 비밀번호 만들기</translation>
     </message>
     <message>
-        <source>Confirm password</source>
-        <translation>비밀번호 확인</translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation>확인했습니다</translation>
-    </message>
-    <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
-        <translation>Status 키는 Web3에서 자기주권 아이덴티티의 기반입니다. 이 키로 트랜잭션에 서명하고, 나의 데이터에 접근하고, Web3 서비스와 상호작용할 수 있습니다.
-
-키는 항상 내 기기에 안전하게 저장되며, Status 프로필 비밀번호로 보호됩니다. Status는 내 비밀번호를 알지 못하고, 대신 재설정해 줄 수도 없습니다. 비밀번호를 잊으면 Status 프로필과 지갑 자금에 접근하지 못할 수 있습니다.
-
-비밀번호를 꼭 기억하고, 누구와도 공유하지 마세요.</translation>
+        <source>Confirm</source>
+        <translation>확인</translation>
     </message>
 </context>
 <context>

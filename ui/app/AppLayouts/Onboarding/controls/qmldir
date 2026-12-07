@@ -1,7 +1,6 @@
 BulletPoint 1.0 BulletPoint.qml
 OnboardingButtonFrame 1.0 OnboardingButtonFrame.qml
 OnboardingFrame 1.0 OnboardingFrame.qml
-OnboardingInfoButton 1.0 OnboardingInfoButton.qml
 ListItemButton 1.0 ListItemButton.qml
 MaybeOutlineButton 1.0 MaybeOutlineButton.qml
 LoginUserSelector 1.0 LoginUserSelector.qml

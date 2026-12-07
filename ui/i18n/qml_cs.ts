@@ -5297,24 +5297,8 @@ Pošlete žádost o kontakt osobě, se kterou chcete chatovat, a budete s ní mo
         <translation>Vytvořit heslo profilu</translation>
     </message>
     <message>
-        <source>Confirm password</source>
-        <translation>Potvrdit heslo</translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation>Rozumím</translation>
-    </message>
-    <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
-        <translation>Vaše klíče Status jsou základem vaší suverénní identity ve Web3. Máte nad těmito klíči úplnou kontrolu a můžete je používat k podepisování transakcí, přístupu k vašim datům a interakci se službami Web3.
-
-Vaše klíče jsou vždy bezpečně uloženy ve vašem zařízení a chráněny heslem vašeho profilu Status. Status nezná vaše heslo a nemůže ho za vás obnovit. Pokud heslo zapomenete, můžete ztratit přístup ke svému profilu Status a prostředkům v peněžence.
-
-Pamatujte si své heslo a s nikým ho nesdílejte.</translation>
+        <source>Confirm</source>
+        <translation>Potvrdit</translation>
     </message>
 </context>
 <context>
