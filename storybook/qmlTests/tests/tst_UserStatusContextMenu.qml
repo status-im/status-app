@@ -2,6 +2,8 @@ import QtQuick
 import QtTest
 
 import Models
+import StatusQ.Core.Theme
+import StatusQ.Popups
 import shared.popups
 import utils
 
@@ -321,6 +323,54 @@ Item {
             const setPasswordY = setPassword.mapToItem(menu.contentItem, 0, 0).y
             const createOrLoginY = createOrLogin.mapToItem(menu.contentItem, 0, 0).y
             verify(settingsY < setPasswordY && setPasswordY < createOrLoginY && createOrLoginY < alwaysOnlineY)
+        }
+
+        function itemTextColor(item) {
+            return item.contentItem.children[0].color
+        }
+
+        function test_passwordSectionHasBannerColorsWhenHighlighted() {
+            const menu = createMenu({ passwordSetupAvailable: true, passwordSetupHighlighted: true })
+
+            for (const name of ["userStatusSetPasswordAction", "userStatusCreateOrLoginAction"]) {
+                const item = findAction(menu, name)
+                verify(item.visible)
+                compare(item.action.type, StatusAction.Type.Warning)
+                compare(item.background.color, Theme.palette.warningColor1)
+                compare(itemTextColor(item), Theme.palette.indirectColor1)
+            }
+        }
+
+        function test_passwordSectionIsPlainUntilHighlighted() {
+            const menu = createMenu({ passwordSetupAvailable: true })
+
+            const items = ["userStatusSetPasswordAction", "userStatusCreateOrLoginAction"]
+                .map(name => findAction(menu, name))
+            for (const item of items) {
+                verify(item.visible)
+                compare(item.action.type, StatusAction.Type.Normal)
+                compare(item.background.color, Qt.color("transparent"))
+                compare(itemTextColor(item), Theme.palette.directColor1)
+            }
+
+            menu.passwordSetupHighlighted = true
+            for (const item of items)
+                compare(item.background.color, Theme.palette.warningColor1)
+        }
+
+        function test_passwordSectionItemsRippleOnPress_data() {
+            return [
+                { tag: "plain", highlighted: false },
+                { tag: "highlighted", highlighted: true },
+            ]
+        }
+        function test_passwordSectionItemsRippleOnPress(data) {
+            const menu = createMenu({ passwordSetupAvailable: true, passwordSetupHighlighted: data.highlighted })
+            const item = findAction(menu, "userStatusSetPasswordAction")
+            verify(!findChild(item, "statusMenuItemRipple"))
+            mousePress(item)
+            tryVerify(() => !!findChild(item, "statusMenuItemRipple"))
+            mouseRelease(item)
         }
 
         function test_regularProfileHasNoPasswordSection() {

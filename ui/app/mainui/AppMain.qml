@@ -1040,6 +1040,7 @@ Item {
 
         readonly property string myPublicKey: userProfile.pubKey // we need it very soon, before all the stores
         readonly property bool zeroOnboarded: appMain.privacyStore?.zeroOnboarded ?? false
+        property bool zeroOnboardingBannerClosed: false
         readonly property string supportBotPublicKey: {
             const chatKey = Constants.statusSupportBotChatKey
             return chatKey && appMain.utilsStore ? appMain.utilsStore.getDecompressedPk(chatKey) : ""
@@ -1839,8 +1840,9 @@ Item {
                 objectName: "zeroOnboardingBanner"
                 Layout.fillWidth: true
 
-                active: d.zeroOnboarded
+                active: d.zeroOnboarded && !d.zeroOnboardingBannerClosed
 
+                onCloseClicked: d.zeroOnboardingBannerClosed = true
                 onSetPasswordRequested: popupRequestsHandler.openSetProfilePasswordPopup()
                 onCreateOrLoginRequested: d.openCreateOrLoginPopup()
             }
@@ -2912,6 +2914,7 @@ Item {
                 profileLoading: !appMain.mainReady
                 signOutAvailable: appMain.privacyStore?.signOutAvailable ?? true
                 passwordSetupAvailable: d.zeroOnboarded
+                profilePasswordSetupHighlighted: d.zeroOnboardingBannerClosed
 
                 onActivityCenterRequested: function(shouldShow) {
                     d.closeActivityCenterOnNextBack = false
