@@ -522,6 +522,26 @@ Item {
             compare(control.sendableText(), "Join " + root.url + " Join " + root.url)
         }
 
+        function test_pasteWithMentionsDisabledKeepsInlineLink() {
+            control.inlineLinks = root.resolved
+            control.loadText("Join " + root.url)
+            tryCompare(inlineLinksRepeater, "count", 1)
+            control.insertMention(0, "@alice", "0xabc")
+            tryVerify(() => control.mentionsModel.rowCount() === 1)
+
+            control.selectAll()
+            control.copySelection()
+
+            // With mentions off the mention is pasted as its name; the inline link stays.
+            control.mentionsEnabled = false
+            control.inlineLinks = {}
+            control.text = ""
+            control.pasteText()
+            tryCompare(inlineLinksRepeater, "count", 1)
+            compare(control.mentionsModel.rowCount(), 0)
+            compare(control.sendableText(), "@aliceJoin " + root.url)
+        }
+
         function test_inlineLinkInCodeIsDemoted() {
             control.inlineLinks = root.resolved
             control.loadText("a " + root.url + " b")

@@ -104,7 +104,8 @@ class ChatInputHighlighter : public QSyntaxHighlighter
                READ fullLineHeightEmojis WRITE setFullLineHeightEmojis
                NOTIFY fullLineHeightEmojisChanged)
     // When false, nothing creates mention pills: insertMention is a no-op, pasting the private
-    // clipboard MIME inserts its plain-text flavor and setTextWithMentions keeps "@0x…" as text.
+    // clipboard MIME inserts each mention as its name and setTextWithMentions keeps "@0x…" as
+    // text. Inline links are unaffected.
     Q_PROPERTY(bool mentionsEnabled
                READ mentionsEnabled WRITE setMentionsEnabled
                NOTIFY mentionsEnabledChanged)
