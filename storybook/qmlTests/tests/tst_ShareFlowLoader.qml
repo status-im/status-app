@@ -146,6 +146,11 @@ Item {
             compare(rootStore.releasedPaths, [])
         }
 
+        function test_composerShowsInlineLinks() {
+            launchAndOpen("hello", [])
+            verify(picker().input.textInput.inlineLinksEnabled)
+        }
+
         function openPopup() {
             const popup = createTemporaryObject(popupComponent, root)
             popup.open()

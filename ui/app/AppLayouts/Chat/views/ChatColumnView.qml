@@ -488,24 +488,12 @@ Item {
             d.restoreDraft()
         }
 
-        // The Status links in the input, for its inline links. Refreshed right
-        // away when a draft or an edit is loaded, debounced while typing.
-        property list<string> chatInputLinkUrls
-
         // Loads a draft or an edit into the input. Its links are resolved at
         // once, so they show as inline links without waiting for the debounce.
         function loadInputText(text, mentionNames) {
             chatInput.textInput.loadText(text, mentionNames)
-            d.refreshChatInputLinkUrls()
+            chatInputInlineLinks.refresh()
         }
-
-        function refreshChatInputLinkUrls() {
-            const text = chatInput.getTextWithPublicKeys()
-            d.chatInputLinkUrls = Utils.mayContainStatusLink(text)
-                    ? Utils.bareStatusUrls(MarkdownUtils.toChatTextSegments(text, {})) : []
-        }
-
-        readonly property var updateChatInputLinkUrls: Backpressure.debounce(this, 250, d.refreshChatInputLinkUrls)
 
         readonly property var updateLinkPreviews: {
             if (!d.activeChatContentModule) {
@@ -547,23 +535,12 @@ Item {
         }
     }
 
-    // Resolves the Status links in the chat input for its inline links. Built
-    // only while the input holds one.
-    Loader {
-        id: chatInputLinkResolver
-        objectName: "chatInputLinkResolver"
+    ChatInputInlineLinks {
+        id: chatInputInlineLinks
 
-        readonly property var links: item?.links ?? ({})
-        function activateLink(url) { return item?.activateLink(url, chatInput) ?? false }
-
-        active: d.chatInputLinkUrls.length > 0
-
-        sourceComponent: MessageStoreLinkResolver {
-            urls: d.chatInputLinkUrls
-            messageStore: d.activeMessagesStore
-            contactsModel: root.rootStore?.contactsModel ?? null
-            previewModel: chatInput.linkPreviewModel
-        }
+        chatInput: chatInput
+        messageStore: d.activeMessagesStore
+        contactsModel: root.rootStore?.contactsModel ?? null
     }
 
     // Only an edit or a restored draft names the input's mentions, so the contacts-wide
@@ -843,15 +820,7 @@ Item {
                     paymentRequestFeatureEnabled: root.paymentRequestFeatureEnabled
                     threadName: root.threadName
 
-                    textInput.inlineLinksEnabled: true
-                    textInput.inlineLinks: chatInputLinkResolver.links
-                    textInput.onInlineLinkClicked: url => {
-                        if (!chatInputLinkResolver.activateLink(url))
-                            Global.requestOpenLink(url)
-                    }
-
                     textInput.onTextChanged: {
-                        d.updateChatInputLinkUrls()
                         if (!d.inputShowsActiveChat())
                             return
                         // Preserve the wire form ("@0x…" mentions + unicode emojis), not textInput.text

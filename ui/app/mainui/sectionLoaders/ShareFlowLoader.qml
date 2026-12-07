@@ -7,6 +7,7 @@ import StatusQ.Core.Utils as SQUtils
 import StatusQ.Popups.Dialog
 
 import AppLayouts.stores as AppStores
+import AppLayouts.Chat.controls
 import AppLayouts.Chat.stores as ChatStores
 
 import mainui
@@ -123,6 +124,16 @@ Loader {
         }
 
         onClosed: root.active = false
+
+        ChatInputInlineLinks {
+            chatInput: sharePicker.input
+            // The shared text goes to chats picked later; the open chat's
+            // module resolves message and thread links as well.
+            messageStore: ChatStores.MessageStore {
+                messageModule: root.rootChatStore?.activeChatContentModule?.messagesModule ?? null
+            }
+            contactsModel: root.rootChatStore?.contactsModel ?? null
+        }
 
         function restart() {
             sharePicker.reset()
