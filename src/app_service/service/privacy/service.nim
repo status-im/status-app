@@ -47,7 +47,9 @@ QtObject:
     result.accountsService = accountsService
 
   proc init*(self: Service) =
-    discard
+    self.events.on(accounts_service.SIGNAL_CONVERTING_PROFILE_KEYPAIR) do(e: Args):
+      if accounts_service.ResultArgs(e).success:
+        self.settingsService.onProfileKeypairConverted()
 
   proc onChangeDatabasePasswordResponse(self: Service, responseStr: string) {.slot.} =
     let res = operationResult(responseStr)

@@ -407,6 +407,7 @@ proc start*(self: AppController, firstSession: bool): Result[void, string] =
 
 proc load(self: AppController) =
   self.settingsService.init()
+  self.privacyService.init()
 
   self.mergeLegacyPublicKeySettings()
   self.buildAndRegisterUserProfile()

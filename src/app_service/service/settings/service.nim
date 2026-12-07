@@ -88,6 +88,19 @@ QtObject:
     result.notifExemptionsCache = initTable[string, NotificationsExemptions]()
     result.QObject.setup
 
+  proc clearCachedMnemonic(self: Service) =
+    self.settings.mnemonic = ""
+    self.events.emit(SIGNAL_MNEMONIC_REMOVED, Args())
+
+  proc setCachedProfileMigrationNeeded(self: Service, value: bool) =
+    self.settings.profileMigrationNeeded = value
+    self.events.emit(SIGNAL_PROFILE_MIGRATION_NEEDED_UPDATED, SettingsBoolValueArgs(value: value))
+
+  # status-go updates these in the DB on keypair conversion (either direction), without a settings signal
+  proc onProfileKeypairConverted*(self: Service) =
+    self.clearCachedMnemonic()
+    self.setCachedProfileMigrationNeeded(false)
+
   proc parseSettingsField(self: Service, settingsField: SettingsFieldDto) =
     case settingsField.name
     of KEY_CURRENCY:
@@ -103,11 +116,9 @@ QtObject:
       self.settings.bio = settingsField.value.getStr
       self.events.emit(SIGNAL_BIO_UPDATED, SettingsTextValueArgs(value: self.settings.bio))
     of KEY_MNEMONIC:
-      self.settings.mnemonic = ""
-      self.events.emit(SIGNAL_MNEMONIC_REMOVED, Args())
+      self.clearCachedMnemonic()
     of PROFILE_MIGRATION_NEEDED:
-      self.settings.profileMigrationNeeded = settingsField.value.getBool
-      self.events.emit(SIGNAL_PROFILE_MIGRATION_NEEDED_UPDATED, SettingsBoolValueArgs(value: self.settings.profileMigrationNeeded))
+      self.setCachedProfileMigrationNeeded(settingsField.value.getBool)
     of KEY_AUTO_APPLY_KEYPAIR_MIGRATIONS:
       self.settings.autoApplyKeypairMigrations = settingsField.value.getBool
       self.events.emit(SIGNAL_AUTO_APPLY_KEYPAIR_MIGRATIONS_UPDATED, SettingsBoolValueArgs(value: self.settings.autoApplyKeypairMigrations))
