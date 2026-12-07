@@ -103,13 +103,26 @@ Item {
                             active: !!replyDetails.unparsedText && replyDetails.contentType !== StatusMessage.ContentType.Sticker
                             visible: active
                             sourceComponent: ChatSingleLineTextItem {
+                                id: replyText
+
                                 objectName: "StatusMessage_replyDetails_textMessage"
                                 appearance: root.appearance
                                 clip: true
                                 edited: root.replyDetails.isEdited
-                                // Inline links show as their labels; their icons don't fit a preview line.
-                                segments: InlineLinkUtils.segments(root.replyDetails.textSegments,
-                                                                   InlineLinkUtils.definitions(root.replyDetails.inlineLinks))
+                                segments: replyLinks.item ? replyLinks.item.segments
+                                                          : root.replyDetails.textSegments
+
+                                // Inline links show as their labels with their icons.
+                                Loader {
+                                    id: replyLinks
+
+                                    active: Object.keys(root.replyDetails.inlineLinks).length > 0
+                                    sourceComponent: StatusInlineLinkSupport {
+                                        textItem: replyText
+                                        sourceSegments: root.replyDetails.textSegments
+                                        links: root.replyDetails.inlineLinks
+                                    }
+                                }
                             }
                         }
 

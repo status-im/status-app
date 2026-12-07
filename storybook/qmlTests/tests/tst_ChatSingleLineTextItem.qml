@@ -593,6 +593,53 @@ Item {
             const item = create("😎😎")
             verify(item.contentHeight < 40)
         }
+        // An inline link's label reserves room for its icons, and reports
+        // where they sit for QML to place them.
+        function test_inlineLinkIcons() {
+            const item = create("")
+            const label = "Status \u203a general"
+            item.segments = [{text: "See "},
+                             {text: label, href: "https://status.app/cc/x", mention: true,
+                              inlineIconOffsets: [0, label.length]},
+                             {text: " now"}]
+            compare(item.text, "See " + label + " now")
+            compare(item.inlineIconCount, 2)
+            const rects = item.inlineIconRects
+            compare(rects[0].href, "https://status.app/cc/x")
+            compare(rects[0].iconIndex, 0)
+            compare(rects[1].iconIndex, 1)
+            for (const placement of rects) {
+                verify(placement.rect.width > 0)
+                compare(placement.rect.width, placement.rect.height)
+                verify(placement.rect.y >= 0)
+                verify(placement.rect.y + placement.rect.height <= item.height + 0.5)
+            }
+            verify(rects[1].rect.x > rects[0].rect.x + rects[0].rect.width)
+            // The icon room widens the label.
+            const plain = create("See " + label + " now")
+            verify(item.implicitWidth > plain.implicitWidth + 2 * rects[0].rect.width - 1)
+
+            // An icon the elision cuts off is left out, and comes back.
+            item.width = rects[1].rect.x
+            compare(item.inlineIconCount, 1)
+            item.width = 900
+            compare(item.inlineIconCount, 2)
+
+            item.segments = MarkdownUtils.toChatTextSegments("plain", {})
+            compare(item.inlineIconCount, 0)
+        }
+
+        function test_inlineLinkIconsFollowRightToLeftAlignment() {
+            const item = create("")
+            item.segments = [{text: "\u05e9\u05dc\u05d5\u05dd "},
+                             {text: "Status", href: "https://status.app/cc/x", mention: true, inlineIconOffsets: [0]}]
+            compare(item.inlineIconCount, 1)
+            const x = item.inlineIconRects[0].rect.x
+            item.width = 600
+            tryCompare(item, "inlineIconCount", 1)
+            fuzzyCompare(item.inlineIconRects[0].rect.x, x - 300, 1)
+        }
+
         function test_continuousResize() {
             const item = create("**Bold text** with a 👨‍👩‍👧‍👦 family and `code`, plus a long ending")
             for (const direction of [1, -1]) {

@@ -18,6 +18,11 @@ class ChatSingleLineTextItem : public QQuickItem
     Q_PROPERTY(QString displayedText READ displayedText NOTIFY displayedTextChanged)
     Q_PROPERTY(bool truncated READ truncated NOTIFY truncatedChanged)
     Q_PROPERTY(qreal contentHeight READ contentHeight NOTIFY contentHeightChanged)
+    // Where the icons of the inline links (segments with inlineIconOffsets)
+    // sit, for QML to place them, as ChatTextItem gives them:
+    // [{ href, iconIndex, rect }]. An icon the elision cuts off is left out.
+    Q_PROPERTY(QVariantList inlineIconRects READ inlineIconRects NOTIFY inlineIconRectsChanged)
+    Q_PROPERTY(int inlineIconCount READ inlineIconCount NOTIFY inlineIconCountChanged)
 public:
     explicit ChatSingleLineTextItem(QQuickItem* parent = nullptr);
     ~ChatSingleLineTextItem() override;
@@ -32,6 +37,8 @@ public:
     QString displayedText() const { return m_layout.text(); }
     bool truncated() const { return m_truncated; }
     qreal contentHeight() const { return implicitHeight(); }
+    QVariantList inlineIconRects() const { return m_inlineIconRects; }
+    int inlineIconCount() const { return int(m_inlineIconRects.size()); }
 signals:
     void appearanceChanged();
     void segmentsChanged();
@@ -40,6 +47,8 @@ signals:
     void displayedTextChanged();
     void truncatedChanged();
     void contentHeightChanged();
+    void inlineIconRectsChanged();
+    void inlineIconCountChanged();
 
 protected:
     QSGNode* updatePaintNode(QSGNode*, UpdatePaintNodeData*) override;
@@ -59,6 +68,15 @@ private:
     // Whether the text was cut at the preview length: then always elided.
     bool m_capped = false;
     qreal shape(int length, bool ellipsis);
+    // Where the line is drawn: at the right edge when right-to-left, on the shared baseline.
+    QPointF linePosition() const;
+    void updateInlineIconRects();
+    // The space an icon takes in m_text, and the inline link it belongs to.
+    struct InlineIcon { int position; QString href; int index; };
+    QList<InlineIcon> m_inlineIcons;
+    QVariantList m_inlineIconRects;
+    // How much of m_text the layout holds, as last shaped.
+    int m_shapedLength = 0;
     QList<ChatTextSegment> m_segments = {};
     bool m_edited = false;
     QString m_text;
