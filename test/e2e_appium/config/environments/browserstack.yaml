@@ -41,8 +41,6 @@ device_defaults:
     orientation: "PORTRAIT"
     appium:unicodeKeyboard: true
     appium:resetKeyboard: true
-    # Existing tests start from Welcome
-    appium:optionalIntentArguments: "--es STATUS_TEST_ZERO_ONBOARDING 0"
 
 
 devices:
@@ -89,10 +87,6 @@ devices:
         platformName: "iOS"
         automationName: "XCUITest"
         autoAcceptAlerts: true
-        # Existing tests start from Welcome (honoured by builds made with STATUSQ_TESTMODE=true)
-        appium:processArguments:
-          env:
-            STATUS_TEST_ZERO_ONBOARDING: "0"
         platformVersion: "16"
         deviceName: "iPad 10th"
     - id: "ipad_air_6th_gen_ios_18"
@@ -102,10 +96,6 @@ devices:
         platformName: "iOS"
         automationName: "XCUITest"
         autoAcceptAlerts: true
-        # Existing tests start from Welcome (honoured by builds made with STATUSQ_TESTMODE=true)
-        appium:processArguments:
-          env:
-            STATUS_TEST_ZERO_ONBOARDING: "0"
         platformVersion: "18"
         deviceName: "iPad Air (6th generation)"
     - id: "iphone_15_ios_17"
@@ -115,10 +105,6 @@ devices:
         platformName: "iOS"
         automationName: "XCUITest"
         autoAcceptAlerts: true
-        # Existing tests start from Welcome (honoured by builds made with STATUSQ_TESTMODE=true)
-        appium:processArguments:
-          env:
-            STATUS_TEST_ZERO_ONBOARDING: "0"
         platformVersion: "17"
         deviceName: "iPhone 15"
 

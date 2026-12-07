@@ -2,27 +2,8 @@ import std/[options, sequtils]
 
 from app_service/service/accounts/dto/accounts import AccountDto
 
-const ZERO_ONBOARDING_TEST_SWITCH* = "STATUS_TEST_ZERO_ONBOARDING"
-
-proc zeroOnboardingTestSwitch*(value: string, honoured: bool): Option[bool] =
-  ## An automated test's choice for this launch: "0" off, "1" on; none otherwise.
-  if not honoured:
-    return none(bool)
-  case value
-  of "0": some(false)
-  of "1": some(true)
-  else: none(bool)
-
-proc zeroOnboardingBlockedBy*(flagEnabled, testEnvironment, coldStart: bool,
-    profileCount: Option[int], testSwitch = none(bool)): string =
+proc zeroOnboardingBlockedBy*(coldStart: bool, profileCount: Option[int]): string =
   ## Why the app may not create a zero-onboarded profile, or "" when it may.
-  ## Test runs drive the Welcome screen from an empty data dir, so they never do.
-  if not flagEnabled:
-    return "feature flag off"
-  if testSwitch == some(false):
-    return "test switch off"
-  if testEnvironment and testSwitch != some(true):
-    return "test mode"
   if not coldStart:
     return "not at process start"
   if profileCount.isNone:

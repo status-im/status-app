@@ -5,8 +5,6 @@ main app, without asking anything. The profile has a generated password that is 
 stored; its data key (DEK) is kept in secure storage as a "Stay logged in" credential, and every
 start logs in with it.
 
-It is on by default; `FLAG_ZERO_ONBOARDING=0` turns it off (see [Switches](#switches)).
-
 Until the user sets a password, the profile is limited: no Sign out and no Password settings,
 anything that needs authentication or signing asks to create a password first (Keycard key pairs
 keep their PIN), and the full address of the user's own accounts is hidden (elided, copy and
@@ -22,27 +20,6 @@ the logged-in, still marked profile: `SetZeroOnboardedProfilePassword` and
 `ExportZeroOnboardedSessionDEK` (stores the credential again if it was never saved, e.g. the
 Android UI process stopped during creation).
 
-## Switches
-
-| Switch | Values | Where it applies |
-| --- | --- | --- |
-| `FLAG_ZERO_ONBOARDING` | `1` (default), `0` | Kill switch. Read at runtime on desktop; fixed at build time on Android and iOS (pass it to `make mobile-run` / the mobile build). |
-| `STATUS_TEST_ZERO_ONBOARDING` | `0` off, `1` on | For automated tests, one launch. Honoured only in desktop test mode (`STATUS_RUNTIME_TEST_MODE=1`) and in mobile builds made with `STATUSQ_TESTMODE=true`; ignored everywhere else. `1` never overrides the flag or an existing profile. |
-
-Test mode (`STATUS_RUNTIME_TEST_MODE=1`) turns zero-onboarding off unless the test switch says `1`.
-
-The existing e2e tests run with it off:
-
-- **Desktop**: the launch is always in test mode (`test/e2e/driver/aut.py`).
-- **Android**: Appium passes the switch as an intent extra of the same name
-  (`--es STATUS_TEST_ZERO_ONBOARDING 0`, `test/e2e_appium/config`); the app keeps the last value
-  for relaunches of the same install.
-- **iOS**: Appium passes it in the launch environment (`appium:processArguments` `env`), for the
-  launches the session starts. The CI iOS build is not made with `STATUSQ_TESTMODE=true`, so it
-  ignores the switch: run the iOS e2e tests against a build made with `STATUSQ_TESTMODE=true` or
-  with `FLAG_ZERO_ONBOARDING=0`, otherwise they start in the silently created profile instead of
-  Welcome.
-
 ## Trying it locally
 
 It needs working secure storage, otherwise the app shows Welcome as before:
@@ -52,7 +29,7 @@ It needs working secure storage, otherwise the app shows Welcome as before:
 - **Linux**: an unlocked Secret Service keyring (GNOME Keyring / KWallet). A locked keyring refuses
   the test write, so the app shows Welcome.
 - **Windows**: works out of the box (DPAPI).
-- **Android / iOS**: build with the flag on (the default), e.g. `make mobile-run`.
+- **Android / iOS**: e.g. `make mobile-run`.
 
 Start with an empty data dir, e.g. `make run-macos-signed ARGS="-d=/tmp/zero-onboarding"`.
 To start over, quit and remove that dir. On Android, clear the app data
@@ -69,8 +46,6 @@ profile at start:
 
 | Reason | Meaning |
 | --- | --- |
-| `feature flag off` | `FLAG_ZERO_ONBOARDING=0`, or a mobile build made with it off |
-| `test mode` / `test switch off` | an automated-test launch |
 | `a profile exists` | any profile, zero-onboarded or not, is already on the device |
 | `not at process start` | a sign-out back to Welcome in the same run |
 | `profiles could not be listed` | the accounts list failed to load |
