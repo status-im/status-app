@@ -6,6 +6,8 @@ import QtQml
 // icons placed in it. Shared by every place that shows inline links, so a
 // link reads the same in a sent message and in the chat input.
 QtObject {
+    id: root
+
     // link: { title, image?, emoji?, path?: [{ text, icon? }], trailingIcons?: [iconName | {image}] }
     // Avatar + title are followed by optional breadcrumb entries and end icons.
     //
@@ -34,6 +36,39 @@ QtObject {
             icons.push(typeof trailing[i] === "string" ? {icon: trailing[i], filled: true} : trailing[i])
         }
         return {text, offsets, icons}
+    }
+
+    // URL -> definition() of each resolved link in `links` (URL -> link)
+    // that can be shown inline.
+    function definitions(links) {
+        const result = {}
+        for (const url of Object.keys(links ?? {})) {
+            const definition = root.definition(links[url])
+            if (definition)
+                result[url] = definition
+        }
+        return result
+    }
+
+    // `sourceSegments` with each bare link that has a definition in
+    // `definitions` shown as its label, styled as a mention. The label keeps
+    // the URL for copying, and inlineIconOffsets places the icons in it.
+    function segments(sourceSegments, definitions) {
+        if (!Object.keys(definitions).length)
+            return sourceSegments
+        return sourceSegments.map(segment => {
+            const definition = definitions[segment.href]
+            if (!segment.href || !definition || segment.explicitLink || segment.code || segment.codeBlock)
+                return segment
+            return Object.assign({}, segment, {
+                text: definition.text,
+                copyText: segment.href,
+                inlineIconOffsets: definition.offsets,
+                mention: true,
+                bold: true,
+                underline: false
+            })
+        })
     }
 
     function singleLine(text: string): string {

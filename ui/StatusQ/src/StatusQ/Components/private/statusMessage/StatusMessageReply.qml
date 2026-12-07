@@ -107,7 +107,9 @@ Item {
                                 appearance: root.appearance
                                 clip: true
                                 edited: root.replyDetails.isEdited
-                                segments: root.replyDetails.textSegments
+                                // Inline links show as their labels; their icons don't fit a preview line.
+                                segments: InlineLinkUtils.segments(root.replyDetails.textSegments,
+                                                                   InlineLinkUtils.definitions(root.replyDetails.inlineLinks))
                             }
                         }
 
