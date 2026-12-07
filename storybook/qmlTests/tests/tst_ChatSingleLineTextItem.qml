@@ -347,6 +347,23 @@ Item {
             verify(colorPixels(image, Qt.color("magenta")) > 2)
             verify(colorPixels(image, Qt.color("yellow")) > 20)
         }
+        // An inline link's label takes the inline link colours, a mention the
+        // mention ones, so a quote shows an inline link as its message does.
+        function test_inlineLinkColorsApartFromMentions() {
+            const item = create("", {width: 400, mentionColor: "black", mentionBackground: "lime",
+                                     inlineLinkColor: "black", inlineLinkBackground: "red"})
+            item.segments = [{text: "@alice", href: "//0xabc", mention: true}, {text: " "},
+                             {text: "Status", href: "https://status.app/cc/x", mention: true, inlineIconOffsets: [0]}]
+            let image = grabImage(item)
+            verify(colorPixels(image, Qt.color("lime")) > 20)
+            verify(colorPixels(image, Qt.color("red")) > 20)
+            item.appearance.inlineLinkBackground = "blue"
+            image = grabImage(item)
+            compare(colorPixels(image, Qt.color("red")), 0)
+            verify(colorPixels(image, Qt.color("blue")) > 20)
+            verify(colorPixels(image, Qt.color("lime")) > 20)
+        }
+
         // The horizontal extent of the painted text, in item coordinates.
         function inkExtent(item) {
             const image = grabImage(item)

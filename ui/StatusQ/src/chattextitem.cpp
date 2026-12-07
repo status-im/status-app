@@ -95,15 +95,15 @@ struct FramePaintKey {
 struct BackgroundPaintKey {
     quint64 revision;
     QString hoveredLink, highlightedLink;
-    KeyColor highlight, mention;
+    KeyColor highlight, mention, inlineLink;
     qreal inlineLinkRadius;
     qreal devicePixelRatio;
 
     bool operator==(const BackgroundPaintKey& other) const {
-        return std::tie(revision, hoveredLink, highlightedLink, highlight, mention, inlineLinkRadius,
-                        devicePixelRatio)
+        return std::tie(revision, hoveredLink, highlightedLink, highlight, mention, inlineLink,
+                        inlineLinkRadius, devicePixelRatio)
                 == std::tie(other.revision, other.hoveredLink, other.highlightedLink,
-                            other.highlight, other.mention, other.inlineLinkRadius,
+                            other.highlight, other.mention, other.inlineLink, other.inlineLinkRadius,
                             other.devicePixelRatio);
     }
 };
@@ -586,7 +586,10 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
         const auto role = ChatTextFormat::foregroundRole(segment, quoteLevelOf(cursor.block()));
         // The mention background is painted by the item, under the text.
         if (segment.mention()) format.setProperty(MentionProperty, true);
-        if (role == ChatTextFormat::ForegroundRole::Mention) format.setForeground(m_appearance->mentionColor());
+        // An inline link's label takes the inline link colour, a mention the mention one.
+        const bool inlineLink = !segment.inlineIconOffsets.isEmpty();
+        if (role == ChatTextFormat::ForegroundRole::Mention)
+            format.setForeground(inlineLink ? m_appearance->inlineLinkColor() : m_appearance->mentionColor());
         else if (role == ChatTextFormat::ForegroundRole::Link) format.setForeground(m_appearance->linkColor());
         else if (role == ChatTextFormat::ForegroundRole::Quote) format.setForeground(m_appearance->quoteColor());
 
@@ -647,7 +650,7 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
                                   !segment.inlineIconOffsets.isEmpty()});
         int kinds = 0;
         if (role == ChatTextFormat::ForegroundRole::Mention)
-            kinds |= MentionForegroundAppearance;
+            kinds |= inlineLink ? InlineLinkForegroundAppearance : MentionForegroundAppearance;
         else if (role == ChatTextFormat::ForegroundRole::Quote)
             kinds |= QuoteAppearance;
         if (role == ChatTextFormat::ForegroundRole::Link)
@@ -1886,7 +1889,7 @@ QVector<ChatTextItem::InlineBackground> ChatTextItem::computeInlineBackgrounds()
 {
     QVector<InlineBackground> backgrounds;
     const QColor highlight = m_appearance->hoverHighlightColor();
-    const QColor mention = m_appearance->mentionBackground();
+    const QColor background = m_appearance->inlineLinkBackground();
 
     for (const auto& span : m_inlineSpans) {
         if (!span.pill)
@@ -1900,7 +1903,7 @@ QVector<ChatTextItem::InlineBackground> ChatTextItem::computeInlineBackgrounds()
         const QString& href = m_segments.at(span.segmentIndex).href;
         const bool highlighted = highlight.isValid() && !href.isEmpty()
                 && (href == m_hoveredLink || href == m_highlightedLink);
-        const QColor color = highlighted ? highlight : mention;
+        const QColor color = highlighted ? highlight : background;
         const int spanStart = span.start - block.position();
         const int spanEnd = span.end - block.position();
 
@@ -2075,6 +2078,7 @@ QSGNode* ChatTextItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
     const BackgroundPaintKey backgroundKey{m_layoutRevision, m_hoveredLink, m_highlightedLink,
                                            m_appearance->hoverHighlightColor(),
                                            m_appearance->mentionBackground(),
+                                           m_appearance->inlineLinkBackground(),
                                            m_appearance->inlineLinkRadius(), devicePixelRatio};
     if (!root->backgroundKey || !(*root->backgroundKey == backgroundKey)) {
         root->backgroundKey = backgroundKey;
@@ -2321,7 +2325,14 @@ void ChatTextItem::applyAppearance(ChatTextAppearance::Change change)
         });
         break;
     }
+    case ChatTextAppearance::InlineLinkColor: {
+        updateAppearance(InlineLinkForegroundAppearance, [this](QTextCharFormat& format) {
+            format.setForeground(m_appearance->inlineLinkColor());
+        });
+        break;
+    }
     case ChatTextAppearance::MentionBackground:
+    case ChatTextAppearance::InlineLinkBackground:
     case ChatTextAppearance::InlineLinkRadius: {
         update();
         break;

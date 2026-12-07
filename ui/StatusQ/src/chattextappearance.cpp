@@ -258,6 +258,24 @@ void ChatTextAppearance::setMentionBackground(const QColor& value)
     emit changed(MentionBackground);
 }
 
+void ChatTextAppearance::setInlineLinkColor(const QColor& value)
+{
+    if (m_inlineLinkColor == value)
+        return;
+    m_inlineLinkColor = value;
+    emit inlineLinkColorChanged();
+    emit changed(InlineLinkColor);
+}
+
+void ChatTextAppearance::setInlineLinkBackground(const QColor& value)
+{
+    if (m_inlineLinkBackground == value)
+        return;
+    m_inlineLinkBackground = value;
+    emit inlineLinkBackgroundChanged();
+    emit changed(InlineLinkBackground);
+}
+
 void ChatTextAppearance::setQuoteColor(const QColor& value)
 {
     if (m_quoteColor == value)
@@ -316,5 +334,9 @@ ChatTextAppearance::Changes ChatTextAppearance::differences(const ChatTextAppear
         changes |= EditedMarkerText;
     if (m_inlineLinkRadius != other.m_inlineLinkRadius)
         changes |= InlineLinkRadius;
+    if (m_inlineLinkColor != other.m_inlineLinkColor)
+        changes |= InlineLinkColor;
+    if (m_inlineLinkBackground != other.m_inlineLinkBackground)
+        changes |= InlineLinkBackground;
     return changes;
 }
