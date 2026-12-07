@@ -17,3 +17,4 @@ SearchEngineModal 1.0 SearchEngineModal.qml
 ExemptionNotificationsModal 1.0 ExemptionNotificationsModal.qml
 FleetsModal 1.0 FleetsModal.qml
 ResyncFromDevicePopup 1.0 ResyncFromDevicePopup.qml
+ResyncFromDevicePopupInstance 1.0 ResyncFromDevicePopupInstance.qml

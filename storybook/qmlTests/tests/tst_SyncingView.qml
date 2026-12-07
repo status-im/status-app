@@ -46,6 +46,7 @@ Item {
                 }
 
                 readonly property bool isDeviceSetup: false
+                readonly property bool resyncInProgress: false
                 readonly property int localPairingState: Constants.LocalPairingState.Idle
                 readonly property int localPairingErrorCode: Constants.LocalPairingErrorCode.None
                 readonly property string localPairingError: ""

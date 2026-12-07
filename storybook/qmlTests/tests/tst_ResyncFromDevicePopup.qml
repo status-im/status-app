@@ -63,6 +63,19 @@ Item {
             verify(!doneButton().enabled)
         }
 
+        function test_scannedCodeStartsOnceAndUsesExistingErrorHandling() {
+            controlUnderTest.startResync("cs-code")
+            controlUnderTest.startResync("another-code")
+            compare(resyncRequestedSpy.count, 1)
+            compare(resyncRequestedSpy.signalArguments[0][0], "cs-code")
+
+            controlUnderTest.localPairingErrorCode = Constants.LocalPairingErrorCode.DifferentProfile
+            controlUnderTest.localPairingState = Constants.LocalPairingState.Error
+            tryCompare(errorText(), "visible", true)
+            compare(errorText().text, qsTr("Can't pair different Status profiles"))
+            verify(!findChild(controlUnderTest.contentItem, "syncQrLoader").active)
+        }
+
         function test_differentProfileErrorIsShownOnScannerForFourSeconds() {
             const scanner = findChild(controlUnderTest.contentItem, "syncQrLoader")
             verify(scanner.active)
@@ -128,6 +141,7 @@ Item {
             verify(controlUnderTest.footer.visible)
             verify(!doneButton().enabled)
             proceed("another-code")
+            controlUnderTest.startResync("another-scanned-code")
             compare(resyncRequestedSpy.count, 0)
 
             controlUnderTest.resyncInProgress = false

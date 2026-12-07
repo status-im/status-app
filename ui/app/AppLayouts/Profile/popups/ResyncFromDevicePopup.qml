@@ -35,6 +35,10 @@ StatusDialog {
 
     signal resyncRequested(string connectionString)
 
+    function startResync(connectionString) {
+        d.proceed(connectionString)
+    }
+
     width: 480
     padding: Theme.padding
 
@@ -99,7 +103,7 @@ StatusDialog {
                 qrScanningEnabled: !errorTimer.running
 
                 onDisplayInstructions: Global.openPopup(instructionsPopup)
-                onProceed: (connectionString) => d.proceed(connectionString)
+                onProceed: (connectionString) => root.startResync(connectionString)
             }
 
             StatusBaseText {

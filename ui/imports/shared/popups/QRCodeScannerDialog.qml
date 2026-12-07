@@ -19,6 +19,7 @@ StatusDialog {
 
     // Property used in to simulate permission statuses
     property alias cameraPermissionDenied: qrCodeScanner.cameraPermissionDenied
+    property var validatePairingCode: (tag) => false
 
     width: 360
     fillHeightOnBottomSheet: true
@@ -41,7 +42,8 @@ StatusDialog {
     enum TagType {
         Link,
         Address,
-        WCUri
+        WCUri,
+        PairingCode
     }
 
     QtObject {
@@ -100,7 +102,6 @@ StatusDialog {
                         name: "isValidQR"
                         errorMessage: qsTr("We cannot read that QR code.")
                         validate: function (tag) {
-                            // We accept URLs, addresses and WalletConnect URIs
                             if (Utils.isURL(tag)) {
                                 d.validTagType = QRCodeScannerDialog.TagType.Link
                                 return true
@@ -111,6 +112,10 @@ StatusDialog {
                             }
                             if (DAppsHelpers.validURI(tag)) {
                                 d.validTagType = QRCodeScannerDialog.TagType.WCUri
+                                return true
+                            }
+                            if (root.validatePairingCode(tag)) {
+                                d.validTagType = QRCodeScannerDialog.TagType.PairingCode
                                 return true
                             }
                             return false
