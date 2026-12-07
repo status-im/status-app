@@ -29,6 +29,9 @@ method updateChatFetchMoreMessages*(self: AccessInterface) {.base.} =
 method newMessagesLoaded*(self: AccessInterface, messages: seq[MessageDto], reactions: seq[ReactionDto]) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method reloadMessageHistory*(self: AccessInterface) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method onReactionAdded*(self: AccessInterface, messageId: string, emoji: string, reactionId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 

@@ -12,6 +12,7 @@ import ../chat/service as chat_service
 import ../token/service as token_service
 import ../network/service as network_service
 import ../wallet_account/service as wallet_account_service
+import ../devices/service as devices_service
 import ./dto/message as message_dto
 import ./dto/pinned_message as pinned_msg_dto
 import ./dto/reaction as reaction_dto
@@ -72,6 +73,7 @@ const SIGNAL_MESSAGE_EDITED* = "messageEdited"
 const SIGNAL_ENVELOPE_SENT* = "envelopeSent"
 const SIGNAL_ENVELOPE_EXPIRED* = "envelopeExpired"
 const SIGNAL_RELOAD_MESSAGES* = "reloadMessages"
+const SIGNAL_MESSAGE_HISTORY_INVALIDATED* = "messageHistoryInvalidated"
 const SIGNAL_URLS_UNFURLED* = "urlsUnfurled"
 const SIGNAL_GET_MESSAGE_FINISHED* = "getMessageFinished"
 const SIGNAL_URLS_UNFURLING_PLAN_READY* = "urlsUnfurlingPlanReady"
@@ -242,6 +244,7 @@ QtObject:
     msgCursor: Table[string, MessageCursor]
     threadMsgCursor: Table[string, MessageCursor]
     pinnedMsgCursor: Table[string, MessageCursor]
+    historyGeneration: int
     numOfPinnedMessagesPerChat: Table[string, int] # [chat_id, num_of_pinned_messages]
     chatThreadsByParentIdByChat: Table[string, Table[string, ThreadDto]]
     chatThreadListsLoadedChats: HashSet[string]
@@ -489,6 +492,11 @@ QtObject:
     self.threadMsgCursor = initTable[string, MessageCursor]()
     self.pinnedMsgCursor = initTable[string, MessageCursor]()
 
+  proc invalidateResyncedHistory(self: Service) =
+    inc self.historyGeneration
+    self.resetAllMessageCursors()
+    self.events.emit(SIGNAL_MESSAGE_HISTORY_INVALIDATED, Args())
+
   proc getThreadMessageCursorKey(self: Service, chatId: string, threadId: string): string =
     return chatId & ":" & threadId
 
@@ -565,6 +573,7 @@ QtObject:
       slot: "onAsyncLoadMoreMessagesForChat",
       chatId: chatId,
       msgCursor: msgCursorValue,
+      historyGeneration: self.historyGeneration,
       limit: if(limit <= MESSAGES_PER_PAGE_MAX): limit else: MESSAGES_PER_PAGE_MAX
     )
 
@@ -634,6 +643,7 @@ QtObject:
       threadId: threadId,
       parentMessageId: threadId,
       msgCursor: msgCursorValue,
+      historyGeneration: self.historyGeneration,
       limit: if(limit <= MESSAGES_PER_PAGE_MAX): limit else: MESSAGES_PER_PAGE_MAX,
     )
 
@@ -769,6 +779,7 @@ QtObject:
       slot: "onAsyncLoadPinnedMessagesForChat",
       chatId: chatId,
       msgCursor: pinnedMsgCursorValue,
+      historyGeneration: self.historyGeneration,
       limit: MESSAGES_PER_PAGE_MAX
     )
 
@@ -1046,6 +1057,9 @@ QtObject:
     self.events.on(SignalType.LocalMessageBackupDone.event) do(e: Args):
       self.resetAllMessageCursors()
 
+    self.events.on(devices_service.SIGNAL_DEVICE_RESYNC_COMPLETED) do(e: Args):
+      self.invalidateResyncedHistory()
+
   proc getTransactionDetails*(self: Service, message: MessageDto): (string, string) =
     let chainIds = self.networkService.getCurrentNetworksChainIds()
     var token = self.tokenService.getTokenByChainAddress(chainIds[0], ZERO_ADDRESS)
@@ -1075,6 +1089,9 @@ QtObject:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "load pinned messages response is not a json object")
+
+      if responseObj{"historyGeneration"}.getInt() != self.historyGeneration:
+        return
 
       let errorString = responseObj{"error"}.getStr()
       if errorString != "":
@@ -1123,6 +1140,9 @@ QtObject:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "load more messages response is not a json object")
+
+      if responseObj{"historyGeneration"}.getInt() != self.historyGeneration:
+        return
 
       # before the error: a failed request is answered for its chat too
       discard responseObj.getProp("chatId", chatId)
@@ -1272,6 +1292,9 @@ QtObject:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "load thread messages response is not a json object")
+
+      if responseObj{"historyGeneration"}.getInt() != self.historyGeneration:
+        return
 
       discard responseObj.getProp("chatId", chatId)
       discard responseObj.getProp("threadId", threadId)

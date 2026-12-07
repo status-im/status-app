@@ -55,6 +55,7 @@ const SIGNAL_UPDATE_DEVICE* = "updateDevice"
 const SIGNAL_DEVICES_LOADED* = "devicesLoaded"
 const SIGNAL_ERROR_LOADING_DEVICES* = "devicesErrorLoading"
 const SIGNAL_LOCAL_PAIRING_STATUS_UPDATE* = "localPairingStatusUpdate"
+const SIGNAL_DEVICE_RESYNC_COMPLETED* = "deviceResyncCompleted"
 const SIGNAL_INSTALLATION_NAME_UPDATED* = "installationNameUpdated"
 const SIGNAL_PAIRING_FALLBACK_COMPLETED* = "pairingFallbackCompleted"
 const SIGNAL_BACKUP_COMPLETED* = "backupCompleted"
@@ -331,6 +332,7 @@ QtObject:
       action: ActionPairingInstallation,
       accountData: LocalPairingAccountData(),
     ))
+    self.events.emit(SIGNAL_DEVICE_RESYNC_COMPLETED, Args())
     self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
 
   # Receives all data of another device of the logged in profile, from that device's sync code,

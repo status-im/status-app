@@ -28,6 +28,7 @@ type
     parentMessageId: string
     msgCursor: string
     limit: int
+    historyGeneration: int
 
   AsyncFetchChatThreadsForChatsTaskArg = ref object of QObjectTaskArg
     chatIds: seq[string]
@@ -65,6 +66,7 @@ proc asyncFetchChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
     var responseJson = %*{
       "chatId": arg.chatId,
       "threadId": arg.threadId,
+      "historyGeneration": arg.historyGeneration,
     }
 
     # handle messages
@@ -137,6 +139,7 @@ proc asyncFetchChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
     arg.finish(%* {
       "chatId": arg.chatId,
       "threadId": arg.threadId,
+      "historyGeneration": arg.historyGeneration,
       "error": e.msg,
     })
 
@@ -312,7 +315,8 @@ proc asyncFetchPinnedChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
 
   try:
     var responseJson = %*{
-      "chatId": arg.chatId
+      "chatId": arg.chatId,
+      "historyGeneration": arg.historyGeneration,
     }
     # handle pinned messages
     var pinnedMsgArr: JsonNode
@@ -351,6 +355,7 @@ proc asyncFetchPinnedChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
   except Exception as e:
     arg.finish(%* {
       "chatId": arg.chatId,
+      "historyGeneration": arg.historyGeneration,
       "error": e.msg,
     })
 
