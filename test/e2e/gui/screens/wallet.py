@@ -435,8 +435,13 @@ class WalletAccountView(QObject):
         self._collectibles_view.wait_until_appears(timeout_msec)
 
         def collectibles_loaded():
-            items = driver.find_all(self._collectible_item.real_name)
-            if any(getattr(item, 'isLoading', False) for item in items):
+            try:
+                items = driver.find_all(self._collectible_item.real_name)
+                if any(getattr(item, 'isLoading', False) for item in items):
+                    return False
+            except driver.InspectorError as err:
+                if 'Object not found' not in str(err):
+                    raise
                 return False
             if items:
                 return True
