@@ -310,10 +310,10 @@ Item {
     }
 
     TestCase {
-        name: "Utils_embeddedStatusUrls"
+        name: "Utils_bareStatusUrls"
 
         function urls(text) {
-            return Utils.embeddedStatusUrls(MarkdownUtils.toChatTextSegments(text, {}))
+            return Utils.bareStatusUrls(MarkdownUtils.toChatTextSegments(text, {}))
         }
 
         function test_mayContainStatusLink() {
@@ -331,7 +331,7 @@ Item {
                 {tag: "embedded", text: "See " + profile + " now", urls: [profile]},
                 {tag: "in order, each once", text: channel + " and " + profile + " " + channel,
                     urls: [channel, profile]},
-                {tag: "only a link", text: " " + profile + " ", urls: []},
+                {tag: "only a link", text: " " + profile + " ", urls: [profile]},
                 {tag: "labelled", text: "a [" + profile + "](" + profile + ") b", urls: []},
                 {tag: "inline code", text: "a `" + profile + "` b", urls: []},
                 {tag: "code block", text: "a\n```\n" + profile + "\n```", urls: []},
@@ -342,6 +342,23 @@ Item {
 
         function test_picksBareStatusLinks(data) {
             compare(urls(data.text), data.urls)
+        }
+
+        function test_standaloneStatusUrl_data() {
+            const profile = "https://status.app/u#key"
+            return [
+                {tag: "only the link", text: " " + profile + " ", url: profile},
+                {tag: "bold", text: "**" + profile + "**", url: profile},
+                {tag: "with text", text: "See " + profile, url: ""},
+                {tag: "twice", text: profile + " " + profile, url: ""},
+                {tag: "labelled", text: "[" + profile + "](" + profile + ")", url: ""},
+                {tag: "other site", text: "https://example.org/u#key", url: ""},
+                {tag: "no link", text: "plain", url: ""}
+            ]
+        }
+
+        function test_standaloneStatusUrl(data) {
+            compare(Utils.standaloneStatusUrl(MarkdownUtils.toChatTextSegments(data.text, {})), data.url)
         }
 
         function test_bareStatusUrlsKeepsLoneLink() {

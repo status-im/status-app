@@ -28,7 +28,7 @@ Item {
         InlineLinkResolver {
             id: textResolver
             property string text
-            urls: Utils.embeddedStatusUrls(MarkdownUtils.toChatTextSegments(textResolver.text, {}))
+            urls: Utils.bareStatusUrls(MarkdownUtils.toChatTextSegments(textResolver.text, {}))
             parseLink: url => root.destinations[url] ? Object.assign({url}, root.destinations[url]) : null
             resolveLink: target => { ++root.resolveCalls; return root.destinations[target.url] || null }
         }
@@ -358,11 +358,20 @@ Item {
             compare(root.resolveCalls, calls + 1)
         }
 
-        function test_standaloneAndAuthoredLinksStayUnchanged_data() { return test_destinations_data() }
+        // A message that is only the link resolves it too, to show it inline (#23373).
+        function test_standaloneLinkResolves_data() { return test_destinations_data() }
 
-        function test_standaloneAndAuthoredLinksStayUnchanged(row) {
+        function test_standaloneLinkResolves(row) {
             root.destinations = ({[row.url]: row.data})
-            for (const text of [row.url, "[Custom label](" + row.url + ")",
+            const resolver = createTemporaryObject(resolverComponent, root, {text: row.url})
+            tryVerify(() => !!resolver.links[row.url])
+        }
+
+        function test_authoredLinksStayUnchanged_data() { return test_destinations_data() }
+
+        function test_authoredLinksStayUnchanged(row) {
+            root.destinations = ({[row.url]: row.data})
+            for (const text of ["[Custom label](" + row.url + ")",
                                 "Before `" + row.url + "` after", "```\n" + row.url + "\n```"] ) {
                 const resolver = createTemporaryObject(resolverComponent, root, {text})
                 wait(0)
@@ -465,10 +474,12 @@ Item {
             compare(rows.count, 2)
             rows.remove(1)
             tryCompare(links.parent, "visible", false)
+            // Only the link: shown inline, with its card under it.
             message.unparsedText = root.communityUrl
             tryCompare(card, "showPreview", true)
             tryCompare(card, "visible", true)
-            compare(field.inlineIconRects.length, 0)
+            tryVerify(() => field.text.includes("Status"))
+            verify(field.inlineIconRects.length > 0)
             compare(rows.count, 1)
         }
 

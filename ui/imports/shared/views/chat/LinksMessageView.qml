@@ -28,6 +28,8 @@ Flow {
 
     required property var linkPreviewModel
     property var inlineLinks: ({})
+    // The link the message holds and nothing else: its card stays under its inline link.
+    property string standaloneUrl: ""
     readonly property bool hasContent: enableGifLoader.active || paymentRequestRepeater.count > 0
                                        || tempRepeater.count > 0 || children.some(child => child?.showPreview === true)
     required property var gifLinks
@@ -134,7 +136,7 @@ Flow {
             id: delegate
             objectName: "linkPreviewCard_" + url
 
-            readonly property bool showPreview: !root.inlineLinks[url]
+            readonly property bool showPreview: (!root.inlineLinks[url] || url === root.standaloneUrl)
                                                 && previewType !== Constants.LinkPreviewType.NoPreview
             visible: showPreview
             width: d.contentWidth

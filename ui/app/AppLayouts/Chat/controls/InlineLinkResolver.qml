@@ -16,7 +16,7 @@ import utils
 QObject {
     id: root
 
-    // The links to resolve, as Utils.embeddedStatusUrls() picks them.
+    // The links to resolve, as Utils.bareStatusUrls() picks them.
     required property list<string> urls
     property alias contactsModel: profiles.contactsModel
     property alias profileUrlResolver: profiles.profileUrlResolver

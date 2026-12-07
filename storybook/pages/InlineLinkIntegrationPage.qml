@@ -102,7 +102,7 @@ SplitView {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Standalone URLs stay unchanged. Use InlineLinkText for renderer controls and ProfileLinks for contact metadata."
+                text: "A message that is only a link shows it inline too, with its preview card. Use InlineLinkText for renderer controls and ProfileLinks for contact metadata."
             }
         }
     }
