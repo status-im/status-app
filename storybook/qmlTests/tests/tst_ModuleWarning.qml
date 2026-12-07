@@ -229,8 +229,8 @@ Item {
             compare(warning.active, true)
             compare(closeClickedSpy.count, 0)
             const button = expandButton(warning)
-            compare(button.width, 40)
-            compare(button.height, 40)
+            compare(button.width, 20)
+            compare(button.height, 20)
             compare(button.y, warning.height + 4)
             compare(button.x, (warning.width - button.width) / 2)
         }
@@ -312,6 +312,26 @@ Item {
             compare(warning.collapsed, true)
             compare(warning.implicitHeight, 0)
             tryCompare(background, "color", Theme.palette.warningColor1)
+        }
+
+        function test_info_uses_primary_color_data() {
+            return [
+                { tag: "dark", style: Theme.Style.Dark, other: Theme.Style.Light },
+                { tag: "light", style: Theme.Style.Light, other: Theme.Style.Dark },
+            ]
+        }
+        function test_info_uses_primary_color(data) {
+            const warning = createWarning({ collapsible: true, type: ModuleWarning.Info })
+            warning.Theme.style = data.other
+            const otherBlue = warning.Theme.palette.primaryColor1
+            warning.Theme.style = data.style
+            const blue = warning.Theme.palette.primaryColor1
+            verify(!Qt.colorEqual(blue, otherBlue))
+
+            tryCompare(findChild(warning, "bannerBackground"), "color", blue)
+
+            collapseByClick(warning)
+            compare(expandButton(warning).background.color, blue)
         }
 
         function test_not_collapsible_closes() {

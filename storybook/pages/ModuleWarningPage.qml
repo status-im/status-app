@@ -42,7 +42,7 @@ SplitView {
                     delay: false
                     active: true
                     collapsible: true
-                    type: ModuleWarning.Warning
+                    type: ModuleWarning.Info
                     progressValue: ctrlProgress.value
 
                     actions: RowLayout {

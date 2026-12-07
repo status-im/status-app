@@ -47,7 +47,7 @@ Item {
 
         function test_passwordBannerContent() {
             const banner = createBanner(passwordBannerComponent)
-            compare(banner.type, ModuleWarning.Warning)
+            compare(banner.type, ModuleWarning.Info)
             compare(findChild(banner, "bannerText").visible, false)
 
             const setPassword = findChild(banner, "setPasswordButton")

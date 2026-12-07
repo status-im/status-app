@@ -13,7 +13,7 @@ ModuleWarning {
     signal setPasswordRequested()
     signal createOrLoginRequested()
 
-    type: ModuleWarning.Warning
+    type: ModuleWarning.Info
     collapsible: true
     delay: false
 

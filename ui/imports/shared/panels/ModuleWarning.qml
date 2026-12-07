@@ -15,7 +15,8 @@ Item {
     enum Type {
         Danger,
         Warning,
-        Success
+        Success,
+        Info
     }
 
     property bool active: false
@@ -120,7 +121,7 @@ Item {
 
         // Grows when the actions wrap on a narrow screen
         readonly property int bannerHeight: Math.max(32, Math.ceil(actionsLoader.implicitHeight) + Theme.halfPadding)
-        readonly property int expandButtonSize: 40
+        readonly property int expandButtonSize: 20
         readonly property int expandButtonTopMargin: 4
 
         readonly property int focusPolicy: SQUtils.Utils.isMobile ? Qt.NoFocus : Qt.TabFocus
@@ -216,6 +217,7 @@ Item {
 
     Rectangle {
         id: content
+        objectName: "bannerBackground"
         anchors.fill: parent
 
         readonly property color baseColor: {
@@ -223,6 +225,7 @@ Item {
             case ModuleWarning.Danger: return Theme.palette.dangerColor1
             case ModuleWarning.Success: return Theme.palette.successColor1
             case ModuleWarning.Warning: return Theme.palette.warningColor1
+            case ModuleWarning.Info: return Theme.palette.primaryColor1
             default: return Theme.palette.baseColor1
             }
         }
@@ -446,15 +449,15 @@ Item {
         contentItem: Item {
             StatusIcon {
                 anchors.centerIn: parent
-                width: 24
-                height: 24
+                width: 12
+                height: 12
                 icon: root.collapsedIconName
                 color: Theme.palette.indirectColor1
             }
         }
 
         background: Rectangle {
-            radius: 8
+            radius: 4
             color: content.baseColor
             opacity: expandButton.hovered ? 0.9 : 1
             border.width: expandButton.visualFocus ? 2 : 0
