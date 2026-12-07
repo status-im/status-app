@@ -11,7 +11,6 @@ import StatusQ.Popups.Dialog
 
 import shared.views
 
-// First password of a profile created without one
 StatusDialog {
     id: root
 
@@ -20,12 +19,14 @@ StatusDialog {
     property bool biometricsAvailable: false
     property bool loading: false
     property string errorText
+    property bool keyboardVisible: SystemUtils.androidKeyboardVisible || SystemUtils.iosKeyboardVisible
+                                   || Qt.inputMethod.visible
 
     signal submitted(string password, bool stayLoggedIn, bool enableBiometrics)
 
     implicitWidth: 480
     title: qsTr("Create password")
-    fullScreenSheet: true
+    fullScreenSheet: root.keyboardVisible
     closePolicy: root.loading ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
     closeHandler: () => {
         if (!root.loading)
@@ -43,13 +44,11 @@ StatusDialog {
     }
 
     onOpened: form.forceInputFocus()
-    // Otherwise it can sit below the on-screen keyboard
     onErrorTextChanged: {
         if (root.errorText)
             Qt.callLater(scrollView.scrollEnd)
     }
 
-    // The layout grows with the error only after the change above, and the keyboard can shrink the view later
     Connections {
         target: scrollView.flickable
         enabled: !!root.errorText
@@ -62,7 +61,6 @@ StatusDialog {
         id: scrollView
         objectName: "createPasswordScrollView"
 
-        // The dialog's padding is enough
         padding: 0
         contentWidth: availableWidth
 
@@ -94,7 +92,6 @@ StatusDialog {
     }
 
     footer: StatusDialogFooter {
-        // From the dialog's parent: the keyboard is applied there on device, not on the footer's own parent
         bottomPadding: root.padding + root.parent.SafeArea.margins.bottom
         rightButtons: ObjectModel {
             StatusFlatButton {
