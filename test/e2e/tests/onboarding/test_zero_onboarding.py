@@ -1,6 +1,7 @@
 import pytest
 from allure_commons._allure import step
 
+from configs.system import get_platform
 from configs.timeouts import APP_LOAD_TIMEOUT_MSEC
 from driver.aut import AUT
 from gui.main_window import MainWindow
@@ -18,7 +19,13 @@ from scripts.utils.generators import random_password_string
 
 from . import marks
 
-pytestmark = marks
+pytestmark = [
+    marks,
+    pytest.mark.skipif(
+        get_platform() == 'Darwin',
+        reason='Ad-hoc macOS builds have no keychain; zero-onboarding is unavailable',
+    ),
+]
 
 
 @pytest.mark.spec('SC-ZOB-01')

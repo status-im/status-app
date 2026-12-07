@@ -291,6 +291,10 @@ class MainWindow(Window):
 
     @allure.step('Create new profile')
     def create_profile(self, user_account: UserAccount):
+        # TODO: remove when proper signing is in place.
+        # Ad-hoc macOS builds have no keychain, so a silent profile is not created.
+        if configs.system.get_platform() == 'Darwin':
+            return self.create_profile_from_welcome(user_account)
         wait_until_zero_profile_main_window(self)
         set_zero_profile_password_from_menu(self, user_account.password)
         skip_post_login_popups_if_visible()

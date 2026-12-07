@@ -3,6 +3,7 @@ from allure_commons._allure import step
 from gui.main_window import MainWindow
 from . import marks
 
+from configs.system import get_platform
 from driver.aut import AUT
 from gui.screens.onboarding import ReturningLoginView
 from helpers.onboarding_helper import open_welcome_screen, sign_out, wait_until_zero_profile_main_window
@@ -27,7 +28,11 @@ def test_remove_last_profile_shows_welcome(aut: AUT, main_screen: MainWindow, us
     with step('Welcome screen is shown after the last profile is removed'):
         _assert_welcome_screen()
 
-    with step('Restart with an empty data dir opens a silent profile'):
+    with step('Restart with an empty data dir'):
         aut.restart()
         main_screen.prepare()
-        wait_until_zero_profile_main_window(main_screen)
+        # Ad-hoc macOS builds have no keychain, so a silent profile is not created.
+        if get_platform() == 'Darwin':
+            _assert_welcome_screen()
+        else:
+            wait_until_zero_profile_main_window(main_screen)
