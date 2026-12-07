@@ -7151,6 +7151,18 @@ Keycard bude vyžadována pro podepisování</translation>
         <source>Chat with the Status Team peer-to-peer bot</source>
         <translation>Napište peer-to-peer botovi týmu Status</translation>
     </message>
+    <message>
+        <source>By proceeding you accept Status %1 and %2</source>
+        <translation>Pokračováním přijímáte %1 a %2 aplikace Status</translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation>Podmínky použití</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation>Zásady ochrany osobních údajů</translation>
+    </message>
 </context>
 <context>
     <name>EmptyPlaceholder</name>
@@ -18786,7 +18798,7 @@ Tuto akci nelze vzít zpět.</translation>
     <name>TermsOfUseBanner</name>
     <message>
         <source>By using Status you accept the %1 and %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Používáním Statusu příjímáte %1 a %2</translation>
     </message>
     <message>
         <source>Terms of Use</source>

@@ -12,6 +12,8 @@ ColumnLayout {
 
     signal shareChatKeyClicked()
     signal supportBotChatRequested()
+    signal termsOfUseRequested()
+    signal privacyPolicyRequested()
 
     spacing: 0
 
@@ -70,5 +72,30 @@ ColumnLayout {
     Item {
         Layout.fillHeight: true
         Layout.verticalStretchFactor: 2
+    }
+
+    StatusBaseText {
+        objectName: "termsText"
+        Layout.fillWidth: true
+        Layout.bottomMargin: Theme.padding
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+        text: qsTr("By proceeding you accept Status %1 and %2")
+            .arg(Utils.getStyledLink(qsTr("Terms of Use"), "#terms", hoveredLink, Theme.palette.primaryColor1, Theme.palette.primaryColor1, false))
+            .arg(Utils.getStyledLink(qsTr("Privacy Policy"), "#privacy", hoveredLink, Theme.palette.primaryColor1, Theme.palette.primaryColor1, false))
+        font.pixelSize: Theme.secondaryTextFontSize
+        font.weight: Font.Medium
+        color: Theme.palette.secondaryText
+        textFormat: Text.RichText
+        onLinkActivated: (link) => {
+            if (link === "#terms")
+                root.termsOfUseRequested()
+            else if (link === "#privacy")
+                root.privacyPolicyRequested()
+        }
+
+        HoverHandler {
+            cursorShape: hovered && parent.hoveredLink ? Qt.PointingHandCursor : undefined
+        }
     }
 }

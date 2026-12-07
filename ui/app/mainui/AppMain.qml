@@ -1831,17 +1831,6 @@ Item {
                 onCreateOrLoginRequested: d.openCreateOrLoginPopup()
             }
 
-            TermsOfUseBanner {
-                objectName: "termsOfUseBanner"
-                Layout.fillWidth: true
-
-                active: d.zeroOnboarded && !appMain.accountSettingsStore.termsBannerDismissed
-
-                onAcceptRequested: appMain.accountSettingsStore.dismissTermsBanner()
-                onTermsOfUseRequested: Global.termsOfUseRequested()
-                onPrivacyPolicyRequested: Global.privacyPolicyRequested()
-            }
-
             GlobalBanner {
                 Layout.fillWidth: true
 
