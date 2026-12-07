@@ -237,8 +237,9 @@ Item {
             tryCompare(info.tooltip, "opened", false)
         }
 
-        // In portrait it fills the window, and its header stays below the status bar
-        function test_fullHeightSheetClearsTheStatusBar() {
+        // In portrait it fills the window while the keyboard is up, its header below the status bar;
+        // without the keyboard it fits its content, so the buttons follow the form
+        function test_fullHeightOnlyWithKeyboard() {
             const window = root.Window.window
             const size = Qt.size(window.width, window.height)
             window.width = 412
@@ -246,13 +247,26 @@ Item {
             // The status bar is there before the popup opens
             const statusBar = 40
             root.Overlay.overlay.SafeArea.additionalMargins.top = statusBar
-            const popup = createPopup()
+            const popup = createPopup({ keyboardVisible: false })
             const overlay = popup.parent
             tryVerify(() => popup.bottomSheet)
+            tryVerify(() => popup.height < overlay.Window.height / 2 + 200)
+            const confirm = confirmButton(popup)
+            tryCompare(popup, "y", overlay.Window.height - popup.height)
+
+            popup.keyboardVisible = true
+            overlay.SafeArea.additionalMargins.bottom = 330
             tryCompare(popup, "height", overlay.Window.height)
             tryCompare(popup, "y", 0)
             const close = findChild(popup.header, "headerActionsCloseButton")
             tryVerify(() => close.mapToItem(overlay, 0, 0).y >= statusBar)
+            tryVerify(() => confirm.mapToItem(overlay, 0, confirm.height).y <= overlay.Window.height - 330)
+
+            popup.keyboardVisible = false
+            overlay.SafeArea.additionalMargins.bottom = 0
+            tryVerify(() => popup.height < overlay.Window.height / 2 + 200)
+            tryCompare(popup, "y", overlay.Window.height - popup.height)
+
             overlay.SafeArea.additionalMargins.top = 0
             window.width = size.width
             window.height = size.height

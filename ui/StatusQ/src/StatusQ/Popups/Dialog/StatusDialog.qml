@@ -152,7 +152,7 @@ Dialog {
     }
 
     Binding on y {
-        when: root.bottomSheet && !enterTransition.running && !root.fullScreenSheet
+        when: root.bottomSheet && !enterTransition.running
         value: root.desiredY
     }
 
