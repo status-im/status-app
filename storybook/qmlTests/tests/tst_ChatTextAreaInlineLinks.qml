@@ -314,6 +314,34 @@ Item {
             compare(control.text, "a" + root.url + "b")
         }
 
+        function test_inlineLinkPastedWithInlineLinksOffIsSpaced_data() {
+            return [
+                {tag: "between letters", text: "ab", caret: 1, expected: "a " + root.url + " b"},
+                {tag: "at the start", text: "ab", caret: 0, expected: root.url + " ab"},
+                {tag: "at the end", text: "ab", caret: 2, expected: "ab " + root.url},
+                {tag: "after a space", text: "a b", caret: 2, expected: "a " + root.url + " b"},
+                {tag: "before trailing punctuation", text: "a.", caret: 1, expected: "a " + root.url + "."},
+            ]
+        }
+
+        // An inline link copied into an input with inline links off is pasted as
+        // its URL, kept apart from the text around it so it still reads as the link.
+        function test_inlineLinkPastedWithInlineLinksOffIsSpaced(data) {
+            control.inlineLinks = root.resolved
+            control.loadText("Join " + root.url)
+            tryCompare(inlineLinksRepeater, "count", 1)
+            control.select(5, 6)
+            control.copySelection()
+
+            control.inlineLinksEnabled = false
+            control.inlineLinks = {}
+            control.loadText(data.text)
+            control.cursorPosition = data.caret
+            control.pasteText()
+            compare(control.text, data.expected)
+            compare(inlineLinksRepeater.count, 0)
+        }
+
         // A link pasted and typed after before it is resolved converts later,
         // as a step of its own.
         function test_linkResolvedAfterTypingConvertsOnItsOwn() {
