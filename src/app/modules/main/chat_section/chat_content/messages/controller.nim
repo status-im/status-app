@@ -71,6 +71,9 @@ proc init*(self: Controller) =
 
     self.delegate.newMessagesLoaded(args.messages, args.reactions)
 
+  self.events.on(SIGNAL_MESSAGE_HISTORY_INVALIDATED) do(e: Args):
+    self.delegate.reloadMessageHistory()
+
   self.events.on(SIGNAL_NEW_MESSAGE_RECEIVED) do(e: Args):
     var args = MessagesArgs(e)
     if self.chatId != args.chatId:

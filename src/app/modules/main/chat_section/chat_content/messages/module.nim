@@ -342,6 +342,15 @@ method newMessagesLoaded*(self: Module, messages: seq[MessageDto], reactions: se
   self.reevaluateViewLoadingState()
   self.view.emitMoreMessagesLoadedSignal()
 
+method reloadMessageHistory*(self: Module) =
+  self.initialMessagesLoaded = false
+  self.view.model().clear()
+  for args in self.controller.pendingSends():
+    self.onSendingStarted(args.sendToken, args.text, args.replyTo, args.contentType,
+      args.startNewThread, args.newThreadName)
+  discard self.controller.loadMoreMessages()
+  self.reevaluateViewLoadingState()
+
 method messagesAdded*(self: Module, messages: seq[MessageDto]) =
   if self.controller.getThread().deleted:
     return

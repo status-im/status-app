@@ -970,6 +970,28 @@ suite "chat history before the messages module loads":
 
     check(service.msgCursor["chat-id"].isPending())
 
+  test "an invalidated chat reloads its model with restored messages":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let module = chatModule(events, service)
+    defer: module.delete()
+    module.controller.init()
+    service.msgCursor["chat-id"] = initMessageCursor("refresh", true, false)
+    module.view.model().insertItemBasedOnClock(
+      createMessageItemFromDtos(MessageDto(id: "old", clock: 1), "", ContactDetails(), false, ""))
+
+    events.emit(SIGNAL_MESSAGE_HISTORY_INVALIDATED, Args())
+    check module.view.model().findIndexForMessageId("old") == -1
+
+    service.onAsyncLoadMoreMessagesForChat($(%* {
+      "chatId": "chat-id",
+      "messages": [{"id": "old", "clock": 1}, {"id": "restored", "clock": 2}],
+      "messagesCursor": "next",
+      "reactions": []
+    }))
+    check module.view.model().findIndexForMessageId("old") >= 0
+    check module.view.model().findIndexForMessageId("restored") >= 0
+
 suite "threads and the chat history restart":
   proc contentModule(events: EventEmitter, service: message_service.Service,
       threadId: string): messages_module.Module =
