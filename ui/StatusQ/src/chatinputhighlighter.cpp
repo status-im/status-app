@@ -1087,6 +1087,7 @@ int ChatInputHighlighter::pasteFromClipboard(int start, int end, int characterLi
         ClipboardTag tag;
         QString text;
         QString pubKey;
+        bool url = false; // a Text item that is an inline link pasted as its URL
     };
     QVector<PasteItem> items;
     const bool inQuote = isInQuoteBlock(start);
@@ -1097,13 +1098,15 @@ int ChatInputHighlighter::pasteFromClipboard(int start, int end, int characterLi
         while (!stream.atEnd()) {
             quint8 tagValue = 0;
             stream >> tagValue;
-            PasteItem item{static_cast<ClipboardTag>(tagValue), {}, {}};
+            PasteItem item{static_cast<ClipboardTag>(tagValue), {}, {}, false};
             switch (item.tag) {
             case ClipboardTag::Text:
             case ClipboardTag::InlineLink:
                 stream >> item.text;
-                if (item.tag == ClipboardTag::InlineLink && !inlineLinksEnabled)
+                if (item.tag == ClipboardTag::InlineLink && !inlineLinksEnabled) {
                     item.tag = ClipboardTag::Text;
+                    item.url = true;
+                }
                 break;
             case ClipboardTag::Mention:
                 stream >> item.text >> item.pubKey;
@@ -1119,6 +1122,46 @@ int ChatInputHighlighter::pasteFromClipboard(int start, int end, int characterLi
             if (stream.status() != QDataStream::Ok)
                 return 0;
             items.append(std::move(item));
+        }
+
+        // Inline links pasted as URLs (inline links off): keep each apart from the text
+        // around it where needed, as the plain text does, so it still reads as the link.
+        // Text items are taken in runs; anything else between them ends a link. The
+        // character before the paste and the text after it count as that run's context.
+        for (qsizetype first = 0; first < items.size();) {
+            qsizetype last = first;
+            bool hasUrl = false;
+            while (last < items.size() && items[last].tag == ClipboardTag::Text)
+                hasUrl = items[last++].url || hasUrl;
+            if (!hasUrl) {
+                first = last + 1;
+                continue;
+            }
+            const QString before = first == 0 && start > 0
+                    ? QString(doc->characterAt(start - 1)) : QString();
+            QString after;
+            if (last == items.size()) {
+                for (int pos = end; pos < doc->characterCount() - 1; ++pos) {
+                    const QChar ch = doc->characterAt(pos);
+                    if (ch == QChar::ParagraphSeparator || ch.isSpace())
+                        break;
+                    after += ch;
+                }
+            }
+            PlainTextWriter writer;
+            writer.append(before);
+            for (qsizetype i = first; i < last; ++i) {
+                if (items[i].url)
+                    writer.appendInlineLink(items[i].text);
+                else
+                    writer.append(items[i].text);
+            }
+            writer.append(after);
+            const QString text = writer.text();
+            items[first].text = text.mid(before.size(), text.size() - before.size() - after.size());
+            items[first].url = false;
+            items.remove(first + 1, last - first - 1);
+            first += 2;
         }
     } else if (mime->hasText()) {
         QString text = mime->text();
