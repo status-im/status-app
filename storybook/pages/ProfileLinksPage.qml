@@ -24,7 +24,7 @@ SplitView {
 
     ProfileLinkResolver {
         id: resolver
-        urls: Utils.embeddedStatusUrls(message.messageDetails.textSegments)
+        urls: Utils.bareStatusUrls(message.messageDetails.textSegments)
         contactsModel: contacts
         profileUrlResolver: QtObject {
             signal profileUrlsResolved(string profilesJson)

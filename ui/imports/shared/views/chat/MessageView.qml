@@ -1049,7 +1049,7 @@ Loader {
                     function activateLink(url) { return item?.activateLink(url, root) ?? false }
                     active: d.mayHaveInlineLinks
                     sourceComponent: MessageStoreLinkResolver {
-                        urls: Utils.embeddedStatusUrls(details.textSegments)
+                        urls: Utils.bareStatusUrls(details.textSegments)
                         messageStore: root.messageStore
                         contactsModel: root.rootStore?.contactsModel ?? null
                         previewModel: root.linkPreviewModel
@@ -1063,7 +1063,7 @@ Loader {
                     readonly property var links: item?.links ?? d.noInlineLinks
                     active: delegate.showReply && d.quoteMayHaveInlineLinks
                     sourceComponent: MessageStoreLinkResolver {
-                        urls: Utils.embeddedStatusUrls(delegate.replyDetails.textSegments)
+                        urls: Utils.bareStatusUrls(delegate.replyDetails.textSegments)
                         messageStore: root.messageStore
                         contactsModel: root.rootStore?.contactsModel ?? null
                     }
@@ -1343,6 +1343,7 @@ Loader {
                         id: linksMessageView
 
                         inlineLinks: inlineLinkResolver.links
+                        standaloneUrl: Utils.standaloneStatusUrl(details.textSegments)
 
                         linkPreviewModel: root.linkPreviewModel
                         gifLinks: root.gifLinks

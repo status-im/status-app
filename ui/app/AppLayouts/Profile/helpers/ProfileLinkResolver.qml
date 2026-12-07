@@ -10,7 +10,7 @@ import StatusQ.Core.Utils
 QObject {
     id: root
 
-    // The links to resolve, as Utils.embeddedStatusUrls() picks them. A list
+    // The links to resolve, as Utils.bareStatusUrls() picks them. A list
     // property notifies only when its content changes, so handing over an
     // equal list keeps the pending requests.
     required property list<string> urls

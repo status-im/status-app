@@ -409,18 +409,17 @@ QtObject {
         return /status(?:\.app\/|-app:\/\/)/i.test(text)
     }
 
-    // The Status deep links in a message's text segments that are shown
-    // inline: bare links outside code, each once, in order. A message that is
-    // only one link keeps its preview card instead.
-    function embeddedStatusUrls(segments) {
+    // The Status deep link a message's text segments hold and nothing else,
+    // or "". Such a link keeps its preview card under its inline link.
+    function standaloneStatusUrl(segments) {
         const link = segments.find(segment => !!segment.href)
-        if (!link || segments.map(segment => segment.text).join("").trim() === link.href)
-            return []
-        return bareStatusUrls(segments)
+        if (!link || segments.map(segment => segment.text).join("").trim() !== link.href)
+            return ""
+        return bareStatusUrls(segments)[0] === link.href ? link.href : ""
     }
 
     // The bare Status deep links outside code in text segments, each once, in
-    // order. The chat input shows all of them inline, a lone link included.
+    // order: the links shown inline, in messages and in the chat input.
     function bareStatusUrls(segments) {
         const urls = new Set()
         for (const segment of segments) {

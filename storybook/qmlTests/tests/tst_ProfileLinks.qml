@@ -105,7 +105,7 @@ Item {
         property string text: root.url + " " + root.url + " `" + root.url
                               + "` [" + root.invalidUrl + "](" + root.invalidUrl
                               + ") https://example.org/u/key https://status.app/c/community"
-        urls: Utils.embeddedStatusUrls(MarkdownUtils.toChatTextSegments(text, {}))
+        urls: Utils.bareStatusUrls(MarkdownUtils.toChatTextSegments(text, {}))
         contactsModel: contacts
         profileUrlResolver: QtObject {
             id: pendingProfiles
@@ -260,14 +260,15 @@ Item {
             compare(field.inlineIconRects.length, 1)
         }
 
-        function test_standaloneLinkKeepsExistingPresentation() {
+        // A message that is only the link shows it inline too (#23373).
+        function test_standaloneLinkShowsInline() {
             const message = createMessage()
             const field = textField(message)
             for (const source of [root.url, " \n" + root.url + "\n", "**" + root.url + "**"]) {
                 message.messageDetails.unparsedText = source
-                compare(field.inlineIconRects.length, 0)
-                compare(findChild(message, "StatusTextMessage_inlineLinkSupport").item, null)
-                verify(field.text.includes(root.url))
+                compare(field.inlineIconRects.length, 1)
+                verify(findChild(message, "StatusTextMessage_inlineLinkSupport").item)
+                compare(field.text.trim(), "Alice")
             }
             message.messageDetails.unparsedText = "Contact " + root.url
             compare(field.inlineIconRects.length, 1)
@@ -440,9 +441,9 @@ Item {
             tryCompare(preview, "inlineIconCount", 1)
             verify(findChild(reply, "inlineLinkAvatar"))
 
-            // A quoted message that is only the link keeps the URL, as the message does.
+            // A quoted message that is only the link shows it inline too, as the message does.
             viewFixture.quotedMessageUnparsedText = root.url
-            tryCompare(preview, "text", root.url)
+            tryCompare(preview, "text", "Alice")
 
             viewFixture.responseToMessageWithId = ""
             viewFixture.quotedMessageUnparsedText = ""
@@ -485,12 +486,13 @@ Item {
     TestCase {
         id: standalonePreview
         name: "ProfileLinksStandalonePreview"
-        when: inlinePreviews.completed && inlinePreviews.field?.text === root.url
+        when: inlinePreviews.completed && inlinePreviews.field?.text === "Alice"
               && inlinePreviews.message?.linkPreviewModel === previewRows
 
+        // A message that is only the link shows it inline and keeps its card.
         function test_standalonePreviewIsRestored() {
             compare(previewRows.count, 1)
-            compare(inlinePreviews.field.inlineIconRects.length, 0)
+            compare(inlinePreviews.field.inlineIconRects.length, 1)
             tryCompare(inlinePreviews.contactCard, "visible", true)
             compare(inlinePreviews.contactCard.url, root.url)
             tryVerify(() => inlinePreviews.linksView.implicitHeight > 0)

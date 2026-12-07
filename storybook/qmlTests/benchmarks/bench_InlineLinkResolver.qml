@@ -27,7 +27,7 @@ Item {
         id: messages
         model: 0
         delegate: InlineLinkResolver {
-            urls: Utils.embeddedStatusUrls(MarkdownUtils.toChatTextSegments(
+            urls: Utils.bareStatusUrls(MarkdownUtils.toChatTextSegments(
                 root.variant === "plain" ? "Hello team" : "Before " + root.url + " after", {}))
             previewModel: root.variant === "preview" ? previews : null
             revision: root.revision
