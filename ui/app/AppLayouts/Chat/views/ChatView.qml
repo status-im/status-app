@@ -1007,6 +1007,12 @@ Item {
                 color: Theme.palette.separator
             }
 
+            ChatInputInlineLinks {
+                chatInput: newThreadLoader.item?.chatInput ?? null
+                messageStore: infoMessageStore
+                contactsModel: root.rootStore.contactsModel
+            }
+
             Loader {
                 id: newThreadLoader
                 objectName: "newThreadLoader"

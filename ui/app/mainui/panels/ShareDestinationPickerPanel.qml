@@ -36,6 +36,8 @@ Control {
     property bool keyboardVisible: false
 
     readonly property int selectedCount: shareSelection.count
+    // The composer's chat input.
+    readonly property alias input: composer.input
 
     signal sendRequested(var destinations, string text, var imagePaths)
     signal cancelRequested()

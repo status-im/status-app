@@ -31,6 +31,8 @@ Control {
     property bool paymentRequestFeatureEnabled: false
     property bool areTestNetworksEnabled: false
 
+    readonly property alias input: chatInput
+
     signal sendRequested(string text, var imagePaths)
     signal paymentRequestModalRequested(var callback)
     signal paymentRequestRemoveRequested(int index)

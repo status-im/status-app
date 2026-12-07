@@ -14,6 +14,7 @@ import shared.status
 import shared.stores as SharedStores
 import utils
 
+import AppLayouts.Chat.controls
 import AppLayouts.Chat.stores as ChatStores
 import AppLayouts.Profile.helpers
 
@@ -213,6 +214,7 @@ Page {
 
             StatusChatInput {
                 id: chatInput
+                objectName: "createChatInput"
 
                 // Pinpoint default padding
                 Theme.padding: Theme.defaultPadding
@@ -234,6 +236,16 @@ Page {
                 onOpenGifPopupRequest: (params, cbOnGifSelected, cbOnClose) =>
                     root.openGifPopupRequest(params, cbOnGifSelected, cbOnClose)
                 onSendMessageRequested: { d.createChat() }
+
+                ChatInputInlineLinks {
+                    chatInput: chatInput
+                    // The new chat has no messages yet; the open chat's
+                    // module resolves message and thread links as well.
+                    messageStore: ChatStores.MessageStore {
+                        messageModule: root.rootStore?.activeChatContentModule?.messagesModule ?? null
+                    }
+                    contactsModel: root.rootStore?.contactsModel ?? null
+                }
             }
         }
 

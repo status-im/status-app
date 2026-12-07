@@ -94,6 +94,12 @@ Item {
                 contacts.append(root.aliceContact)
         }
 
+        function test_inputShowsInlineLinks() {
+            const input = findChild(page, "createChatInput")
+            verify(!!input)
+            verify(input.textInput.inlineLinksEnabled)
+        }
+
         function test_selfContactStaysAtTopWhenThereAreNoContacts() {
             contacts.clear()
             selector.edit.clear()
