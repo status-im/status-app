@@ -286,31 +286,10 @@ SettingsContentBase {
         Component {
             id: resyncFromDevicePopup
 
-            ResyncFromDevicePopup {
+            ResyncFromDevicePopupInstance {
                 destroyOnClose: true
-
-                resyncInProgress: root.devicesStore.resyncInProgress
-                localPairingState: root.devicesStore.localPairingState
-                localPairingErrorCode: root.devicesStore.localPairingErrorCode
-                localPairingError: root.devicesStore.localPairingError
-
-                devicesModel: root.devicesStore.devicesModel
-                installationId: root.devicesStore.localPairingInstallationId
-                installationName: root.devicesStore.localPairingInstallationName
-                installationDeviceType: root.devicesStore.localPairingInstallationDeviceType
-
-                userDisplayName: root.profileStore.displayName
-                usesDefaultName: root.profileStore.usesDefaultName
-                userPublicKey: root.profileStore.pubKey
-                userImage: root.profileStore.icon
-                userColorId: root.profileStore.colorId
-
-                validateConnectionString: (connectionString) => {
-                    const error = root.devicesStore.validateConnectionString(connectionString)
-                    return error === ""
-                }
-
-                onResyncRequested: (connectionString) => root.devicesStore.inputConnectionStringForResyncing(connectionString)
+                devicesStore: root.devicesStore
+                profileStore: root.profileStore
             }
         }
 

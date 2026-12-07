@@ -737,6 +737,12 @@ QtObject {
         openPopup(qrCodeScannerDialogComponent)
     }
 
+    function openResyncFromScannedCode(code) {
+        const popup = resyncFromDevicePopupComponent.instance || openPopup(resyncFromDevicePopupComponent)
+        if (popup)
+            popup.startResync(code)
+    }
+
     function openDprChangedConfirmationPopup() {
         openPopup(dprChangedConfirmationComponent)
     }
@@ -1283,8 +1289,23 @@ QtObject {
 
             source: Qt.resolvedUrl("QRCodeScannerDialogInstance.qml")
             destroyOnClose: true
-            properties: ({ rootStore: root.rootStore })
-            onCreated: popup => popup.wcUriScanned.connect(root.wcUriScanned)
+            properties: ({
+                rootStore: root.rootStore,
+                validatePairingCode: (code) => root.devicesStore.validateConnectionString(code) === ""
+            })
+            onCreated: popup => {
+                popup.wcUriScanned.connect(root.wcUriScanned)
+                popup.pairingCodeScanned.connect(root.openResyncFromScannedCode)
+            }
+        },
+
+        SQUtils.DeferredComponent {
+            id: resyncFromDevicePopupComponent
+
+            module: "AppLayouts.Profile.popups"
+            typeName: "ResyncFromDevicePopupInstance"
+            destroyOnClose: true
+            properties: ({ devicesStore: root.devicesStore, profileStore: root.profileStore })
         },
 
         SQUtils.DeferredComponent {
