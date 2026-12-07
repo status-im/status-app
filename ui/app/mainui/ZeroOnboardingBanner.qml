@@ -14,7 +14,6 @@ ModuleWarning {
     signal createOrLoginRequested()
 
     type: ModuleWarning.Warning
-    collapsible: true
     delay: false
 
     actions: RowLayout {

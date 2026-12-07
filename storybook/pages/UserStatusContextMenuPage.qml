@@ -50,6 +50,7 @@ SplitView {
             isMobile: ctrlIsMobile.checked
             signOutAvailable: !ctrlPasswordSetup.checked
             passwordSetupAvailable: ctrlPasswordSetup.checked
+            passwordSetupHighlighted: ctrlPasswordSetupHighlighted.checked
             compressedPubKey: "zxcvdeadbeef"
             emojiHash: ["👨🏻‍🍼", "🏃🏿‍♂️", "🌇", "🤶🏿", "🏮","🤷🏻‍♂️", "🤦🏻",
                 "📣", "🤎", "👷🏽", "😺", "🥞", "🔃", "🧝🏽‍♂️"]
@@ -88,6 +89,11 @@ SplitView {
             Switch {
                 id: ctrlPasswordSetup
                 text: "Password setup instead of Sign out"
+            }
+            Switch {
+                id: ctrlPasswordSetupHighlighted
+                text: "Password setup highlighted (banner closed)"
+                enabled: ctrlPasswordSetup.checked
             }
             Switch {
                 id: ctrlHasIcon

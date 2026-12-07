@@ -75,12 +75,15 @@ Item {
             verify(button.contentItem.y >= button.topPadding)
         }
 
-        function test_passwordBannerCollapses() {
+        // Closing leaves no expand button: the profile button's dot takes over
+        function test_passwordBannerCloses() {
             const banner = createBanner(passwordBannerComponent)
-            verify(banner.collapsible)
+            compare(banner.collapsible, false)
+            spy.target = banner
+            spy.signalName = "closeClicked"
             mouseClick(findChild(banner, "closeButton"))
-            tryCompare(banner, "collapsed", true)
-            verify(banner.active)
+            compare(spy.count, 1)
+            compare(banner.collapsed, false)
         }
 
         function test_passwordBannerButtons_data() {

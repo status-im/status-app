@@ -28,6 +28,7 @@ StatusDropdown {
     property bool isMobile: SQUtils.Utils.isMobile
     property bool signOutAvailable: true
     property bool passwordSetupAvailable: false
+    property bool passwordSetupHighlighted: false
 
     signal viewProfileRequested
     signal copyLinkRequested
@@ -38,6 +39,13 @@ StatusDropdown {
     signal setPasswordRequested
     signal createOrLoginRequested
     signal quitRequested
+
+    QtObject {
+        id: d
+
+        readonly property int passwordSetupActionType: root.passwordSetupHighlighted ? StatusAction.Type.Warning
+                                                                                     : StatusAction.Type.Normal
+    }
 
     implicitWidth: 400
     padding: 0
@@ -209,6 +217,7 @@ StatusDropdown {
                     objectName: "userStatusSetPasswordAction"
                     text: qsTr("Set password for this profile")
                     icon.name: "password"
+                    type: d.passwordSetupActionType
                     onTriggered: {
                         root.setPasswordRequested()
                         root.close()
@@ -222,6 +231,7 @@ StatusDropdown {
                     objectName: "userStatusCreateOrLoginAction"
                     text: qsTr("Create new profile or Log in")
                     icon.name: "profile"
+                    type: d.passwordSetupActionType
                     onTriggered: {
                         root.createOrLoginRequested()
                         root.close()

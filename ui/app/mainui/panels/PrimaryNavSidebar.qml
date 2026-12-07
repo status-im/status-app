@@ -57,6 +57,7 @@ Control {
     property bool profileLoading: false
     property bool signOutAvailable: true
     property bool passwordSetupAvailable: false
+    property bool profilePasswordSetupHighlighted: false
 
     // Set from AppMain: used on mobile so native overlay can dismiss the drawer over Browser WebView.
     property bool browserSectionActive: false
@@ -315,6 +316,7 @@ Control {
                     bio: root.selfContactDetails.bio
                     signOutAvailable: root.signOutAvailable
                     passwordSetupAvailable: root.passwordSetupAvailable
+                    passwordSetupHighlighted: root.profilePasswordSetupHighlighted
 
                     getEmojiHashFn: root.getEmojiHashFn
                     getLinkToProfileFn: root.getLinkToProfileFn
