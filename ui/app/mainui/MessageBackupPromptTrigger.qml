@@ -14,14 +14,6 @@ QtObject {
 
     signal promptRequested()
 
-    function recordSuccessfulContactRequest() {
-        if (!root.sessionReady || root.settings.messageBackupContactRequestCompleted)
-            return
-
-        root.settings.messageBackupContactRequestCompleted = true
-        root.promptRequested()
-    }
-
     function recordSuccessfulCommunityRequest() {
         if (root.sessionReady && root.freshProfile)
             root.promptRequested()

@@ -14,7 +14,6 @@ Item {
 
         QtObject {
             property int messageBackupVisitCount: 0
-            property bool messageBackupContactRequestCompleted: false
         }
     }
 
@@ -126,29 +125,6 @@ Item {
             compare(settings.messageBackupVisitCount, 3)
         }
 
-        function test_contactActionIsIndependentAndDoesNotReplay() {
-            const settings = createTemporaryObject(settingsComponent, root)
-            const trigger = createTrigger(settings)
-            trigger.recordSuccessfulContactRequest()
-            verify(settings.messageBackupContactRequestCompleted)
-            compare(settings.messageBackupVisitCount, 0)
-            compare(requests.count, 1)
-            trigger.recordSuccessfulContactRequest()
-            compare(requests.count, 1)
-
-            trigger.destroy()
-            const nextSession = createTrigger(settings)
-            wait(0)
-            compare(requests.count, 0)
-            nextSession.recordSuccessfulContactRequest()
-            compare(requests.count, 0)
-
-            const otherProfile = createTemporaryObject(settingsComponent, root)
-            const otherSession = createTrigger(otherProfile)
-            otherSession.recordSuccessfulContactRequest()
-            compare(requests.count, 1)
-        }
-
         function test_visibleChatRequiresFreshReadyProfile() {
             const settings = createTemporaryObject(settingsComponent, root)
             const trigger = createTrigger(settings, {
@@ -200,11 +176,10 @@ Item {
             let shown = 0
             trigger.promptRequested.connect(() => queue.schedule("backup", () => ++shown, true))
 
-            trigger.recordSuccessfulContactRequest()
             trigger.recordSuccessfulCommunityRequest()
             trigger.messengerChatVisible = true
             navigate(trigger, communityA)
-            compare(requests.count, 4)
+            compare(requests.count, 3)
             compare(queue.pendingCount, 1)
             compare(shown, 0)
 
@@ -212,13 +187,13 @@ Item {
             compare(shown, 1)
         }
 
-        function test_signOutDropsPendingContactPrompt() {
+        function test_signOutDropsPendingCommunityPrompt() {
             const settings = createTemporaryObject(settingsComponent, root)
-            const trigger = createTrigger(settings)
+            const trigger = createTrigger(settings, { freshProfile: true })
             const queue = createTemporaryObject(queueComponent, trigger, { blocked: true })
             trigger.promptRequested.connect(() => queue.schedule("backup",
                                                                  () => fail("Prompt shown after sign-out"), true))
-            trigger.recordSuccessfulContactRequest()
+            trigger.recordSuccessfulCommunityRequest()
             compare(queue.pendingCount, 1)
 
             const destroyedBefore = root.destroyedQueues
@@ -226,8 +201,6 @@ Item {
             tryCompare(root, "destroyedQueues", destroyedBefore + 1)
             const nextSession = createTrigger(settings)
             wait(0)
-            compare(requests.count, 0)
-            nextSession.recordSuccessfulContactRequest()
             compare(requests.count, 0)
             navigate(nextSession, messenger)
             navigate(nextSession, communityA)
