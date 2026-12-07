@@ -181,9 +181,10 @@ void flatten(const Node& node, unsigned int acc, QVector<unsigned int>& flags)
     }
 }
 
-// Collects document positions of mentions (Mention leaves) that fall inside a code
-// span/block; those should be demoted to plain text.
-void collectMentionsInCode(const Node& node, bool inCode, QVector<int>& out)
+// Collects document positions of embedded objects, mention pills and inline links, that
+// fall inside a code span/block; those should be demoted to plain text. The parser
+// reports every U+FFFC as a Mention leaf.
+void collectObjectsInCode(const Node& node, bool inCode, QVector<int>& out)
 {
     const bool childInCode = inCode
             || node.kind == NodeKind::CodeSpan
@@ -191,7 +192,7 @@ void collectMentionsInCode(const Node& node, bool inCode, QVector<int>& out)
     if (node.kind == NodeKind::Mention && inCode)
         out.append(static_cast<int>(node.start));
     for (const Node& c : node.children)
-        collectMentionsInCode(c, childInCode, out);
+        collectObjectsInCode(c, childInCode, out);
 }
 
 // Scans the document's fragments for mention objects and inline links and refreshes
@@ -1745,12 +1746,13 @@ void ChatInputHighlighter::highlightBlock(const QString& text)
 
         applyQuoteBlockFormats(collectQuoteLineStarts(doc, fullText));
 
-        // A mention that ended up inside a code span/block is demoted to plain text.
+        // A mention pill or inline link that ended up inside a code span/block is demoted
+        // to plain text.
         // Done out-of-band (it mutates the document) to avoid editing mid-highlight.
-        QVector<int> mentionsInCode;
-        collectMentionsInCode(doc, false, mentionsInCode);
-        if (!mentionsInCode.isEmpty())
-            QMetaObject::invokeMethod(this, [this] { demoteMentionsInCode(); },
+        QVector<int> objectsInCode;
+        collectObjectsInCode(doc, false, objectsInCode);
+        if (!objectsInCode.isEmpty())
+            QMetaObject::invokeMethod(this, [this] { demoteObjectsInCode(); },
                                       Qt::QueuedConnection);
 
         emit linksRefreshed();
@@ -1869,7 +1871,7 @@ void ChatInputHighlighter::applyQuoteBlockFormats(const QSet<int>& quoteLineStar
     cursor.endEditBlock();
 }
 
-void ChatInputHighlighter::demoteMentionsInCode()
+void ChatInputHighlighter::demoteObjectsInCode()
 {
     QTextDocument* doc = document();
     if (!doc || doc->isRedoAvailable())
@@ -1878,7 +1880,7 @@ void ChatInputHighlighter::demoteMentionsInCode()
     const QString fullText = doc->toPlainText();
     const Node doc_ = Markdown::parse(fullText, optionsFor(m_formatUnclosedCodeFence));
     QVector<int> positions;
-    collectMentionsInCode(doc_, false, positions);
+    collectObjectsInCode(doc_, false, positions);
     if (positions.isEmpty())
         return;
 

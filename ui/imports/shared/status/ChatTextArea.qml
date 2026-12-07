@@ -56,7 +56,7 @@ StatusTextArea {
     // Background color needed for proper rendering of quote block's vertical line.
     property color backgroundColor: Theme.palette.background
 
-    // Hard cap on the document length (in characters; a mention pill counts as 1).
+    // Hard cap on the document length (in characters; a mention pill or inline link counts as 1).
     // Regular typing and paste that would exceed it are blocked before insertion.
     // Any overflow that slips past them is trimmed by the onTextChanged
     // backstop below. Every rejected attempt emits attemptToExceedHardLimit.
@@ -215,7 +215,7 @@ StatusTextArea {
         return highlighter.inUnclosedCodeFence(pos)
     }
 
-    // Custom copy/cut/paste preserving mention pills via a private clipboard MIME.
+    // Custom copy/cut/paste preserving mention pills and inline links via a private clipboard MIME.
     // Exposed so the external context menu and the Ctrl+C/X/V shortcuts
     // share the exact same logic.
 
@@ -226,7 +226,7 @@ StatusTextArea {
         highlighter.copySelectionToClipboard(root.selectionStart, root.selectionEnd)
     }
 
-    // Copy the selection then delete it as one joinable, mention-aware edit
+    // Copy the selection then delete it as one joinable, object-aware edit
     // (deleteRange, not remove). No-op when there is no selection.
     function cutSelection() {
         if (root.selectionStart === root.selectionEnd)
@@ -375,7 +375,8 @@ StatusTextArea {
             // verbatim and break out of the quote, so route it through the same quote-aware paste
             // path (pasteText → pasteFromClipboard) and consume the event to suppress the raw
             // insertion. The committed text equals the clipboard for an OSK paste, so pasteText's
-            // ClipboardUtils-based logic (char limit, mention restore, "> " prefixing) applies.
+            // ClipboardUtils-based logic (char limit, mention and inline link restore, "> "
+            // prefixing) applies.
             if (imeEvent.commitString.length > 1 && imeEvent.commitString.includes("\n")
                     && highlighter.isInQuoteBlock(root.cursorPosition)) {
                 root.pasteText()

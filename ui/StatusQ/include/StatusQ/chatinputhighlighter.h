@@ -382,7 +382,7 @@ private:
     // Replaces mention objects and inline links that fall inside a code span/block with
     // their plain name or URL text. Runs queued (it edits the document), re-deriving
     // from the AST.
-    void demoteMentionsInCode();
+    void demoteObjectsInCode();
 
     // Fence-aware set of quote-line block-start positions for the current document.
     QSet<int> quoteLineStarts() const;
