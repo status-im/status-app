@@ -184,8 +184,6 @@ proc init*(self: Controller) =
       self.networksService,
     )
 
-  self.events.on(SIGNAL_MAILSERVER_NOT_WORKING) do(e: Args):
-    self.delegate.emitMailserverNotWorking()
   self.events.on(node_service.SIGNAL_MESSAGING_NETWORK_CONNECTED) do(e: Args):
     self.delegate.emitMessagingNetworkConnected()
 

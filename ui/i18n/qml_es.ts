@@ -1955,10 +1955,6 @@ de &quot;%1&quot; a &quot;%2&quot;</translation>
         <translation>Visita tu Comunidad</translation>
     </message>
     <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation>No se puede conectar al nodo de almacenamiento. Reintentando automáticamente</translation>
-    </message>
-    <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
         <translation>Pocket Network (POKT) e Infura no están disponibles actualmente para %1. Los balances de esas cadenas son del %2.</translation>
     </message>

@@ -1,6 +1,5 @@
 import nimqml, tables, json, sequtils, strutils, system, chronicles
 
-import ./dto/mailserver as mailserver_dto
 import ../../../app/core/signals/types
 import ../../../app/core/[main]
 import ../../../app/core/tasks/[qt, threadpool]
@@ -21,7 +20,6 @@ type
     messageIds*: seq[string]
 
 # Signals which may be emitted by this service:
-const SIGNAL_MAILSERVER_NOT_WORKING* = "mailserverNotWorking"
 const SIGNAL_MAILSERVER_SYNCED* = "mailserverSynced"
 const SIGNAL_MAILSERVER_HISTORY_REQUEST_STARTED* = "historyRequestStarted"
 const SIGNAL_MAILSERVER_HISTORY_REQUEST_COMPLETED* = "historyRequestCompleted"
@@ -36,7 +34,6 @@ proc fillGapsTask(argEncoded: string) {.gcsafe, nimcall.} =
 
 QtObject:
   type Service* = ref object of QObject
-    mailservers: seq[tuple[name: string, nodeAddress: string]]
     events: EventEmitter
     threadpool: ThreadPool
     settingsService: settings_service.Service
@@ -69,10 +66,6 @@ QtObject:
     self.threadpool.start(arg)
 
   proc doConnect(self: Service) =
-    self.events.on(SignalType.MailserverNotWorking.event) do(e: Args):
-      info "mailserver not working"
-      self.events.emit(SIGNAL_MAILSERVER_NOT_WORKING, Args())
-
     self.events.on(SignalType.HistoryRequestStarted.event) do(e: Args):
       let h = HistoryRequestStartedSignal(e)
       info "history request started", numBatches=h.numBatches

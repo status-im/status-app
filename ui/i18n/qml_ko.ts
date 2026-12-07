@@ -1938,10 +1938,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>커뮤니티 방문</translation>
     </message>
     <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation>스토어 Node에 연결할 수 없습니다. 자동으로 다시 시도합니다</translation>
-    </message>
-    <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
         <translation>Pocket Network (POKT) 및 Infura가 현재 %1에 대해 모두 사용할 수 없습니다. 해당 체인의 잔액은 %2 기준입니다.</translation>
     </message>

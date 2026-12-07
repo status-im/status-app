@@ -105,8 +105,6 @@ QtObject:
       of SignalType.CuratedCommunitiesRefreshFinished: CuratedCommunitiesRefreshFinishedSignal.fromEvent(jsonSignal)
       of SignalType.HistoryRequestCompleted: HistoryRequestCompletedSignal.fromEvent(jsonSignal)
       of SignalType.HistoryRequestStarted: HistoryRequestStartedSignal.fromEvent(jsonSignal)
-      of SignalType.MailserverAvailable: MailserverAvailableSignal.fromEvent(jsonSignal)
-      of SignalType.MailserverNotWorking: MailserverNotWorkingSignal.fromEvent(jsonSignal)
       of SignalType.MediaServerStarted: MediaServerStartedSignal.fromEvent(jsonSignal)
       of SignalType.StorageStatsProgress: StorageStatsProgressSignal.fromEvent(jsonSignal)
       of SignalType.StorageStatsResult: StorageStatsResultSignal.fromEvent(jsonSignal)

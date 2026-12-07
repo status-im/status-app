@@ -18,11 +18,6 @@ type HistoryRequestStartedSignal* = ref object of Signal
 
 type HistoryRequestCompletedSignal* = ref object of Signal
 
-type MailserverAvailableSignal* = ref object of Signal
-  address*: string
-
-type MailserverNotWorkingSignal* = ref object of Signal
-
 proc fromEvent*(T: type MailserverRequestCompletedSignal, jsonSignal: JsonNode): MailserverRequestCompletedSignal =
   result = MailserverRequestCompletedSignal()
   result.signalType = SignalType.MailserverRequestCompleted
@@ -46,12 +41,3 @@ proc fromEvent*(T: type HistoryRequestStartedSignal, jsonSignal: JsonNode): Hist
 proc fromEvent*(T: type HistoryRequestCompletedSignal, jsonSignal: JsonNode): HistoryRequestCompletedSignal =
   result = HistoryRequestCompletedSignal()
   result.signalType = SignalType.HistoryRequestCompleted
-
-proc fromEvent*(T: type MailserverAvailableSignal, jsonSignal: JsonNode): MailserverAvailableSignal =
-  result = MailserverAvailableSignal()
-  result.signalType = SignalType.MailserverAvailable
-  result.address = jsonSignal["event"]{"address"}.getStr()
-
-proc fromEvent*(T: type MailserverNotWorkingSignal, jsonSignal: JsonNode): MailserverNotWorkingSignal =
-  result = MailserverNotWorkingSignal()
-  result.signalType = SignalType.MailserverNotWorking
