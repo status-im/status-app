@@ -10,6 +10,7 @@ from tests.benchmark_tests.send_timing_helpers import run_send_timing_scenarios
 
 @pytest.mark.skipif(get_platform() != 'Windows', reason='Windows only test')
 @pytest.mark.benchmark
+@pytest.mark.timeout(480)
 def test_community_general_send_message_timing(multiple_instances, tmp_path):
     enable_benchmark_mode()
     owner: UserAccount = RandomUser()
