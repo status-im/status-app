@@ -72,8 +72,9 @@ ColumnLayout {
             // Destroy the scanner (and release the camera) whenever this tab is not
             // shown — e.g. on the "Enter code" tab or with the sync-progress page
             // pushed over this one, where it would keep decoding at a full core.
-            active: visible && root.qrScanningEnabled
+            active: visible
             sourceComponent: QRCodeScanner {
+                scanningEnabled: root.qrScanningEnabled
                 validators: [
                     StatusValidator {
                         name: "isSyncQrCode"
