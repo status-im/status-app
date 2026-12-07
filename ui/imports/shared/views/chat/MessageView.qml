@@ -498,6 +498,7 @@ Loader {
 
         readonly property int chatButtonSize: 32
         readonly property bool mayHaveInlineLinks: Utils.mayContainStatusLink(root.unparsedText)
+        readonly property bool quoteMayHaveInlineLinks: Utils.mayContainStatusLink(root.quotedMessageUnparsedText)
         readonly property var noInlineLinks: ({})
         readonly property bool gifOnlyMessage: root.gifUnfurlingEnabled
                                                && root.gifLinks.length > 0
@@ -1055,6 +1056,19 @@ Loader {
                     }
                 }
 
+                // The quoted message's links, resolved apart from the message's own:
+                // they don't decide which of its link previews show.
+                Loader {
+                    id: quoteLinkResolver
+                    readonly property var links: item?.links ?? d.noInlineLinks
+                    active: delegate.showReply && d.quoteMayHaveInlineLinks
+                    sourceComponent: MessageStoreLinkResolver {
+                        urls: Utils.embeddedStatusUrls(delegate.replyDetails.textSegments)
+                        messageStore: root.messageStore
+                        contactsModel: root.rootStore?.contactsModel ?? null
+                    }
+                }
+
                 textAppearance: root.textAppearance
                 previewAppearance: root.previewAppearance
                 headerServices: root.messageHeaderServices
@@ -1302,6 +1316,7 @@ Loader {
                         return root.quotedMessageUnparsedText
                     }
                     mentionsMap: root.mentionsMap
+                    inlineLinks: quoteLinkResolver.links
                     album: root.quotedMessageAlbumMessageImages
                            ? root.quotedMessageAlbumMessageImages.split(" ") : []
                     albumCount: root.quotedMessageAlbumImagesCount

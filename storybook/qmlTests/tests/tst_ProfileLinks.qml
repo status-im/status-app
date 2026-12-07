@@ -424,6 +424,26 @@ Item {
             viewFixture.quotedMessageUnparsedText = "New quoted text"
             compare(details.textSegments.length, 0)
         }
+
+        function test_quotedInlineLinkShowsItsLabel() {
+            viewFixture.quotedMessageUnparsedText = "See " + root.url + " here"
+            viewFixture.responseToMessageWithId = "quoted-message"
+            const reply = findChild(viewFixture, "StatusMessage_replyDetails")
+            verify(reply)
+            const preview = findChild(reply, "StatusMessage_replyDetails_textMessage")
+            verify(preview)
+            tryCompare(preview, "text", "See Alice here")
+            const label = preview.segments.find(segment => segment.text === "Alice")
+            verify(label.mention)
+            compare(label.copyText, root.url)
+
+            // A quoted message that is only the link keeps the URL, as the message does.
+            viewFixture.quotedMessageUnparsedText = root.url
+            tryCompare(preview, "text", root.url)
+
+            viewFixture.responseToMessageWithId = ""
+            viewFixture.quotedMessageUnparsedText = ""
+        }
     }
 
     TestCase {

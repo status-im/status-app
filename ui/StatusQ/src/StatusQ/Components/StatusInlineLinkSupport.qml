@@ -18,36 +18,12 @@ Item {
     // URL -> resolved link, as InlineLinkUtils.definition() takes it.
     property var links: ({})
 
-    readonly property list<chatTextSegment> segments: {
-        if (!Object.keys(d.definitions).length)
-            return root.sourceSegments
-        return root.sourceSegments.map(segment => {
-            const definition = d.definitions[segment.href]
-            if (!segment.href || !definition || segment.explicitLink || segment.code || segment.codeBlock)
-                return segment
-            return Object.assign({}, segment, {
-                text: definition.text,
-                copyText: segment.href,
-                inlineIconOffsets: definition.offsets,
-                mention: true,
-                bold: true,
-                underline: false
-            })
-        })
-    }
+    readonly property list<chatTextSegment> segments: InlineLinkUtils.segments(root.sourceSegments, d.definitions)
 
     QtObject {
         id: d
 
-        readonly property var definitions: {
-            const result = {}
-            for (const url of Object.keys(root.links)) {
-                const definition = InlineLinkUtils.definition(root.links[url])
-                if (definition)
-                    result[url] = definition
-            }
-            return result
-        }
+        readonly property var definitions: InlineLinkUtils.definitions(root.links)
     }
 
     // One delegate per icon, kept across relayouts: the model is the icon
