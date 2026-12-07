@@ -4,14 +4,14 @@ from gui.main_window import MainWindow
 from . import marks
 
 from driver.aut import AUT
-from gui.screens.onboarding import OnboardingWelcomeToStatusView, ReturningLoginView
-from helpers.onboarding_helper import sign_out
+from gui.screens.onboarding import ReturningLoginView
+from helpers.onboarding_helper import open_welcome_screen, sign_out, wait_until_zero_profile_main_window
 
 pytestmark = marks
 
 
 def _assert_welcome_screen():
-    welcome = OnboardingWelcomeToStatusView().wait_until_appears()
+    welcome = open_welcome_screen()
     assert welcome.log_in_button.is_visible
     assert not ReturningLoginView().is_visible
 
@@ -27,7 +27,7 @@ def test_remove_last_profile_shows_welcome(aut: AUT, main_screen: MainWindow, us
     with step('Welcome screen is shown after the last profile is removed'):
         _assert_welcome_screen()
 
-    with step('Restart still shows Welcome'):
+    with step('Restart with an empty data dir opens a silent profile'):
         aut.restart()
         main_screen.prepare()
-        _assert_welcome_screen()
+        wait_until_zero_profile_main_window(main_screen)

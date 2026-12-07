@@ -26,13 +26,18 @@ from gui.objects_map import names
 from gui.screens.community import CommunityScreen
 from gui.screens.community_portal import CommunitiesPortal
 from gui.screens.messages import MessagesScreen
-from gui.screens.onboarding import OnboardingWelcomeToStatusView, ReturningLoginView
+from gui.screens.onboarding import ReturningLoginView
 from gui.screens.settings import SettingsScreen
 from gui.components.qr_code_scanner_popup import QRCodeScannerPopup
 from gui.screens.wallet import WalletScreen
 from gui.screens.browser import BrowserScreen
 from gui.screens.home import HomeScreen
-from helpers.onboarding_helper import skip_post_login_popups_if_visible
+from helpers.onboarding_helper import (
+    open_create_profile_view,
+    set_zero_profile_password_from_menu,
+    skip_post_login_popups_if_visible,
+    wait_until_zero_profile_main_window,
+)
 from scripts.tools.image import Image
 from scripts.utils.decorators import open_with_retries
 
@@ -274,22 +279,31 @@ class MainWindow(Window):
         self.left_panel = MainLeftPanel()
         self.home = HomeScreen()
 
+    def _set_display_name(self, user_account: UserAccount):
+        if not user_account.set_display_name:
+            return
+        # since we now struggle with 3 words names, I need to change display name first
+        settings_screen = MainLeftPanel().open_settings()
+        profile = settings_screen.left_panel.open_profile_settings()
+        profile.set_name(user_account.name)
+        ChangesDetectedToastMessage().save_changes()
+        user_account.profile_name = user_account.name
+
     @allure.step('Create new profile')
     def create_profile(self, user_account: UserAccount):
-        welcome_screen = OnboardingWelcomeToStatusView().wait_until_appears()
-        profile_view = welcome_screen.open_create_your_profile_view()
-        create_password_view = profile_view.open_password_view()
+        wait_until_zero_profile_main_window(self)
+        set_zero_profile_password_from_menu(self, user_account.password)
+        skip_post_login_popups_if_visible()
+        self._set_display_name(user_account)
+        return self
+
+    @allure.step('Create a profile from Welcome')
+    def create_profile_from_welcome(self, user_account: UserAccount):
+        create_password_view = open_create_profile_view().open_password_view()
         create_password_view.create_password(user_account.password)
         SplashScreen().wait_until_appears().wait_until_hidden(APP_LOAD_TIMEOUT_MSEC)
         skip_post_login_popups_if_visible()
-        if user_account.set_display_name:
-            # since we now struggle with 3 words names, I need to change display name first
-            left_panel = MainLeftPanel()
-            settings_screen = left_panel.open_settings()
-            profile = settings_screen.left_panel.open_profile_settings()
-            profile.set_name(user_account.name)
-            ChangesDetectedToastMessage().save_changes()
-            user_account.profile_name = user_account.name
+        self._set_display_name(user_account)
         return self
 
     @allure.step('Log in returning user')
