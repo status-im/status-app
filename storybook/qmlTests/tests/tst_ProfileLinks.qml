@@ -436,6 +436,9 @@ Item {
             const label = preview.segments.find(segment => segment.text === "Alice")
             verify(label.mention)
             compare(label.copyText, root.url)
+            // With its avatar.
+            tryCompare(preview, "inlineIconCount", 1)
+            verify(findChild(reply, "inlineLinkAvatar"))
 
             // A quoted message that is only the link keeps the URL, as the message does.
             viewFixture.quotedMessageUnparsedText = root.url

@@ -13,7 +13,9 @@ import StatusQ.Core.Utils
 Item {
     id: root
 
-    required property ChatTextItem textItem
+    // A ChatTextItem or a ChatSingleLineTextItem: an item that places the
+    // icons of the inline links (appearance, inlineIconCount, inlineIconRects).
+    required property Item textItem
     property list<chatTextSegment> sourceSegments
     // URL -> resolved link, as InlineLinkUtils.definition() takes it.
     property var links: ({})
