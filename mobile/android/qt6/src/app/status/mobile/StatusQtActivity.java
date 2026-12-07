@@ -12,9 +12,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.SharedPreferences;
-import android.system.ErrnoException;
-import android.system.Os;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
@@ -99,42 +96,8 @@ public class StatusQtActivity extends QtActivity {
     private static native void passFileToQt(String fileUrl, String name, String mimeType,
                                             boolean readable, boolean copied);
 
-    // e2e switch ("0"/"1"), honoured only in test-mode builds
-    private static final String TEST_ZERO_ONBOARDING = "STATUS_TEST_ZERO_ONBOARDING";
-    private static final String TEST_SWITCHES_PREFS = "StatusTestSwitches";
-    private static final String TEST_SWITCHES_INSTALL = "install";
-
-    // Kept for relaunches without it, for this install only
-    private void exportTestSwitches() {
-        final SharedPreferences prefs = getSharedPreferences(TEST_SWITCHES_PREFS, MODE_PRIVATE);
-        final long install = installTime();
-        String zeroOnboarding = getIntent().getStringExtra(TEST_ZERO_ONBOARDING);
-        if (zeroOnboarding != null)
-            prefs.edit().putString(TEST_ZERO_ONBOARDING, zeroOnboarding).putLong(TEST_SWITCHES_INSTALL, install).apply();
-        else if (prefs.getLong(TEST_SWITCHES_INSTALL, -1) == install)
-            zeroOnboarding = prefs.getString(TEST_ZERO_ONBOARDING, null);
-        if (zeroOnboarding == null)
-            return;
-        try {
-            Os.setenv(TEST_ZERO_ONBOARDING, zeroOnboarding, true);
-        } catch (ErrnoException e) {
-            Log.w(TAG, "Could not pass " + TEST_ZERO_ONBOARDING + " to the app", e);
-        }
-    }
-
-    private long installTime() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
-        } catch (PackageManager.NameNotFoundException e) {
-            return -1;
-        }
-    }
-
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Before Qt starts Nim
-        exportTestSwitches();
-
         // Initialize the status-go UI stub bridge early.
         // (In the service-based architecture this forwards to the separate status-go process.)
         StatusGoStub.setContext(this);

@@ -1,11 +1,10 @@
 import nimqml, chronicles, json, strutils, sequtils, sets, options, results
-import std/[os, sysrand], stew/byteutils
+import std/sysrand, stew/byteutils
 
 import io_interface, states
 import view, controller
 import app/modules/shared_modules/keycard_management/module as keycard_management_module
 
-import app/global/feature_flags
 import app/global/global_singleton
 import app/core/eventemitter
 import app_service/common/account_constants
@@ -223,18 +222,10 @@ proc setZeroOnboardingAllowed[T](self: Module[T], value: bool) =
   self.zeroOnboardingAllowed = value
   self.view.setZeroOnboardingAllowed(value)
 
-# A release build ignores the test switch
-const TEST_MODE_BUILD = static(getEnv("STATUSQ_TESTMODE") == "true")
-
 proc decideZeroOnboarding[T](self: Module[T], coldStart: bool) =
-  let testEnvironment = singletonInstance.localAppSettings.getTestEnvironment()
-  let switchHonoured = when defined(android) or defined(ios): TEST_MODE_BUILD else: testEnvironment
   let blockedBy = zeroOnboardingBlockedBy(
-    flagEnabled = singletonInstance.featureFlags().getZeroOnboardingEnabled(),
-    testEnvironment,
     coldStart,
-    profileCount = self.listedKeyUids.map(proc(keyUids: HashSet[string]): int = keyUids.len),
-    testSwitch = zeroOnboardingTestSwitch(getEnv(ZERO_ONBOARDING_TEST_SWITCH), switchHonoured))
+    profileCount = self.listedKeyUids.map(proc(keyUids: HashSet[string]): int = keyUids.len))
   if blockedBy.len > 0:
     info "zero-onboarding disabled", reason = blockedBy
   self.setZeroOnboardingAllowed(blockedBy.len == 0)

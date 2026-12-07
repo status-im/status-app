@@ -26,7 +26,6 @@ const DEFAULT_FLAG_MESSAGE_LINK_SHARING_ENABLED = true
 const DEFAULT_FLAG_STATUS_SUPPORT_BOT_ENABLED = true
 const DEFAULT_FLAG_THREADS_ENABLED = true
 const DEFAULT_FLAG_THREADS_ENABLED_V2 = false
-const DEFAULT_FLAG_ZERO_ONBOARDING = true
 
 # Compile time feature flags
 const DEFAULT_FLAG_DAPPS_ENABLED  = true
@@ -54,8 +53,6 @@ featureFlag("MESSAGE_LINK_SHARING_ENABLED",   DEFAULT_FLAG_MESSAGE_LINK_SHARING_
 featureFlag("STATUS_SUPPORT_BOT_ENABLED",     DEFAULT_FLAG_STATUS_SUPPORT_BOT_ENABLED)
 featureFlag("THREADS_ENABLED",                DEFAULT_FLAG_THREADS_ENABLED)
 featureFlag("THREADS_ENABLED_V2",             DEFAULT_FLAG_THREADS_ENABLED_V2)
-# Build-time on mobile: an installed app gets no environment to read at runtime
-featureFlag("ZERO_ONBOARDING",                DEFAULT_FLAG_ZERO_ONBOARDING, defined(android) or defined(ios))
 
 featureFlag("DAPPS_ENABLED",                  DEFAULT_FLAG_DAPPS_ENABLED, true)
 featureFlag("BROWSER_ENABLED",                DEFAULT_FLAG_BROWSER_ENABLED, true)
@@ -132,7 +129,6 @@ QtObject:
     lifiEnabled: bool
     relayEnabled: bool
     swapProvidersEnabled: bool
-    zeroOnboardingEnabled: bool
 
   proc setup(self: FeatureFlags) =
     self.QObject.setup()
@@ -156,7 +152,6 @@ QtObject:
     self.lifiEnabled = LIFI_PROVIDER_ENABLED
     self.relayEnabled = RELAY_PROVIDER_ENABLED
     self.swapProvidersEnabled = SWAP_PROVIDER_ENABLED
-    self.zeroOnboardingEnabled = ZERO_ONBOARDING
 
   proc newFeatureFlags*(): FeatureFlags =
     new(result)
@@ -284,9 +279,3 @@ QtObject:
 
   QtProperty[bool] swapProvidersEnabled:
     read = getSwapProvidersEnabled
-
-  proc getZeroOnboardingEnabled*(self: FeatureFlags): bool {.slot.} =
-    return self.zeroOnboardingEnabled
-
-  QtProperty[bool] zeroOnboardingEnabled:
-    read = getZeroOnboardingEnabled
