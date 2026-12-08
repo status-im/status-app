@@ -620,9 +620,20 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
             // The spacing is relative, so it follows font size changes.
             QTextCharFormat iconFormat = format;
             const QFontMetricsF metrics(format.font().resolve(m_document->defaultFont()));
+            const qreal em = metrics.horizontalAdvance(QChar(0x2003));
             if (const qreal space = metrics.horizontalAdvance(QChar::Nbsp); space > 0) {
                 iconFormat.setFontLetterSpacingType(QFont::PercentageSpacing);
-                iconFormat.setFontLetterSpacing(100 * metrics.horizontalAdvance(QChar(0x2003)) / space);
+                iconFormat.setFontLetterSpacing(100 * em / space);
+            }
+            // The narrow no-break spaces at the two ends pad the background
+            // as much as it extends above and below an icon, so an icon has
+            // the same room on every side (see computeInlineBackgrounds()).
+            QTextCharFormat paddingFormat = format;
+            const qreal textHeight = metrics.ascent() + metrics.descent();
+            const qreal padding = (qMax(qreal(m_appearance->lineHeight()), textHeight) - qMin(em, textHeight)) / 2;
+            if (const qreal narrow = metrics.horizontalAdvance(QChar(0x202f)); padding > narrow) {
+                paddingFormat.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+                paddingFormat.setFontLetterSpacing(padding - narrow);
             }
             int previous = 0;
             for (qsizetype i = 0; i < segment.inlineIconOffsets.size(); ++i) {
@@ -634,16 +645,18 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
                 // Reserve font-sized space for the inline icon, glued to the
                 // following text by the no-break spaces and the word joiner.
                 if (i == 0)
-                    cursor.insertText(QStringLiteral("\u202f"), format);
+                    cursor.insertText(QStringLiteral("\u202f"), paddingFormat);
                 cursor.insertText(QString(QChar::Nbsp), iconFormat);
-                cursor.insertText(QStringLiteral("\u202f\u2060"), format);
+                // An icon that ends the label ends the inline link.
+                cursor.insertText(QStringLiteral("\u202f"), offset == segment.text.size() ? paddingFormat : format);
+                cursor.insertText(QStringLiteral("\u2060"), format);
                 previous = offset;
             }
             cursor.insertText(segment.text.mid(previous), format);
             // A final icon already has a trailing gap; labels need the same padding.
             trailingPadding = !icons.isEmpty() && previous < segment.text.size();
             if (trailingPadding)
-                cursor.insertText(QStringLiteral("\u202f"), format);
+                cursor.insertText(QStringLiteral("\u202f"), paddingFormat);
         }
         if (!icons.isEmpty() || !segment.copyText.isEmpty())
             m_inlineSpans.append({start, cursor.position(), int(segmentIndex), icons, trailingPadding,
@@ -1881,10 +1894,22 @@ QVector<std::pair<QRectF, QColor>> ChatTextItem::computeBackgrounds() const
     return backgrounds;
 }
 
+bool ChatTextItem::hasInlineLinkBackgrounds() const
+{
+    return std::any_of(m_inlineSpans.cbegin(), m_inlineSpans.cend(),
+                       [](const InlineSpan& span) { return span.pill; });
+}
+
 // Inline links paint the whole span, including the space reserved for icons,
 // so cursor positions rather than glyph runs give their extent on each line.
 // A side is rounded when the span really starts or ends there; a side cut by a
 // line break stays square. Trailing spaces at a break are not covered.
+//
+// Vertically the background takes the whole line height, centred on the text
+// rather than on the line: a minimum line height puts all its extra room above
+// the text, and covering only the line would leave more space above the label
+// than below it. The backgrounds of consecutive lines meet without overlapping,
+// and the last line's reaches below the item by half that extra room.
 QVector<ChatTextItem::InlineBackground> ChatTextItem::computeInlineBackgrounds() const
 {
     QVector<InlineBackground> backgrounds;
@@ -1906,9 +1931,13 @@ QVector<ChatTextItem::InlineBackground> ChatTextItem::computeInlineBackgrounds()
         const QColor color = highlighted ? highlight : background;
         const int spanStart = span.start - block.position();
         const int spanEnd = span.end - block.position();
+        const QTextBlockFormat blockFormat = block.blockFormat();
+        const qreal minimumLineHeight = blockFormat.lineHeightType() == QTextBlockFormat::MinimumHeight
+                ? blockFormat.lineHeight() : 0;
 
         for (int i = 0; i < layout->lineCount(); ++i) {
             const QTextLine line = layout->lineAt(i);
+            const qreal height = qMax(minimumLineHeight, line.height());
             const int from = qMax(spanStart, line.textStart());
             int to = qMin(spanEnd, line.textStart() + line.textLength());
             if (from >= to)
@@ -1923,8 +1952,9 @@ QVector<ChatTextItem::InlineBackground> ChatTextItem::computeInlineBackgrounds()
             const qreal x2 = line.cursorToX(to);
             // In a right-to-left run the span starts on the right.
             const bool leftToRight = x1 <= x2;
-            backgrounds.append({QRectF(origin.x() + qMin(x1, x2), origin.y() + line.y(),
-                                       qAbs(x2 - x1), line.height()),
+            backgrounds.append({QRectF(origin.x() + qMin(x1, x2),
+                                       origin.y() + line.y() - (height - line.height()) / 2,
+                                       qAbs(x2 - x1), height),
                                 color, href,
                                 leftToRight ? starts : ends,
                                 leftToRight ? ends : starts});
@@ -2204,6 +2234,11 @@ void ChatTextItem::applyAppearance(ChatTextAppearance::Change change)
         // One full layout for the font and the emoji sizes that follow it.
         m_document->setLayoutEnabled(false);
         m_document->setDefaultFont(m_appearance->font());
+        // Inline link padding is sized from the font when the text is built.
+        if (hasInlineLinkBackgrounds()) {
+            rebuildFromSegments(true);
+            break;
+        }
 
         // Ordinary spans inherit the new default font. Emoji carry an explicit
         // size, so update their formats while preserving selection and hover.
@@ -2255,6 +2290,11 @@ void ChatTextItem::applyAppearance(ChatTextAppearance::Change change)
         break;
     }
     case ChatTextAppearance::LineHeight: {
+        // Inline link padding is sized from the line height when the text is built.
+        if (hasInlineLinkBackgrounds()) {
+            rebuildFromSegments(true);
+            break;
+        }
         m_document->setLayoutEnabled(false);
         QTextCursor cursor(m_document.get());
         cursor.beginEditBlock();
