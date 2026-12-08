@@ -17,13 +17,13 @@ import pytest
 from config import get_config
 from config.logging_config import get_logger
 from core.models import DEFAULT_USER_PASSWORD
-from locators.messaging.chat_locators import ChatLocators
 from locators.onboarding.push_notifications_locators import (
     PushNotificationsLocators,
 )
 from locators.wallet.accounts_locators import WalletAccountsLocators
 from models.user_model import User, UserProfile
 from pages.app import App
+from pages.messaging.chat_page import ChatPage
 from pages.onboarding import (
     BiometricsPage,
     CreateProfilePage,
@@ -444,16 +444,14 @@ class OnboardingFlow:
     def _execute_main_app_verification(self):
         """Execute main app verification for the default Messages landing screen.
 
-        START_CHAT_BUTTON is present on the Messages screen regardless of
-        whether the chat list has conversations.
+        Ends on the chat list: on a portrait phone Messages can open on its
+        centre panel, and ChatPage taps back to the list.
         """
         self.current_step = "messages_verification"
         self.logger.info("Step 7: Messages Landing Verification")
         step_start = datetime.now()
 
-        messages_visible = self.app.is_element_visible(
-            ChatLocators.START_CHAT_BUTTON, timeout=15
-        )
+        messages_visible = ChatPage(self.driver).is_loaded(timeout=15)
 
         if not messages_visible:
             is_portrait = self.app.is_portrait_mode()
