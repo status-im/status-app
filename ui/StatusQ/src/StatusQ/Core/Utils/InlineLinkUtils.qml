@@ -65,7 +65,6 @@ QtObject {
                 copyText: segment.href,
                 inlineIconOffsets: definition.offsets,
                 mention: true,
-                bold: true,
                 underline: false
             })
         })

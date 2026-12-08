@@ -633,9 +633,12 @@ Item {
             const icon = () => findChildren(pill, "inlineLinkPillIcon")[0]
             tryVerify(() => Math.abs(pill.width - pill.fullWidth) < 1)
 
+            // In the input's weight, as mentions (#23378).
+            verify(!findChild(pill, "inlineLinkPillLabel").font.bold)
+
             control.font.pixelSize = control.font.pixelSize * 2
-            // Measured as the inline link measures: its bold label, an em per icon.
-            fontMetrics.font = Qt.font({family: pill.font.family, pixelSize: control.font.pixelSize, bold: true})
+            // Measured as the inline link measures: its label, in the input's weight, an em per icon.
+            fontMetrics.font = Qt.font({family: pill.font.family, pixelSize: control.font.pixelSize})
             const label = findChild(pill, "inlineLinkPillLabel").text
             const emSpace = String.fromCharCode(0x2003)
             // The icons, the label and the inline link itself all take the new size.

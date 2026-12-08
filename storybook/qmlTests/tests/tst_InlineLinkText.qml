@@ -306,7 +306,7 @@ Item {
             const label = "JohnDoe.ETH"
             const item = createText({title: label})
             const font = Qt.font({family: item.appearance.font.family,
-                                  pixelSize: item.appearance.font.pixelSize, bold: true})
+                                  pixelSize: item.appearance.font.pixelSize})
             const metrics = createTemporaryObject(metricsComponent, root, {font, text: label})
             verify(metrics)
             const background = item.inlineLinkRects()[0].rect
@@ -365,6 +365,20 @@ Item {
 
         function test_definition(data) {
             compare(SQUtils.InlineLinkUtils.definition(data.link), data.expected)
+        }
+
+        // An inline link's label is styled as a mention, in the text's own
+        // weight: not bold, unless the link itself is (#23378).
+        function test_segmentsKeepTheWeight() {
+            const url = "https://status.app/c#community"
+            const definitions = {[url]: SQUtils.InlineLinkUtils.definition({title: "Status"})}
+            const plain = SQUtils.InlineLinkUtils.segments(MarkdownUtils.toChatTextSegments("See " + url, {}), definitions)
+            const label = plain.find(segment => segment.copyText === url)
+            compare(label.text, definitions[url].text)
+            verify(label.mention)
+            verify(!label.bold)
+            const bold = SQUtils.InlineLinkUtils.segments(MarkdownUtils.toChatTextSegments("See **" + url + "**", {}), definitions)
+            verify(bold.find(segment => segment.copyText === url).bold)
         }
     }
 

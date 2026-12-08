@@ -103,7 +103,6 @@ Rectangle {
         text: d.layout.text
         textFormat: Text.PlainText
         color: root.appearance?.inlineLinkColor ?? Theme.palette.primaryColor1
-        font.bold: true
         elide: Text.ElideRight
     }
 
