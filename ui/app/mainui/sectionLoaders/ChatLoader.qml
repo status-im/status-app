@@ -54,6 +54,7 @@ StatusSectionLoader {
     // Inputs
     required property bool createChatViewOpened
     required property bool isPortraitMode
+    property bool activityCenterOpen: false
 
     property bool navToMsgDetails: root.rootStore.navToMsgDetails
 
@@ -84,7 +85,8 @@ StatusSectionLoader {
 
     readonly property bool panelSwapGateReady: root.item?.sectionDataReady ?? true
     readonly property bool messengerChatVisible: root.visible && !root.createChatViewOpened
-                                                 && !!root.item?.rootStore?.chatCommunitySectionModule?.activeItem?.id
+                                                 && !root.activityCenterOpen
+                                                 && (root.item?.activeChatContentVisible ?? false)
                                                  && root.item?.sectionDataReady
                                                  && centerPanelGate.up
                                                  && root.item?.centerPanel?.status === Loader.Ready

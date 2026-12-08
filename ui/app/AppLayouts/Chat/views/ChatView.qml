@@ -87,6 +87,7 @@ Item {
     readonly property bool leftPanelReady: contactColumnLoader.status === Loader.Ready
     readonly property bool centerPanelReady: centerPanelLoader.status === Loader.Ready
                                              || !centerPanelLoader.active
+    readonly property bool activeChatContentVisible: centerPanelLoader.item?.activeChatContentVisible ?? false
     // The members panel is only ready once the latch is back up: until then it
     // shows its own skeleton, so the chrome must keep showing one too.
     readonly property bool rightPanelReady: !rightPanelLoader.active

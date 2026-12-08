@@ -65,6 +65,10 @@ Item {
     property string threadId
     readonly property int chatsCount: parentModule && parentModule.model ? parentModule.model.count : 0
     readonly property int activeChatType: rootStore.activeChatType
+    readonly property bool activeChatContentVisible: !!(root.threadId || d.activeChatId)
+                                                     && !!d.activeContentItem
+                                                     && d.activeContentItem.chatId === (root.threadId || d.activeChatId)
+                                                     && d.activeContentItem.visible
     property bool stickersLoaded: false
     property bool canPost: true
     property var viewAndPostHoldingsModel

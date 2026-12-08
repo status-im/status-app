@@ -350,8 +350,17 @@ Item {
             tryCompare(layout, "isPortrait", false)
             compare(loader.messengerChatVisible, false)
 
+            d.setActiveChat("not-rendered")
+            compare(loader.messengerChatVisible, false)
+
             d.setActiveChat("chat-0")
             tryCompare(loader, "messengerChatVisible", true, 60000)
+
+            loader.activityCenterOpen = true
+            compare(loader.messengerChatVisible, false)
+            loader.activityCenterOpen = false
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+
             d.setActiveChat("")
             tryCompare(loader, "messengerChatVisible", false)
 

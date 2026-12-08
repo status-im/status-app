@@ -2498,6 +2498,7 @@ Item {
 
                         createChatViewOpened: createChatView.opened
                         isPortraitMode: appMain.isPortraitMode
+                        activityCenterOpen: mainLayoutItem.openACCenterPanel
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
                         onOpenAppSearchRequested: (chatId, threadId) => appSearch.openSearchPopup(chatId, threadId)
@@ -3103,9 +3104,9 @@ Item {
     }
 
     Connections {
-        target: messageBackupPromptTriggerLoader.item ? appMain.rootStore : null
+        target: messageBackupPromptTriggerLoader.item ? appMain.communitiesStore : null
 
-        function onCommunityJoinRequestSubmitted() {
+        function onCommunityJoinRequestSubmitted(communityId: string) {
             messageBackupPromptTriggerLoader.item?.recordSuccessfulCommunityRequest()
         }
     }
