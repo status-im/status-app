@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Light/default configuration -->
-    <style name="Theme.AppSplash" parent="Theme.SplashScreen">
+    <style name="Base.Theme.AppSplash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
     <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_themed</item>
         <item name="windowSplashScreenAnimationDuration">3000</item>
@@ -12,4 +12,7 @@
         <!-- After splash, use the light theme for default config; night variant overrides this -->
         <item name="postSplashScreenTheme">@style/LightTheme</item>
     </style>
+
+    <!-- values-v33 adds to it -->
+    <style name="Theme.AppSplash" parent="Base.Theme.AppSplash" />
 </resources>

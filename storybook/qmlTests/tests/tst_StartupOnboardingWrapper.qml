@@ -101,7 +101,7 @@ Item {
             onboardingStore: OnboardingStore {
                 property var loginAccountsModel: root.loginModel
 
-                readonly property int keycardState: -1
+                property int keycardState: -1
                 readonly property string keycardUID: ""
                 readonly property string keycardKeyUID: ""
                 readonly property int syncState: 0
@@ -127,9 +127,11 @@ Item {
                 }
 
                 property string zeroOnboardedKeyUid: ""
+                property bool refusesLogins: false
                 function canLogIn(keyUid) {
-                    return keyUid === zeroOnboardedKeyUid
-                            || !!SQUtils.ModelUtils.getByKey(loginAccountsModel, "keyUid", keyUid)
+                    return !refusesLogins
+                            && (keyUid === zeroOnboardedKeyUid
+                                || !!SQUtils.ModelUtils.getByKey(loginAccountsModel, "keyUid", keyUid))
                 }
                 property bool zeroOnboardingAllowed: false
                 property int startZeroOnboardingCalls: 0
@@ -216,6 +218,71 @@ Item {
             compare(wrapper.secureStorage.creds["uid_2"], "dek:" + root.dummyDekHex)
         }
 
+        function startSilentLogin() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.autoLoginEnabled = true
+            return findChild(wrapper, "startupOnboardingLayout")
+        }
+
+        function test_silentStartupPendingWhileTheSavedCredentialLogsIn() {
+            startSilentLogin()
+            compare(wrapper.silentStartupPending, true)
+        }
+
+        function test_silentStartupNotPendingAfterTheSavedCredentialFails() {
+            const layout = startSilentLogin()
+            wrapper.onboardingStore.accountLoginError("stale dek", false)
+
+            compare(wrapper.silentStartupPending, false)
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+        }
+
+        function test_silentStartupNotPendingOnceTheLoadingScreenIsGone() {
+            const layout = startSilentLogin()
+            layout.unwindToLoginScreen()
+
+            compare(wrapper.silentStartupPending, false)
+        }
+
+        // The next login error is the user's own: shown, and no credential dropped for it
+        function test_silentLoginNotPassedOnLeavesNoAttemptBehind() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.onboardingStore.refusesLogins = true
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.autoLoginEnabled = true
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            tryVerify(() => layout.autoLoginAttempted)
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            compare(layout.silentStartupPending, false)
+
+            wrapper.onboardingStore.accountLoginError("wrong password", true)
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+        }
+
+        // Left for the login screen without a login error
+        function test_abandonedSilentLoginLeavesNoAttemptBehind() {
+            startSilentLogin()
+            wrapper.onboardingStore.keycardState = Onboarding.KeycardState.Cancelled
+            compare(wrapper.silentStartupPending, false)
+
+            wrapper.onboardingStore.accountLoginError("wrong password", true)
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+        }
+
+        function test_silentStartupNotPendingWithoutSavedCredential() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.silentStartupPending, false)
+        }
+
         // Lifecycle cleanup (keycard conversion): the store's delete request removes
         // the silent credential through the wrapper's real handler.
         function test_stayLoggedInDeleteRequestRemovesCredential() {
@@ -274,6 +341,7 @@ Item {
             layout.loginRequested("uid_1", Onboarding.LoginMethod.Password, { password: "wrong" })
             tryVerify(() => layout.stack.currentItem !== layout.stack.loginScreen,
                       2000, "the splash must be pushed above the login screen")
+            compare(wrapper.silentStartupPending, false)
 
             wrapper.onboardingStore.accountLoginError("login failed", true)
 
@@ -409,6 +477,7 @@ Item {
 
             compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
             tryVerify(() => layoutOf(wrapper).stack.currentItem.objectName === "splashScreenV2")
+            compare(wrapper.silentStartupPending, true)
         }
 
         function test_noCreationWithoutSecureStorage() {
@@ -458,6 +527,7 @@ Item {
             wrapper.autoLoginEnabled = true
             wrapper.onboardingStore.accountLoginError("creation failed", false)
             tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+            compare(wrapper.silentStartupPending, false)
 
             wrapper.autoLoginEnabled = false
             wrapper.autoLoginEnabled = true
@@ -565,6 +635,7 @@ Item {
             compare(calls[0].keyUid, zeroKeyUid)
             compare(calls[0].data.dek, root.dummyDekHex)
             tryVerify(() => layoutOf(wrapper).stack.currentItem.objectName === "splashScreenV2")
+            compare(wrapper.silentStartupPending, true)
         }
 
         // "Not found" only means this build can't see it (another access group, a restored data dir)
@@ -590,6 +661,7 @@ Item {
             compare(store.deleteMultiaccountCalls.length, 0)
             compare(wrapper.secureStorage.deleteCalls.length, 0)
             compare(layoutOf(wrapper).currentPageName, "WelcomePage")
+            compare(wrapper.silentStartupPending, false)
 
             // No new zero-onboarded profile in this run
             store.zeroOnboardingAllowed = true

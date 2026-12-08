@@ -166,7 +166,7 @@ Item {
 
             onLoginRequested: (keyUid, method, data) => {
                 // SIMULATION: emit an error in case of wrong password/PIN
-                if ((method === Onboarding.LoginMethod.Password && data.password !== mockDriver.dummyNewPassword) ||
+                if ((method === Onboarding.LoginMethod.Password && !data.dek && data.password !== mockDriver.dummyNewPassword) ||
                     (method === Onboarding.LoginMethod.Keycard && data.pin !== mockDriver.existingPin) ){
                     onboardingStore.accountLoginError("", true)
                 }
@@ -678,8 +678,23 @@ Item {
 
             compare(loginSpy.count, 0)
             compare(controlUnderTest.autoLoginAttempted, false)
+            compare(controlUnderTest.silentStartupPending, false)
             if (data.credential !== undefined) // an unused credential is left untouched
                 compare(controlUnderTest.secureStorage.creds[keyUid], data.credential)
+        }
+
+        function test_silentStartupPendingUntilTheAttemptFails_data() {
+            return [{ tag: "stored DEK" }]
+        }
+
+        function test_silentStartupPendingUntilTheAttemptFails() {
+            compare(controlUnderTest.silentStartupPending, false)
+
+            setupAutoLogin("uid_1", "dek:" + dummyDekHex)
+            compare(controlUnderTest.silentStartupPending, true)
+
+            controlUnderTest.onboardingStore.accountLoginError("stale dek", false)
+            compare(controlUnderTest.silentStartupPending, false)
         }
 
         function test_autoLogin_garbageCredentialIsDropped_data() {

@@ -45,6 +45,8 @@
 
 #ifdef Q_OS_IOS
 #include "ios_utils.h"
+
+extern "C" void statusq_releaseLaunchCover();
 #endif
 
 using namespace Qt::Literals::StringLiterals;
@@ -860,6 +862,48 @@ void SystemUtilsInternal::setMainWindowReady()
         "mainWindowReady",
         "()V"
     );
+#endif
+}
+
+bool SystemUtilsInternal::holdsNativeSplash() const
+{
+#if defined(Q_OS_ANDROID)
+    return QJniObject::callStaticMethod<jboolean>(
+        "app/status/mobile/StatusQtActivity",
+        "holdsSplash",
+        "()Z"
+    );
+#elif defined(Q_OS_IOS)
+    return true;
+#else
+    return false;
+#endif
+}
+
+int SystemUtilsInternal::nativeSplashHeldMs() const
+{
+#if defined(Q_OS_ANDROID)
+    return static_cast<int>(QJniObject::callStaticMethod<jlong>(
+        "app/status/mobile/StatusQtActivity",
+        "splashHeldMs",
+        "()J"
+    ));
+#else
+    // iOS: the cover comes up with the window, no earlier than the QML that asks
+    return 0;
+#endif
+}
+
+void SystemUtilsInternal::releaseNativeSplash()
+{
+#if defined(Q_OS_ANDROID)
+    QJniObject::callStaticMethod<void>(
+        "app/status/mobile/StatusQtActivity",
+        "releaseSplash",
+        "()V"
+    );
+#elif defined(Q_OS_IOS)
+    statusq_releaseLaunchCover();
 #endif
 }
 

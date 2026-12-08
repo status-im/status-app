@@ -15,7 +15,7 @@
 -keep class org.qtproject.qt.android.** { *; }
 
 # ui/StatusQ/src/systemutilsinternal.cpp: callStaticMethod on
-# StatusQtActivity (mainWindowReady, openDownloadsUi,
+# StatusQtActivity (mainWindowReady, holdsSplash, splashHeldMs, releaseSplash, openDownloadsUi,
 # openAccessibilitySettings, restartApplication), KeyboardUtil
 # (requestKeyboardShow, start), StatusBarUtil (setStatusBarIconColor),
 # ShareUtils (sharePaths), MediaStoreHelper (insertImageFromPath),

@@ -5,6 +5,7 @@
 #include "StatusQ/browserbackendcapabilities.h"
 #include "StatusQ/clipboardutils.h"
 #include "StatusQ/incubationhints.h"
+#include "StatusQ/syncedframenotifier.h"
 #include "StatusQ/constantrole.h"
 #include "StatusQ/contextmenueventfilter.h"
 #include "StatusQ/chattextitem.h"
@@ -100,6 +101,7 @@ void registerStatusQTypes() {
                 QStringLiteral("InputMethodEvent is created by InputMethodEventFilter"));
     qmlRegisterType<RXValidator>("StatusQ", 0, 1, "RXValidator");
     qmlRegisterType<RowBinder>("StatusQ", 0, 1, "RowBinder");
+    qmlRegisterType<SyncedFrameNotifier>("StatusQ", 0, 1, "SyncedFrameNotifier");
     qmlRegisterType<SkeletonTileItem>("StatusQ", 0, 1, "SkeletonTileItem");
     qmlRegisterType<RippleItem>("StatusQ", 0, 1, "RippleItem");
     qmlRegisterType<DelegatePool>("StatusQ", 0, 1, "DelegatePool");
