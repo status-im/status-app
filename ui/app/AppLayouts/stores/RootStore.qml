@@ -441,15 +441,6 @@ QtObject {
 
     signal communityMemberStatusEphemeralNotification(string communityName, string memberName, int state)
     signal communityMembershipRequestsRequested(string communityId)
-    signal communityJoinRequestSubmitted()
-
-    readonly property Connections _communitiesModuleConnections: Connections {
-        target: root.communitiesModuleInst
-
-        function onCommunityAccessRequested(communityId: string) {
-            root.communityJoinRequestSubmitted()
-        }
-    }
 
     readonly property Connections _communityRelatedMainModuleConnections: Connections {
         target: internal.mainModuleInst

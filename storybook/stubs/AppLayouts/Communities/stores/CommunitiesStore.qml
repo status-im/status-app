@@ -11,6 +11,7 @@ QtObject {
 
     signal communityRosterAcquired(string communityId)
     signal communityRosterReleased(string communityId)
+    signal communityJoinRequestSubmitted(string communityId)
 
     function acquireCommunityRoster(communityId) {
         const holds = Object.assign({}, rosterHolds)

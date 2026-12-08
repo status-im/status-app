@@ -67,6 +67,7 @@ QtObject {
     signal importingCommunityStateChanged(string communityId, int state, string errorMsg)
 
     signal communityInfoRequestCompleted(string communityId, string errorMsg)
+    signal communityJoinRequestSubmitted(string communityId)
 
     readonly property Connections _signingRequestConnections: Connections {
         target: root.communitiesModuleInst
@@ -319,6 +320,10 @@ QtObject {
 
     readonly property Connections connections: Connections {
         target: communitiesModuleInst
+        function onCommunityAccessRequested(communityId) {
+            root.communityJoinRequestSubmitted(communityId)
+        }
+
         function onImportingCommunityStateChanged(communityId, state, errorMsg) {
             root.importingCommunityStateChanged(communityId, state, errorMsg)
         }
