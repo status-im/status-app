@@ -1138,3 +1138,30 @@ suite "inline metadata read bridge":
       let missing = reader.getInlineThreadDetails("chat", "missing", "")
       check missing["noAccess"].getBool == not row.readable
       check missing["contentUnavailable"].getBool == row.readable
+
+  # A channel of a community the user isn't a member of is open to them, as to
+  # spectators, unless token permissions gate it or they are banned (#23379).
+  test "a community channel is open to a non-member unless token permissions gate it":
+    singletonInstance.userProfile.setFixedData("", "", "me", false, false)
+    let events = createEventEmitter()
+    let chats = chat_service.Service()
+    let communities = community_service.Service()
+    let messages = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let reader = controller.newController(ThreadDetailsDelegate(), events, "section", "current", false,
+      nil, communities, chats, messages, nil, nil)
+    defer: reader.delete()
+    for row in [
+      (community: CommunityDto(id: "community", isMember: false), tokenGated: false, noAccess: false),
+      (community: CommunityDto(id: "community", isMember: false), tokenGated: true, noAccess: true),
+      (community: CommunityDto(id: "community", isMember: false,
+        pendingAndBannedMembers: {"me": CommunityMemberPendingBanOrKick.Banned}.toTable),
+        tokenGated: false, noAccess: true),
+      # A member reads what canView allows.
+      (community: CommunityDto(id: "community", isMember: true), tokenGated: false, noAccess: true)]:
+      communities.communities["community"] = row.community
+      chats.chats["chat"] = ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "community", canView: false, tokenGated: row.tokenGated)
+      let data = reader.getInlineThreadDetails("chat", "", "message")
+      check data["noAccess"].getBool == row.noAccess
+      # A non-member doesn't have the channel's messages: nothing says the message is gone.
+      check not data["contentUnavailable"].getBool
