@@ -607,10 +607,6 @@ unpairButton = {"container": statusDesktop_mainWindow_overlay,
                 "objectName": "unpairDeviceConfirmationDialogUnpairButton", "type": "StatusButton",
                 "visible": True}
 
-# Education popup
-educationPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "NavigationEducationDialog", "type": "PopupItem", "visible": True}
-educationPopupCloseButton = {"container": educationPopup, "objectName": "headerActionsCloseButton", "type": "StatusFlatRoundButton", "visible": True}
-
 # Authenticate Popup — AuthenticationPopup (PopupBase / StatusDialog)
 authenticatePopup = {"container": statusDesktop_mainWindow_overlay, "type": "AuthenticationPopup", "visible": True}
 # auth_sign_base/states/EnterPassword.qml: StatusPasswordInput objectName authenticationPasswordInput

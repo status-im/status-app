@@ -12680,13 +12680,6 @@ selhalo</translation>
     </message>
 </context>
 <context>
-    <name>NavigationEducationDialog</name>
-    <message>
-        <source>To open app menu</source>
-        <translation>Pro otevření nabídky aplikace</translation>
-    </message>
-</context>
-<context>
     <name>NavigationLinksAdaptor</name>
     <message>
         <source>Activity Center</source>
@@ -14348,6 +14341,10 @@ selhalo</translation>
     <message>
         <source>There are no enabled providers</source>
         <translation>Nejsou povoleni žádní poskytovatelé</translation>
+    </message>
+    <message>
+        <source>Open menu</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

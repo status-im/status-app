@@ -19,6 +19,14 @@ Item {
     width: 800
     height: 640
 
+    MouseArea {
+        id: contentBeneath
+        anchors.fill: parent
+        enabled: false
+        property int clicks: 0
+        onClicked: clicks++
+    }
+
     PrimaryNavSidebarAdaptor {
         id: sidebarAdaptor
         sectionsModel: SectionsModel {}
@@ -105,6 +113,7 @@ Item {
             activityCenterSpy.clear()
             sidebarAdaptor.reset()
             d.cascadeSubmenus = true
+            contentBeneath.enabled = false
         }
 
         function test_basic_geometry() {
@@ -332,6 +341,111 @@ Item {
 
             // Test non-interactive mode
             controlUnderTest.alwaysVisible = true
+            tryCompare(controlUnderTest, "position", 1.0)
+        }
+
+        function test_handle_tap_opens_drawer() {
+            controlUnderTest.alwaysVisible = false
+            tryCompare(controlUnderTest, "position", 0.0)
+
+            const handle = findChild(controlUnderTest, "sidebarHandleTapArea")
+            verify(!!handle)
+            tryCompare(handle, "visible", true)
+
+            contentBeneath.clicks = 0
+            contentBeneath.enabled = true
+            touchEvent(handle).press(0, handle, handle.width / 2, handle.height / 2).commit()
+            touchEvent(handle).release(0, handle, handle.width / 2, handle.height / 2).commit()
+            tryCompare(controlUnderTest, "position", 1.0)
+            verify(!handle.visible)
+            compare(contentBeneath.clicks, 0)
+        }
+
+        function test_handle_drag_does_not_open_drawer() {
+            controlUnderTest.alwaysVisible = false
+            tryCompare(controlUnderTest, "position", 0.0)
+
+            const handle = findChild(controlUnderTest, "sidebarHandleTapArea")
+            verify(!!handle)
+            tryCompare(handle, "visible", true)
+
+            const x = handle.width / 2
+            touchEvent(handle).press(0, handle, x, handle.height / 4).commit()
+            for (let y = handle.height / 4; y <= handle.height * 3 / 4; y += 10)
+                touchEvent(handle).move(0, handle, x, y).commit()
+            touchEvent(handle).release(0, handle, x, handle.height * 3 / 4).commit()
+            wait(300)
+            compare(controlUnderTest.position, 0.0)
+        }
+
+        function test_handle_drag_back_to_start_does_not_open_drawer() {
+            controlUnderTest.alwaysVisible = false
+            tryCompare(controlUnderTest, "position", 0.0)
+
+            const handle = findChild(controlUnderTest, "sidebarHandleTapArea")
+            verify(!!handle)
+            tryCompare(handle, "visible", true)
+
+            const x = handle.width / 2
+            const y = handle.height / 4
+            touchEvent(handle).press(0, handle, x, y).commit()
+            for (let dy = 10; dy <= 60; dy += 10)
+                touchEvent(handle).move(0, handle, x, y + dy).commit()
+            for (let dy = 50; dy >= 0; dy -= 10)
+                touchEvent(handle).move(0, handle, x, y + dy).commit()
+            touchEvent(handle).release(0, handle, x, y).commit()
+            wait(300)
+            compare(controlUnderTest.position, 0.0)
+        }
+
+        function test_handle_is_accessible_button() {
+            controlUnderTest.alwaysVisible = false
+            const handle = findChild(controlUnderTest, "sidebarHandleTapArea")
+            verify(!!handle)
+            compare(handle.Accessible.role, Accessible.Button)
+            compare(handle.Accessible.name, "Open menu")
+            verify(handle.Accessible.focusable)
+        }
+
+        function test_handle_is_reachable_with_tab() {
+            if (Application.styleHints.tabFocusBehavior !== Qt.TabFocusAllControls)
+                skip("Tab reaches only text controls (macOS without keyboard navigation)")
+
+            controlUnderTest.alwaysVisible = false
+            tryCompare(controlUnderTest, "position", 0.0)
+
+            const handle = findChild(controlUnderTest, "sidebarHandleTapArea")
+            verify(!!handle)
+            tryCompare(handle, "visible", true)
+
+            for (let i = 0; i < 50 && !handle.activeFocus; ++i)
+                keyClick(Qt.Key_Tab)
+            verify(handle.activeFocus)
+        }
+
+        function test_handle_key_opens_drawer_data() {
+            return [
+                { tag: "space", key: Qt.Key_Space },
+                { tag: "return", key: Qt.Key_Return },
+                { tag: "enter", key: Qt.Key_Enter },
+            ]
+        }
+
+        function test_handle_key_opens_drawer(data) {
+            controlUnderTest.alwaysVisible = false
+            tryCompare(controlUnderTest, "position", 0.0)
+
+            const handle = findChild(controlUnderTest, "sidebarHandleTapArea")
+            verify(!!handle)
+            tryCompare(handle, "visible", true)
+            const focusRing = findChild(handle, "sidebarHandleFocusRing")
+            verify(!!focusRing)
+            verify(!focusRing.visible)
+
+            handle.forceActiveFocus(Qt.TabFocusReason)
+            verify(focusRing.visible)
+
+            keyClick(data.key)
             tryCompare(controlUnderTest, "position", 1.0)
         }
 

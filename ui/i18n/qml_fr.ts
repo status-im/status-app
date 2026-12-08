@@ -12611,13 +12611,6 @@ chargement</translation>
     </message>
 </context>
 <context>
-    <name>NavigationEducationDialog</name>
-    <message>
-        <source>To open app menu</source>
-        <translation>Pour ouvrir le menu de l’application</translation>
-    </message>
-</context>
-<context>
     <name>NavigationLinksAdaptor</name>
     <message>
         <source>Activity Center</source>
@@ -14274,6 +14267,10 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
     <message>
         <source>There are no enabled providers</source>
         <translation>Aucun fournisseur n’est activé</translation>
+    </message>
+    <message>
+        <source>Open menu</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

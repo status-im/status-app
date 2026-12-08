@@ -1263,13 +1263,6 @@ Item {
             Qt.callLater(() => browserLayoutContainer.openUrlInNewTab(link))
         }
 
-        function tryOpenNavigationEducationPopup() {
-            loginPopupsQueue.schedule("navigationEducation", () => {
-                if (!appMainGlobalSettings.newMenuEducationPopupSeen && !sidebar.alwaysVisible)
-                    Global.openNavigationEducationPopupRequested()
-            })
-        }
-
         function maybeDisplayEnablePushNotificationsPopup() {
             loginPopupsQueue.schedule("enablePushNotifications",
                                       () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup())
@@ -1304,11 +1297,6 @@ Item {
     }
 
     Settings {
-        id: appMainGlobalSettings
-        property bool newMenuEducationPopupSeen
-    }
-
-    Settings {
         id: appMainLocalSettings
         category: "AppMainLocalSettings_%1".arg(d.myPublicKey)
         property bool enableMessageBackupPopupSeen: false
@@ -1335,10 +1323,6 @@ Item {
             ThemeUtils.setTheme(window, appMainLocalSettings.theme)
             ThemeUtils.setFontSize(window, appMainLocalSettings.fontSize)
             ThemeUtils.setPaddingFactor(window, appMainLocalSettings.paddingFactor)
-
-            // Show the navigation education dialog the first time the app
-            // is opened after the new menu is introduce, if the nav bar is in collapsed mode
-            d.tryOpenNavigationEducationPopup()
         }
 
         readonly property var _conn: Connections {
@@ -1407,7 +1391,6 @@ Item {
         }
         onTransferOwnershipRequested: (tokenId, senderAddress, tokenName, tokenImage) => popupRequestsHandler.transferOwnership(tokenId, senderAddress, tokenName, tokenImage)
         onWcUriScanned: uri => d.pairWalletConnectUri(uri)
-        onNavigationEducationDialogSeenRequested: appMainGlobalSettings.newMenuEducationPopupSeen = true
         onRestartRequested: SystemUtils.restartApplication()
         onEmojiSkinColorSelected: skinColor => appMainLocalSettings.skinColor = skinColor
         onBuyStickerPackRequested: (packId, price) => popupRequestsHandler.buyStickerPack(packId, price)
@@ -2941,14 +2924,6 @@ Item {
                         Global.openQRScannerRequested()
                     } else {
                         changeAppSectionBySectionId(sectionId)
-                    }
-                }
-
-                onAlwaysVisibleChanged: {
-                    if(!alwaysVisible) {
-                        // Show the navigation education dialog, the first time the new collapsed menu bar
-                        // is shown after it's been introduced
-                        d.tryOpenNavigationEducationPopup()
                     }
                 }
             }

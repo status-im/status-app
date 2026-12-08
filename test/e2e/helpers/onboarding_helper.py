@@ -3,7 +3,6 @@ import allure
 import configs
 import driver
 from configs.timeouts import APP_LOAD_TIMEOUT_MSEC, UI_LOAD_TIMEOUT_MSEC
-from gui.components.education_popup import EducationPopup
 from gui.components.enable_biometrics_popup import EnableBiometricsPopup
 from gui.components.splash_screen import SplashScreen
 from gui.screens.onboarding import OnboardingWelcomeToStatusView, ReturningLoginView
@@ -67,23 +66,6 @@ def import_seed_and_log_in(create_your_profile_view, seed_phrase, user_account):
     splash_screen.wait_until_hidden(APP_LOAD_TIMEOUT_MSEC)
 
 
-@allure.step('Skip Education popup if visible')
-def skip_education_popup_if_visible(attempts=4):
-    education_popup = EducationPopup()
-    if not education_popup.is_visible:
-        return
-
-    for attempt in range(1, attempts + 1):
-        try:
-            education_popup.skip()
-            return
-        except Exception as e:
-            if attempt < attempts:
-                continue
-            else:
-                raise Exception(f"Failed to close education popup after {attempts} attempts: {e}")
-
-
 @allure.step('Skip Enable biometrics popup if visible')
 def skip_biometrics_popup_if_visible(timeout_msec: int = UI_LOAD_TIMEOUT_MSEC):
     if configs.system.get_platform() != 'Darwin':
@@ -97,5 +79,4 @@ def skip_biometrics_popup_if_visible(timeout_msec: int = UI_LOAD_TIMEOUT_MSEC):
 @allure.step('Skip post-login popups if visible')
 def skip_post_login_popups_if_visible():
     skip_biometrics_popup_if_visible()
-    skip_education_popup_if_visible()
     skip_message_backup_popup_if_visible()

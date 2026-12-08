@@ -12,7 +12,6 @@ from configs.timeouts import APP_LOAD_TIMEOUT_MSEC
 from constants import UserAccount, CommunityData
 from gui.components.activity_center import ActivityCenter
 from gui.components.changes_detected_popup import ChangesDetectedToastMessage
-from gui.components.education_popup import EducationPopup
 from gui.objects_map.names import continue_StatusButton
 from gui.screens.market import MarketScreen
 from helpers.chat_helper import skip_message_backup_popup_if_visible

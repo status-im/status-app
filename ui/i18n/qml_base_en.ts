@@ -12603,13 +12603,6 @@ to load</source>
     </message>
 </context>
 <context>
-    <name>NavigationEducationDialog</name>
-    <message>
-        <source>To open app menu</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>NavigationLinksAdaptor</name>
     <message>
         <source>Activity Center</source>
@@ -14261,6 +14254,10 @@ to load</source>
     </message>
     <message>
         <source>There are no enabled providers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open menu</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

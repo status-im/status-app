@@ -12617,13 +12617,6 @@ al cargar</translation>
     </message>
 </context>
 <context>
-    <name>NavigationEducationDialog</name>
-    <message>
-        <source>To open app menu</source>
-        <translation>Para abrir el menú de la app</translation>
-    </message>
-</context>
-<context>
     <name>NavigationLinksAdaptor</name>
     <message>
         <source>Activity Center</source>
@@ -14278,6 +14271,10 @@ al cargar</translation>
     <message>
         <source>There are no enabled providers</source>
         <translation>No hay proveedores habilitados</translation>
+    </message>
+    <message>
+        <source>Open menu</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

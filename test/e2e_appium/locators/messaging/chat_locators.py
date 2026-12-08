@@ -73,7 +73,6 @@ class ChatLocators(BaseLocators):
     # X close icon on any StatusDialog header — used to dismiss the
     # drawer-intro dialog, which has no dedicated skip button.
     # QML: StatusHeaderActions.qml objectName "headerActionsCloseButton"
-    DIALOG_HEADER_CLOSE_BUTTON = BaseLocators.tid("headerActionsCloseButton")
     START_CHAT_BUTTON = BaseLocators.object_name_contains("startChatButton")
 
     CHAT_ROWS = BaseLocators.xpath(
