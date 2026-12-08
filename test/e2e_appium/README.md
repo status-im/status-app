@@ -223,12 +223,14 @@ message, every test that passed only on a rerun and every skipped test with
 its reason. Each failure is an error annotation. Reports, logs and screenshots are in the `e2e-android-reports-*`
 artifact for 14 days.
 
-**Nightly:** `.github/workflows/e2e-nightly.yml` builds the APK on master at
-01:00 UTC and runs `gate` with it. It sets `require-credentials`, so a run
-without BrowserStack credentials fails instead of ending as NOT RUN. To run
-only Android by hand: `gh workflow run e2e-nightly.yml -f system=android`. A
-manual run waits while another run of the nightly on the same branch is in
-progress.
+**Nightly:** `.github/workflows/e2e-nightly-android.yml` runs `gate` at
+01:30 UTC. It builds nothing: it takes the APK from the latest completed CI run
+on master. If CI's Android build failed on that commit, the run fails with a
+link to the build and runs no tests. It sets `require-credentials`, so a run
+without BrowserStack credentials fails instead of ending as NOT RUN. The `apk`
+job summary names the CI run, the commit and how old the APK is. To run it by
+hand, optionally on an older CI run:
+`gh workflow run e2e-nightly-android.yml -f ci-run-id=<run id>`.
 
 ## Onboarding Fixture
 

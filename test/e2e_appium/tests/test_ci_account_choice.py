@@ -80,6 +80,11 @@ def test_a_caller_that_requires_credentials(tmp_path, ready_2, expected):
     assert pick(tmp_path, "2", ready_2=ready_2, require="true") == expected
 
 
+@pytest.mark.parametrize("require", ["false", ""], ids=["default false", "unset"])
+def test_without_require_credentials_no_secrets_is_not_run(tmp_path, require):
+    assert pick(tmp_path, "2", ready_2="false", require=require) == (0, "2", "false")
+
+
 def test_the_e2e_job_queues_on_the_picked_account_without_cancelling():
     concurrency = yaml.safe_load(WORKFLOW.read_text())["jobs"]["e2e"]["concurrency"]
     assert concurrency == {
