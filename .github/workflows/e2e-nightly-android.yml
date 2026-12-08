@@ -53,7 +53,7 @@ jobs:
             query="${repo}/actions/workflows/ci.yml/runs?branch=master&event=push&status=completed&per_page=1"
             filter='.workflow_runs[0] // empty'
           fi
-          run=$(gh api "$query" --jq "${filter} | [.id, .head_sha, .created_at, .html_url, .head_branch, .event, .path] | @tsv")
+          run=$(gh api "$query" --jq "${filter} | [.id, .head_sha, (.created_at | fromdateiso8601), .html_url, .head_branch, .event, .path] | @tsv")
           if [[ -z "$run" ]]; then
             echo "::error::No completed CI run on master to take the APK from."
             exit 1
@@ -69,7 +69,7 @@ jobs:
           fi
 
           now=${NOW:-$(date -u +%s)}
-          hours=$(( (now - $(date -u -d "$created" +%s)) / 3600 ))
+          hours=$(( (now - created) / 3600 ))
           {
             echo "## Android nightly APK"
             echo
