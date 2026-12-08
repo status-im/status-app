@@ -23,10 +23,18 @@
 #include <QMetaObject>
 #include <QPointer>
 #include <QQmlEngine>
-#include <atomic>
-#include <mutex>
 #include <QQuickWindow>
 #include <qpa/qplatformscreen.h>
+#include <QStyleHints>
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <optional>
+#endif
+
+#include <atomic>
+#include <mutex>
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -78,6 +86,37 @@ static void jni_nativeKeyboardHeightChanged(JNIEnv*, jclass, jint height);
 }
 #endif
 
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+namespace LinuxPortalSettings {
+constexpr auto dbusService = "org.freedesktop.portal.Desktop"_L1;
+constexpr auto dbusPath = "/org/freedesktop/portal/desktop"_L1;
+constexpr auto dbusIface = "org.freedesktop.portal.Settings"_L1;
+
+constexpr auto appearanceNamespace = "org.freedesktop.appearance"_L1;
+constexpr auto colorSchemeKeyName = "color-scheme"_L1;
+
+constexpr quint32 kPortalColorSchemeDarkValue = 1; // 0 == unknown; 1 == dark; 2 == light
+constexpr quint32 kPortalColorSchemeUnknownValue = 0;
+
+Q_REQUIRED_RESULT std::optional<bool> isLinuxPortalColorSchemeDark() {
+    QDBusInterface settingsIface(dbusService, dbusPath, dbusIface);
+    if (!settingsIface.isValid() || !settingsIface.connection().isConnected())
+        return {};
+    settingsIface.setTimeout(1000);
+    QDBusReply<QVariant> reply = settingsIface.call("Read"_L1, appearanceNamespace, colorSchemeKeyName);
+    if (!reply.isValid()) {
+        qWarning() << Q_FUNC_INFO << "Error getting 'color-scheme' Linux portal settings value:" << reply.error();
+        return {};
+    }
+
+    const auto retVal = qvariant_cast<QDBusVariant>(reply.value()).variant().value<quint32>(); // QVariant <-> QDBusVariant roundtrip required
+    if (retVal == kPortalColorSchemeUnknownValue)
+        return {};
+    return retVal == kPortalColorSchemeDarkValue;
+}
+}
+#endif
+
 SystemUtilsInternal::SystemUtilsInternal(QObject *parent)
     : QObject{parent}
 {
@@ -96,6 +135,27 @@ SystemUtilsInternal::SystemUtilsInternal(QObject *parent)
             emit enteringBackground();
         wasInBackground = inBackground;
     });
+
+    // get+set the default dark color scheme system value
+    bool isDark = false;
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    if (auto isDarkAndValid = LinuxPortalSettings::isLinuxPortalColorSchemeDark(); isDarkAndValid) {
+        isDark = *isDarkAndValid;
+
+        auto sessionBus = QDBusConnection::sessionBus();
+        sessionBus.connect(LinuxPortalSettings::dbusService, LinuxPortalSettings::dbusPath, LinuxPortalSettings::dbusIface, "SettingChanged"_L1,
+                           this, SLOT(onPortalSettingChanged(QString,QString,QDBusVariant)));
+    } else
+#endif
+    {
+        isDark = qGuiApp->styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+        // track dark theme system changes via QStyleHints
+        connect(qGuiApp->styleHints(), &QStyleHints::colorSchemeChanged, this, [this](Qt::ColorScheme colorScheme) {
+            setSystemColorSchemeIsDark(colorScheme == Qt::ColorScheme::Dark);
+        });
+    }
+
+    setSystemColorSchemeIsDark(isDark);
 
 #ifdef Q_OS_ANDROID
     // Register native methods for the density and memory pressure listeners,
@@ -318,8 +378,7 @@ void sweepStaleNormalizedImages()
     const QDir tempDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation));
     const auto cutoff = QDateTime::currentDateTime().addDays(-1);
 
-    const auto candidates = tempDir.entryInfoList({QString(normalizedImagePrefix) + u"*.jpg"_s},
-                                                  QDir::Files);
+    const auto candidates = tempDir.entryInfoList({normalizedImagePrefix + "*.jpg"_L1}, QDir::Files);
     for (const auto& candidate : candidates) {
         if (candidate.lastModified() < cutoff)
             QFile::remove(candidate.absoluteFilePath());
@@ -354,9 +413,9 @@ QUrl SystemUtilsInternal::normalizeImageOrientation(const QUrl& imageUrl) const
     std::call_once(sweepOnce, sweepStaleNormalizedImages);
 
     const auto targetPath =
-            QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
-            .filePath(QString(normalizedImagePrefix)
-                      + QUuid::createUuid().toString(QUuid::WithoutBraces) + u".jpg"_s);
+        QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
+            .filePath(normalizedImagePrefix
+                      + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".jpg"_L1);
 
     if (!upright.save(targetPath, "JPEG", 92)) {
         qWarning() << "SystemUtilsInternal::normalizeImageOrientation: cannot write"
@@ -1213,6 +1272,31 @@ static void jni_nativeKeyboardHeightChanged(JNIEnv*, jclass, jint height)
         if (auto self = s_systemUtilsInternal.load())
             self->updateAndroidKeyboard(static_cast<int>(height));
     }, Qt::QueuedConnection);
+}
+#endif
+
+bool SystemUtilsInternal::systemColorSchemeIsDark() const
+{
+    return m_systemColorSchemeIsDark;
+}
+
+void SystemUtilsInternal::setSystemColorSchemeIsDark(bool newSystemColorSchemeIsDark)
+{
+    if (m_systemColorSchemeIsDark == newSystemColorSchemeIsDark)
+        return;
+    m_systemColorSchemeIsDark = newSystemColorSchemeIsDark;
+    emit systemColorSchemeIsDarkChanged();
+}
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+void SystemUtilsInternal::onPortalSettingChanged(const QString &nameSpace, const QString &keyName, const QDBusVariant &value)
+{
+    if (nameSpace == LinuxPortalSettings::appearanceNamespace && keyName == LinuxPortalSettings::colorSchemeKeyName) {
+        const auto retVal = value.variant().value<quint32>();
+        if (retVal == LinuxPortalSettings::kPortalColorSchemeUnknownValue)
+            return;
+        setSystemColorSchemeIsDark(retVal == LinuxPortalSettings::kPortalColorSchemeDarkValue);
+    }
 }
 #endif
 

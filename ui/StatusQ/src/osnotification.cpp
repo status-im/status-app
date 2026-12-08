@@ -47,13 +47,13 @@ OSNotification::OSNotification(QObject *parent)
     auto bus = QDBusConnection::sessionBus();
     // NB see https://specifications.freedesktop.org/notification/latest-single/#signal-action-invoked
     bus.connect(kDbusService, kDbusPath, kDbusInterface, "ActionInvoked"_L1,
-                this, SLOT(onActionInvoked(quint32, QString)));
+                this, SLOT(onActionInvoked(quint32,QString)));
     // NB see https://specifications.freedesktop.org/notification/latest-single/#signal-activation-token
     bus.connect(kDbusService, kDbusPath, kDbusInterface, "ActivationToken"_L1,
-                this, SLOT(onActivationToken(quint32, QString)));
+                this, SLOT(onActivationToken(quint32,QString)));
     // NB see https://specifications.freedesktop.org/notification/latest-single/#signal-notification-closed
     bus.connect(kDbusService, kDbusPath, kDbusInterface, "NotificationClosed"_L1,
-                this, SLOT(onNotificationClosed(quint32, quint32)));
+                this, SLOT(onNotificationClosed(quint32,quint32)));
 #endif
 }
 

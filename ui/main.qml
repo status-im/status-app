@@ -25,8 +25,7 @@ import MobileUI
 Window {
     id: applicationWindow
 
-    Theme.style: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
-                 ? Theme.Style.Dark : Theme.Style.Light
+    Theme.style: SystemUtils.systemColorSchemeIsDark ? Theme.Style.Dark : Theme.Style.Light
 
     readonly property AppStores.FeatureFlagsStore featureFlagsStore: AppStores.FeatureFlagsStore {
         readonly property var featureFlags: typeof featureFlagsRootContextProperty !== undefined ? featureFlagsRootContextProperty : null
