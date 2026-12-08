@@ -175,7 +175,7 @@ QObject {
                 if (preview && root.parseLink && (!target ||
                     (["thread", "message"].includes(target.kind) && root.resolveLink && !fallbackData)))
                     return null
-                const noAccess = !!fallbackData?.noAccess || chat.item?.canView === false || community.item?.amIBanned === true
+                const noAccess = !!fallbackData?.noAccess || entry.locked
                 if (preview && !noAccess && !fallbackData?.contentUnavailable) {
                     const result = Object.assign({}, preview)
                     result.trailingIcons = target?.kind === "message" ? [{image: Assets.svg("message-link")}] : []
@@ -213,6 +213,12 @@ QObject {
                 key: "itemId"
                 value: entry.target?.chatId || ""
             }
+            // Whether the models say the chat can't be read. A member reads
+            // what canView allows. Someone who isn't a member of the community
+            // reads, as a spectator, any channel token permissions don't gate.
+            readonly property bool locked: community.item?.amIBanned === true || (!!chat.item
+                    && (community.item?.isMember === false ? chat.item.requiresPermissions === true
+                                                           : chat.item.canView === false))
             readonly property ModelEntry community: ModelEntry {
                 sourceModel: entry.target?.communityId ? root.communitiesModel : null
                 key: "id"
@@ -221,7 +227,7 @@ QObject {
             // Names and images bind directly to the existing models. Only access changes
             // require rereading thread metadata.
             readonly property string accessState: JSON.stringify([
-                !!chat.item?.itemId, chat.item?.canView, chat.item?.active,
+                !!chat.item?.itemId, chat.item?.canView, chat.item?.requiresPermissions, chat.item?.active,
                 !!community.item?.id, community.item?.joined, community.item?.isMember,
                 community.item?.amIBanned, community.item?.access
             ])
@@ -239,7 +245,7 @@ QObject {
                 if (preview && !changes && !accessChanged && fallbackData)
                     return
                 if (preview && !["thread", "message"].includes(target?.kind)) {
-                    fallbackData = target ? Object.assign({}, target, {noAccess: chat.item?.canView === false || community.item?.amIBanned === true}) : null
+                    fallbackData = target ? Object.assign({}, target, {noAccess: entry.locked}) : null
                     return
                 }
                 fallbackData = target && root.resolveLink ? root.resolveLink(target) : null

@@ -260,6 +260,35 @@ Item {
             verify(resolver.links[root.channelUrl].path.some(part => part.text === "# no access"))
         }
 
+        // Someone who isn't a member of a community can read, as a spectator,
+        // any of its channels token permissions don't gate (#23379).
+        function test_nonMemberReadsChannelsWithoutPermissions() {
+            const chats = createTemporaryObject(rowsComponent, root)
+            const communities = createTemporaryObject(rowsComponent, root)
+            chats.append({itemId: "chat", name: "general", icon: "", canView: false, requiresPermissions: false, active: true})
+            communities.append({id: "community", name: "Status", image: "", joined: false, spectated: true, isMember: false})
+            root.destinations = ({[root.channelUrl]: {kind: "channel", chatId: "chat", communityId: "community"}})
+            const resolver = createTemporaryObject(resolverComponent, root, {
+                text: "Before " + root.channelUrl + " after", chatModelForLink: communityId => chats, communitiesModel: communities
+            })
+            const noAccess = () => resolver.links[root.channelUrl]?.path.some(part => part.text === "# no access")
+            tryVerify(() => resolver.links[root.channelUrl]?.title === "Status")
+            compare(resolver.links[root.channelUrl].path[0].text, "# general")
+            verify(!noAccess())
+
+            chats.setProperty(0, "requiresPermissions", true)
+            tryVerify(() => noAccess())
+
+            // A member reads what canView allows.
+            chats.setProperty(0, "requiresPermissions", false)
+            communities.setProperty(0, "isMember", true)
+            communities.setProperty(0, "joined", true)
+            wait(0)
+            verify(noAccess())
+            chats.setProperty(0, "canView", true)
+            tryVerify(() => !noAccess())
+        }
+
         function test_communityThreadPreviewUsesCurrentName() {
             const url = root.channelUrl.replace("#", "?thread-id=thread#")
             const rows = createTemporaryObject(previewRowsComponent, root)

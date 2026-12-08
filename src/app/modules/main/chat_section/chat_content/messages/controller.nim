@@ -486,8 +486,19 @@ proc parseSharedUrl*(self: Controller, url: string): UrlDataDto =
 proc getInlineThreadDetails*(self: Controller, chatId, threadId, messageId: string): JsonNode =
   let chat = self.chatService.getChatById(chatId, showWarning = false)
   var canRead = chat.id.len > 0 and chat.active and chat.chatType == ChatType.OneToOne
+  # A channel of a community the user isn't a member of is open to them, as to
+  # spectators, unless token permissions gate it or they are banned. Its
+  # messages aren't here to look at, so only that it is open is known.
+  var openToNonMember = false
   if chat.chatType == ChatType.CommunityChat:
-    canRead = chat.canView
+    let community {.cursor.} = self.communityService.getCommunityById(chat.communityId)
+    if community.id.len == 0 or community.isMember:
+      canRead = chat.canView
+    else:
+      let pubKey = singletonInstance.userProfile.getPubKey()
+      let banned = community.pendingAndBannedMembers.hasKey(pubKey) and
+        community.pendingAndBannedMembers[pubKey].isBanned
+      openToNonMember = not chat.tokenGated and not banned
   elif chat.chatType == ChatType.PrivateGroupChat:
     var member = false
     for item in chat.members:
@@ -504,7 +515,7 @@ proc getInlineThreadDetails*(self: Controller, chatId, threadId, messageId: stri
     (messageId.len > 0 and self.messageService.inlineMessageUnavailable(chatId, messageId)) or
     (resolvedThreadId.len > 0 and self.messageService.inlineThreadUnavailable(chatId, resolvedThreadId)))
   return %* {"threadId": resolvedThreadId,
-    "threadName": (if canRead: thread.name else: ""), "noAccess": chat.id.len > 0 and not canRead,
+    "threadName": (if canRead: thread.name else: ""), "noAccess": chat.id.len > 0 and not canRead and not openToNonMember,
     "contentUnavailable": contentUnavailable or (chat.id.len == 0 and (messageId.len > 0 or threadId.len > 0))}
 
 proc loadChatThreads*(self: Controller) =
