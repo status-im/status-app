@@ -195,6 +195,29 @@ Item {
             verify(!offer.shown)
         }
 
+        function test_turningTheOfferBackOnForgetsNeverAskAndLater() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.neverAsk()
+            offer.openedFile = "content://media/doc/photo.png"
+            offer.postpone()
+            verify(!offer.shown)
+            offer.preferences.setSuggestDefaultViewer(false)
+            offer.preferences.setSuggestDefaultViewer(true)
+            offer.refresh()
+            verify(offer.shown)
+            offer.openedFile = "content://media/doc/report.pdf"
+            verify(offer.shown)
+        }
+
+        function test_turningTheOfferOffKeepsNeverAskAndLater() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.neverAsk()
+            offer.postpone()
+            offer.preferences.setSuggestDefaultViewer(false)
+            compare(offer.preferences.getDefaultViewerNeverAsked(), ["application/pdf"])
+            compare(offer.preferences.getDefaultViewerPostponedRelease(), "2.40")
+        }
+
         function test_readsTheUsersChoiceAgainOnRefresh() {
             const offer = makeOffer({ wanted: false, openedFile: "content://media/doc/report.pdf" })
             offer.preferences.setSuggestDefaultViewer(true)

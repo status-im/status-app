@@ -36,6 +36,8 @@ QtObject {
     property bool neverAsked: false
     /// The user said "Later" in this release, or in this run.
     property bool postponed: false
+    /// "Later" in a run whose version names no release.
+    property bool postponedForRun: false
 
     /// The release appVersion belongs to, "2.40" for "2.40.1": the part that
     /// changes with a major upgrade. "" for a version without one.
@@ -57,7 +59,7 @@ QtObject {
         suggested = preferences.getSuggestDefaultViewer()
         const format = DefaultViewerTypes.key(fileType)
         neverAsked = format !== "" && preferences.getDefaultViewerNeverAsked().includes(format)
-        postponed = postponed || (release !== "" && preferences.getDefaultViewerPostponedRelease() === release)
+        postponed = postponedForRun || (release !== "" && preferences.getDefaultViewerPostponedRelease() === release)
         const was = defaultViewer
         defaultViewer = format ? (defaultViewerFn(fileType) || "") : ""
         if (askedType && askedType === fileType && was !== "self" && defaultViewer === "self")
@@ -85,6 +87,8 @@ QtObject {
         postponed = true
         if (release)
             preferences.setDefaultViewerPostponedRelease(release)
+        else
+            postponedForRun = true
     }
 
     onFileTypeChanged: refresh()

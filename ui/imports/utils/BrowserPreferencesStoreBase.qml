@@ -28,8 +28,13 @@ QtObject {
         return get(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keySuggestDefaultViewer) !== "false"
     }
 
+    // Turning the offer on forgets every "Never ask" and "Later".
     function setSuggestDefaultViewer(value) {
         put(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keySuggestDefaultViewer, value ? "true" : "false")
+        if (!value)
+            return
+        put(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keyDefaultViewerNeverAsked, "[]")
+        put(BrowserPreferenceKeys.settingsCategory, BrowserPreferenceKeys.keyDefaultViewerPostponedRelease, "")
     }
 
     // The formats (DefaultViewerTypes.key) the user does not want the offer for.
