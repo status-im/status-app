@@ -54,7 +54,6 @@ Loader {
     signal ownershipDeclined(string communityId, string communityName)
     signal transferOwnershipRequested(string tokenId, string senderAddress, string tokenName, string tokenImage)
     signal wcUriScanned(string uri)
-    signal navigationEducationDialogSeenRequested()
     signal restartRequested()
     signal emojiSkinColorSelected(string skinColor)
     signal buyStickerPackRequested(string packId, string price)
@@ -342,9 +341,6 @@ Loader {
         function onShareProfileDialogRequested(publicKey) {
             root.invoke(() => root.item.openShareProfilePopup(publicKey))
         }
-        function onOpenNavigationEducationPopupRequested() {
-            root.invoke(() => root.item.openNavigationEducationPopup())
-        }
         function onOpenLimitReachedPopupRequested(warningType) {
             root.invoke(() => root.item.openLimitReachedPopup(warningType))
         }
@@ -363,7 +359,6 @@ Loader {
             root.transferOwnershipRequested(tokenId, senderAddress, tokenName, tokenImage)
         }
         function onWcUriScanned(uri) { root.wcUriScanned(uri) }
-        function onNavigationEducationDialogSeenRequested() { root.navigationEducationDialogSeenRequested() }
         function onRestartRequested() { root.restartRequested() }
         function onEmojiSkinColorSelected(skinColor) { root.emojiSkinColorSelected(skinColor) }
         function onBuyStickerPackRequested(packId, price) { root.buyStickerPackRequested(packId, price) }

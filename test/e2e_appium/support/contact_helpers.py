@@ -154,7 +154,6 @@ async def establish_contact(
         post_restart_chat.dismiss_backup_prompt(timeout=4)
         post_restart_chat.dismiss_backup_prompt(timeout=2)
         post_restart_chat.dismiss_push_notification_prompt(timeout=4)
-        post_restart_chat.dismiss_drawer_intro_prompt(timeout=2)
         # Let the Waku filter subscription settle before sender publishes.
         await asyncio.sleep(10)
 
@@ -351,7 +350,6 @@ async def establish_contacts_admin_to_many(
             chat.dismiss_backup_prompt(timeout=4)
             chat.dismiss_backup_prompt(timeout=2)
             chat.dismiss_push_notification_prompt(timeout=4)
-            chat.dismiss_drawer_intro_prompt(timeout=2)
 
         await asyncio.gather(
             *[asyncio.to_thread(_dismiss_overlays, r) for r in receivers]

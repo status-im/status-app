@@ -27,7 +27,6 @@ import AppLayouts.Wallet.helpers
 import AppLayouts.Communities.stores
 import AppLayouts.Profile.helpers
 import AppLayouts.Wallet.services.dapps
-import mainui.popups
 
 import AppLayouts.Wallet.stores as WalletStores
 import AppLayouts.Chat.stores as ChatStores
@@ -137,7 +136,6 @@ QtObject {
     signal ownershipDeclined(string communityId, string communityName)
     signal transferOwnershipRequested(string tokenId, string senderAddress, string tokenName, string tokenImage)
     signal wcUriScanned(string uri)
-    signal navigationEducationDialogSeenRequested()
     signal restartRequested()
     signal emojiSkinColorSelected(string skinColor)
     signal buyStickerPackRequested(string packId, string price)
@@ -692,10 +690,6 @@ QtObject {
         contactEntry.destroy()
     }
 
-    function openNavigationEducationPopup() {
-        openPopup(openNavigationEducationComponent)
-    }
-
     function openLimitReachedPopup(warningType) {
         let title = ""
         let content = ""
@@ -903,15 +897,6 @@ QtObject {
                 }
 
                 standardButtons: Dialog.Ok
-            }
-        },
-
-        Component {
-            id: openNavigationEducationComponent
-            NavigationEducationDialog {
-
-                destroyOnClose: true
-                onClosed: root.navigationEducationDialogSeenRequested()
             }
         },
 

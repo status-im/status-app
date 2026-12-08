@@ -36,9 +36,7 @@ from pages.onboarding import (
 from services.app_initialization_manager import AppInitializationManager
 from support.generators import generate_seed_phrase
 from support.platform import ios_bundle_id, is_ios
-from support.screen_identity import dismiss_stacked_overlays, overlay_locator
-
-NAV_EDUCATION_ID = "NavigationEducationDialog"
+from support.screen_identity import dismiss_stacked_overlays
 
 
 @dataclass
@@ -479,33 +477,14 @@ class OnboardingFlow:
         if self.config.take_screenshots:
             self._take_screenshot("onboarding_completed")
 
-    def _tap_overlay_corner(self, page, object_name: str) -> bool:
-        """iOS exposes the education sheet as one accessibility node with no
-        children, so its close button cannot be located; tap where it is
-        drawn, the sheet's top-right corner."""
-        if not is_ios(self.driver):
-            return False
-        try:
-            sheet = page.find_element_safe(overlay_locator(object_name), timeout=2)
-            if not sheet:
-                return False
-            rect = sheet.rect
-            x = int(rect["x"] + rect["width"] - 32)
-            y = int(rect["y"] + 32)
-            self.logger.info("Closing %s by tapping its top-right corner (%s, %s)", object_name, x, y)
-            return bool(page.gestures.tap(x, y))
-        except Exception as e:
-            self.logger.debug("Corner tap on %s failed: %s", object_name, e)
-            return False
-
     def _dismiss_push_notifications(self):
-        """Dismiss post-onboarding overlays (EnablePushNotificationsPopup +
-        NavigationEducationDialog) that block the UI after the wallet
-        landing screen. Treated as expected primary-path; the previous 5s
-        timeout missed the popup and downstream drawer-open broke.
+        """Dismiss the post-onboarding EnablePushNotificationsPopup that
+        blocks the UI after the wallet landing screen. Treated as expected
+        primary-path; the previous 5s timeout missed the popup and
+        downstream drawer-open broke.
         """
         self.current_step = "push_notifications"
-        self.logger.info("Step 6: Post-onboarding overlays (push-notifications + nav-edu)")
+        self.logger.info("Step 6: Post-onboarding overlays (push-notifications)")
         step_start = datetime.now()
 
         actions: list[str] = []
@@ -513,11 +492,6 @@ class OnboardingFlow:
         from pages.base_page import BasePage as _BasePage
 
         overlay_page = _BasePage(self.driver)
-        nav_edu_close = (
-            "xpath",
-            f"//*[contains(@resource-id,'{NAV_EDUCATION_ID}') or contains(@name,'{NAV_EDUCATION_ID}')]"
-            "//*[contains(@resource-id,'headerActionsCloseButton') or contains(@name,'headerActionsCloseButton')]",
-        )
 
         # On iOS the popup shows at once or not at all (absent on a reused
         # iPhone profile, within ~1 s on a fresh simulator install).
@@ -534,19 +508,6 @@ class OnboardingFlow:
                     "push_notifications",
                     PushNotificationsLocators.DIALOG_ID,
                     self.push_notifications_page.select_maybe_later,
-                ),
-                (
-                    "nav_education",
-                    NAV_EDUCATION_ID,
-                    lambda: (
-                        (
-                            overlay_page.try_click(nav_edu_close, timeout=5)
-                            or self._tap_overlay_corner(overlay_page, NAV_EDUCATION_ID)
-                        )
-                        and overlay_page.wait_for_invisibility(
-                            overlay_locator(NAV_EDUCATION_ID), timeout=5
-                        )
-                    ),
                 ),
             ],
         )

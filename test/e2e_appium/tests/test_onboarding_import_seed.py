@@ -86,18 +86,8 @@ class TestOnboardingImportSeed(StepMixin):
 
         async with self.step(self.device, "Dismiss post-onboarding overlays"):
             # On RC1 the EnablePushNotificationsPopup appears with a delay
-            # and (if dismissed) a NavigationEducationDialog can follow. Both
-            # block drawer-open. Use longer timeout + dismiss both.
+            # and blocks drawer-open.
             PushNotificationsPage(driver).dismiss_if_present(timeout=15)
-            # NavigationEducationDialog: tap the close (X) in its header.
-            nav_edu = ("xpath",
-                "//*[contains(@resource-id,'NavigationEducationDialog')]"
-                "//*[contains(@resource-id,'headerActionsCloseButton')]")
-            base_for_edu = BasePage(driver)
-            if base_for_edu.is_element_visible(nav_edu, timeout=5):
-                base_for_edu.click(nav_edu, timeout=5)
-            # Re-check push notifications in case it pops up after nav-edu.
-            PushNotificationsPage(driver).dismiss_if_present(timeout=5)
 
         base = BasePage(driver)
 

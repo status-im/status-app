@@ -88,13 +88,6 @@ class TestWalletSendSmoke(StepMixin):
 
         async with self.step(self.device, "Dismiss post-onboarding overlays"):
             PushNotificationsPage(driver).dismiss_if_present(timeout=15)
-            nav_edu = ("xpath",
-                "//*[contains(@resource-id,'NavigationEducationDialog')]"
-                "//*[contains(@resource-id,'headerActionsCloseButton')]")
-            base_for_edu = BasePage(driver)
-            if base_for_edu.is_element_visible(nav_edu, timeout=5):
-                base_for_edu.click(nav_edu, timeout=5)
-            PushNotificationsPage(driver).dismiss_if_present(timeout=5)
 
     @pytest.mark.smoke
     @pytest.mark.wallet

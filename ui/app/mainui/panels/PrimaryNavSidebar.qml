@@ -535,6 +535,14 @@ Control {
         }
     }
 
+    // Beneath the QML swipe fallback: takes the click it passes on for a handle tap,
+    // which would otherwise reach the content under the handle
+    MouseArea {
+        anchors.fill: handleTapArea
+        enabled: !navSwipeHandler.isNative && handleTapArea.visible
+        onClicked: {}
+    }
+
     // Swipe gesture handler for sidebar (native on iOS/Android/macOS)
     // Must be OUTSIDE the sidebar so it can catch gestures when the sidebar is closed.
     NativeSwipeHandler {
@@ -582,6 +590,58 @@ Control {
 
             d.dragActive = false
             opening ? root.open() : root.close()
+        }
+    }
+
+    Item {
+        id: handleTapArea
+        objectName: "sidebarHandleTapArea"
+        anchors.left: swipeIndicatorWrapper.left
+        anchors.verticalCenter: swipeIndicatorWrapper.verticalCenter
+        width: swipeIndicatorWrapper.width + Theme.bigPadding
+        height: swipeIndicatorWrapper.height
+        visible: root.interactive && root.position === 0.0
+        activeFocusOnTab: true
+
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Open menu")
+        Accessible.focusable: true
+        Accessible.onPressAction: root.open()
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                root.open()
+                event.accepted = true
+            }
+        }
+
+        Rectangle {
+            objectName: "sidebarHandleFocusRing"
+            width: swipeIndicatorWrapper.width + Theme.smallPadding
+            height: parent.height
+            visible: parent.activeFocus
+            color: "transparent"
+            radius: width / 2
+            border.width: 2
+            border.color: Theme.palette.primaryColor1
+        }
+
+        TapHandler {
+            // The QML swipe fallback needs the press, so only grab exclusively next to a native one
+            gesturePolicy: navSwipeHandler.isNative ? TapHandler.ReleaseWithinBounds
+                                                    : TapHandler.DragThreshold
+
+            // ReleaseWithinBounds keeps a drag that comes back near its start as a tap
+            property bool dragged: false
+
+            onPressedChanged: if (pressed) dragged = false
+            onPointChanged: {
+                if (pressed && !dragged)
+                    dragged = Qt.vector2d(point.position.x - point.pressPosition.x,
+                                          point.position.y - point.pressPosition.y).length()
+                              >= Application.styleHints.startDragDistance
+            }
+            onTapped: if (!dragged) root.open()
         }
     }
 }

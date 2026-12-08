@@ -12554,13 +12554,6 @@ to load</source>
     </message>
 </context>
 <context>
-    <name>NavigationEducationDialog</name>
-    <message>
-        <source>To open app menu</source>
-        <translation>앱 메뉴를 열려면</translation>
-    </message>
-</context>
-<context>
     <name>NavigationLinksAdaptor</name>
     <message>
         <source>Activity Center</source>
@@ -14208,6 +14201,10 @@ to load</source>
     <message>
         <source>There are no enabled providers</source>
         <translation>활성화된 제공자가 없습니다</translation>
+    </message>
+    <message>
+        <source>Open menu</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
