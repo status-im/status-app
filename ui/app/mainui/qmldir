@@ -5,6 +5,7 @@ DeferredActionQueue 1.0 DeferredActionQueue.qml
 EphemeralToastDelegate 1.0 EphemeralToastDelegate.qml
 GlobalBanner 1.0 GlobalBanner.qml
 MessageBackupPromptTrigger 1.0 MessageBackupPromptTrigger.qml
+NativeSplashRelease 1.0 NativeSplashRelease.qml
 SplashScreen 1.0 SplashScreen.qml
 Popups 1.0 Popups.qml
 ProfileEncryptionMigrationFlow 1.0 ProfileEncryptionMigrationFlow.qml

@@ -5,9 +5,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.splashscreen.SplashScreenViewProvider;
 import java.util.concurrent.atomic.AtomicBoolean;
 import android.content.ClipData;
 import android.content.ContentResolver;
@@ -36,6 +38,19 @@ public class StatusQtActivity extends QtActivity {
     private static final long TEARDOWN_WATCHDOG_MS = 3000L;
 
     private static final AtomicBoolean splashShouldHide = new AtomicBoolean(false);
+    // Else the splash goes with the first screen
+    private static volatile boolean splashHeldUntilReleased = false;
+    // 0: no splash to hold
+    private static volatile long splashShownAtMs = 0;
+    private static final Handler uiHandler = new Handler(Looper.getMainLooper());
+    // UI thread only: the system's splash view, kept in the window until released
+    private static SplashScreenViewProvider heldSplashView = null;
+    private static final Runnable removeHeldSplashView = () -> {
+        if (heldSplashView == null)
+            return;
+        heldSplashView.remove();
+        heldSplashView = null;
+    };
     private static StatusQtActivity sInstance = null;
 
     // App-private cache subdirectory holding copies of shared image streams.
@@ -98,6 +113,9 @@ public class StatusQtActivity extends QtActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        splashHeldUntilReleased = SplashHoldRules.holdsUntilReleased(
+                Build.VERSION.SDK_INT, isLauncherStart(getIntent()));
+
         // Initialize the status-go UI stub bridge early.
         // (In the service-based architecture this forwards to the separate status-go process.)
         StatusGoStub.setContext(this);
@@ -111,7 +129,16 @@ public class StatusQtActivity extends QtActivity {
 
         if (Build.VERSION.SDK_INT >= 31) { // Android 12+
             SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
-            splashScreen.setKeepOnScreenCondition(() -> !splashShouldHide.get());
+            splashShownAtMs = SystemClock.uptimeMillis();
+            // Held as a view of the drawn window: an undrawn one has no focus, and Back then ends in an ANR
+            splashScreen.setOnExitAnimationListener(splashView -> {
+                heldSplashView = splashView;
+                final long heldMs = SystemClock.uptimeMillis() - splashShownAtMs;
+                if (SplashHoldRules.keepOnScreen(splashShouldHide.get(), heldMs))
+                    uiHandler.postDelayed(removeHeldSplashView, SplashHoldRules.MAX_HOLD_MS - heldMs);
+                else
+                    removeHeldSplashView.run();
+            });
         }
         // Set up shake detection (used for share-on-shake)
         ShakeDetector.start(this);
@@ -147,6 +174,15 @@ public class StatusQtActivity extends QtActivity {
                 && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
     }
 
+    // Launchers set the reset flag; a notification tap or another app reusing the launch intent doesn't
+    private static boolean isLauncherStart(Intent intent) {
+        return intent != null
+                && Intent.ACTION_MAIN.equals(intent.getAction())
+                && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                && (intent.getFlags() & Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED) != 0
+                && !isHistoryLaunch(intent);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -174,6 +210,8 @@ public class StatusQtActivity extends QtActivity {
     @Override
     protected void onDestroy() {
         sInstance = null;
+        uiHandler.removeCallbacks(removeHeldSplashView);
+        heldSplashView = null;
         // QtActivityBase.onDestroy() can deadlock on Android: the Qt render
         // thread blocks in eglSwapBuffers on a Surface Android already
         // destroyed, the Qt GUI thread waits on it, and this (Android UI)
@@ -205,11 +243,30 @@ public class StatusQtActivity extends QtActivity {
         }
     }
 
-    // Called from Qt via JNI when main window is visible. Takes the pending
+    // Called from Qt via JNI: whether the splash waits for releaseSplash.
+    public static boolean holdsSplash() {
+        return splashHeldUntilReleased;
+    }
+
+    // Called from Qt via JNI: its watchdog counts from where the limit here does.
+    public static long splashHeldMs() {
+        final long shownAtMs = splashShownAtMs;
+        return shownAtMs == 0 ? 0 : SystemClock.uptimeMillis() - shownAtMs;
+    }
+
+    // Called from Qt via JNI once the launch destination is on screen.
+    public static void releaseSplash() {
+        splashShouldHide.set(true);
+        uiHandler.post(removeHeldSplashView);
+    }
+
+    // Called from Qt via JNI when the main window is loaded. Takes the pending
     // slot atomically: once the fields are nulled under the lock, a later
     // clearPendingShare() cannot delete the files being forwarded.
     public static void mainWindowReady() {
-        splashShouldHide.set(true);
+        if (!splashHeldUntilReleased)
+            releaseSplash();
+
         final String url;
         final String shareText;
         final String[] shareImagePaths;
