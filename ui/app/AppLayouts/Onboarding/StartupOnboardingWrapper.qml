@@ -30,6 +30,10 @@ Item {
     readonly property string autoLoginKeyUid: root.onboardingStore.zeroOnboardedKeyUid
                                               || root.lastSelectedProfileKeyUid
 
+    // Heading to the app without user input: the silent attempt's loading screen is up
+    readonly property bool silentStartupPending: onboardingLayout.silentStartupPending
+                                                 && onboardingLayout.currentPageName === "DidYouKnowSplashScreen"
+
     // Injectable for tests; the default instance is backed by the onboarding module
     // context property, exactly as before.
     property var onboardingStore: defaultOnboardingStore
@@ -55,6 +59,12 @@ Item {
 
         property bool loginRequestSent: false
         property bool removingCredentials: false
+
+        // Without a login error: a silent attempt has no failure left to come
+        function abandonToLoginScreen() : void {
+            onboardingLayout.dropAutoLoginAttempt()
+            onboardingLayout.unwindToLoginScreen()
+        }
 
         // Also run at creation: the start-up removal happens before main.qml exists
         function removeZeroOnboardedCredentials() : void {
@@ -205,7 +215,7 @@ Item {
                 if (!currentItem || currentItem.objectName !== "splashScreenV2")
                     onboardingLayout.stack.push(splashScreenV2, { runningProgressAnimation: true }, StackView.Immediate)
             } else if (root.onboardingStore.keycardState === Onboarding.KeycardState.Cancelled) {
-                onboardingLayout.unwindToLoginScreen()
+                d.abandonToLoginScreen()
             }
         }
     }
@@ -262,6 +272,7 @@ Item {
         onLoginRequested: function (keyUid, method, data) {
             if (!root.onboardingStore.canLogIn(keyUid)) {
                 console.error("cannot resolve selected profile")
+                onboardingLayout.dropAutoLoginAttempt()
                 return
             }
 
@@ -296,7 +307,7 @@ Item {
                 page.newSessionRequested.connect(root.newSessionRequested)
                 page.backToLoginRequested.connect(() => {
                     d.loginRequestSent = false
-                    onboardingLayout.unwindToLoginScreen()
+                    d.abandonToLoginScreen()
                 })
             }
         }

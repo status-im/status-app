@@ -38,6 +38,9 @@ Page {
     // never retry (the wrapper also uses it to drop the stale credential on error).
     readonly property alias autoLoginAttempted: d.autoLoginAttempted
 
+    // A silent login or profile creation runs and has not failed
+    readonly property bool silentStartupPending: d.autoLoginErrorPending
+
     // Consumed by the wrapper on the FIRST login error after an auto-login attempt:
     // returns the key UID whose stored credential is stale, then clears itself — so a
     // later manual-login error (possibly for a DIFFERENT profile) can never delete that
@@ -48,6 +51,12 @@ Page {
         if (keyUid !== "" && keyUid === root.onboardingStore.zeroOnboardedKeyUid)
             d.zeroOnboardedProfileUnavailable = true
         return keyUid
+    }
+
+    // The silent login was not passed on or was left behind: no failure of it is to come
+    function dropAutoLoginAttempt() : void {
+        d.autoLoginPendingKeyUid = ""
+        d.autoLoginErrorPending = false
     }
 
     onAutoLoginEnabledChanged: d.tryAutoLogin()

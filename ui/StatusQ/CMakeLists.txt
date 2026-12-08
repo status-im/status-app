@@ -151,6 +151,7 @@ add_library(StatusQ ${LIB_TYPE}
         include/StatusQ/chatinputhighlighter.h
         include/StatusQ/clipboardutils.h
         include/StatusQ/incubationhints.h
+        include/StatusQ/syncedframenotifier.h
         include/StatusQ/constantrole.h
         include/StatusQ/contextmenueventfilter.h
         include/StatusQ/delegatepool.h
@@ -222,6 +223,7 @@ add_library(StatusQ ${LIB_TYPE}
         src/spellchecker.cpp
         src/clipboardutils.cpp
         src/incubationhints.cpp
+        src/syncedframenotifier.cpp
         src/constantrole.cpp
         src/delegatepool.cpp
         src/chatsinglelinetextitem.cpp
@@ -361,6 +363,7 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
         src/StatusQ/Controls/NativePasteButtonItem_ios.mm
         src/localnetworkpermission_ios.mm
         src/scene_key_window_ios.mm
+        src/launch_cover_ios.mm
     )
     # Keep AudioUtils cross-platform while allowing native AVAudioSession setup on iOS.
     set_source_files_properties(src/audioutils.cpp PROPERTIES COMPILE_OPTIONS "-x;objective-c++")

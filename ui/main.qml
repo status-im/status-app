@@ -104,8 +104,8 @@ Window {
     }
 
     function contentLoaded() : void {
-        if (SQUtils.Utils.isAndroid && !d.splashDismissed) {
-            d.splashDismissed = true
+        if (SQUtils.Utils.isAndroid && !d.mainWindowReadySent) {
+            d.mainWindowReadySent = true
             SystemUtils.setMainWindowReady()
         }
     }
@@ -184,7 +184,8 @@ Window {
 
     QtObject {
         id: d
-        property bool splashDismissed: false
+        property bool mainWindowReadySent: false
+        property bool sessionContentLoaded: false
         // The ended session's UI is unloaded and the next session's content not shown yet
         property bool awaitingSessionContent: false
         property double lastShakeShareMs: 0
@@ -465,6 +466,29 @@ Window {
         Global.openShakeToSharePopupRequested.connect(openShakeToSharePopup)
     }
 
+    // Mobile cold launch: the native logo stays until the login screen or, when no
+    // user input is needed, the app is on screen
+    Loader {
+        id: nativeSplash
+
+        // Until its item is there too: the session is built before it
+        readonly property bool pending: active && (item?.pending ?? true)
+
+        active: SystemUtils.holdsNativeSplash()
+
+        sourceComponent: NativeSplashRelease {
+            heldMs: SystemUtils.nativeSplashHeldMs()
+            // The session tells of its content before the loader has it as its item
+            destinationReady: d.sessionContentLoaded && !!sessionLoader.item && !sessionLoader.item.silentStartupPending
+            window: applicationWindow
+
+            onReleased: reason => {
+                console.debug("launch: native splash released (%1)".arg(reason))
+                SystemUtils.releaseNativeSplash()
+            }
+        }
+    }
+
     Connections {
         target: sessionView
 
@@ -550,10 +574,12 @@ Window {
                 systemTrayIconAvailable: systemTray.available
                 portraitLayout: applicationWindow.portraitLayout
                 allowsAutoLogin: (keyUid) => sessionView.allowsAutoLogin(keyUid)
+                revealInstantly: nativeSplash.pending
 
                 onContentLoaded: {
                     splashScreenLoader.active = false
                     d.awaitingSessionContent = false
+                    d.sessionContentLoaded = true
                     applicationWindow.contentLoaded()
                 }
                 onStoreAppStateRequested: applicationWindow.storeAppState()
