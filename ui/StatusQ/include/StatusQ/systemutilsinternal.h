@@ -85,8 +85,13 @@ public:
 
     // Set Android status bar icon color (true = light/white icons, false = dark/black icons)
     Q_INVOKABLE void setAndroidStatusBarIconColor(bool lightIcons);
-    // Notify Android that main window is ready (for custom activity) (hides the splash screen)
+    // Notify Android that the main window can take the intents received before it
     Q_INVOKABLE void setMainWindowReady();
+    // Whether the native launch logo stays until releaseNativeSplash() (iOS, Android where it shows the logo)
+    Q_INVOKABLE bool holdsNativeSplash() const;
+    // How long it has been up where the app starts well after it (Android), else 0
+    Q_INVOKABLE int nativeSplashHeldMs() const;
+    Q_INVOKABLE void releaseNativeSplash();
     // Background the whole Android task, revealing the app the user came from
     // (share flow cancel: "return to the source app"); no-op elsewhere
     Q_INVOKABLE void moveAppTaskToBack();

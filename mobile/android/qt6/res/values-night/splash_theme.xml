@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Night configuration overrides to follow system dark theme -->
-    <style name="Theme.AppSplash" parent="Theme.SplashScreen">
+    <style name="Base.Theme.AppSplash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
     <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_themed</item>
         <item name="windowSplashScreenAnimationDuration">3000</item>

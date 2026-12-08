@@ -27,8 +27,14 @@ Item {
     // Whether the login screen may log in silently with the stored credential of a profile:
     // (keyUid) => bool
     required property var allowsAutoLogin
+    // The app appears from under a cover that goes at once: no fade-in
+    property bool revealInstantly: false
 
     readonly property bool userLoggedIn: appMainLoader.item !== null
+    // Heading to the app without user input: a resumed session, a silent login or profile creation
+    readonly property bool silentStartupPending: !appMainLoader.item
+                                                 && (root.skipOnboarding
+                                                     || (startupOnboardingLoader.item?.silentStartupPending ?? false))
 
     signal contentLoaded()
     signal storeAppStateRequested()
@@ -109,6 +115,7 @@ Item {
         visible: !startupOnboardingLoader.active
 
         Behavior on opacity {
+            enabled: !root.revealInstantly
             NumberAnimation { duration: 120 }
         }
 
@@ -132,7 +139,10 @@ Item {
                 localAppSettings.mainAppProfileKeyUid = userProfile.keyUid
             }
 
-            appMainFadeIn.running = true
+            if (root.revealInstantly)
+                appMainLoader.opacity = 1
+            else
+                appMainFadeIn.running = true
             // Before the startup screen goes: it deletes the removed profiles' stored credentials
             if (typeof onboardingModule !== "undefined" && !!onboardingModule)
                 onboardingModule.removeZeroOnboardedAfterLogin()
