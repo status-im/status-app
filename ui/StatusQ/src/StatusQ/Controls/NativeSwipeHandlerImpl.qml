@@ -14,6 +14,7 @@ Item {
     QtObject {
         id: d
         property bool active: false
+        property bool started: false
         property real startX: 0
         property real lastX: 0
         property real lastTime: 0
@@ -39,6 +40,7 @@ Item {
 
         onPressed: (mouse) => {
             d.active = true
+            d.started = false
             d.startX = mouse.x
             d.lastX = mouse.x
             d.lastTime = d.nowMs()
@@ -57,7 +59,11 @@ Item {
             const now = d.nowMs()
             const stepV = d.velocityPxPerSecStep(stepDx, now - d.lastTime)
 
-            if (d.lastDx === 0 && d.lastVx === 0) {
+            if (!d.started) {
+                // Tap jitter is not a swipe, as for the native recognizers
+                if (Math.abs(dx) < Application.styleHints.startDragDistance)
+                    return
+                d.started = true
                 root.swipeStarted()
             }
 
@@ -76,9 +82,15 @@ Item {
                 return
             }
 
+            d.active = false
+            // A plain tap is not a swipe
+            if (!d.started) {
+                mouse.accepted = false
+                return
+            }
+
             const dx = mouse.x - d.startX
             d.lastDx = dx
-            d.active = false
             // Prefer instantaneous velocity; the average over the whole gesture is too low
             // for quick short flicks (and makes end decisions feel wrong).
             root.swipeEnded(dx, d.lastVx, false)
@@ -86,10 +98,9 @@ Item {
         }
 
         onCanceled: {
-            if (d.active) {
-                d.active = false
+            if (d.active && d.started)
                 root.swipeEnded(d.lastDx, 0, true)
-            }
+            d.active = false
         }
     }
 }
