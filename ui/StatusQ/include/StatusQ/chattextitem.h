@@ -297,6 +297,7 @@ private:
         bool roundRight;
     };
     QVector<InlineBackground> computeInlineBackgrounds() const;
+    bool hasInlineLinkBackgrounds() const;
 
     // Snaps a character position to the nearest grapheme-cluster boundary at or
     // before it. Without this a drag can cut an emoji ZWJ sequence or a

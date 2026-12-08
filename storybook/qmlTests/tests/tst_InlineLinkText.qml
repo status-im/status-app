@@ -332,6 +332,50 @@ Item {
             fuzzyCompare(rect.x + rect.width - last.x - last.width, first.x - rect.x, 1)
         }
 
+        // The background takes the whole line height, centred on the text,
+        // and its ends are padded as much, so an icon has the same room on
+        // every side (#23377).
+        function test_iconsEvenlyPadded() {
+            const item = createText({title: "Status App", trailingIcons: ["chat"]})
+            const background = item.inlineLinkRects()[0].rect
+            compare(background.height, item.appearance.lineHeight)
+            const icons = item.inlineIconRects
+            const first = icons[0].rect
+            const last = icons[icons.length - 1].rect
+            const padding = first.y - background.y
+            verify(padding > 2)
+            fuzzyCompare(background.y + background.height - first.y - first.height, padding, 0.5)
+            fuzzyCompare(first.x - background.x, padding, 0.5)
+            fuzzyCompare(background.x + background.width - last.x - last.width, padding, 0.5)
+
+            // Wrapped, the backgrounds of consecutive lines meet without overlapping.
+            item.links = ({[root.url]: {title: "Status App", path: [{text: "# feedback-desktop"}, {text: "A long release thread title", icon: "thread"}], trailingIcons: ["chat"]}})
+            item.width = 160
+            const pieces = item.inlineLinkRects()
+            verify(pieces.length > 1)
+            for (let i = 1; i < pieces.length; ++i)
+                fuzzyCompare(pieces[i].rect.y, pieces[i - 1].rect.y + pieces[i - 1].rect.height, 0.5)
+        }
+
+        // The padding is sized from the line height and the font, so it
+        // follows changes to either.
+        function test_paddingFollowsLineHeightAndFont_data() {
+            return [
+                {tag: "line height", change: appearance => appearance.lineHeight = 30},
+                {tag: "font", change: appearance => appearance.font.pixelSize = 12}
+            ]
+        }
+
+        function test_paddingFollowsLineHeightAndFont(data) {
+            const item = createText({title: "Status App"})
+            const before = item.inlineIconRects[0].rect.x - item.inlineLinkRects()[0].rect.x
+            data.change(item.appearance)
+            const background = item.inlineLinkRects()[0].rect
+            const avatar = item.inlineIconRects[0].rect
+            verify(Math.abs(avatar.x - background.x - before) > 1, "the padding changed")
+            fuzzyCompare(avatar.x - background.x, avatar.y - background.y, 0.5)
+        }
+
         function test_fullColorMessageBubble() {
             const source = Assets.svg("message-link")
             const item = createText({title: "TravelHUB", trailingIcons: [{image: source}]})
