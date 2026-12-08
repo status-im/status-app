@@ -122,7 +122,7 @@ def test_list_already_showing_needs_no_tap(clock):
 @pytest.mark.gate
 @pytest.mark.component
 def test_list_and_back_button_together_needs_no_tap(clock):
-    page = _Screen(clock, "list", {"list": {START_CHAT, BACK}}, {"list": "elsewhere"})
+    page = _Screen(clock, "list", {"list": {START_CHAT, BACK}}, {"list": "list"})
     assert page.is_loaded(timeout=2)
     assert page.taps == 0
 
@@ -155,7 +155,7 @@ def test_two_lost_taps_are_retried_within_the_timeout(clock):
 
 @pytest.mark.gate
 @pytest.mark.component
-def test_taps_that_never_land_give_up_at_the_timeout(clock):
+def test_taps_that_never_land_give_up_on_the_first_probe_past_the_timeout(clock):
     page = _Screen(clock, "centre", MESSAGES, {"centre": "list"}, lost_taps=99)
     assert not page.is_loaded(timeout=5)
     # Probe 1 s + tap 2 s per round: rounds end at 3 and 6; the probe at 7 is past 5.
@@ -195,7 +195,8 @@ def test_another_section_is_not_messages(clock):
     wallet = {"centre": {BACK}, "list": set()}
     page = _Screen(clock, "centre", wallet, {"centre": "list"})
     assert not page.is_loaded(timeout=3)
-    assert clock.now == 4
+    # The back button alone cannot tell sections apart, so it taps once.
+    assert (page.taps, clock.now) == (1, 4)
 
 
 @pytest.mark.gate
