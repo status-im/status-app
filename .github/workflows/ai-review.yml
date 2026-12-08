@@ -41,7 +41,6 @@ jobs:
       && github.event.pull_request.head.repo.full_name == github.repository
       && !contains(github.event.pull_request.labels.*.name, 'no-ai-review')
       && github.event.label.name == 'ai-review'
-      && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -184,7 +183,6 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          ASSOC: ${{ github.event.pull_request.author_association }}
         run: python3 review-tools/.github/ai-review.py post
 
       - name: Clear the re-run label
