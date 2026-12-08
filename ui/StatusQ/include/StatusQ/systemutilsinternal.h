@@ -7,6 +7,10 @@
 #include <QQuickItem>
 #include <QMouseEvent>
 
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+class QDBusVariant;
+#endif
+
 class SystemUtilsInternal : public QObject
 {
     Q_OBJECT
@@ -16,6 +20,7 @@ class SystemUtilsInternal : public QObject
     Q_PROPERTY(bool iosKeyboardVisible READ iosKeyboardVisible NOTIFY iosKeyboardVisibleChanged)
     // False where the app can't relaunch itself (iOS): ask the user to close and reopen it
     Q_PROPERTY(bool canRestartApplication READ canRestartApplication CONSTANT)
+    Q_PROPERTY(bool systemColorSchemeIsDark READ systemColorSchemeIsDark NOTIFY systemColorSchemeIsDarkChanged FINAL)
 
 public:
     explicit SystemUtilsInternal(QObject *parent = nullptr);
@@ -151,9 +156,18 @@ signals:
     // against Qt.application.state handlers is guaranteed.
     void enteringBackground();
 
+    void systemColorSchemeIsDarkChanged();
+
 private:
     int m_androidKeyboardHeight = 0;
     bool m_androidKeyboardVisible = false;
     int m_iosKeyboardHeight = 0;
     bool m_iosKeyboardVisible = false;
+
+    bool m_systemColorSchemeIsDark{false};
+    bool systemColorSchemeIsDark() const;
+    void setSystemColorSchemeIsDark(bool newSystemColorSchemeIsDark);
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    Q_SLOT void onPortalSettingChanged(const QString& nameSpace, const QString& keyName, const QDBusVariant& value);
+#endif
 };
