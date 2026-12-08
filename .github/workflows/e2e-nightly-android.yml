@@ -1,0 +1,148 @@
+name: E2E Android nightly
+
+# Tests the APK that ci.yml last built on master, so there is one Android build
+# to maintain. Separate from e2e-nightly.yml, so Android does not touch the
+# desktop run's result or queue.
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+    inputs:
+      ci-run-id:
+        description: 'Optional CI run on master whose APK is tested. Empty takes the latest completed one.'
+        type: string
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: e2e-nightly-android
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: master APK
+    # Forks keep the file but not the schedule.
+    if: github.event_name != 'schedule' || github.repository == 'status-im/status-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact }}
+      producer-sha: ${{ steps.find.outputs.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Find the APK
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID_INPUT: ${{ inputs.ci-run-id }}
+        run: |
+          repo="repos/${GITHUB_REPOSITORY}"
+          if [[ -n "$RUN_ID_INPUT" ]]; then
+            if [[ ! "$RUN_ID_INPUT" =~ ^[0-9]+$ ]]; then
+              echo "::error::ci-run-id must be a run number from the CI workflow, got '${RUN_ID_INPUT}'."
+              exit 1
+            fi
+            query="${repo}/actions/runs/${RUN_ID_INPUT}"
+            filter='.'
+          else
+            query="${repo}/actions/workflows/ci.yml/runs?branch=master&event=push&status=completed&per_page=1"
+            filter='.workflow_runs[0] // empty'
+          fi
+          run=$(gh api "$query" --jq "${filter} | [.id, .head_sha, (.created_at | fromdateiso8601), .html_url, .head_branch, .event, .path] | @tsv")
+          if [[ -z "$run" ]]; then
+            echo "::error::No completed CI run on master to take the APK from."
+            exit 1
+          fi
+          IFS=$'\t' read -r id sha created url branch event path <<< "$run"
+          if [[ "$branch" != master || "$event" != push || "$path" != .github/workflows/ci.yml ]]; then
+            echo "::error::Run ${id} is not a CI run of a push to master (${path}, ${event}, ${branch})."
+            exit 1
+          fi
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Run ${id} has no commit SHA."
+            exit 1
+          fi
+
+          now=${NOW:-$(date -u +%s)}
+          hours=$(( (now - created) / 3600 ))
+          {
+            echo "## Android nightly APK"
+            echo
+            echo "CI run: ${url}"
+            echo
+            echo "Commit: \`${sha}\`, built ${hours} h before this run"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # All attempts: "Re-run failed jobs" leaves a passed android job out
+          # of the latest attempt. The newest android attempt decides.
+          job=$(gh api "${repo}/actions/runs/${id}/jobs?filter=all&per_page=100" \
+            --jq '[.jobs[] | select(.name == "android")] | max_by(.run_attempt) // empty | [.conclusion, .html_url] | @tsv')
+          IFS=$'\t' read -r conclusion job_url <<< "$job"
+          if [[ "$conclusion" != success ]]; then
+            echo "::error::CI's Android build on ${sha:0:7} ended '${conclusion:-missing}', so there is no APK to test: ${job_url:-$url}"
+            echo "**NOT RUN: CI's Android build on this commit ended '${conclusion:-missing}'.** ${job_url:-$url}" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          # The name the build-artifact action gives a push to master.
+          name="Status-master-${sha:0:7}-android-arm64.apk"
+          artifact=$(gh api "${repo}/actions/runs/${id}/artifacts?name=${name}&per_page=10" \
+            --jq '[.artifacts[] | select(.expired | not)] | first // empty | .id')
+          if [[ -z "$artifact" ]]; then
+            echo "::error::Run ${id} has no unexpired artifact ${name}; CI keeps APKs for 7 days."
+            echo "**NOT RUN: ${name} has expired or is missing.**" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          printf 'run-id=%s\nsha=%s\nname=%s\n' "$id" "$sha" "$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ steps.find.outputs.run-id }}
+          github-token: ${{ github.token }}
+          pattern: ${{ steps.find.outputs.name }}
+          path: ${{ runner.temp }}/apk
+          merge-multiple: true
+
+      - name: Check the download
+        id: upload
+        run: |
+          mapfile -t apks < <(find "$RUNNER_TEMP/apk" -type f -name '*.apk')
+          if [[ ${#apks[@]} -ne 1 ]]; then
+            echo "::error::Expected one APK in the download, found ${#apks[@]}."
+            exit 1
+          fi
+          echo "artifact=e2e-android-nightly-apk-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      # e2e-android.yml takes an APK only from an artifact of the calling run.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.upload.outputs.artifact }}
+          path: ${{ runner.temp }}/apk
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  gate:
+    name: android gate
+    needs: apk
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/e2e-android.yml
+    secrets:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+      BROWSERSTACK_USERNAME_2: ${{ secrets.BROWSERSTACK_USERNAME_2 }}
+      BROWSERSTACK_ACCESS_KEY_2: ${{ secrets.BROWSERSTACK_ACCESS_KEY_2 }}
+    with:
+      apk-artifact: ${{ needs.apk.outputs.artifact }}
+      apk-producer-sha: ${{ needs.apk.outputs.producer-sha }}
+      selection: gate
+      # A run without BrowserStack credentials fails here, where a pull request's ends as NOT RUN.
+      require-credentials: true
