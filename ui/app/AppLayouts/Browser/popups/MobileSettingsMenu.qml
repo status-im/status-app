@@ -44,135 +44,145 @@ StatusDialog {
     verticalPadding: Theme.halfPadding
     footer: null
 
-    contentItem: ColumnLayout {
-        SettingsListItem {
-            visible: root.supportsIncognito
-            title: qsTr("Incognito")
-            asset.name: "privacy"
-            components: [
-                StatusSwitch {
-                    id: incognitoSwitch
-                    checked: root.incognitoMode
-                    onToggled: {
-                        root.goIncognito(checked)
-                        root.close()
-                    }
-                }
-            ]
-            onClicked: {
-                incognitoSwitch.click()
-                root.close()
-            }
-        }
-        SettingsListItem {
-            visible: root.supportsFind
-            title: qsTr("Find in page")
-            asset.name: "search-custom"
-            onClicked: {
-                root.launchFindBar()
-                root.close()
-            }
-        }
-        SettingsListItem {
-            visible: root.canShareFile
-            title: qsTr("Share file")
-            asset.name: SQUtils.Utils.isIOS ? "share-ios" : "share-android"
-            onClicked: {
-                root.shareFileRequested()
-                root.close()
-            }
-        }
-        SettingsListItem {
-            objectName: "saveFileItem"
-            visible: root.canSaveFile
-            title: qsTr("Save to Downloads")
-            asset.name: "download"
-            onClicked: {
-                root.saveFileRequested()
-                root.close()
-            }
-        }
-        SettingsListItem {
-            visible: root.supportsZoom
-            title: qsTr("Zoom")
-            asset.name: "zoom"
-            components: [
-                RowLayout {
-                    spacing: Theme.defaultHalfPadding
-                    StatusFlatButton {
-                        icon.name: "zoom-out"
-                        tooltip.text: qsTr("Zoom Out")
-                        onClicked: root.zoomOut()
-                    }
-                    StatusBaseText {
-                        text: "%L1%".arg(Math.round(root.zoomFactor*100))
-                    }
-                    StatusFlatButton {
-                        icon.name: "zoom-in"
-                        tooltip.text: qsTr("Zoom In")
-                        onClicked: root.zoomIn()
-                    }
-                    Rectangle {
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: 1
-                        color: Theme.palette.statusMenu.separatorColor
-                    }
-                    StatusFlatButton {
-                        icon.name: "zoom-fit"
-                        tooltip.text: qsTr("Zoom Fit")
-                        enabled: root.zoomFactor != 1
-                        onClicked: {
-                            root.resetZoomFactor()
+    // Scrolls when the rows do not fit the sheet.
+    contentItem: StatusScrollView {
+        id: scrollView
+
+        contentWidth: availableWidth
+        padding: 0
+
+        ColumnLayout {
+            objectName: "menuRows"
+            width: scrollView.availableWidth
+            SettingsListItem {
+                visible: root.supportsIncognito
+                title: qsTr("Incognito")
+                asset.name: "privacy"
+                components: [
+                    StatusSwitch {
+                        id: incognitoSwitch
+                        checked: root.incognitoMode
+                        onToggled: {
+                            root.goIncognito(checked)
                             root.close()
                         }
                     }
+                ]
+                onClicked: {
+                    incognitoSwitch.click()
+                    root.close()
                 }
-            ]
-            onClicked: {
-                root.resetZoomFactor()
-                root.close()
             }
-        }
-        SettingsListItem {
-            title: qsTr("Supported formats")
-            asset.name: "info"
-            onClicked: {
-                root.supportedFormatsRequested()
-                root.close()
+            SettingsListItem {
+                visible: root.supportsFind
+                title: qsTr("Find in page")
+                asset.name: "search-custom"
+                onClicked: {
+                    root.launchFindBar()
+                    root.close()
+                }
             }
-        }
-        SettingsListItem {
-            title: qsTr("Force reload")
-            asset.name: "refresh"
-            onClicked: {
-                root.forceReload()
-                root.close()
+            SettingsListItem {
+                visible: root.canShareFile
+                title: qsTr("Share file")
+                asset.name: SQUtils.Utils.isIOS ? "share-ios" : "share-android"
+                onClicked: {
+                    root.shareFileRequested()
+                    root.close()
+                }
             }
-        }
-        SettingsListItem {
-            visible: root.clearSiteDataSupported
-            title: qsTr("Clear site data")
-            asset.name: "delete"
-            onClicked: {
-                root.clearSiteData()
-                root.close()
+            SettingsListItem {
+                objectName: "saveFileItem"
+                visible: root.canSaveFile
+                title: qsTr("Save to Downloads")
+                asset.name: "download"
+                onClicked: {
+                    root.saveFileRequested()
+                    root.close()
+                }
             }
-        }
-        SettingsListItem {
-            title: root.clearing ? qsTr("Clearing browsing data...") : qsTr("Clear browsing data")
-            asset.name: "broom"
-            enabled: !root.clearing
-            onClicked: {
-                root.clearBrowsingData()
-                root.close()
+            SettingsListItem {
+                visible: root.supportsZoom
+                title: qsTr("Zoom")
+                asset.name: "zoom"
+                components: [
+                    RowLayout {
+                        spacing: Theme.defaultHalfPadding
+                        StatusFlatButton {
+                            icon.name: "zoom-out"
+                            tooltip.text: qsTr("Zoom Out")
+                            onClicked: root.zoomOut()
+                        }
+                        StatusBaseText {
+                            text: "%L1%".arg(Math.round(root.zoomFactor*100))
+                        }
+                        StatusFlatButton {
+                            icon.name: "zoom-in"
+                            tooltip.text: qsTr("Zoom In")
+                            onClicked: root.zoomIn()
+                        }
+                        Rectangle {
+                            Layout.fillHeight: true
+                            Layout.preferredWidth: 1
+                            color: Theme.palette.statusMenu.separatorColor
+                        }
+                        StatusFlatButton {
+                            icon.name: "zoom-fit"
+                            tooltip.text: qsTr("Zoom Fit")
+                            enabled: root.zoomFactor != 1
+                            onClicked: {
+                                root.resetZoomFactor()
+                                root.close()
+                            }
+                        }
+                    }
+                ]
+                onClicked: {
+                    root.resetZoomFactor()
+                    root.close()
+                }
             }
-        }
-        SettingsListItem {
-            title: qsTr("Settings")
-            asset.name: "settings"
-            onClicked: {
-                root.settingsRequested()
-                root.close()
+            SettingsListItem {
+                title: qsTr("Supported formats")
+                asset.name: "info"
+                onClicked: {
+                    root.supportedFormatsRequested()
+                    root.close()
+                }
+            }
+            SettingsListItem {
+                title: qsTr("Force reload")
+                asset.name: "refresh"
+                onClicked: {
+                    root.forceReload()
+                    root.close()
+                }
+            }
+            SettingsListItem {
+                visible: root.clearSiteDataSupported
+                title: qsTr("Clear site data")
+                asset.name: "delete"
+                onClicked: {
+                    root.clearSiteData()
+                    root.close()
+                }
+            }
+            SettingsListItem {
+                title: root.clearing ? qsTr("Clearing browsing data...") : qsTr("Clear browsing data")
+                asset.name: "broom"
+                enabled: !root.clearing
+                onClicked: {
+                    root.clearBrowsingData()
+                    root.close()
+                }
+            }
+            SettingsListItem {
+                title: qsTr("Settings")
+                asset.name: "settings"
+                onClicked: {
+                    root.settingsRequested()
+                    root.close()
+                }
             }
         }
     }
