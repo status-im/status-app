@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+import pages.base_page as base_page_module
 import pages.messaging.chat_page as chat_page_module
 from locators.messaging.chat_locators import ChatLocators
 from pages.messaging.chat_page import ChatPage
@@ -208,3 +209,38 @@ def test_a_text_input_elsewhere_is_not_the_list(clock):
     assert not page.is_loaded(timeout=3)
     assert clock.now == 3
     assert page.taps == 0
+
+
+def _real_page_with_start_chat_at(x, monkeypatch):
+    clock = _Clock()
+    monkeypatch.setattr(
+        base_page_module,
+        "time",
+        types.SimpleNamespace(monotonic=clock.monotonic, sleep=clock.sleep, time=clock.time),
+    )
+    driver = MagicMock()
+    driver.get_window_size.return_value = {"width": 1080, "height": 2400}
+    element = MagicMock()
+    element.is_displayed.return_value = True
+    element.rect = {"x": x, "y": 200, "width": 1080, "height": 120}
+    driver.find_elements.side_effect = lambda *locator: [element] if locator == START_CHAT else []
+    return ChatPage(driver), element
+
+
+@pytest.mark.gate
+@pytest.mark.component
+def test_a_list_slid_off_screen_does_not_count(monkeypatch):
+    # The page's own list check over the real on-screen test, not the script
+    # above: Qt keeps the slid-off list in the tree, displayed, left of the window.
+    page, element = _real_page_with_start_chat_at(-1080, monkeypatch)
+    assert not page._is_chat_list_visible(timeout=1)
+    # It said no after looking at the start-chat button, not for want of one.
+    page.driver.find_elements.assert_any_call(*START_CHAT)
+    assert element.is_displayed.called
+
+
+@pytest.mark.gate
+@pytest.mark.component
+def test_a_list_inside_the_window_counts(monkeypatch):
+    page, _ = _real_page_with_start_chat_at(0, monkeypatch)
+    assert page._is_chat_list_visible(timeout=1)
