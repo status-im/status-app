@@ -4,6 +4,7 @@ from allure_commons._allure import step
 
 import configs
 from configs.system import get_platform
+from constants.open_with import FILE_NAME_TO_ESCAPE
 from driver.aut import AUT
 from gui.main_window import MainWindow
 from helpers.open_with_helper import (
@@ -53,7 +54,7 @@ def test_second_instance_opens_the_file_in_a_browser_tab(
 )
 def test_file_manager_opens_the_file_in_a_browser_tab(
         aut: AUT, main_screen: MainWindow, tmp_path):
-    pdf = sample_file(tmp_path, 'Мой файл #1 + 50%')
+    pdf = sample_file(tmp_path, FILE_NAME_TO_ESCAPE)
 
     with step('Hand the file over the way a file manager does'):
         open_via_file_manager(aut, pdf)
