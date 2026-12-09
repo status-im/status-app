@@ -53,9 +53,6 @@ proc fetchNetworks(self: Service) =
 proc init*(self: Service) =
   self.fetchNetworks()
 
-proc resetNetworks*(self: Service) =
-  self.fetchNetworks()
-
 proc getFlatNetworks*(self: Service): var seq[NetworkItem] =
   return self.flatNetworks
 
@@ -81,13 +78,6 @@ proc getOtherModeChainIds*(self: Service): seq[int] =
 
 proc getEnabledChainIds*(self: Service): seq[int] =
   return self.getCurrentNetworks().filter(n => n.isEnabled).map(n => n.chainId)
-
-proc upsertNetwork*(self: Service, network: NetworkItem): bool =
-  let response = backend.addEthereumChain(networkItemToDto(network))
-  return response.error == nil
-
-proc deleteNetwork*(self: Service, network: NetworkItem) =
-  discard backend.deleteEthereumChain(network.chainId)
 
 proc getNetworkByChainId*(self: Service, chainId: int): NetworkItem =
   if self.flatNetworks.len == 0:
