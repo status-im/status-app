@@ -145,6 +145,12 @@ settings_Sync_New_Device_Header = {"container": settingsContentBase_ScrollView, 
 settings_Sync_New_Device_SubTitle = {"container": settingsContentBase_ScrollView, "objectName": "syncNewDeviceSubTitleTextLabel", "type": "StatusBaseText", "visible": True}
 unpairButton = {"container": settingsContentBase_ScrollView, "objectName": "unpairStatusButton", "type": "StatusButton", "visible": True}
 enableMessageSyncingCheckBox = {"checkable": True, "container": settingsContentBase_ScrollView, "objectName": "enableMessageSyncingCheckBox", "type": "StatusCheckBox", "visible": True}
+resyncFromDeviceButton = {"container": settingsContentBase_ScrollView, "objectName": "resyncFromDeviceButton", "type": "StatusFlatButton", "visible": True}
+resyncFromDevicePopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "resyncFromDevicePopup", "type": "StatusDialog", "visible": True}
+resyncEnterCodeTab = {"checkable": True, "container": resyncFromDevicePopup, "objectName": "secondTab_StatusSwitchTabButton", "type": "StatusSwitchTabButton", "visible": True}
+resyncPasteButton = {"container": resyncFromDevicePopup, "objectName": "syncCodePasteButton", "type": "StatusPasteButton", "visible": True}
+resyncContinueButton = {"checkable": False, "container": resyncFromDevicePopup, "objectName": "continue_StatusButton", "type": "StatusButton", "visible": True}
+resyncDoneButton = {"container": resyncFromDevicePopup, "objectName": "resyncDoneButton", "type": "StatusButton", "visible": True}
 
 # Sign out and quit
 signOutDialog = {"container": statusDesktop_mainWindow_overlay, "objectName": "SignOutConfirmationDialog", "type": "PopupItem", "visible": True}

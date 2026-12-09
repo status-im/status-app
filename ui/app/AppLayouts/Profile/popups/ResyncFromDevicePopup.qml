@@ -15,6 +15,8 @@ import shared.views
 StatusDialog {
     id: root
 
+    objectName: "resyncFromDevicePopup"
+
     property bool resyncInProgress: false
     property int localPairingState: Constants.LocalPairingState.Idle
     property int localPairingErrorCode: Constants.LocalPairingErrorCode.None
