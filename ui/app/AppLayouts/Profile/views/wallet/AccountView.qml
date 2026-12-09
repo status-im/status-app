@@ -275,7 +275,11 @@ ColumnLayout {
         text:  d.watchOnlyAccount ? qsTr("Remove watched address") : qsTr("Remove account")
         icon.name: "delete"
         type: StatusBaseButton.Type.Danger
-        onClicked: confirmationPopup.open()
+        onClicked: Global.openPopup(removeAccountConfirmationComponent)
+    }
+
+    Component {
+        id: removeAccountConfirmationComponent
 
         RemoveAccountConfirmationPopup {
             id: confirmationPopup
@@ -321,6 +325,8 @@ ColumnLayout {
                     confirmationPopup.doDeletion(password)
                 }
             }
+
+            onClosed: destroy()
         }
     }
 
