@@ -22,21 +22,30 @@ public final class DeviceDns {
             if (network == null) return "";
             LinkProperties props = cm.getLinkProperties(network);
             if (props == null) return "";
-            return pick(props.getDnsServers());
+            return pick(props.getDnsServers(), props.getInterfaceName());
         } catch (RuntimeException e) {
             return "";
         }
     }
 
-    static String pick(List<InetAddress> servers) {
-        String fallback = "";
+    /** IPv4 first, then global IPv6, then link-local IPv6 with its interface as the zone. */
+    static String pick(List<InetAddress> servers, String interfaceName) {
+        String global6 = "";
+        String linkLocal6 = "";
         for (InetAddress address : servers) {
             if (address == null || address.isAnyLocalAddress() || address.isLoopbackAddress()) continue;
             String host = address.getHostAddress();
             if (host == null || host.isEmpty()) continue;
             if (address instanceof Inet4Address) return host;
-            if (fallback.isEmpty() && !address.isLinkLocalAddress()) fallback = host;
+            int zone = host.indexOf('%');
+            if (address.isLinkLocalAddress()) {
+                if (linkLocal6.isEmpty() && interfaceName != null && !interfaceName.isEmpty()) {
+                    linkLocal6 = (zone >= 0 ? host.substring(0, zone) : host) + "%" + interfaceName;
+                }
+            } else if (global6.isEmpty()) {
+                global6 = zone >= 0 ? host.substring(0, zone) : host;
+            }
         }
-        return fallback;
+        return global6.isEmpty() ? linkLocal6 : global6;
     }
 }
