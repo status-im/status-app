@@ -110,6 +110,19 @@ suite "backend section badges without chat UI":
     check messages.chatThreadListsLoadingChats.len == 0
     check messages.chatThreadListsLoadedChats.len == 0
 
+  test "marking a thread read does not clear the section badge":
+    let before = delegate.updates.len
+    section.onMarkAllMessagesRead(ChatDto(id: "channel"), "thread-id")
+    check delegate.updates.len == before
+    check not section.chatsLoaded
+    check section.view.isNil
+
+  test "marking a chat read updates the section badge":
+    let before = delegate.updates.len
+    section.onMarkAllMessagesRead(ChatDto(id: "channel"))
+    check delegate.updates.len == before + 1
+    check ("community", false, 0) in delegate.updates
+
   test "zero totals and removed communities clear existing badges":
     chats.onAsyncSectionUnreadCounts($ %* {"response": {"sections": [
       {"sectionId": "personal", "unviewedMessagesCount": 1, "unviewedMentionsCount": 0},
