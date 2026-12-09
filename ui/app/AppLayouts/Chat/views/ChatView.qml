@@ -1118,7 +1118,8 @@ Item {
                     threadName: d.openThreadName
 
                     onOpenStickerPackPopup: stickerPackId => Global.openPopup(statusStickerPackClickPopup, {packId: stickerPackId})
-                    onTokenPaymentRequested: root.tokenPaymentRequested(recipientAddress, tokenKey, rawAmount)
+                    onTokenPaymentRequested: (recipientAddress, tokenKey, rawAmount) =>
+                                             root.tokenPaymentRequested(recipientAddress, tokenKey, rawAmount)
                     onSetNeverAskAboutUnfurlingAgain: neverAskAgain => root.setNeverAskAboutUnfurlingAgain(neverAskAgain)
                     onOpenGifPopupRequest: (params, cbOnGifSelected, cbOnClose) =>
                                                root.openGifPopupRequest(params, cbOnGifSelected, cbOnClose)
