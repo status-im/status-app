@@ -47,18 +47,21 @@ ColumnLayout {
             input.textInput.loadText(root.initialText, root.initialMentionsMap)
     }
 
-    ScrollView {
+    // Scroll bars overlay the content, as in the chat column: the native style's
+    // ScrollView reserves room for them instead, which shifts the parent message.
+    StatusScrollView {
         id: scrollView
         objectName: "newThreadParentScrollView"
         Layout.fillWidth: true
         Layout.fillHeight: true
-        clip: true
+        // Sized by the layout: its implicit size would follow the content, which follows its size.
+        implicitHeight: 0
+        padding: 0
         contentWidth: availableWidth
         contentHeight: parentContainer.height
 
         // Like the thread view, keep the parent message right above the input
         // and show its end until the user scrolls away.
-        readonly property Flickable flickable: contentItem
         property bool followEnd: true
         property bool scrollingToEnd: false
 
@@ -83,12 +86,19 @@ ColumnLayout {
 
         Item {
             id: parentContainer
+
+            // The gap the chat column leaves below its last message: the list's
+            // bottom padding plus a message row's bottom margin, which the parent
+            // message (shown like a pinned one) does not have.
+            readonly property int bottomGap: Theme.halfPadding + 2
+
             width: scrollView.availableWidth
-            height: Math.max(scrollView.availableHeight, parentLoader.height)
+            height: Math.max(scrollView.availableHeight, parentLoader.height + bottomGap)
 
             Loader {
                 id: parentLoader
                 anchors.bottom: parent.bottom
+                anchors.bottomMargin: parentContainer.bottomGap
                 width: parent.width
                 sourceComponent: root.parentMessageContent
             }
