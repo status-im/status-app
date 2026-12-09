@@ -3530,10 +3530,6 @@ Do you wish to override the security check and continue?</source>
         <translation>Посилання</translation>
     </message>
     <message>
-        <source>Activity will appear here</source>
-        <translation>Тут з’явиться активність</translation>
-    </message>
-    <message>
         <source>Opensea</source>
         <translation>Opensea</translation>
     </message>

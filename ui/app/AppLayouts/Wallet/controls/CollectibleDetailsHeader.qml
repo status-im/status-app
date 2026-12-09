@@ -39,38 +39,27 @@ Control {
 
     padding: 0
 
-    StatusButton {
-        id: explorerButton
-
-        Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-
-        size: StatusBaseButton.Size.Small
-        text: root.networkExplorerName
-        icon.name: "external"
-        onClicked: root.openCollectibleOnExplorer()
-        visible: root.explorerLinkEnabled
-    }
-    StatusButton {
-        id: openSeaButton
-
-        Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-
-        size: StatusBaseButton.Size.Small
-        text: "OpenSea"
-        icon.name: "external"
-        onClicked: root.openCollectibleExternally()
-        visible: root.collectibleLinkEnabled
-    }
-
     contentItem: ColumnLayout {
-        RowLayout {
+        spacing: 8
+
+        FlexboxLayout {
             id: topRow
 
-            readonly property bool wrapButtons:
-                explorerButton.implicitWidth +
-                openSeaButton.implicitWidth >= parent.width / 2
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredHeight: childrenRect.height
+            wrap: FlexboxLayout.Wrap
+            alignItems: FlexboxLayout.AlignCenter
+            alignContent: FlexboxLayout.AlignStart
+            columnGap: 12
+            rowGap: 8
 
             RowLayout {
+                id: titleRow
+
+                Layout.fillWidth: true
+                Layout.minimumWidth: Math.min(implicitWidth, topRow.width / 2)
+
                 StatusBaseText {
                     id: collectibleName
 
@@ -80,6 +69,7 @@ Control {
                     font.pixelSize: Theme.fontSize(22)
                     lineHeight: 30
                     lineHeightMode: Text.FixedHeight
+                    verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     color: Theme.palette.directColor1
                 }
@@ -87,50 +77,74 @@ Control {
                     id: collectibleId
 
                     Layout.fillWidth: true
-                    Layout.minimumWidth: implicitWidth
+                    Layout.minimumWidth: Math.min(implicitWidth, topRow.width / 2)
                     Layout.horizontalStretchFactor: 1
 
                     Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
                     font.pixelSize: Theme.fontSize(22)
                     lineHeight: 30
                     lineHeightMode: Text.FixedHeight
+                    verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     color: Theme.palette.baseColor1
                 }
             }
 
-            RowLayout {
-                visible: !topRow.wrapButtons
-                spacing: 12
+            Flow {
+                id: buttonsRow
 
-                LayoutItemProxy {
-                    target: explorerButton
+                readonly property real unwrappedWidth:
+                    (explorerButton.visible ? explorerButton.width : 0) +
+                    (openSeaButton.visible ? openSeaButton.width : 0) +
+                    (explorerButton.visible && openSeaButton.visible ? spacing : 0)
+
+                visible: explorerButton.visible || openSeaButton.visible
+                Layout.minimumWidth: Math.min(unwrappedWidth, topRow.width)
+                Layout.preferredWidth: unwrappedWidth
+                Layout.maximumWidth: topRow.width
+                spacing: 8
+
+                StatusButton {
+                    id: explorerButton
+
+                    width: Math.min(implicitWidth, topRow.width)
+                    size: StatusBaseButton.Size.Small
+                    text: root.networkExplorerName
+                    icon.name: "external"
+                    onClicked: root.openCollectibleOnExplorer()
+                    visible: root.explorerLinkEnabled
                 }
 
-                LayoutItemProxy {
-                    target: openSeaButton
-                }
-            }
+                StatusButton {
+                    id: openSeaButton
 
-            ColumnLayout {
-                visible: topRow.wrapButtons
-                spacing: 12
-
-                LayoutItemProxy {
-                    target: explorerButton
-                }
-
-                LayoutItemProxy {
-                    target: openSeaButton
+                    width: Math.min(implicitWidth, topRow.width)
+                    size: StatusBaseButton.Size.Small
+                    text: "OpenSea"
+                    icon.name: "external"
+                    onClicked: root.openCollectibleExternally()
+                    visible: root.collectibleLinkEnabled
                 }
             }
         }
 
-        RowLayout {
-            spacing: 10
+        FlexboxLayout {
+            id: tagsRow
+
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.preferredHeight: childrenRect.height
+            wrap: FlexboxLayout.Wrap
+            alignItems: FlexboxLayout.AlignCenter
+            alignContent: FlexboxLayout.AlignStart
+            gap: 10
 
             InformationTag {
                 id: collectionTag
+                Layout.fillWidth: true
+                Layout.minimumWidth: Math.min(implicitWidth, tagsRow.width / 2)
+                Layout.maximumWidth: Math.min(implicitWidth, tagsRow.width)
+                tagPrimaryLabel.wrapMode: Text.NoWrap
                 readonly property bool isCollection: !!root.collectionName && !root.communityId
                 readonly property bool isUnkownCommunity: !!root.communityId && !root.communityName
                 property bool copySuccess: false
@@ -141,7 +155,7 @@ Control {
                     if (sensor.containsMouse) {
                         return "tiny/external"
                     }
-                    if (root.isCollection) {
+                    if (collectionTag.isCollection) {
                         return "tiny/folder"
                     }
                     return "tiny/profile"
