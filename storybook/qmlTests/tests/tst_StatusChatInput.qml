@@ -1218,5 +1218,38 @@ Item {
             mouseClick(flickable, flickable.width / 2, flickable.height - 2)
             verify(textInput.activeFocus)
         }
+
+        function test_returnInThreadNameSendsTheMessage() {
+            controlUnderTest.threadsEnabled = true
+            controlUnderTest.isThread = false
+            controlUnderTest.textInput.text = "hello from the thread name"
+            const toolBar = getToolBar()
+            verify(!!toolBar)
+            mouseClick(toolBar.threadButton)
+            tryCompare(toolBar.threadButton, "checked", true)
+
+            const threadNameLoader = findChild(controlUnderTest, "threadNameInput")
+            tryVerify(() => threadNameLoader && threadNameLoader.item && threadNameLoader.visible)
+            waitForRendering(controlUnderTest)
+            const threadNameField = threadNameLoader.item
+            threadNameField.forceActiveFocus()
+            verify(threadNameField.activeFocus)
+
+            signalSpy.setup(controlUnderTest, "sendMessageRequested")
+            keyClick(Qt.Key_Return)
+            compare(signalSpy.count, 1)
+            compare(signalSpy.signalArguments[0][0], true)
+        }
+
+        function test_escapeWhileEditingCancelsTheEdit() {
+            controlUnderTest.isEdit = true
+            controlUnderTest.textInput.text = "edited"
+            controlUnderTest.textInput.forceActiveFocus()
+            verify(controlUnderTest.textInput.activeFocus)
+
+            signalSpy.setup(controlUnderTest, "editCancelRequested")
+            keyClick(Qt.Key_Escape)
+            compare(signalSpy.count, 1)
+        }
     }
 }
