@@ -78,7 +78,12 @@ Item {
             readonly property QtObject inputAreaModule: QtObject {
                 signal textMessageSent(string requestId, string error)
                 function sendTextMessage(text, contentType, requestId) {
-                    root.sends = root.sends.concat({threadId: content.threadId, text, replyTo: "", contentType, startNewThread: false, requestId})
+                    return sendDraftMessage(text, contentType, requestId, "[]", "[]")
+                }
+                function sendDraftMessage(text, contentType, requestId, imagePathsJson, paymentRequestsJson) {
+                    root.sends = root.sends.concat({threadId: content.threadId, text, replyTo: "", contentType, startNewThread: false, requestId,
+                                                    imagePaths: JSON.parse(imagePathsJson),
+                                                    paymentRequests: JSON.parse(paymentRequestsJson)})
                     if (root.acceptSend && root.completeSends)
                         textMessageSent(requestId, "")
                     return root.acceptSend

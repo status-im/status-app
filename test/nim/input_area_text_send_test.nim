@@ -6,12 +6,15 @@ import app/modules/main/chat_section/chat_content/input_area/view as input_view
 import app/modules/main/chat_section/chat_content/input_area/preserved_properties
 import app_service/service/chat/service as chat_service
 import app_service/service/message/dto/[link_preview, payment_request]
+import app/modules/shared_models/payment_request_model
 
 privateAccess(input_controller.Controller)
 privateAccess(input_view.View)
 
 type Delegate = ref object of input_interface.AccessInterface
   sends: seq[(string, int, string)]
+  paymentSends: seq[seq[PaymentRequest]]
+  imageSends: seq[(string, string, string)]
   completions: seq[(string, string)]
   composerCompletions: int
 
@@ -20,9 +23,16 @@ method sendChatMessage(self: Delegate, msg: string, replyTo: string, contentType
     newThreadName: string, sendToken: string = "") =
   check replyTo == ""
   check linkPreviews.len == 0
-  check paymentRequests.len == 0
   check not startNewThread
   self.sends.add((msg, contentType, sendToken))
+  self.paymentSends.add(paymentRequests)
+
+method sendImages(self: Delegate, imagePathsJson: string, msg: string, replyTo: string,
+    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], sendToken: string = "") =
+  check replyTo == ""
+  check linkPreviews.len == 0
+  self.imageSends.add((imagePathsJson, msg, sendToken))
+  self.paymentSends.add(paymentRequests)
 
 method onTextMessageSent(self: Delegate, requestId, error: string) =
   self.completions.add((requestId, error))
@@ -41,6 +51,53 @@ suite "isolated text sends":
     check view.sendTextMessage("Reply", 1, "request")
     check delegate.sends == @[("Reply", 1, "request")]
     check view.preservedProperties.getText() == "Unsent parent draft"
+
+  test "draft slot sends images and payment requests, never the composer's":
+    let delegate = Delegate()
+    let view = input_view.newView(delegate)
+    defer: view.delete()
+    view.addPaymentRequest("0xcomposer", "1", "eth", "ETH", "")
+    let payment = $(%*[{"receiver": "0xabc", "amount": "100", "tokenKey": "usdc", "symbol": "USDC", "logoUri": "logo"}])
+    check not view.sendDraftMessage("Reply", 1, "", "[]", "[]")
+    check not view.sendDraftMessage(" ", 1, "empty", "[]", "[]")
+    check not view.sendDraftMessage("Reply", 1, "bad-images", "not json", "[]")
+    check not view.sendDraftMessage("Reply", 1, "bad-payments", "[]", "{}")
+    check delegate.sends.len == 0 and delegate.imageSends.len == 0
+
+    check view.sendDraftMessage("", 1, "payment-only", "[]", payment)
+    check delegate.sends == @[("", 1, "payment-only")]
+    check delegate.paymentSends[^1].len == 1
+    check delegate.paymentSends[^1][0].receiver == "0xabc"
+    check delegate.paymentSends[^1][0].tokenKey == "usdc"
+
+    check view.sendDraftMessage(" Caption ", 1, "with-images", $(%*["/a.png", "/b.png"]), "[]")
+    check delegate.imageSends == @[($(%*["/a.png", "/b.png"]), "Caption", "with-images")]
+    check delegate.paymentSends[^1].len == 0
+    check view.paymentRequestModel.getPaymentRequests().len == 1
+
+  test "a draft split into image batches completes once, after the last batch":
+    let events = createEventEmitter()
+    let delegate = Delegate()
+    let controller = input_controller.Controller(delegate: delegate, chatId: "chat",
+      events: initUniqueUUIDEventEmitter(events))
+    controller.init()
+    defer: controller.delete()
+    # Another batch in flight keeps these queued: only their bookkeeping is under test.
+    controller.imageBatches.inFlight = "composer-batch"
+    var paths: seq[string]
+    for i in 0 ..< 7:
+      paths.add("/image" & $i & ".png")
+    controller.sendImages($(%paths), "Caption", "", "", @[], @[], "thread", sendToken = "request")
+    check controller.composerSendTokens.len == 0
+    check controller.draftImageBatches.len == 2
+    events.emit(chat_service.SIGNAL_SENDING_FINISHED,
+      chat_service.SendingFinishedArgs(chatId: "chat", sendToken: "request-0", error: "Too large"))
+    check delegate.completions.len == 0
+    events.emit(chat_service.SIGNAL_SENDING_FINISHED,
+      chat_service.SendingFinishedArgs(chatId: "chat", sendToken: "request-1"))
+    check delegate.completions == @[("request", "Too large")]
+    check controller.draftImageSends.len == 0
+    check delegate.composerCompletions == 0
 
   test "only the matching request completes and duplicate results are ignored":
     let events = createEventEmitter()

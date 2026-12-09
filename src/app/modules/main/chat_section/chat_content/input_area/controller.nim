@@ -27,6 +27,12 @@ type
     linkPreviews: seq[LinkPreview]
     paymentRequests: seq[PaymentRequest]
 
+  # A correlated send split into several image messages: it completes once
+  # all of them finished, with the first error.
+  DraftImageSend = object
+    remaining: int
+    error: string
+
   Controller* = ref object of RootObj
     delegate: io_interface.AccessInterface
     sectionId: string
@@ -49,6 +55,8 @@ type
     imageBatchPayloads: Table[string, ImageBatchPayload]
     composerSendTokens: HashSet[string]
     textSendTokens: HashSet[string]
+    draftImageBatches: Table[string, string] # batch token -> request id
+    draftImageSends: Table[string, DraftImageSend] # request id -> progress
 
 proc newController*(
     delegate: io_interface.AccessInterface,
@@ -80,6 +88,8 @@ proc newController*(
   result.unfurlingPlanActiveRequest = ""
   result.unfurlingPlan = initUrlsUnfurlingPlan()
   result.imageBatchPayloads = initTable[string, ImageBatchPayload]()
+  result.draftImageBatches = initTable[string, string]()
+  result.draftImageSends = initTable[string, DraftImageSend]()
 
 proc onUnfurlingModeChanged(self: Controller, value: UrlUnfurlingMode)
 proc dispatchNextImageBatch(self: Controller)
@@ -119,6 +129,15 @@ proc init*(self: Controller) =
     if args.sendToken in self.textSendTokens:
       self.textSendTokens.excl(args.sendToken)
       self.delegate.onTextMessageSent(args.sendToken, args.error)
+    var requestId: string
+    if self.draftImageBatches.pop(args.sendToken, requestId) and self.draftImageSends.hasKey(requestId):
+      self.draftImageSends[requestId].remaining.dec
+      if self.draftImageSends[requestId].error.len == 0:
+        self.draftImageSends[requestId].error = args.error
+      if self.draftImageSends[requestId].remaining <= 0:
+        var send: DraftImageSend
+        discard self.draftImageSends.pop(requestId, send)
+        self.delegate.onTextMessageSent(requestId, send.error)
     if args.sendToken in self.composerSendTokens:
       self.composerSendTokens.excl(args.sendToken)
       if self.composerSendTokens.len == 0:
@@ -154,20 +173,27 @@ proc dispatchNextImageBatch(self: Controller) =
     threadId = payload.threadId, sendToken = batch.token)
 
 proc enqueueImageBatches(self: Controller, imagePathsJson, msg, replyTo, preferredUsername: string,
-    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], threadId: string): bool =
+    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], threadId: string,
+    requestId: string = ""): bool =
   ## Splits the send into messages of IMAGES_PER_MESSAGE images; the text,
   ## reply and previews ride on the first one. The batches go out one at a
-  ## time. False when there is nothing to split.
+  ## time. False when there is nothing to split. With a `requestId` the
+  ## batches belong to that draft instead of this composer.
   var imagePaths: seq[string] = @[]
   try:
     imagePaths = parseJson(imagePathsJson).to(seq[string])
   except CatchableError:
     return false
-  let batches = imageBatches(imagePaths, $genUUID())
+  let batches = imageBatches(imagePaths, if requestId.len > 0: requestId else: $genUUID())
   if batches.len == 0:
     return false
+  if requestId.len > 0:
+    self.draftImageSends[requestId] = DraftImageSend(remaining: batches.len)
   for batch in batches:
-    self.composerSendTokens.incl(batch.token)
+    if requestId.len > 0:
+      self.draftImageBatches[batch.token] = requestId
+    else:
+      self.composerSendTokens.incl(batch.token)
     var payload = ImageBatchPayload(preferredUsername: preferredUsername, threadId: threadId)
     if batch.withText:
       payload.msg = msg
@@ -186,12 +212,19 @@ proc sendImages*(self: Controller,
                  preferredUsername: string = "",
                  linkPreviews: seq[LinkPreview],
                  paymentRequests: seq[PaymentRequest],
-                 threadId: string = "") =
-  self.resetLinkPreviews()
-  if self.enqueueImageBatches(imagePathsJson, msg, replyTo, preferredUsername, linkPreviews, paymentRequests, threadId):
+                 threadId: string = "",
+                 sendToken: string = "") =
+  # A correlated send (sendToken) is a separate draft; it leaves this composer alone.
+  if sendToken.len == 0:
+    self.resetLinkPreviews()
+  if self.enqueueImageBatches(imagePathsJson, msg, replyTo, preferredUsername, linkPreviews, paymentRequests,
+      threadId, sendToken):
     return
-  let token = $genUUID()
-  self.composerSendTokens.incl(token)
+  let token = if sendToken.len == 0: $genUUID() else: sendToken
+  if sendToken.len == 0:
+    self.composerSendTokens.incl(token)
+  else:
+    self.textSendTokens.incl(token)
   self.chatService.asyncSendImages(
     self.chatId,
     imagePathsJson,

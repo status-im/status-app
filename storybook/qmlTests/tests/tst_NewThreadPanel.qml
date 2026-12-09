@@ -22,6 +22,9 @@ Item {
         }
     }
     Component { id: spyComponent; SignalSpy { signalName: "sendRequested" } }
+    Component { id: stickerSpyComponent; SignalSpy { signalName: "stickerSendRequested" } }
+    Component { id: gifSpyComponent; SignalSpy { signalName: "openGifPopupRequest" } }
+    Component { id: paymentModalSpyComponent; SignalSpy { signalName: "openPaymentRequestModal" } }
 
     TestCase {
         name: "NewThreadPanel"
@@ -29,6 +32,15 @@ Item {
 
         function init() {
             root.parentHeight = 80
+        }
+
+        // A send with no attachments: (text, threadName, {fileUrlsAndSources: [], paymentRequests: []}).
+        function compareSend(spy, text, threadName, index = 0) {
+            const args = spy.signalArguments[index]
+            compare(args[0], text)
+            compare(args[1], threadName)
+            compare(args[2].fileUrlsAndSources, [])
+            compare(args[2].paymentRequests, [])
         }
 
         function makePanel(properties = {}) {
@@ -44,9 +56,102 @@ Item {
             verify(panel.chatInput.startNewThread)
             compare(findChild(panel.chatInput, "threadNameInput").item.placeholderText,
                     panel.parentMessageText.slice(0, 50))
-            verify(!panel.chatInput.imageFeaturesEnabled)
-            verify(!panel.chatInput.stickersButtonVisible)
-            verify(!panel.chatInput.gifButtonVisible)
+            const toolBar = findChild(panel.chatInput, "statusChatInputToolBar")
+            verify(!toolBar.threadButton.visible)
+            verify(toolBar.imageButton.visible)
+            verify(toolBar.stickersButton.visible)
+            verify(toolBar.gifButton.visible)
+            verify(!panel.chatInput.paymentRequestButtonVisible)
+            panel.paymentRequestFeatureEnabled = true
+            verify(panel.chatInput.paymentRequestButtonVisible)
+            panel.areTestNetworksEnabled = true
+            verify(!panel.chatInput.paymentRequestButtonVisible)
+            compare(panel.threadName, panel.parentMessageText.slice(0, 50))
+        }
+
+        function test_threadNameFollowsNameInput() {
+            const panel = makePanel()
+            const nameInput = findChild(panel.chatInput, "threadNameInput")
+            nameInput.item.text = "  Custom title "
+            compare(panel.threadName, "Custom title")
+            nameInput.item.text = ""
+            compare(panel.threadName, panel.parentMessageText.slice(0, 50))
+        }
+
+        function test_threadModeSurvivesReset() {
+            const panel = makePanel({initialText: "Message"})
+            panel.chatInput.hideExtendedArea()
+            verify(panel.chatInput.startNewThread)
+            tryCompare(findChild(panel.chatInput, "threadNameInput"), "visible", true)
+            const spy = createTemporaryObject(spyComponent, root, {target: panel})
+            panel.chatInput.tryFinalizeMessage()
+            compareSend(spy, "Message", panel.parentMessageText.slice(0, 50))
+        }
+
+        function test_stickerEmitsIntentWithThreadName() {
+            const panel = makePanel({initialThreadName: "Sticker thread"})
+            const spy = createTemporaryObject(stickerSpyComponent, root, {target: panel})
+            panel.pending = true
+            panel.chatInput.stickerSelected("hash", "1", "url")
+            compare(spy.count, 0)
+            panel.pending = false
+            panel.canPost = false
+            panel.chatInput.stickerSelected("hash", "1", "url")
+            compare(spy.count, 0)
+            panel.canPost = true
+            panel.chatInput.stickerSelected("hash", "1", "url")
+            compare(spy.count, 1)
+            compare(Array.from(spy.signalArguments[0]), ["hash", "1", "url", "Sticker thread"])
+        }
+
+        function test_imagesAloneCanBeSent() {
+            const panel = makePanel()
+            const spy = createTemporaryObject(spyComponent, root, {target: panel})
+            panel.chatInput.fileUrlsAndSources = ["file:///a.png", "file:///b.png"]
+            panel.chatInput.tryFinalizeMessage()
+            compare(spy.count, 1)
+            const attachments = spy.signalArguments[0][2]
+            compare(spy.signalArguments[0][0], "")
+            compare(attachments.fileUrlsAndSources.map(url => url.toString()), ["file:///a.png", "file:///b.png"])
+            compare(attachments.paymentRequests, [])
+            compare(panel.chatInput.fileUrlsAndSources.length, 2)
+        }
+
+        function test_paymentRequestsAreKeptByTheDraft() {
+            const panel = makePanel({paymentRequestFeatureEnabled: true})
+            const spy = createTemporaryObject(spyComponent, root, {target: panel})
+            const modalSpy = createTemporaryObject(paymentModalSpyComponent, root, {target: panel})
+            findChild(panel.chatInput, "statusChatInputToolBar").tokenButton.clicked()
+            compare(modalSpy.count, 1)
+            const addPaymentRequest = modalSpy.signalArguments[0][0]
+            addPaymentRequest("0xabc", "100", "usdc", "USDC", "logo")
+            addPaymentRequest("0xdef", "2", "eth", "ETH", "")
+            const requests = findChild(panel, "newThreadPaymentRequests")
+            compare(requests.count, 2)
+            panel.chatInput.removePaymentRequestPreview(1)
+            compare(requests.count, 1)
+            verify(findChild(panel.chatInput, "statusChatInputToolBar").sendButton.enabled)
+
+            panel.chatInput.tryFinalizeMessage()
+            compare(spy.count, 1)
+            compare(spy.signalArguments[0][0], "")
+            compare(spy.signalArguments[0][2].paymentRequests,
+                    [{receiver: "0xabc", amount: "100", tokenKey: "usdc", symbol: "USDC", logoUri: "logo"}])
+            compare(requests.count, 1)
+        }
+
+        function test_gifPopupRequestIsForwarded() {
+            const panel = makePanel()
+            const spy = createTemporaryObject(gifSpyComponent, root, {target: panel})
+            findChild(panel.chatInput, "statusChatInputToolBar").gifButton.clicked()
+            compare(spy.count, 1)
+        }
+
+        function test_inputHasNoOuterMargins() {
+            const panel = makePanel()
+            compare(panel.chatInput.x, 0)
+            compare(panel.chatInput.width, panel.width)
+            compare(panel.chatInput.y + panel.chatInput.height, panel.height)
         }
 
         function test_sendEmitsIntentAndPreservesDraft() {
@@ -58,7 +163,7 @@ Item {
             findChild(panel.chatInput, "threadNameInput").item.text = "Custom title"
             panel.chatInput.tryFinalizeMessage()
             compare(spy.count, 1)
-            compare(Array.from(spy.signalArguments[0]), ["First reply", "Custom title", true])
+            compareSend(spy, "First reply", "Custom title")
             compare(panel.chatInput.getTextWithPublicKeys(), "First reply")
         }
 
@@ -73,7 +178,7 @@ Item {
             panel.pending = false
             panel.chatInput.tryFinalizeMessage()
             compare(spy.count, 1)
-            compare(Array.from(spy.signalArguments[0]), ["First reply", "Custom title", true])
+            compareSend(spy, "First reply", "Custom title")
         }
 
         function test_errorKeepsDraftAndAllowsRetry() {
@@ -117,15 +222,7 @@ Item {
             const spy = createTemporaryObject(spyComponent, root, {target: panel})
             panel.chatInput.setText("First reply")
             panel.chatInput.tryFinalizeMessage()
-            compare(Array.from(spy.signalArguments[0]), ["First reply", expected, true])
-        }
-
-        function test_toggleOffEmitsNormalSendIntent() {
-            const panel = makePanel({initialText: "Normal message"})
-            const spy = createTemporaryObject(spyComponent, root, {target: panel})
-            panel.chatInput.startNewThread = false
-            panel.chatInput.tryFinalizeMessage()
-            compare(Array.from(spy.signalArguments[0]), ["Normal message", "", false])
+            compareSend(spy, "First reply", expected)
         }
 
         function parentBottom(panel) {

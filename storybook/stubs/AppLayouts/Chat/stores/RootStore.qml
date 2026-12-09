@@ -98,7 +98,16 @@ QtObject {
         return sendMessageHandler ? sendMessageHandler(chatId, text, replyId, files, startNewThread, name) : false
     }
 
-    function sendSticker() {}
+    // Images are sent from their sources as they are; tests can set `rejectedImages`.
+    property var rejectedImages: []
+    function prepareImages(fileUrlsAndSources, callback) {
+        callback(fileUrlsAndSources.map(file => file.toString()).filter(file => !rejectedImages.includes(file)))
+    }
+
+    property var sentStickers: []
+    function sendSticker(chatId, hash, replyTo, pack, url, threadId = "") {
+        sentStickers = sentStickers.concat({chatId, hash, replyTo, pack, url, threadId})
+    }
     function removeMemberFromGroupChat() {}
 
     // Community mutators proxied to the section module, like the real store

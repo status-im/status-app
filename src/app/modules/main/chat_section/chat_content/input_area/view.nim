@@ -1,10 +1,11 @@
-import nimqml, sets, std/strutils
+import nimqml, sets, std/[json, strutils]
 import app/global/html_utils
 import ./io_interface
 import ./preserved_properties
 import ./urls_model
 import app/modules/shared_models/link_preview_model as link_preview_model
 import app/modules/shared_models/payment_request_model as payment_request_model
+import app_service/service/message/dto/payment_request
 
 QtObject:
   type
@@ -66,12 +67,34 @@ QtObject:
 
   proc textMessageSent*(self: View, requestId: string, error: string) {.signal.}
 
-  proc sendTextMessage*(self: View, msg: string, contentType: int, requestId: string): bool {.slot.} =
-    if msg.strip().len == 0 or requestId.len == 0:
+  # Sends a draft kept outside this composer: its text, images (JSON array of
+  # paths) and payment requests (JSON array of objects), never the composer's
+  # own. textMessageSent(requestId) follows once everything is sent or failed.
+  proc sendDraftMessage*(self: View, msg: string, contentType: int, requestId: string,
+      imagePathsJson: string, paymentRequestsJson: string): bool {.slot.} =
+    if requestId.len == 0:
       return false
-    # Independent of the composer's text, payments, attachments and previews.
-    self.delegate.sendChatMessage(msg, "", contentType, @[], @[], false, "", requestId)
+    var imagePaths: seq[string]
+    var paymentRequests: seq[PaymentRequest]
+    try:
+      imagePaths = parseJson(imagePathsJson).to(seq[string])
+      let requests = parseJson(paymentRequestsJson)
+      if requests.kind != JArray:
+        return false
+      for item in requests:
+        paymentRequests.add(toPaymentRequest(item))
+    except CatchableError:
+      return false
+    if msg.strip().len == 0 and imagePaths.len == 0 and paymentRequests.len == 0:
+      return false
+    if imagePaths.len > 0:
+      self.delegate.sendImages($(%imagePaths), msg.strip(), "", @[], paymentRequests, requestId)
+    else:
+      self.delegate.sendChatMessage(msg, "", contentType, @[], paymentRequests, false, "", requestId)
     return true
+
+  proc sendTextMessage*(self: View, msg: string, contentType: int, requestId: string): bool {.slot.} =
+    return self.sendDraftMessage(msg, contentType, requestId, "[]", "[]")
 
   proc getThreadId(self: View): string {.slot.} =
     return self.delegate.getThreadId()

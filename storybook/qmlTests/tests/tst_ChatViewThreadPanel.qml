@@ -1197,60 +1197,67 @@ Item {
             tryCompare(view.rootStore, "openThreadId", parentId)
         }
 
-        function test_normalSendAfterFailure_data() {
-            return [{tag: "accepted", accepted: true}, {tag: "rejected", accepted: false}]
+        function test_draftHeaderShowsThreadName() {
+            harness.loader.active = true
+            tryVerify(() => harness.loader.item.status === Loader.Ready, 120000)
+            const view = harness.findChildByTypePrefix(harness.loader.item, "ChatView")
+            openDraft(view)
+            const panel = view.rightPanel.item.newThreadPanel
+            const title = findChild(findChild(view.rightPanel.item, "threadPanelHeader"), "threadHeaderTitle")
+            verify(!!panel.threadName)
+            compare(title.text, panel.threadName)
+            findChild(panel.chatInput, "threadNameInput").item.text = "Draft title"
+            compare(title.text, "Draft title")
         }
 
-        function test_normalSendAfterFailure(data) {
+        function test_stickerStartsThread() {
             harness.loader.active = true
             tryVerify(() => harness.loader.item.status === Loader.Ready, 120000)
             const view = harness.findChildByTypePrefix(harness.loader.item, "ChatView")
             const parentId = openDraft(view)
             const chatId = view.activeItemId
             const messages = view.chatContentModule.messagesModule
-            messages.deferThreadCreation = true
             const panel = view.rightPanel.item.newThreadPanel
-            panel.chatInput.setText("Normal reply")
-            panel.chatInput.tryFinalizeMessage()
-            tryCompare(messages, "threadCreationRequests", [parentId])
-            messages.threadCreationFailed()
-            const replyStore = view.threadReplyStore
-            const section = view.rootStore.chatCommunitySectionModule
-            const input = view.chatContentModule.inputAreaModule
-            input.acceptMessages = data.accepted
-            input.deferTextSends = true
-            input.preservedProperties.text = "Parent composer draft"
-            input.preservedProperties.replyMessageId = "another-message"
-            view.rootStore.sendMessageHandler = function(destination, text, replyId, files, startNewThread) {
-                fail("The thread panel must not use the parent composer send path")
-                return false
-            }
-            panel.chatInput.startNewThread = false
-            panel.chatInput.tryFinalizeMessage()
-            tryVerify(() => input.sentMessages.length === 1)
-            const sent = input.sentMessages
+            findChild(panel.chatInput, "threadNameInput").item.text = "Sticker thread"
+            view.rootStore.sentStickers = []
+            panel.chatInput.stickerSelected("hash", "7", "https://sticker")
+            tryCompare(view.rootStore, "openThreadId", parentId)
+            compare(messages.threadCreationRequests, [parentId])
+            const sent = view.rootStore.sentStickers
             compare(sent.length, 1)
-            compare(sent[0].text, "Normal reply")
-            compare(sent[0].startNewThread, false)
-            compare(input.preservedProperties.text, "Parent composer draft")
-            compare(input.preservedProperties.replyMessageId, "another-message")
-            if (data.accepted) {
-                verify(panel.pending)
-                input.textMessageSent(sent[0].requestId, "Persistence failed")
-                compare(panel.pending, false)
-                verify(!!panel.error)
-                compare(panel.chatInput.getTextWithPublicKeys(), "Normal reply")
-                panel.chatInput.tryFinalizeMessage()
-                tryVerify(() => input.sentMessages.length === 2)
-                input.textMessageSent(input.sentMessages[1].requestId, "")
-                compare(replyStore.getState(section, chatId, parentId).requestId, undefined)
-                compare(findChild(view, "chatViewInternal").newThreadParentMessageId, "")
-            } else {
-                verify(!replyStore.getState(section, chatId, parentId).pending)
-                verify(!!panel.error)
-                compare(panel.chatInput.getTextWithPublicKeys(), "Normal reply")
-                replyStore.discardFailed(section, chatId, parentId)
-            }
+            compare(sent[0].chatId, chatId)
+            compare(sent[0].hash, "hash")
+            compare(sent[0].pack, "7")
+            compare(sent[0].url, "https://sticker")
+            compare(sent[0].threadId, parentId)
+            compare(sent[0].replyTo, "")
+            const section = view.rootStore.chatCommunitySectionModule
+            section.prepareChatContentModuleForChatId(parentId)
+            compare(section.getChatContentModule().inputAreaModule.sentMessages.length, 0)
+        }
+
+        function test_imagesAndPaymentRequestsStartThread() {
+            harness.loader.active = true
+            tryVerify(() => harness.loader.item.status === Loader.Ready, 120000)
+            const view = harness.findChildByTypePrefix(harness.loader.item, "ChatView")
+            const parentId = openDraft(view)
+            const panel = view.rightPanel.item.newThreadPanel
+            view.rootStore.rejectedImages = ["file:///rejected.png"]
+            panel.chatInput.setText("With attachments")
+            panel.chatInput.fileUrlsAndSources = ["file:///a.png", "file:///rejected.png"]
+            findChild(panel, "newThreadPaymentRequests").append(
+                {receiver: "0xabc", amount: "100", tokenKey: "usdc", symbol: "USDC", logoUri: ""})
+            panel.chatInput.tryFinalizeMessage()
+            tryCompare(view.rootStore, "openThreadId", parentId)
+            const section = view.rootStore.chatCommunitySectionModule
+            section.prepareChatContentModuleForChatId(parentId)
+            const sent = section.getChatContentModule().inputAreaModule.sentMessages
+            compare(sent.length, 1)
+            compare(sent[0].text, "With attachments")
+            compare(sent[0].imagePaths, ["file:///a.png"])
+            compare(sent[0].paymentRequests,
+                    [{receiver: "0xabc", amount: "100", tokenKey: "usdc", symbol: "USDC", logoUri: ""}])
+            view.rootStore.rejectedImages = []
         }
 
         function test_reopenPendingDraftRestoresItsInput() {

@@ -311,6 +311,29 @@ QtObject {
         return StatusQUtils.StringUtils.expandAsciiEmoticonShortcuts(text)
     }
 
+    // Calls `callback` with the paths to send for the attached images, once their
+    // background preparation is done (rejected ones are dropped). The send owns
+    // the prepared files from then on and deletes them once sent.
+    function prepareImages(fileUrlsAndSources, callback) {
+        const sources = fileUrlsAndSources.map(file => file.toString())
+        const waitStart = Date.now()
+        // Attachments are prepared in the background since they were attached; usually
+        // that's done by now, otherwise wait for it (the input is cleared meanwhile).
+        AttachmentPreparer.whenPrepared(sources, () => {
+            const waited = Date.now() - waitStart
+            if (waited > 0)
+                console.debug("perf: waited", waited, "ms for attachments to be prepared")
+
+            const imagePaths = sources.filter(file => !AttachmentPreparer.isRejected(file))
+                                      .map(file => AttachmentPreparer.resolve(file,
+                // No need to convert base64 data URLs, they are already in the correct format
+                isBase64DataUrl(file) ? file : UrlUtils.convertUrlToLocalPath(file)))
+            if (imagePaths.length > 0)
+                sources.forEach(file => AttachmentPreparer.release(file))
+            callback(imagePaths)
+        })
+    }
+
     function sendMessage(chatId, text, replyMessageId, fileUrlsAndSources, startNewThread, newThreadName = "") {
         chatCommunitySectionModule.prepareChatContentModuleForChatId(chatId)
         const chatContentModule = chatCommunitySectionModule.getChatContentModule()
@@ -319,28 +342,14 @@ QtObject {
         const textMsg = cleanMessageText(text)
 
         if (fileUrlsAndSources.length > 0) {
-            const sources = fileUrlsAndSources.map(file => file.toString())
             const inputAreaModule = chatContentModule.inputAreaModule
-            const waitStart = Date.now()
-            // Attachments are prepared in the background since they were attached; usually
-            // that's done by now, otherwise wait for it (the input is cleared meanwhile).
-            AttachmentPreparer.whenPrepared(sources, () => {
-                const waited = Date.now() - waitStart
-                if (waited > 0)
-                    console.debug("perf: waited", waited, "ms for attachments to be prepared")
-
-                const sendable = sources.filter(file => !AttachmentPreparer.isRejected(file))
-                if (sendable.length === 0) {
+            prepareImages(fileUrlsAndSources, imagePaths => {
+                if (imagePaths.length === 0) {
                     if (textMsg.trim().length > 0)
                         inputAreaModule.sendMessage(textMsg, replyMessageId, Constants.messageContentType.messageType,
                                                     startNewThread, newThreadName)
                     return
                 }
-                const imagePaths = sendable.map(file => AttachmentPreparer.resolve(file,
-                    // No need to convert base64 data URLs, they are already in the correct format
-                    isBase64DataUrl(file) ? file : UrlUtils.convertUrlToLocalPath(file)))
-                // The send owns the prepared files now and deletes them once sent
-                sources.forEach(file => AttachmentPreparer.release(file))
                 inputAreaModule.sendImages(JSON.stringify(imagePaths), textMsg.trim(), replyMessageId)
             })
             result = true

@@ -415,11 +415,16 @@ QtObject {
                 property bool acceptMessages: true
                 property bool deferTextSends: false
                 signal textMessageSent(string requestId, string error)
-                function sendTextMessage(text, contentType, requestId) {
-                    sentMessages = sentMessages.concat({text, replyTo: "", contentType, startNewThread: false, requestId})
+                function sendDraftMessage(text, contentType, requestId, imagePathsJson, paymentRequestsJson) {
+                    sentMessages = sentMessages.concat({text, replyTo: "", contentType, startNewThread: false, requestId,
+                                                        imagePaths: JSON.parse(imagePathsJson),
+                                                        paymentRequests: JSON.parse(paymentRequestsJson)})
                     if (acceptMessages && !deferTextSends)
                         textMessageSent(requestId, "")
                     return acceptMessages
+                }
+                function sendTextMessage(text, contentType, requestId) {
+                    return sendDraftMessage(text, contentType, requestId, "[]", "[]")
                 }
                 function sendMessage(text, replyTo, contentType, startNewThread, name) {
                     sentMessages = sentMessages.concat({text, replyTo, contentType, startNewThread})
