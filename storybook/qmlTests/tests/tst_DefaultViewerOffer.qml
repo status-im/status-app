@@ -81,6 +81,17 @@ Item {
             compare(offer.typeName, "PDFs")
         }
 
+        // The system keeps the choice with the apps that file brought in.
+        function test_theSystemIsAskedAboutTheFileOnShow() {
+            const offer = makeOffer({ openedFile: "" })
+            const asked = []
+            offer.defaultViewerFn = (type, file) => { asked.push("state " + file); return "none" }
+            offer.offerFn = (type, file) => { asked.push("offer " + file); return true }
+            offer.openedFile = "content://media/doc/report.pdf"
+            offer.accept()
+            compare(asked, ["state content://media/doc/report.pdf", "offer content://media/doc/report.pdf"])
+        }
+
         // When the system shows nothing, the user can choose again.
         function test_anOfferTheSystemDidNotShowKeepsTheBanner() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })

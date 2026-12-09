@@ -55,6 +55,11 @@ final class DefaultViewerRules {
         return ownPackage.equals(chosenPackage) && candidates > 1;
     }
 
+    /** Whether the system chooses from the same apps for two files, in any order. */
+    static boolean sameApps(List<String> apps, List<String> otherApps) {
+        return new java.util.HashSet<>(apps).equals(new java.util.HashSet<>(otherApps));
+    }
+
     /** The probe's file name for a type Status claims, else null. */
     static String probeName(String mimeType) {
         if (!isType(mimeType)) {

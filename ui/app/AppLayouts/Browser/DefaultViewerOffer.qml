@@ -22,8 +22,10 @@ QtObject {
     property string appVersion: Qt.application.version
 
     property var fileTypeFn: file => SystemUtils.openedFileInfo(file).mimeType ?? ""
-    property var defaultViewerFn: type => SystemUtils.defaultViewer(type)
-    property var offerFn: type => SystemUtils.offerDefaultViewer(type)
+    property var defaultViewerFn: (type, file) => SystemUtils.defaultViewer(type, file)
+    property var offerFn: (type, file) => SystemUtils.offerDefaultViewer(type, file)
+    /// What the system says about the type, for the log.
+    property var reportFn: (type, file) => SystemUtils.defaultViewerReport(type, file)
     /// Keeps what the user answered: whether they want the offer, the formats
     /// (DefaultViewerTypes.key) they said "Never ask" for and the release
     /// they said "Later" in.
@@ -61,7 +63,8 @@ QtObject {
         neverAsked = format !== "" && preferences.getDefaultViewerNeverAsked().includes(format)
         postponed = postponedForRun || (release !== "" && preferences.getDefaultViewerPostponedRelease() === release)
         const was = defaultViewer
-        defaultViewer = format ? (defaultViewerFn(fileType) || "") : ""
+        defaultViewer = format ? (defaultViewerFn(fileType, openedFile) || "") : ""
+        log("state " + (defaultViewer || "unknown"))
         if (askedType && askedType === fileType && was !== "self" && defaultViewer === "self") {
             // One confirmation for an accepted offer, however often its type shows again.
             askedType = ""
@@ -71,8 +74,22 @@ QtObject {
 
     function accept() {
         // Only a shown system choice hides the offer; otherwise the user can choose again.
-        if (offerFn(fileType))
+        const asked = offerFn(fileType, openedFile)
+        if (asked)
             askedType = fileType
+        log(asked ? "asked the system" : "the system was not asked", true)
+    }
+
+    // One line per change of what the system says, and one per offer.
+    property string logged: ""
+    function log(what, always = false) {
+        if (!fileType || !DefaultViewerTypes.key(fileType))
+            return
+        const line = what + ": " + (reportFn(fileType, openedFile) || fileType)
+        if (!always && line === logged)
+            return
+        logged = line
+        console.info("default viewer:", line)
     }
 
     /// Not for this format again.

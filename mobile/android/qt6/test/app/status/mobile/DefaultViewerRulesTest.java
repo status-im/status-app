@@ -27,6 +27,16 @@ public class DefaultViewerRulesTest {
     private static final String DIR = "/cache/default-viewer";
 
     @Test
+    public void theSameAppsInAnotherOrderAreTheSameChoice() {
+        assertTrue(DefaultViewerRules.sameApps(Arrays.asList("a/A", "b/B"), Arrays.asList("b/B", "a/A")));
+    }
+
+    @Test
+    public void anAppOnlyOneFileBringsInMakesAnotherChoice() {
+        assertFalse(DefaultViewerRules.sameApps(Arrays.asList("a/A"), Arrays.asList("a/A", "gallery/Player")));
+    }
+
+    @Test
     public void isTheDefaultWhenAndroidPicksUs() {
         assertEquals("self", DefaultViewerRules.state(US, US, true, "Status"));
     }
