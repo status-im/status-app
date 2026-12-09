@@ -29,7 +29,7 @@ method sendChatMessage*(self: AccessInterface, msg: string, replyTo: string, con
   raise newException(ValueError, "No implementation available")
 
 method sendImages*(self: AccessInterface, imagePathsJson: string, msg: string, replyTo: string,
-  linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest]) {.base.} =
+  linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], sendToken: string = "") {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method getThreadId*(self: AccessInterface): string {.base.} =

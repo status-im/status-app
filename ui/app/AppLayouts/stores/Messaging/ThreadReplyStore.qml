@@ -31,8 +31,28 @@ QtObject {
         return true
     }
 
-    function submit(section, parentMessages, chatId, parentMessageId, text, name, contentType, asThread = true) {
-        if (!section || !parentMessages || !chatId || !parentMessageId || !text.trim())
+    // attachments: {imagePaths: [local paths], paymentRequests: [{receiver, amount, tokenKey, symbol, logoUri}]}
+    function submit(section, parentMessages, chatId, parentMessageId, text, name, contentType, asThread = true,
+                    attachments = null) {
+        const imagePaths = attachments?.imagePaths ?? []
+        const paymentRequests = attachments?.paymentRequests ?? []
+        if (!text.trim() && imagePaths.length === 0 && paymentRequests.length === 0)
+            return ""
+        return enqueue(section, parentMessages, chatId, parentMessageId,
+                       {text, name, contentType, asThread, imagePaths, paymentRequests})
+    }
+
+    // sendSticker(chatId, hashId, packId, url, threadId) sends to the created thread.
+    // Sticker sends have no correlated result, so the request completes once handed off.
+    function submitSticker(section, parentMessages, chatId, parentMessageId, sticker, name, sendSticker) {
+        if (!sticker?.hashId || !sendSticker)
+            return ""
+        return enqueue(section, parentMessages, chatId, parentMessageId,
+                       {text: "", name, contentType: 0, asThread: true, sticker, sendSticker})
+    }
+
+    function enqueue(section, parentMessages, chatId, parentMessageId, payload) {
+        if (!section || !parentMessages || !chatId || !parentMessageId)
             return ""
         let job = getRequest(section, chatId, parentMessageId)
         if (job?.pending)
@@ -43,10 +63,14 @@ QtObject {
         }
         job.parentMessages = parentMessages
         job.requestId = String(++nextRequestId)
-        job.text = text
-        job.name = name
-        job.contentType = contentType
-        job.asThread = asThread
+        job.text = payload.text
+        job.name = payload.name
+        job.contentType = payload.contentType
+        job.asThread = payload.asThread
+        job.imagePaths = payload.imagePaths ?? []
+        job.paymentRequests = payload.paymentRequests ?? []
+        job.sticker = payload.sticker ?? null
+        job.sendSticker = payload.sendSticker ?? null
         job.error = ""
         job.phase = "queued"
         Qt.callLater(pump)
@@ -85,6 +109,10 @@ QtObject {
             property string name
             property int contentType
             property bool asThread: true
+            property var imagePaths: []
+            property var paymentRequests: []
+            property var sticker: null
+            property var sendSticker: null
             property string phase: "failed"
             readonly property bool pending: phase !== "failed" && phase !== "complete"
             property string error
@@ -157,8 +185,16 @@ QtObject {
 
             function sendReply() {
                 phase = "sending"
+                if (sticker) {
+                    sendSticker(chatId, sticker.hashId, sticker.packId, sticker.url, threadId)
+                    threadName = threadModule?.threadName || threadName
+                    phase = "complete"
+                    root.complete(job)
+                    return
+                }
                 // Keep the draft until the correlated persistence result arrives.
-                if (!inputModule.sendTextMessage(text, contentType, requestId) && phase === "sending") {
+                if (!inputModule.sendDraftMessage(text, contentType, requestId, JSON.stringify(imagePaths),
+                                                  JSON.stringify(paymentRequests)) && phase === "sending") {
                     fail(qsTr("Couldn't send message. Try again."))
                 }
             }

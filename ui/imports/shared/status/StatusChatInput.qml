@@ -144,6 +144,9 @@ Control {
     property bool isThread       // is this chat an existing thread inside a different `chatName`?
     property string threadName   // (an existing) thread name
     property alias startNewThread: toolBar.threadButton.checked
+    // Every message starts a new thread: the thread toggle is hidden and stays on.
+    property bool threadOnly: false
+    readonly property alias newThreadName: d.newThreadName
     property string newThreadNamePlaceholder
     property string initialThreadName
     // Draft thread hosts keep the composer intact until async creation succeeds.
@@ -324,7 +327,8 @@ Control {
 
         function onStickerSelected(hashId: string, packId: string, url: string ) {
             root.stickerSelected(hashId, packId, url)
-            root.hideExtendedArea();
+            if (!root.preserveInputOnSend)
+                root.hideExtendedArea()
             messageInputField.forceActiveFocus();
         }
         function onClosed() {
@@ -469,7 +473,7 @@ Control {
     }
 
     function resetThreadArea() {
-        toolBar.threadButton.checked = false
+        toolBar.threadButton.checked = root.threadOnly
         toolBar.threadReplyButton.checked = false
         threadNameInput.item?.clear()
     }
@@ -904,7 +908,7 @@ Control {
                     id: threadNameInput
                     Layout.fillWidth: true
                     objectName: "threadNameInput"
-                    active: toolBar.threadButton.visible && toolBar.threadButton.checked
+                    active: (toolBar.threadButton.visible || root.threadOnly) && toolBar.threadButton.checked
                     visible: active
 
                     sourceComponent: StatusQ.StatusTextField {
@@ -1322,7 +1326,7 @@ Control {
             }
 
             threadButton {
-                visible: root.threadsEnabled && !root.isThread && !root.isEdit
+                visible: root.threadsEnabled && !root.isThread && !root.isEdit && !root.threadOnly
                 onVisibleChanged: if (!root.threadsEnabled || root.isThread || root.isEdit) toolBar.threadButton.checked = false
                 onToggled: toolBar.threadButton.checked && messageInputField.length > 0 ? threadNameInput.item?.forceActiveFocus() : messageInputField.forceActiveFocus()
             }

@@ -241,16 +241,52 @@ Item {
         property QtObject threadDraft: null
         property string threadDraftError
         property bool threadDraftNeedsFocus: false
+        // Waiting for the draft's images to be prepared before submitting it.
+        property bool threadDraftPreparing: false
 
-        function submitThreadDraft(text, name, startNewThread) {
-            if (threadDraft?.pending)
+        function submitThreadDraft(text, name, attachments) {
+            if (threadDraft?.pending || threadDraftPreparing)
                 return
             threadDraftError = ""
             text = root.rootStore.cleanMessageText(text)
-            const requestId = root.threadReplyStore.submit(root.rootStore.chatCommunitySectionModule,
-                infoMessageStore.messageModule, newThreadParentChatId, newThreadParentMessageId, text, name,
-                Utils.isOnlyEmoji(text) ? Constants.messageContentType.emojiType : Constants.messageContentType.messageType,
-                startNewThread)
+            const section = root.rootStore.chatCommunitySectionModule
+            const parentMessages = infoMessageStore.messageModule
+            const chatId = newThreadParentChatId
+            const parentMessageId = newThreadParentMessageId
+            const paymentRequests = attachments?.paymentRequests ?? []
+            const submit = imagePaths => {
+                const requestId = root.threadReplyStore.submit(section, parentMessages, chatId, parentMessageId, text, name,
+                    Utils.isOnlyEmoji(text) ? Constants.messageContentType.emojiType : Constants.messageContentType.messageType,
+                    true, {imagePaths, paymentRequests})
+                // The draft may have been closed or replaced while its images were prepared.
+                if (chatId === newThreadParentChatId && parentMessageId === newThreadParentMessageId)
+                    trackThreadDraft(requestId)
+            }
+            const fileUrlsAndSources = attachments?.fileUrlsAndSources ?? []
+            if (fileUrlsAndSources.length === 0) {
+                submit([])
+                return
+            }
+            threadDraftPreparing = true
+            root.rootStore.prepareImages(fileUrlsAndSources, imagePaths => {
+                threadDraftPreparing = false
+                submit(imagePaths)
+            })
+        }
+
+        function submitThreadSticker(hashId, packId, url, name) {
+            if (threadDraft?.pending)
+                return
+            threadDraftError = ""
+            const requestId = root.threadReplyStore.submitSticker(root.rootStore.chatCommunitySectionModule,
+                infoMessageStore.messageModule, newThreadParentChatId, newThreadParentMessageId,
+                {hashId, packId, url}, name,
+                (chatId, hashId, packId, url, threadId) =>
+                    root.rootStore.sendSticker(chatId, hashId, "", packId, url, threadId))
+            trackThreadDraft(requestId)
+        }
+
+        function trackThreadDraft(requestId) {
             threadDraft = root.threadReplyStore.getRequest(root.rootStore.chatCommunitySectionModule,
                                                            newThreadParentChatId, newThreadParentMessageId)
             if (!requestId)
@@ -400,6 +436,8 @@ Item {
         function closeThreadPanel() {
             newThreadParentMessageId = ""
             threadDraftNeedsFocus = false
+            // A draft still being prepared is submitted once ready, just no longer shown.
+            threadDraftPreparing = false
             threadDraft = null
             threadPanelRevision++
             threadNameEditId = ""
@@ -538,7 +576,10 @@ Item {
             }
             threadId: d.openThreadId
             threadLinkToCopyShare: threadMessageStore.createThreadLink(d.openThreadParentChatId, d.openThreadId)
-            threadName: d.newThreadParentMessageId ? qsTr("New thread") : threadMessageStore.threadName
+            // A draft shows the name the thread gets when it is sent.
+            threadName: d.newThreadParentMessageId
+                        ? rightPanelLoader.item?.newThreadPanel?.threadName || qsTr("New thread")
+                        : threadMessageStore.threadName
             muted: threadMessageStore.threadMuted
             onMuteRequested: interval => threadMessageStore.setThreadMuted(interval)
             onUnmuteRequested: threadMessageStore.setThreadMuted(Constants.MutingVariations.Unmuted)
@@ -964,9 +1005,8 @@ Item {
                     parentMessageText: threadParent.item?.unparsedText ?? ""
                     initialText: d.threadDraft?.text ?? ""
                     initialThreadName: d.threadDraft?.name ?? ""
-                    initialStartNewThread: d.threadDraft?.asThread ?? true
                     initialMentionsMap: threadMentions.item?.resolveFor(d.threadDraft?.text ?? "", "") ?? ({})
-                    pending: d.threadDraft?.pending ?? false
+                    pending: (d.threadDraft?.pending ?? false) || d.threadDraftPreparing
                     error: d.threadDraftError || d.threadDraft?.error || ""
                     usersModel: root.usersModel
                     parentMessageContent: Component {
@@ -1013,7 +1053,16 @@ Item {
                              && !root.rootStore.sectionDetails.amIBanned
                              && root.rootStore.isUserAllowedToSendMessage
                              && !(root.chatContentModule?.chatDetails.blocked ?? false)
-                    onSendRequested: (text, threadName, startNewThread) => d.submitThreadDraft(text, threadName, startNewThread)
+                    paymentRequestFeatureEnabled: root.paymentRequestFeatureEnabled
+                    areTestNetworksEnabled: root.areTestNetworksEnabled
+                    formatBalance: (amount, key) => root.rootStore.formatTokenAmount(amount, key)
+                    onSendRequested: (text, threadName, attachments) => d.submitThreadDraft(text, threadName, attachments)
+                    onOpenPaymentRequestModal: (onPaymentRequested, callback) =>
+                                               Global.openPaymentRequestModalRequested(onPaymentRequested, callback)
+                    onStickerSendRequested: (hashId, packId, url, threadName) =>
+                                            d.submitThreadSticker(hashId, packId, url, threadName)
+                    onOpenGifPopupRequest: (params, cbOnGifSelected, cbOnClose) =>
+                                           root.openGifPopupRequest(params, cbOnGifSelected, cbOnClose)
                 }
             }
 
