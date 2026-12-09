@@ -108,6 +108,9 @@ StatusSectionLayout {
     /// An Opened File in a Preview Tab, or a Preview Tab saying it could not
     /// be opened; never handed back to the OS.
     function openOpenedFile(fileUrl, refused) {
+        // A menu left open would cover the file.
+        mobileSettingsMenu.instance?.close()
+        settingsMenu.instance?.close()
         downloadsContext.openOpenedFile(fileUrl, refused)
     }
 
