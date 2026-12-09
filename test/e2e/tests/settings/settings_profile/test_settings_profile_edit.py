@@ -1,9 +1,7 @@
-import allure
 import pytest
 from allure_commons._allure import step
 
 from constants import UserAccount
-from constants.dock_buttons import DockButtons
 from scripts.utils.generators import random_name_string
 
 import constants

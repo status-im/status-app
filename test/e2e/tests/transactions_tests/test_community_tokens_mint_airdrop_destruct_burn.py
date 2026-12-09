@@ -6,7 +6,8 @@ from allure_commons._allure import step
 import configs
 import constants
 from constants import RandomCommunity
-from constants.wallet import WalletHistoryTitles, WalletNetworkNaming
+from constants.networks import WalletNetworkNaming
+from constants.wallet import WalletHistoryTitles
 from gui.screens.community_settings import CommunitySettingsScreen
 from gui.screens.community_settings_tokens import MintedTokensView, TokensView
 from helpers.community_tokens_helper import (

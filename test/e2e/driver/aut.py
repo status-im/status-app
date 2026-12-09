@@ -95,9 +95,10 @@ class AUT:
             try:
                 self.session = session.connect(self.aut_id, self.port, timeout)
             except Exception as err:
-                LOG.error('Failed to connect to AUT (process %s): %s', 'running' if psutil.pid_exists(self.pid) else 'exited', err)
+                state = 'running' if self.pid and psutil.pid_exists(self.pid) else 'exited'
+                LOG.error('Failed to connect to AUT (process %s): %s', state, err)
                 self.stop()
-                raise err
+                raise RuntimeError(f'{err} (process {state})') from err
             LOG.info('Connected to AUT!')
         session.activate(self.session)
         return self

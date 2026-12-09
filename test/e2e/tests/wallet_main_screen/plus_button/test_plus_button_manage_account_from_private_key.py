@@ -1,4 +1,3 @@
-import allure
 import pytest
 from allure_commons._allure import step
 from web3 import Web3

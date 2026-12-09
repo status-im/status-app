@@ -1,7 +1,6 @@
 import logging
 import configs
 import os
-import allure
 import pytest
 import shortuuid
 import sys

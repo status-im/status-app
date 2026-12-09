@@ -6,7 +6,6 @@ import driver
 from constants import RandomUser, UserAccount
 from ext.test_files.base64_images import BASE_64_IMAGE_JPEG
 from gui.main_window import MainWindow
-from gui.screens.messages import MessagesScreen
 from helpers.chat_helper import skip_message_backup_popup_if_visible
 from helpers.multiple_instances_helper import (
     accept_contact_request_from_settings,

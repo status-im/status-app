@@ -1,6 +1,3 @@
-import time
-
-import allure
 import pytest
 from allure_commons._allure import step
 
@@ -9,7 +6,6 @@ from constants import UserAccount, RandomUser
 from constants.community import BlockPopupWarnings
 from gui.main_window import MainWindow
 import configs
-from gui.screens.messages import ToolBar
 from helpers.multiple_instances_helper import authorize_user_in_aut, get_chat_key, switch_to_aut
 
 @pytest.mark.smoke

@@ -2,13 +2,11 @@ import time
 
 import allure
 
-import driver
 from gui.components.community.create_community_popups import CreateNewCommunityPopup
 from gui.components.community.import_community_popup import ImportCommunityPopup
 from gui.elements.button import Button
 from gui.elements.object import QObject
 from gui.objects_map import communities_names
-from helpers.chat_helper import skip_message_backup_popup_if_visible
 
 
 class CommunitiesPortal(QObject):

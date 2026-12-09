@@ -1,4 +1,3 @@
-import allure
 from allure_commons._allure import step
 
 import driver

@@ -1,12 +1,10 @@
 import random
 
-import allure
 import pytest
 from allure_commons._allure import step
 
 import configs
 import driver
-from configs import get_platform
 from constants import permission_data, RandomCommunity
 from constants.community import PermissionsElements
 from gui.components.changes_detected_popup import PermissionsChangesDetectedToastMessage

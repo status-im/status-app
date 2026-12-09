@@ -1,13 +1,8 @@
-import logging
-import time
-
 import allure
 
 import driver
 from gui.elements.object import QObject
 from gui.objects_map import names
-
-LOG = logging.getLogger(__name__)
 
 
 class BasePopup(QObject):
