@@ -253,6 +253,18 @@ Item {
             compare(offer.confirmations, ["PDFs"])
         }
 
+        function test_confirmsOnceWhenTheTypeShowsAgainAfterAnotherType() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.accept()
+            offer.platform = { "application/pdf": "self" }
+            offer.refresh()
+            compare(offer.confirmations, ["PDFs"])
+            offer.openedFile = "content://media/doc/photo.png"
+            offer.openedFile = "content://media/doc/report.pdf"
+            compare(offer.confirmations, ["PDFs"])
+            verify(!offer.shown)
+        }
+
         function test_noConfirmationWhenTheUserPickedNoApp() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
             offer.accept()

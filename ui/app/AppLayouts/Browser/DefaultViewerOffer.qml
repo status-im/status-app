@@ -62,8 +62,11 @@ QtObject {
         postponed = postponedForRun || (release !== "" && preferences.getDefaultViewerPostponedRelease() === release)
         const was = defaultViewer
         defaultViewer = format ? (defaultViewerFn(fileType) || "") : ""
-        if (askedType && askedType === fileType && was !== "self" && defaultViewer === "self")
+        if (askedType && askedType === fileType && was !== "self" && defaultViewer === "self") {
+            // One confirmation for an accepted offer, however often its type shows again.
+            askedType = ""
             confirmed(DefaultViewerTypes.name(fileType))
+        }
     }
 
     function accept() {
