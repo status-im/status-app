@@ -117,8 +117,8 @@ proc startPprofFromEnv() =
 proc determineResourcePath(): string =
   result = if defined(windows) and defined(production): "/../resources/resources.rcc" else: "/../resources.rcc"
 
-proc determineLaunchUris(): seq[string] =
-  launchUris(OPENURI, LAUNCH_ARGS, getCurrentDir())
+proc determineLaunchUris(launchDir: string): seq[string] =
+  launchUris(OPENURI, LAUNCH_ARGS, launchDir)
 
 proc determineStatusAppIconPath(): string =
   if main_constants.IS_MACOS or defined(windows):
@@ -269,6 +269,8 @@ proc mainProc() =
         echo("sigaction error!")
         quit()
 
+  # A relative path on the command line is relative to where Status was started.
+  let launchDir = getCurrentDir()
   if main_constants.IS_MACOS and defined(production):
     setCurrentDir(getAppDir())
 
@@ -291,7 +293,7 @@ proc mainProc() =
 
   let isExperimental = isExperimental()
   let resourcesPath = determineResourcePath()
-  let launchUris = determineLaunchUris()
+  let launchUris = determineLaunchUris(launchDir)
   let statusAppIconPath = determineStatusAppIconPath()
 
   # setup (a smaller) QSG atlas size on mobile
