@@ -111,6 +111,8 @@ ColumnLayout {
                     height: 32
                     type: StatusFlatRoundButton.Type.Tertiary
                     icon.name: "close"
+                    Accessible.name: qsTr("Stop opening files with Status by default, for every format")
+                    Accessible.onPressAction: root.reset()
                     onClicked: root.reset()
                 }
             ]

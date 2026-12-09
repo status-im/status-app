@@ -5835,6 +5835,10 @@ Veuillez envoyer une demande de contact à la personne avec qui vous souhaitez d
         <source>Status is the default app for</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Stop opening files with Status by default, for every format</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>DefaultViewerTypes</name>

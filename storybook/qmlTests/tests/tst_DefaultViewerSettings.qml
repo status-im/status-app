@@ -113,6 +113,14 @@ Item {
             verify(!findChild(settings, "defaultViewerTypesHeader").visible)
         }
 
+        function test_theClearButtonSaysWhatItDoesAndWorksWithoutAPointer() {
+            const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
+            const button = findChild(settings, "clearDefaultViewerButton")
+            compare(button.Accessible.name, "Stop opening files with Status by default, for every format")
+            button.Accessible.pressAction()
+            compare(settings.resets, 1)
+        }
+
         function test_comingBackToTheAppDoesNotAskThePlatformAgain() {
             const settings = makeSettings()
             const reads = settings.reads
