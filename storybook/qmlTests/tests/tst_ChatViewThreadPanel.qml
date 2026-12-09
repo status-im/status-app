@@ -134,11 +134,15 @@ Item {
             messages.canEditThread = canEdit
         }
 
-        function test_centralThreadBackOpensParentChat_data() {
-            return [{tag: "desktop", portrait: false}, {tag: "portrait", portrait: true}]
+        function test_centralThreadBackReturnsToOrigin_data() {
+            return [
+                {tag: "landscape", portrait: false, fromList: true},
+                {tag: "portrait from parent chat", portrait: true, fromList: false},
+                {tag: "portrait from channel list", portrait: true, fromList: true}
+            ]
         }
 
-        function test_centralThreadBackOpensParentChat(data) {
+        function test_centralThreadBackReturnsToOrigin(data) {
             harness.loader.active = true
             const loader = harness.loader.item
             tryVerify(() => loader.status === Loader.Ready, 120000)
@@ -166,8 +170,19 @@ Item {
             compare(backButton.visible, data.portrait)
             section.setActiveItem("channel-0-1")
             tryCompare(view, "activeItemId", "channel-0-1")
-            section.setActiveItem(threadId)
+            if (data.fromList) {
+                if (data.portrait)
+                    layout.setCurrentIndex(StatusSectionLayout.LeftPanel)
+                tryCompare(view.leftPanel, "status", Loader.Ready)
+                const list = findChild(view.leftPanel.item, "statusChatListAndCategoriesChatList")
+                verify(!!list)
+                list.chatItemSelected("category-0", threadId)
+                list.chatItemClicked(threadId)
+            } else {
+                section.setActiveItem(threadId)
+            }
             tryCompare(view, "activeItemId", threadId)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
             tryCompare(backButton, "visible", true)
             compare(backButton.icon.name, "arrow-left")
             compare(backButton.text, "")
@@ -177,6 +192,11 @@ Item {
             tryCompare(layout, "geometryTransitionOngoing", false)
             verify(waitForPolish(backButton.parent))
             mouseClick(backButton)
+            if (data.portrait && data.fromList) {
+                tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+                compare(view.activeItemId, threadId)
+                return
+            }
             tryCompare(view, "activeItemId", parentId)
             tryCompare(backButton, "visible", data.portrait)
             if (data.portrait) {
