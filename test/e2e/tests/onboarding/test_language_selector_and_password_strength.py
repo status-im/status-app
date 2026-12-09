@@ -1,6 +1,5 @@
 import random
 
-import pytest
 from allure_commons._allure import step
 
 from helpers.onboarding_helper import open_welcome_screen

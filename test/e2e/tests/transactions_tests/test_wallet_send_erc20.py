@@ -5,10 +5,10 @@ from allure_commons._allure import step
 
 import configs
 import constants
+from constants.networks import WalletNetworkNaming
 from constants.wallet import (
     WalletAddress,
     WalletHistoryTitles,
-    WalletNetworkNaming,
     WalletNetworkSettings,
     WalletTokenSymbols,
 )

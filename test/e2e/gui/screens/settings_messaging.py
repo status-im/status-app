@@ -15,7 +15,6 @@ from gui.components.settings.verify_identity_popup import VerifyIdentityPopup
 
 from gui.elements.button import Button
 from gui.elements.check_box import CheckBox
-from gui.elements.list import List
 from gui.objects_map import settings_names
 from gui.screens.messages import MessagesScreen
 from scripts.tools.image import Image

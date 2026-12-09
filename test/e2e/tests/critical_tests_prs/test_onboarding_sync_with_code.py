@@ -4,8 +4,6 @@ import pyperclip
 import pytest
 from allure_commons._allure import step
 
-import configs
-import configs.testpath
 import driver
 from configs.timeouts import APP_LOAD_TIMEOUT_MSEC
 from constants import UserAccount, RandomUser

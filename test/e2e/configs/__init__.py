@@ -3,7 +3,9 @@ import os
 
 from os import path
 from scripts.utils.system_path import SystemPath
-from . import testpath, timeouts, system
+from . import testpath
+from . import timeouts as timeouts
+from . import system as system
 from .system import get_platform
 
 LOG = logging.getLogger(__name__)

@@ -1,10 +1,8 @@
-import allure
 import pytest
 from allure_commons._allure import step
 from web3 import Web3
 
 from constants import UserAccount
-from constants.dock_buttons import DockButtons
 from constants.wallet import WalletNetworkSettings
 from helpers.onboarding_helper import import_seed_and_log_in, open_create_profile_view, sign_out
 from scripts.utils.generators import random_mnemonic, get_wallet_address_from_mnemonic

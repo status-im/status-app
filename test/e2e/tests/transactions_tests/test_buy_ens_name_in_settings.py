@@ -12,7 +12,8 @@ from helpers.wallet_helper import (
     wallet_send_returning_user,
 )
 from scripts.utils.generators import random_ens_string
-from constants.wallet import WalletHistoryTitles, WalletNetworkNaming
+from constants.networks import WalletNetworkNaming
+from constants.wallet import WalletHistoryTitles
 from gui.screens.settings_ens_usernames import ENSRegisteredView
 
 @pytest.mark.transaction

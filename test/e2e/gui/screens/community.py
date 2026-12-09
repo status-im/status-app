@@ -24,7 +24,6 @@ from gui.elements.object import QObject
 from gui.elements.scroll import Scroll, row_vertically_usable_in_scroll_viewport
 from gui.elements.text_label import TextLabel
 from gui.objects_map import names, communities_names, messaging_names
-from gui.components.messaging.message_context_menu_popup import MessageContextMenuPopup
 from gui.screens.community_settings import CommunitySettingsScreen
 from helpers.thread_helper import list_item_notifications_count
 from scripts.tools.image import Image

@@ -8,22 +8,9 @@ import typing
 import allure
 import psutil
 
-import configs
 from configs.system import get_platform
 
 LOG = logging.getLogger(__name__)
-
-
-def find_process_by_port(port: int) -> typing.List[int]:
-    pid_list = []
-    for proc in psutil.process_iter():
-        try:
-            for conns in proc.connections(kind='inet'):
-                if conns.laddr.port == port:
-                    pid_list.append(proc.pid)
-        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
-            pass
-    return pid_list
 
 
 def _port_is_listening(host: str, port: int, family: int = socket.AF_INET) -> bool:
@@ -96,25 +83,6 @@ def execute(
         kwargs['env'] = env
     process = subprocess.Popen(command, **kwargs)
     return process.pid
-
-
-@allure.step('System run command')
-def run(
-        command: list,
-        stderr=subprocess.STDOUT,
-        stdout=subprocess.STDOUT,
-        shell=False,
-        timeout_sec=configs.timeouts.PROCESS_TIMEOUT_SEC
-):
-    LOG.info('Running: %s', command)
-    process = subprocess.run(
-        command,
-        shell=shell,
-        stderr=stderr,
-        stdout=stdout,
-        timeout=timeout_sec,
-        check=True
-    )
 
 
 @allure.step('Get pid by process name')

@@ -1,7 +1,6 @@
 """
 Chat helper functions for common chat operations.
 """
-import time
 import allure
 
 import configs
