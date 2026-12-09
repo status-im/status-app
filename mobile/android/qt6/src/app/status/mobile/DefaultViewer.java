@@ -96,15 +96,10 @@ public final class DefaultViewer {
         try {
             PackageManager pm = ctx.getPackageManager();
             for (String type : DefaultViewerRules.TYPES) {
-                Intent view = viewIntent(ctx, type);
-                ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
-                if (chosen == null || chosen.activityInfo == null
-                        || !ctx.getPackageName().equals(chosen.activityInfo.packageName)) {
-                    continue;
-                }
-                int candidates = pm.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY).size();
-                if (DefaultViewerRules.opensByChoice(ctx.getPackageName(),
-                        chosen.activityInfo.packageName, candidates)) {
+                // The choice holds for the apps of the file it was made with: the probe's or a media file's.
+                if (opensByChoice(ctx, pm, viewIntent(ctx, type))
+                        || opensByChoice(ctx, pm, new Intent(Intent.ACTION_VIEW)
+                                .setDataAndType(Uri.parse(DefaultViewerRules.mediaUri(type)), type))) {
                     own.add(type);
                 }
             }
@@ -112,6 +107,15 @@ public final class DefaultViewer {
             Log.w(TAG, "could not list the default types: " + e.getClass().getSimpleName());
         }
         return own.toArray(new String[0]);
+    }
+
+    private static boolean opensByChoice(Context ctx, PackageManager pm, Intent view) {
+        ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
+        if (chosen == null || chosen.activityInfo == null) {
+            return false;
+        }
+        int candidates = pm.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY).size();
+        return DefaultViewerRules.opensByChoice(ctx.getPackageName(), chosen.activityInfo.packageName, candidates);
     }
 
     /**

@@ -37,6 +37,14 @@ public class DefaultViewerRulesTest {
     }
 
     @Test
+    public void aMediaFileOfEachKindHasItsOwnAddress() {
+        assertEquals("content://media/external/video/media/0", DefaultViewerRules.mediaUri("video/mp4"));
+        assertEquals("content://media/external/images/media/0", DefaultViewerRules.mediaUri("image/PNG"));
+        assertEquals("content://media/external/audio/media/0", DefaultViewerRules.mediaUri("audio/mpeg"));
+        assertEquals("content://media/external/file/0", DefaultViewerRules.mediaUri("application/pdf"));
+    }
+
+    @Test
     public void isTheDefaultWhenAndroidPicksUs() {
         assertEquals("self", DefaultViewerRules.state(US, US, true, "Status"));
     }
