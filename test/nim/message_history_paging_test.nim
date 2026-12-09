@@ -191,3 +191,27 @@ suite "device resync history refresh":
     check service.threadMsgCursor["chat-id:thread-id"].isPending()
     check service.pinnedMsgCursor["chat-id"].getValue() == "new-pin"
     check service.pinnedMsgCursor["chat-id"].isPending()
+
+suite "device shown after resync":
+  test "a saved installation name replaces the blank draft":
+    let received = devices_service.InstallationDto(
+      id: "inst-1", metadata: devices_service.InstallationMetadata(name: ""))
+    let saved = devices_service.InstallationDto(
+      id: "inst-1", metadata: devices_service.InstallationMetadata(name: "Laptop"))
+    let shown = devices_service.installationShownAfterResync(received, "inst-1", @[saved])
+    check shown.metadata.name == "Laptop"
+    check shown.id == "inst-1"
+
+  test "an empty response id keeps the installation already on the status":
+    let received = devices_service.InstallationDto(
+      id: "inst-1", metadata: devices_service.InstallationMetadata(name: "Phone"))
+    let shown = devices_service.installationShownAfterResync(received, "", @[])
+    check shown.id == "inst-1"
+    check shown.metadata.name == "Phone"
+
+  test "a different response id is not replaced by the received installation":
+    let received = devices_service.InstallationDto(
+      id: "inst-1", metadata: devices_service.InstallationMetadata(name: "Phone"))
+    let shown = devices_service.installationShownAfterResync(received, "inst-2", @[])
+    check shown.id == "inst-2"
+    check shown.metadata.name == ""
