@@ -284,6 +284,17 @@ QtObject:
     )
     self.threadpool.start(arg)
 
+  proc installationShownAfterResync*(received: InstallationDto, responseId: string,
+      saved: seq[InstallationDto]): InstallationDto =
+    result = InstallationDto(id: responseId)
+    if not received.isNil and received.id.len > 0 and
+        (result.id.len == 0 or result.id == received.id):
+      result = received
+    if result.id.len > 0:
+      for savedInstallation in saved:
+        if not savedInstallation.isNil and savedInstallation.id == result.id:
+          return savedInstallation
+
   proc inputConnectionStringForResyncingFinished*(self: Service, responseJson: string) {.slot.} =
     let status = self.activeResync
     if status.isNil:
@@ -292,12 +303,12 @@ QtObject:
     status.resyncInProgress = false
     var errorDescription = ""
     var errorCode = LocalPairingErrorCode.None
-    var installation = InstallationDto()
+    var responseId = ""
     try:
       let response = responseJson.parseJson
       errorDescription = response{"error"}.getStr
       errorCode = toLocalPairingErrorCode(response{"errorCode"}.getStr)
-      installation.id = response{"installationId"}.getStr
+      responseId = response{"installationId"}.getStr
     except Exception as e:
       errorDescription = e.msg
 
@@ -316,15 +327,10 @@ QtObject:
       return
 
     let receivedInstallation = status.installation
-    if not receivedInstallation.isNil and receivedInstallation.id.len > 0 and
-        (installation.id.len == 0 or installation.id == receivedInstallation.id):
-      installation = receivedInstallation
-
-    if installation.id.len > 0:
-      for savedInstallation in self.getAllDevices():
-        if savedInstallation.id == installation.id:
-          installation = savedInstallation
-          break
+    var saved: seq[InstallationDto]
+    if responseId.len > 0 or (not receivedInstallation.isNil and receivedInstallation.id.len > 0):
+      saved = self.getAllDevices()
+    let installation = installationShownAfterResync(receivedInstallation, responseId, saved)
 
     status.update(LocalPairingEventArgs(
       installation: installation,
