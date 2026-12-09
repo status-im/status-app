@@ -103,7 +103,10 @@ QtObject:
     costPerPath: string, errCode: string, errDescription: string) {.signal.}
   proc emitSuggestedRoutesReadySignal*(self: View, uuid: string, nativeCryptoCurrency: CurrencyAmount, fiatCurrency: CurrencyAmount,
     costPerPath: JsonNode, errCode: string, errDescription: string) =
-    self.suggestedRoutesReady(uuid, newQVariant(nativeCryptoCurrency), newQVariant(fiatCurrency),
+    # A failed fee calculation arrives without amounts; QML gets empty ones next to the error.
+    let native = if nativeCryptoCurrency.isNil: newCurrencyAmount() else: nativeCryptoCurrency
+    let fiat = if fiatCurrency.isNil: newCurrencyAmount() else: fiatCurrency
+    self.suggestedRoutesReady(uuid, newQVariant(native), newQVariant(fiat),
       $costPerPath, errCode, errDescription)
 
   proc stopUpdatesForSuggestedRoute*(self: View) {.slot.} =
