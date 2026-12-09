@@ -3526,10 +3526,6 @@ Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
         <translation>Odkazy</translation>
     </message>
     <message>
-        <source>Activity will appear here</source>
-        <translation>Aktivita se zobrazí zde</translation>
-    </message>
-    <message>
         <source>Opensea</source>
         <translation>Opensea</translation>
     </message>

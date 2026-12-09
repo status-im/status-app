@@ -3497,10 +3497,6 @@ Do you wish to override the security check and continue?</source>
         <translation>링크</translation>
     </message>
     <message>
-        <source>Activity will appear here</source>
-        <translation>활동이 여기에 표시됩니다</translation>
-    </message>
-    <message>
         <source>Opensea</source>
         <translation>OpenSea</translation>
     </message>

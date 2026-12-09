@@ -649,7 +649,6 @@ RightTabBaseView {
             url: Qt.resolvedUrl("CollectibleDetailViewInstance.qml")
             properties: ({
                 objectName: "collectibleDetailView",
-                activityModel: d.detailedCollectibleActivityController.model,
                 rootStore: root.sharedRootStore,
                 walletRootStore: RootStore,
                 communitiesStore: root.communitiesStore,

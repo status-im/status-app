@@ -3510,10 +3510,6 @@ Do you wish to override the security check and continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Activity will appear here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Opensea</source>
         <translation type="unfinished"></translation>
     </message>

@@ -3511,10 +3511,6 @@ Do you wish to override the security check and continue?</source>
         <translation>Liens</translation>
     </message>
     <message>
-        <source>Activity will appear here</source>
-        <translation>L&apos;activité apparaîtra ici</translation>
-    </message>
-    <message>
         <source>Opensea</source>
         <translation>Opensea</translation>
     </message>
