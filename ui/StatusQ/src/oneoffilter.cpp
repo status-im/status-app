@@ -33,7 +33,7 @@ OneOfFilter::OneOfFilter(QObject *parent)
 bool OneOfFilter::filterRow(const QModelIndex& sourceIndex, const qqsfpm::QQmlSortFilterProxyModel& proxyModel) const
 {
     const auto strValue = sourceData(sourceIndex, proxyModel).toString();
-    return m_actualArray.contains(strValue);
+    return m_actualArray.contains(strValue, m_caseSensitivity);
 }
 
 void OneOfFilter::proxyModelCompleted(const qqsfpm::QQmlSortFilterProxyModel &proxyModel)
@@ -72,6 +72,20 @@ void OneOfFilter::setSeparator(const QString &newSeparator)
         return;
     m_separator = newSeparator;
     emit paramsChanged();
+}
+
+Qt::CaseSensitivity OneOfFilter::caseSensitivity() const
+{
+    return m_caseSensitivity;
+}
+
+void OneOfFilter::setCaseSensitivity(Qt::CaseSensitivity newCaseSensitivity)
+{
+    if (m_caseSensitivity == newCaseSensitivity)
+        return;
+    m_caseSensitivity = newCaseSensitivity;
+    emit caseSensitivityChanged();
+    invalidate();
 }
 
 QStringList OneOfFilter::actualArray() const
