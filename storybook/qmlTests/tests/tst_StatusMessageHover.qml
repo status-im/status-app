@@ -76,6 +76,38 @@ Item {
             return control
         }
 
+        Component {
+            id: linkDetails
+
+            StatusMessageDetails {
+                contentType: StatusMessage.ContentType.Text
+                unparsedText: "see https://status.app"
+            }
+        }
+
+        // Hover on the message text itself, not the frame. ChatTextItem accepts hover
+        // only when the text contains a link.
+        function test_hoverOnTheMessageTextEmitsHoverChanged() {
+            const control = createControl()
+            const details = linkDetails.createObject(control)
+            verify(!!details)
+            control.messageDetails = details
+            waitForRendering(control)
+
+            tryVerify(() => {
+                const item = findChild(control, "StatusTextMessage_chatText")
+                return !!item && item.width > 0
+            })
+            const textItem = findChild(control, "StatusTextMessage_chatText")
+            mouseMove(textItem, textItem.width / 2, textItem.height / 2)
+            tryVerify(() => hoverSpy.count > 0, 2000, "hover on the message text must emit hoverChanged")
+            compare(hoverSpy.signalArguments[hoverSpy.count - 1][0], "m1")
+            compare(hoverSpy.signalArguments[hoverSpy.count - 1][1], true)
+
+            mouseMove(root, 560, 20)
+            tryCompare(control, "effectiveHovered", false)
+        }
+
         // A mouse move over the message reports hovered=true.
         function test_mouseHoverEmitsHoverChanged() {
             const control = createControl()
