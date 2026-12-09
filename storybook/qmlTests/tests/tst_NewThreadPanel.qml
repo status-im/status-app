@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import StatusQ.Core.Theme
 import AppLayouts.Chat.panels
 
 Item {
@@ -230,10 +231,13 @@ Item {
             return content.mapToItem(panel, 0, content.height).y
         }
 
-        function isRightAbove(panel, item) {
-            const top = item.mapToItem(panel, 0, 0).y
-            const bottom = parentBottom(panel)
-            return bottom <= top && top - bottom <= 16
+        // The chat column's gap below its last message: list padding plus a row's bottom margin.
+        function chatColumnGap(panel) {
+            return panel.Theme.halfPadding + 2
+        }
+
+        function isRightAbove(panel, item, gap = chatColumnGap(panel)) {
+            return item.mapToItem(panel, 0, 0).y - parentBottom(panel) === gap
         }
 
         function test_parentMessageSitsAboveInput() {
@@ -242,7 +246,8 @@ Item {
             verify(findChild(panel, "parentMessageContent").mapToItem(panel, 0, 0).y > root.height / 2)
 
             panel.error = "Couldn't create thread. Try again."
-            tryVerify(() => isRightAbove(panel, findChild(panel, "newThreadError")))
+            const error = findChild(panel, "newThreadError")
+            tryVerify(() => isRightAbove(panel, error, chatColumnGap(panel) + panel.Theme.padding))
         }
 
         function test_tallParentShowsItsEnd() {
