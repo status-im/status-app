@@ -57,3 +57,24 @@ suite "notification.conversation.read":
     manager.processSignal("""{"type":"notification.conversation.read","event":{"response":{"result":{}}}}""")
 
     check marked.len == 0
+
+  test "a mark-read response keeps the thread unread count":
+    manager.processSignal($(%* {
+      "type": "notification.conversation.read",
+      "event": {
+        "chatId": "chat-id",
+        "threadId": "thread-id",
+        "response": {"jsonrpc": "2.0", "id": 1, "result": {
+          "threads": [{
+            "threadId": "thread-id",
+            "chatId": "chat-id",
+            "parentMessageId": "parent-id",
+            "unviewedMessagesCount": 2
+          }]
+        }}
+      }
+    }))
+
+    let thread = messages.getThreadById("chat-id", "thread-id")
+    check thread.threadId == "thread-id"
+    check thread.unviewedMessagesCount == 2
