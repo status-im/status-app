@@ -18,7 +18,7 @@ Rectangle {
     signal laterRequested()
     signal neverAskRequested()
 
-    implicitHeight: layout.implicitHeight + 2 * Theme.halfPadding
+    implicitHeight: layout.implicitHeight + Theme.halfPadding + layout.anchors.bottomMargin
     color: Theme.palette.primaryColor3
 
     ColumnLayout {
@@ -26,8 +26,11 @@ Rectangle {
 
         anchors.fill: parent
         anchors.margins: Theme.halfPadding
+        anchors.bottomMargin: buttons.visible ? Theme.halfPadding / 2 : Theme.halfPadding
         anchors.leftMargin: Theme.padding
-        spacing: Theme.halfPadding
+        anchors.rightMargin: Theme.halfPadding
+        // The buttons' own padding is room enough under the text.
+        spacing: -Theme.halfPadding / 2
 
         StatusBaseText {
             objectName: "defaultViewerText"
@@ -39,6 +42,9 @@ Rectangle {
         }
 
         RowLayout {
+            id: buttons
+
+            objectName: "defaultViewerButtons"
             visible: !root.confirmation
             Layout.alignment: Qt.AlignRight
             spacing: Theme.halfPadding

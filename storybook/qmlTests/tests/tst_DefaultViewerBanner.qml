@@ -63,6 +63,17 @@ Item {
                 compare(s.count, s.signalName === data.signalName ? 1 : 0)
         }
 
+        function test_theButtonsKeepToTheRightUnderTheText() {
+            const banner = createTemporaryObject(bannerComponent, root, { width: 360 })
+            const text = findChild(banner, "defaultViewerText")
+            const buttons = findChild(banner, "defaultViewerButtons")
+            waitForRendering(banner)
+            const right = buttons.mapToItem(banner, buttons.width, 0).x
+            verify(right > banner.width - 20 && right <= banner.width)
+            const label = findChild(banner, "defaultViewerContinueButton").contentItem
+            verify(label.mapToItem(banner, 0, 0).y >= text.y + text.height)
+        }
+
         function test_theButtonsFitAPhonesWidth() {
             const banner = createTemporaryObject(bannerComponent, root, { width: 320 })
             for (const name of ["defaultViewerNeverAskButton", "defaultViewerLaterButton",
