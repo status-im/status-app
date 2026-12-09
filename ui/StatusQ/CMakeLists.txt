@@ -370,6 +370,7 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
         src/edge_swipe_back_ios.mm
         src/launch_cover_ios.mm
         src/launch_logo_animation_ios.mm
+        src/devicedns_ios.mm
     )
     # Keep AudioUtils cross-platform while allowing native AVAudioSession setup on iOS.
     set_source_files_properties(src/audioutils.cpp PROPERTIES COMPILE_OPTIONS "-x;objective-c++")
@@ -379,6 +380,7 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "Android")
         src/securestorage_android.cpp
         src/safutils_android.cpp
         src/lifecycleutils_android.cpp
+        src/devicedns_android.cpp
         src/StatusQ/Controls/NativeSwipeHandlerItem_android.cpp
         src/StatusQ/Controls/NativeIndicatorItem_android.cpp
         src/shareutils_android.cpp
