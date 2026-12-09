@@ -5,6 +5,7 @@ import ../../../app/global/global_singleton
 import backend/network as backend
 import ../settings/service as settings_service
 import ./network_item
+import ./enabled_fallback
 
 import types
 export types
@@ -110,6 +111,10 @@ proc setNetworkActive*(self: Service, chainId: int, active: bool) =
   let changed = not network.isNil and network.isActive != active
   if changed:
     discard backend.setChainActive(chainId, active)
+    if not active:
+      let remaining = self.flatNetworks.filterIt(it.chainId != chainId)
+      for id in chainIdsToReEnable(remaining, network.isTest):
+        discard backend.setChainEnabled(id, true)
   self.fetchNetworks()
   if changed:
     self.events.emit(SIGNAL_NETWORK_ACTIVE_UPDATED, Args())
