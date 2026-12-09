@@ -111,6 +111,9 @@ StatusSectionLayout {
         // A menu left open would cover the file.
         mobileSettingsMenu.instance?.close()
         settingsMenu.instance?.close()
+        // The file's tab shows its name, not an address being typed.
+        if (root.invertedLayout)
+            mobileAddressBar.deactivateAddressBar()
         downloadsContext.openOpenedFile(fileUrl, refused)
     }
 
