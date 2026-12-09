@@ -77,6 +77,7 @@ BUILD_MSG := "\\x1B[92mBuilding:\\x1B[39m"
 	flatpak-clean \
 	macos-icon-assets \
 	platform-cleanup \
+	FORCE \
 	nimble-deps
 
 all: nim_status_client
@@ -317,11 +318,17 @@ else ifeq ($(mkspecs),win32)
 PLATFORM_TARGET := windows-$(or $(QT_ARCH),$(shell uname -m))
 endif
 
-# Order-only prerequisite: delete shared vendor artifacts (qrcodegen, nim-sds, libstatus) when the build platform/arch changes.
-platform-cleanup:
+# Delete shared vendor artifacts (qrcodegen, nim-sds, libstatus) when the build platform/arch changes; the sentinel file is rewritten only then.
 ifneq ($(PLATFORM_TARGET),)
+PLATFORM_SENTINEL := .platform-target
+$(PLATFORM_SENTINEL): FORCE
 	scripts/platform_pre_build_cleanup.sh "$(PLATFORM_TARGET)"
 endif
+
+platform-cleanup: $(PLATFORM_SENTINEL)
+
+# Empty target: anything depending on FORCE is always rebuilt.
+FORCE:
 
 INCLUDE_DEBUG_SYMBOLS ?= false
 ifeq ($(INCLUDE_DEBUG_SYMBOLS),true)
@@ -528,7 +535,7 @@ check-status-go-tkl:
 $(STATUSGO): check-status-go-tkl | force-rebuild-status-go
 
 # Rebuild libsds independently after platform switch cleanup deletes it.
-$(NIMSDS_LIBFILE): nimble.paths | platform-cleanup
+$(NIMSDS_LIBFILE): nimble.paths $(PLATFORM_SENTINEL)
 	echo -e $(BUILD_MSG) "nim-sds"
 	$(STATUSGO_MAKE_PARAMS) $(MAKE) -C vendor/status-go build-libsds SHELL=/bin/sh \
 		$(call statusgo_nim_config,$(LIB_NIM_PARAMS_DESKTOP)) $(HANDLE_OUTPUT)
@@ -643,7 +650,7 @@ endif
 
 QRCODEGEN := vendor/QR-Code-generator/c/libqrcodegen.a
 
-$(QRCODEGEN): | deps platform-cleanup
+$(QRCODEGEN): $(PLATFORM_SENTINEL) | deps
 	echo -e $(BUILD_MSG) "QR-Code-generator"
 	+ cd vendor/QR-Code-generator/c && \
 	  $(MAKE) $(QRCODEGEN_MAKE_PARAMS) $(HANDLE_OUTPUT)
