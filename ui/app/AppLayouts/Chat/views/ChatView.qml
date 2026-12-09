@@ -63,7 +63,8 @@ Item {
         readonly property bool canGoBackToParentChat: !!infoMessageStore.threadId && !!d.parentChatIdForMainPaneThreadBack()
                                                        && !root.contentLocked && !root.allChannelsAreHiddenBecauseNotPermitted &&
                                                        (!root.sectionLayout?.isPortrait ||
-                                                        root.sectionLayout.currentIndex === StatusSectionLayout.CentralPanel)
+                                                        (root.sectionLayout.currentIndex === StatusSectionLayout.CentralPanel &&
+                                                         d.listOpenedChatId !== root.activeItemId))
         readonly property bool canGoBack: canGoBackToParentChat || (!!d.openThreadId && d.threadOpenedFromInfo)
         function tryGoBack() {
             if (canGoBackToParentChat) {
@@ -206,6 +207,8 @@ Item {
     property bool amIChatAdmin
 
     onActiveItemIdChanged: {
+        if (d.listOpenedChatId !== root.activeItemId)
+            d.listOpenedChatId = ""
         if (d.threadPanelOpen && root.activeItemId !== (d.newThreadParentMessageId ? d.newThreadParentChatId : d.openThreadParentChatId))
             d.closeThreadPanel()
     }
@@ -343,9 +346,16 @@ Item {
                                                       centerPanelRequested ||
                                                       (root.sectionLayout?.currentIndex ?? StatusSectionLayout.LeftPanel) !== StatusSectionLayout.LeftPanel
         property bool centerPanelRequested: false
+        property string listOpenedChatId
 
         function requestCenterPanel() {
             centerPanelRequested = true
+        }
+
+        function openChatFromList(chatId: string) {
+            listOpenedChatId = chatId
+            requestCenterPanel()
+            root.sectionLayout?.goToNextPanel()
         }
 
         // On portrait the toolbar already carries the back button, so it also hosts the thread title
@@ -1383,10 +1393,7 @@ Item {
                     headerContentLoader.item.addRemoveGroupMember()
                 }
             }
-            onChatItemClicked: (id) => {
-                d.requestCenterPanel()
-                root.sectionLayout?.goToNextPanel()
-            }
+            onChatItemClicked: id => d.openChatFromList(id)
         }
     }
 
@@ -1410,10 +1417,7 @@ Item {
             onInfoButtonClicked: root.communityInfoButtonClicked()
             onManageButtonClicked: root.communityManageButtonClicked()
             onFinaliseOwnershipClicked: root.finaliseOwnershipClicked()
-            onChatItemClicked: (id) => {
-                d.requestCenterPanel()
-                root.sectionLayout?.goToNextPanel()
-            }
+            onChatItemClicked: id => d.openChatFromList(id)
             onShareOwnProfileRequested: Global.shareProfileDialogRequested(root.myPublicKey)
 
             // Permissions Related requests:
