@@ -71,11 +71,11 @@ def chat_contains_message_text(chat, needle: str) -> bool:
 
 
 @allure.step('Skip Enable Messages backup popup')
-def skip_message_backup_popup_if_visible(attempts = 4):
+def skip_message_backup_popup_if_visible(attempts = 4, appear_timeout_msec: int = 1000):
     message_back_up_popup = EnableMessageBackupPopup()
     if not message_back_up_popup.is_visible:
         try:
-            message_back_up_popup.wait_until_appears(timeout_msec=1000)
+            message_back_up_popup.wait_until_appears(timeout_msec=appear_timeout_msec)
         except (TimeoutError, Exception):
             return
 
