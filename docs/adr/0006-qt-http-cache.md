@@ -23,7 +23,7 @@ option stays open and becomes attractive again if a hard size cap
 since the `HEAD` request status-go already issues per animation URL is where a
 `Content-Length` check naturally sits. _Rejected: forcing responses that carry no
 cache headers into the disk cache_ — the same network access manager also serves
-`https://localhost:<port>/…` from the status-go media server, where the content
+`https://127.0.0.1:<port>/…` from the status-go media server, where the content
 behind a stable URL legitimately changes (account and community images), so
 forced caching would produce stale images that are painful to diagnose, and the
 size of the win is unmeasured; the statistics screen exists precisely so that
