@@ -69,11 +69,25 @@ Loader {
         property var pending: []
         property bool sourceSet: false
 
+        // The share dialog reads both stores, which come with the session
+        readonly property bool canShareProfile: !!root.contactsStore && !!root.profileStore
+        // Asked for before then
+        property string profileToShare
+
+        // Later, when the loaded popups have the stores too
+        onCanShareProfileChanged: Qt.callLater(() => d.shareProfile(d.profileToShare))
+
         function flushPending() {
             const calls = pending
             pending = []
             for (let i = 0; i < calls.length; ++i)
                 calls[i]()
+        }
+
+        function shareProfile(publicKey) {
+            d.profileToShare = d.canShareProfile ? "" : publicKey
+            if (d.canShareProfile && publicKey)
+                root.invoke(() => root.item.openShareProfilePopup(publicKey))
         }
     }
 
@@ -339,7 +353,7 @@ Loader {
             root.invoke(() => root.item.openInfoPopup(title, message))
         }
         function onShareProfileDialogRequested(publicKey) {
-            root.invoke(() => root.item.openShareProfilePopup(publicKey))
+            d.shareProfile(publicKey)
         }
         function onOpenLimitReachedPopupRequested(warningType) {
             root.invoke(() => root.item.openLimitReachedPopup(warningType))

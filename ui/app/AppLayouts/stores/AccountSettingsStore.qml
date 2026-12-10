@@ -11,6 +11,13 @@ QObject {
         d.settings.expandUsersList = expanded
     }
 
+    // As the messenger last saw it: known at a start before the chats are loaded
+    readonly property bool chatListEmpty: d.settings.chatListEmpty
+
+    function setChatListEmpty(empty: bool) {
+        d.settings.chatListEmpty = empty
+    }
+
     readonly property bool termsBannerDismissed: d.settings.termsBannerDismissed
 
     function dismissTermsBanner() {

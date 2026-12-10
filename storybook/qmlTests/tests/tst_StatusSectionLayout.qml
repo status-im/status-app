@@ -265,6 +265,64 @@ Item {
             compare(endedSpy.count, 1)
         }
 
+        function test_jumpToIndexMovesWithoutASlide() {
+            const pv = rotate(true).item
+            verify(!!pv)
+            const slideDuration = pv.contentItem.highlightMoveDuration
+            verify(slideDuration > 0)
+
+            const positions = []
+            const record = () => positions.push(pv.contentItem.contentX)
+            pv.contentItem.contentXChanged.connect(record)
+
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            compare(pv.currentIndex, StatusSectionLayout.CentralPanel)
+            tryCompare(pv.contentItem, "contentX", pv.currentItem.x)
+            wait(100)
+            pv.contentItem.contentXChanged.disconnect(record)
+
+            // One step: nowhere in between
+            compare(positions, [pv.currentItem.x])
+            compare(startedSpy.count, endedSpy.count)
+
+            // Later switches slide as before
+            compare(pv.contentItem.highlightMoveDuration, slideDuration)
+        }
+
+        function test_jumpToIndexBeforePortraitLoads() {
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+
+            const pv = rotate(true).item
+            verify(!!pv)
+            tryCompare(pv, "currentIndex", StatusSectionLayout.CentralPanel)
+        }
+
+        // A resumed session builds the layout before its window has a size
+        function test_jumpToIndexBeforeTheLayoutHasASize() {
+            layout.anchors.fill = undefined
+            layout.width = 0
+            const pv = rotate(true).item
+            verify(!!pv)
+            compare(pv.width, 0)
+            const slideDuration = pv.contentItem.highlightMoveDuration
+            verify(slideDuration > 0)
+
+            const positions = []
+            const record = () => positions.push(pv.contentItem.contentX)
+            pv.contentItem.contentXChanged.connect(record)
+
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            layout.width = root.width
+            tryVerify(() => pv.currentItem.x > 0 && pv.contentItem.contentX === pv.currentItem.x)
+            wait(100)
+            pv.contentItem.contentXChanged.disconnect(record)
+
+            compare(positions, [pv.currentItem.x])
+            compare(pv.contentItem.highlightMoveDuration, slideDuration)
+        }
+
         function test_landscapeSwitchEmitsPairBackToBack() {
             layout.setCurrentIndex(StatusSectionLayout.RightPanel)
 
