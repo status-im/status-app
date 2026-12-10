@@ -11,7 +11,8 @@ import AppLayouts.Chat.stores as ChatStores
 // Shows the Status links in a chat input as inline links: resolves them
 // through a MessageStore and opens one when it is clicked. The links of a
 // draft or an edit loaded into the input are taken in by refresh(), the
-// ones typed or pasted after a short pause.
+// ones typed or pasted after a short pause. The links of the message being
+// replied to show as inline links in the reply preview too.
 QtObject {
     id: root
 
@@ -50,6 +51,30 @@ QtObject {
             contactsModel: root.contactsModel
             previewModel: root.chatInput?.linkPreviewModel ?? null
         }
+    }
+
+    // The reply preview's links, resolved apart from the input's: they don't
+    // decide which of its link previews show. Built only while it holds any.
+    readonly property Loader replyResolver: Loader {
+        objectName: "chatInputReplyLinkResolver"
+
+        readonly property list<string> urls: !!root.chatInput && root.chatInput.isReply
+                                             ? Utils.bareStatusUrls(root.chatInput.replySegments) : []
+        readonly property var links: item?.links ?? ({})
+
+        active: urls.length > 0
+
+        sourceComponent: MessageStoreLinkResolver {
+            urls: root.replyResolver.urls
+            messageStore: root.messageStore
+            contactsModel: root.contactsModel
+        }
+    }
+
+    readonly property Binding _replyLinks: Binding {
+        target: root.chatInput
+        property: "replyInlineLinks"
+        value: root.replyResolver.links
     }
 
     readonly property Binding _enabled: Binding {
