@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch logo: fills from the bottom once, then a light sweeps up through it until the splash goes.
+     The shape and its place on the 288dp canvas are those of splash_logo.png. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="27.909"
+            android:viewportHeight="27.909">
+            <group
+                android:translateX="-2.0455"
+                android:translateY="-2.0455">
+                <path
+                    android:fillColor="@color/splash_logo_idle"
+                    android:pathData="M12.8076,15.2453c0.228,-2.8552 2.2781,-5.37912 5.0548,-5.53786 1.7049,-0.09723 3.4078,0.94386 3.4998,2.63436 0.0746,1.3605 -0.7705,2.3533 -2.2395,2.7342 -0.347,0.091 -0.7026,0.1464 -1.0611,0.1654 -0.7806,0.044 -1.4153,-0.0236 -2.05,-0.0912 -0.634,-0.0675 -1.268,-0.135 -2.0476,-0.0914 -0.36,0.0183 -0.7172,0.0721 -1.0664,0.1608 -0.014,0.0043 -0.0295,0.0086 -0.045,0.0128l-0.0001,0.0001c-0.0155,0.0043 -0.0309,0.0086 -0.0449,0.0128zM19.1994,16.7545c-0.228,2.8553 -2.2781,5.3792 -5.0548,5.5379 -1.7049,0.0973 -3.4078,-0.9438 -3.4998,-2.6343 -0.0713,-1.3605 0.7705,-2.3533 2.2395,-2.7336 0.347,-0.091 0.7026,-0.1464 1.061,-0.1653 0.7797,-0.044 1.4137,0.0233 2.0476,0.0907 0.6348,0.0674 1.2694,0.1348 2.0501,0.0905 0.36,-0.0183 0.7172,-0.0721 1.0664,-0.1607l0.0331,-0.0091 0.0001,-0.0001c0.0193,-0.0052 0.0392,-0.0106 0.0568,-0.016z" />
+                <group>
+                    <clip-path
+                        android:pathData="M12.8076,15.2453c0.228,-2.8552 2.2781,-5.37912 5.0548,-5.53786 1.7049,-0.09723 3.4078,0.94386 3.4998,2.63436 0.0746,1.3605 -0.7705,2.3533 -2.2395,2.7342 -0.347,0.091 -0.7026,0.1464 -1.0611,0.1654 -0.7806,0.044 -1.4153,-0.0236 -2.05,-0.0912 -0.634,-0.0675 -1.268,-0.135 -2.0476,-0.0914 -0.36,0.0183 -0.7172,0.0721 -1.0664,0.1608 -0.014,0.0043 -0.0295,0.0086 -0.045,0.0128l-0.0001,0.0001c-0.0155,0.0043 -0.0309,0.0086 -0.0449,0.0128zM19.1994,16.7545c-0.228,2.8553 -2.2781,5.3792 -5.0548,5.5379 -1.7049,0.0973 -3.4078,-0.9438 -3.4998,-2.6343 -0.0713,-1.3605 0.7705,-2.3533 2.2395,-2.7336 0.347,-0.091 0.7026,-0.1464 1.061,-0.1653 0.7797,-0.044 1.4137,0.0233 2.0476,0.0907 0.6348,0.0674 1.2694,0.1348 2.0501,0.0905 0.36,-0.0183 0.7172,-0.0721 1.0664,-0.1607l0.0331,-0.0091 0.0001,-0.0001c0.0193,-0.0052 0.0392,-0.0106 0.0568,-0.016z" />
+                    <!-- Starts below the logo -->
+                    <group
+                        android:name="fill"
+                        android:translateY="12.8">
+                        <path
+                            android:name="fillShape"
+                            android:fillColor="@color/splash_logo_filled"
+                            android:pathData="M10.5,9.6h11v12.8h-11z" />
+                    </group>
+                    <!-- Half the logo high; starts below it too -->
+                    <group
+                        android:name="sweep"
+                        android:translateY="14.3">
+                        <path
+                            android:name="sweepShape"
+                            android:fillAlpha="0"
+                            android:pathData="M10.5,9.7h11v6.2h-11z">
+                            <aapt:attr name="android:fillColor">
+                                <gradient
+                                    android:type="linear"
+                                    android:startX="0"
+                                    android:startY="9.7"
+                                    android:endX="0"
+                                    android:endY="15.9">
+                                    <item
+                                        android:color="@color/splash_logo_sweep_edge"
+                                        android:offset="0" />
+                                    <item
+                                        android:color="@color/splash_logo_sweep"
+                                        android:offset="0.5" />
+                                    <item
+                                        android:color="@color/splash_logo_sweep_edge"
+                                        android:offset="1" />
+                                </gradient>
+                            </aapt:attr>
+                        </path>
+                    </group>
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="fill">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="600"
+                android:interpolator="@android:anim/linear_interpolator"
+                android:propertyName="translateY"
+                android:valueFrom="12.8"
+                android:valueTo="0" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="fillShape">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="180"
+                android:propertyName="fillColor"
+                android:startOffset="600"
+                android:valueFrom="@color/splash_logo_filled"
+                android:valueTo="@color/splash_logo_settled"
+                android:valueType="colorType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="sweepShape">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="180"
+                android:propertyName="fillAlpha"
+                android:startOffset="600"
+                android:valueFrom="0"
+                android:valueTo="1" />
+        </aapt:attr>
+    </target>
+
+    <!-- From below the logo to above it -->
+    <target android:name="sweep">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="1050"
+                android:interpolator="@android:anim/linear_interpolator"
+                android:propertyName="translateY"
+                android:repeatCount="infinite"
+                android:startOffset="600"
+                android:valueFrom="14.3"
+                android:valueTo="-10.5" />
+        </aapt:attr>
+    </target>
+</animated-vector>

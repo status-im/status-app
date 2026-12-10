@@ -17,6 +17,8 @@ static const NSInteger kLaunchCoverTag = 0x53544c43;
 static const int64_t kMaxCoverSeconds = 20;
 
 extern "C" void statusq_releaseLaunchCover();
+// launch_logo_animation_ios.mm
+extern "C" void statusq_animateLaunchLogo(UIView *launchView);
 
 // Main thread only
 static bool s_done = false;
@@ -38,6 +40,7 @@ static void coverWindow(UIWindow *window)
     cover.frame = window.bounds;
     cover.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [window addSubview:cover];
+    statusq_animateLaunchLogo(cover);
 
     // In case UIKit adds the root view after telling that the window is visible
     dispatch_async(dispatch_get_main_queue(), ^{

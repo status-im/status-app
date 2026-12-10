@@ -5,5 +5,11 @@
   <color name="alert_text">#ffffff</color>
   <color name="splash_background">#000000</color>
   <color name="splash_status_bar_color">#000000</color>
+  <!-- The launch logo's animation: before the fill, filled, once the sweep runs, and the sweep -->
+  <color name="splash_logo_idle">#DCE0E5</color>
+  <color name="splash_logo_filled">#FFFFFF</color>
+  <color name="splash_logo_settled">#A1ABBD</color>
+  <color name="splash_logo_sweep">#FFFFFFFF</color>
+  <color name="splash_logo_sweep_edge">#00FFFFFF</color>
   <color name="notification_icon_color">#4360DF</color>
 </resources>

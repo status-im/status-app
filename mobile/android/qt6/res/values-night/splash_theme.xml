@@ -2,8 +2,8 @@
     <!-- Night configuration overrides to follow system dark theme -->
     <style name="Base.Theme.AppSplash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_themed</item>
-        <item name="windowSplashScreenAnimationDuration">3000</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_launch</item>
+        <item name="windowSplashScreenAnimationDuration">20000</item>
 
         <!-- Status bar and Nav bar configs -->
         <item name="android:statusBarColor" tools:targetApi="l">@color/splash_background</item>

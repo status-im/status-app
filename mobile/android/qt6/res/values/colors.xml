@@ -5,6 +5,13 @@
   <!-- Light mode splash background should be light -->
   <color name="splash_background">#ffffff</color>
   <color name="splash_status_bar_color">#ffffff</color>
+  <!-- The launch logo's animation: before the fill, filled, once the sweep runs, and the sweep.
+       The night palette mirrored: the design gives the dark one only -->
+  <color name="splash_logo_idle">#303D55</color>
+  <color name="splash_logo_filled">#000000</color>
+  <color name="splash_logo_settled">#647084</color>
+  <color name="splash_logo_sweep">#FF000000</color>
+  <color name="splash_logo_sweep_edge">#00000000</color>
   <color name="notification_icon_color">#4360DF</color>
   <!-- Light theme status bar color (non-white) to preserve white icons contrast) -->
   <color name="status_bar_background_light">#FFFFFF</color>
