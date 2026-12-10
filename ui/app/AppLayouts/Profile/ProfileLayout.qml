@@ -77,7 +77,6 @@ StatusSectionLayout {
 
     property bool isKeycardEnabled: true
     property bool isBrowserEnabled: true
-    required property bool messageLinkSharingFeatureEnabled
     required property bool privacyModeFeatureEnabled
     required property bool minimizeOnCloseOptionVisible
 
@@ -575,7 +574,6 @@ StatusSectionLayout {
                 walletStore: root.walletStore,
                 isFleetSelectionEnabled: Qt.binding(() => fleetSelectionEnabled),
                 isBrowserEnabled: Qt.binding(() => root.isBrowserEnabled),
-                messageLinkSharingFeatureEnabled: Qt.binding(() => root.messageLinkSharingFeatureEnabled),
                 minimizeOnCloseOptionVisible: Qt.binding(() => root.minimizeOnCloseOptionVisible),
                 sectionTitle: Qt.binding(() => settingsEntriesModel.getNameForSubsection(Constants.settingsSubsection.advanced)),
                 contentWidth: Qt.binding(() => d.contentWidth)

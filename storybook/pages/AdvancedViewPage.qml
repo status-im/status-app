@@ -56,7 +56,6 @@ SplitView {
             isProduction: ctrlProduction.checked
             isFleetSelectionEnabled: ctrlIsFleetSelectionEnabled.checked
             isBrowserEnabled: ctrlIsBrowserEnabled.checked
-            messageLinkSharingFeatureEnabled: ctrlMessageLinkSharingFeatureEnabled.checked
             minimizeOnCloseOptionVisible: ctrlMinimizeOnCloseOptionVisible.checked
 
             walletStore: WalletStore {
@@ -91,7 +90,6 @@ SplitView {
                 property double scrollDeceleration
                 property double scrollVelocity
                 property bool isManageCommunityOnTestModeEnabled
-                property bool copyMessageLinksEnabled
 
                 property int logMaxBackups: 3
                 readonly property double logsFolderSizeBytes: 42
@@ -132,9 +130,6 @@ SplitView {
                     if (feat === experimentalFeatures.browser)
                         advancedView.localAccountSettings.isBrowserEnabled = !advancedView.localAccountSettings.isBrowserEnabled
                 }
-                function toggleCopyMessageLinksEnabled() {
-                    copyMessageLinksEnabled = !copyMessageLinksEnabled
-                }
 
                 readonly property var experimentalFeatures: QtObject {
                     readonly property string browser: "browser"
@@ -171,11 +166,6 @@ SplitView {
                     id: ctrlIsBrowserEnabled
                     text: "Browser enabled"
                     checked: true
-                }
-                CheckBox {
-                    id: ctrlMessageLinkSharingFeatureEnabled
-                    text: "Message link sharing enabled"
-                    checked: false
                 }
                 CheckBox {
                     id: ctrlMinimizeOnCloseOptionVisible

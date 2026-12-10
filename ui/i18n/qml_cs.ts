@@ -1157,10 +1157,6 @@
         <translation>Oprávnění ENS komunity povolena</translation>
     </message>
     <message>
-        <source>Enable Copying Message Links</source>
-        <translation>Povolit kopírování odkazů na zprávy</translation>
-    </message>
-    <message>
         <source>The account will be logged out. When you login again, the selected mode will be enabled</source>
         <translation>Účet bude odhlášen. Po opětovném přihlášení bude vybraný režim povolen</translation>
     </message>
@@ -12078,7 +12074,7 @@ selhalo</translation>
         <translation>Kopírovat zprávu</translation>
     </message>
     <message>
-        <source>Copy link to message</source>
+        <source>Copy message link</source>
         <translation>Kopírovat odkaz na zprávu</translation>
     </message>
     <message>

@@ -7,7 +7,6 @@ QtObject {
         Torrent
     }
 
-    property bool copyMessageLinksEnabled: false
     property bool ensCommunityPermissionsEnabled: false
     property bool isManageCommunityOnTestModeEnabled: false
 }

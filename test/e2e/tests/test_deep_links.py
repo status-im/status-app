@@ -66,9 +66,6 @@ def test_share_links_open_their_destinations(aut, main_screen):
     channel_name = 'links'
     message_text = 'A message to link to'
 
-    with allure.step('Allow copying links to messages'):
-        main_screen.left_panel.open_settings().left_panel.open_advanced_settings().enable_copy_message_links()
-
     with allure.step('Create a community with a second channel and a message in it'):
         community_screen = main_screen.left_panel.create_community(community)
         community_screen.wait_for_content_loaded()

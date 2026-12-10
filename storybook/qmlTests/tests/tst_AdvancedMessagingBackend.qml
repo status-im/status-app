@@ -76,7 +76,6 @@ Item {
                 function toggleManageCommunityOnTestnet() {}
                 function toggleRefreshTokenEnabled() {}
                 function toggleExperimentalFeature(feat) {}
-                function toggleCopyMessageLinksEnabled() {}
                 function refetchTxHistory() {}
             }
         }
