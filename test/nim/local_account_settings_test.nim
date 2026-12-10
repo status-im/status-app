@@ -98,6 +98,20 @@ suite "LocalAccountSettings binding":
     reopened.bindAccount(aliceUid)
     check reopened.getTermsBannerDismissed()
 
+  test "an empty chat list is remembered for that profile only":
+    let s = newLocalAccountSettings(dir)
+    s.bindAccount(aliceUid)
+    check not s.getChatListEmpty()
+    s.setChatListEmpty(true)
+    s.flush()
+
+    s.bindAccount(bobUid)
+    check not s.getChatListEmpty()
+
+    let reopened = newLocalAccountSettings(dir)
+    reopened.bindAccount(aliceUid)
+    check reopened.getChatListEmpty()
+
   test "binding another profile serves that profile's values":
     let s = newLocalAccountSettings(dir)
     s.bindAccount(aliceUid)

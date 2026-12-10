@@ -36,3 +36,8 @@ const SWAP_SECTION_ICON* = "swap"
 const MARKET_SECTION_ID* = "market"
 const MARKET_SECTION_NAME* = "Market"
 const MARKET_SECTION_ICON* = "market"
+
+# A start with no section of its own to return to opens the messenger
+proc defaultsToMessenger*(savedSectionId: string, homePageEnabled: bool): bool =
+  savedSectionId == "" or savedSectionId == SETTINGS_SECTION_ID or
+    (savedSectionId == HOMEPAGE_SECTION_ID and not homePageEnabled)
