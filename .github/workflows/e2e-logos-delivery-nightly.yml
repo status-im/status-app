@@ -70,6 +70,8 @@ jobs:
       run-id: ${{ needs.resolve.outputs.run-id }}
       artefact: ${{ needs.resolve.outputs.artefact }}
       pytest-args: not (keycard or benchmark)
+      # TEMPORARY reporting validation: remove to restore the full nightly suite.
+      tests: tests/critical_tests_prs/test_messaging_1x1_chat.py::test_1x1_chat_add_contact_in_settings
       backend: logos-delivery
       waku-release: nightly
       results-name: e2e-logos-delivery-nightly-results
@@ -105,10 +107,27 @@ jobs:
         with:
           name: e2e-logos-delivery-nightly-fleet
           path: delivery-results/fleet
+      - name: JUnit test summary
+        continue-on-error: true
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        with:
+          name: Logos Delivery nightly UI tests
+          path: delivery-results/**/junit.xml
+          reporter: python-xunit
+          use-actions-summary: 'true'
+          list-tests: failed
+          fail-on-error: 'false'
+          fail-on-empty: 'false'
       - name: Report failures
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISH_ISSUES: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.report-issues) }}
+          # TEMPORARY: enable live publishing for this branch's push validation.
+          # Remove the push clause after verifying issue creation/reuse.
+          PUBLISH_ISSUES: >-
+            ${{ github.event_name == 'schedule' ||
+            (github.event_name == 'workflow_dispatch' && inputs.report-issues) ||
+            (github.event_name == 'push' && github.repository == 'status-im/status-app' &&
+            github.ref == 'refs/heads/ci/logos-delivery-nightly-actions') }}
           RESOLVE_RESULT: ${{ needs.resolve.result }}
           TEST_RESULT: ${{ needs.tests.result }}
           APP_RUN_ID: ${{ needs.resolve.outputs.run-id }}
