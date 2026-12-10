@@ -1,6 +1,6 @@
 # Tag ci/build-image.sh gives ci/Dockerfile. The GitHub Actions job passes the
 # current one; this default is for Jenkins and a plain docker build.
-ARG BASE=ghcr.io/status-im/status-app-build:desktop-46a7ea94e20f
+ARG BASE=ghcr.io/status-im/status-app-build:desktop-7f75c31648f6
 FROM ${BASE}
 
 USER root
