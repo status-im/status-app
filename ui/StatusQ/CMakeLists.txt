@@ -364,6 +364,7 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
         src/localnetworkpermission_ios.mm
         src/scene_key_window_ios.mm
         src/launch_cover_ios.mm
+        src/launch_logo_animation_ios.mm
     )
     # Keep AudioUtils cross-platform while allowing native AVAudioSession setup on iOS.
     set_source_files_properties(src/audioutils.cpp PROPERTIES COMPILE_OPTIONS "-x;objective-c++")
