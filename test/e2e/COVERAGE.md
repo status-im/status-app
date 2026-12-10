@@ -75,6 +75,7 @@ Threads are checked in a 1:1 chat, a group, and a community channel.
 
 - **In-app browser signature.** A local test page asks for a signature. Reject is shown as rejected. Approve with the password is shown as signed. *Critical.*
 - **WalletConnect personal sign.** A small test app connects, the user approves, and the signature matches the Status account.
+- **No browser extension ports.** After login the app listens on neither port the removed browser extension used.
 - **Open a file in the in-app browser.** On macOS this is “Open With.” On Windows and Linux a second launch hands the file to the app that is already open.
 - **Deep links** open the right place: market, wallet, home, browser, communities, chats, profile, activity center, contact requests, send, swap, buy, receive, and settings pages (profile, password, keycard, notifications). `https://status.app/wallet` opens the wallet. Share links open a community, channel, message, profile, or 1:1 chat. A bad link shows “could not be opened.” A link received while logged out opens after login.
 - **Profile.** Name, bio, and social links survive a restart. *Smoke.*
