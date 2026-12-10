@@ -1,7 +1,5 @@
 import os, sequtils, strutils, chronicles
 
-import app/global/feature_flags
-
 import # vendor libs
   confutils
 
