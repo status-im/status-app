@@ -33,9 +33,10 @@ defaults:
 env:
   GO_VERSION: 1.26.5
   QT_VERSION: 6.12.1
-  # The desktop Qt of macOS and Windows.
+  # The desktop Qt of macOS and Windows. WebEngine is an extension for Qt 6.12+;
+  # pin 6.140.0 until 6.140.1 is on the mirrors (unversioned qtwebengine breaks aqt).
   QT_MODULES: >-
-    qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine
+    qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine@6.140.0
     qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver
   # The merge commit is built; scripts/version.sh names the build after the pull request's head.
   STATUS_APP_VERSION_COMMIT: ${{ github.event.pull_request.head.sha }}
