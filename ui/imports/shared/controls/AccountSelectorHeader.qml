@@ -52,7 +52,7 @@ AccountSelector {
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
-            color: Utils.getContrastingColor(Theme.palette, d.headerStyleBackgroundColor)
+            color: Utils.getBlackOrWhiteOn(d.headerStyleBackgroundColor)
         }
     }
 

@@ -730,13 +730,13 @@ QtObject {
         return 0
     }
 
-    function getContrastingColor(palette, color) {
-        const hexcolor = color.toString()
+    function getBlackOrWhiteOn(backgroundColor) {
+        const hexcolor = backgroundColor.toString()
         const r = parseInt(hexcolor.substring(1,3), 16);
         const g = parseInt(hexcolor.substring(3,5), 16);
         const b = parseInt(hexcolor.substring(5,7), 16);
         const yiq = ((r*299)+(g*587)+(b*114))/1000;
-        return (yiq >= 128) ? palette.black : palette.white;
+        return Qt.color((yiq >= 128) ? "black" : "white");
     }
 
     function getPathForDisplay(path) {
