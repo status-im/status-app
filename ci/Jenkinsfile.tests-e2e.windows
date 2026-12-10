@@ -83,10 +83,6 @@ pipeline {
     INSPECTOR_PLUGINS = "${WORKSPACE_TMP}\\qmlinspector\\plugins"
     QT_PREFIX = "C:\\Qt\\${QT_VERSION}\\msvc2022_64"
 
-    /* To stop e2e tests using port 8545 */
-    STATUS_RUNTIME_HTTP_API = 'False'
-    STATUS_RUNTIME_WS_API = 'False'
-
     /* Avoid race conditions with other builds using virtualenv. */
     VIRTUAL_ENV = "${WORKSPACE_TMP}\\venv"
     PATH = "${VIRTUAL_ENV}\\bin;C:\\Qt\\${QT_VERSION}\\msvc2022_64\\bin;${PATH}"
