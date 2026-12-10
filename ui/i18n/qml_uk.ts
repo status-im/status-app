@@ -1157,10 +1157,6 @@
         <translation>Дозволи ENS для спільнот увімкнено</translation>
     </message>
     <message>
-        <source>Enable Copying Message Links</source>
-        <translation>Увімкнути копіювання посилань на повідомлення</translation>
-    </message>
-    <message>
         <source>The account will be logged out. When you login again, the selected mode will be enabled</source>
         <translation>Буде виконано вихід з облікового запису. Після повторного входу вибраний режим буде ввімкнено</translation>
     </message>
@@ -12079,7 +12075,7 @@ to load</source>
         <translation>Копіювати вибране</translation>
     </message>
     <message>
-        <source>Copy link to message</source>
+        <source>Copy message link</source>
         <translation>Копіювати посилання</translation>
     </message>
     <message>

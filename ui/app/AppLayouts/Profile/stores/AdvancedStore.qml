@@ -38,7 +38,6 @@ QtObject {
         }
     }
     readonly property bool ensCommunityPermissionsEnabled: localAccountSettings.ensCommunityPermissionsEnabled
-    readonly property bool copyMessageLinksEnabled: localAccountSettings.copyMessageLinksEnabled
 
     property var customNetworksModel: advancedModule? advancedModule.customNetworksModel : []
 
@@ -220,10 +219,6 @@ QtObject {
 
     function toggleEnsCommunityPermissionsEnabled() {
         localAccountSettings.ensCommunityPermissionsEnabled = !root.ensCommunityPermissionsEnabled
-    }
-
-    function toggleCopyMessageLinksEnabled() {
-        localAccountSettings.copyMessageLinksEnabled = !root.copyMessageLinksEnabled
     }
 
     function toggleManageCommunityOnTestnet() {

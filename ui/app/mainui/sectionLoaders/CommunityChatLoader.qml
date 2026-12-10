@@ -431,8 +431,7 @@ StatusSectionLoader {
             networksStore:                  Qt.binding(() => root.networksStore),
             advancedStore:                  Qt.binding(() => root.advancedStore),
             utilsStore:                     Qt.binding(() => root.utilsStore),
-            messageLinkSharingEnabled:      Qt.binding(() => root.featureFlagsStore.messageLinkSharingEnabled
-                                                     && root.advancedStore.copyMessageLinksEnabled),
+            messageLinkSharingEnabled:      Qt.binding(() => root.featureFlagsStore.messageLinkSharingEnabled),
             threadsFeatureEnabled:          Qt.binding(() => root.featureFlagsStore.threadsEnabled),
             threadsFeatureEnabledV2:        Qt.binding(() => root.featureFlagsStore.threadsEnabledV2),
             paymentRequestFeatureEnabled:   Qt.binding(() => root.featureFlagsStore.paymentRequestEnabled),

@@ -93,8 +93,6 @@ const LSS_KEY_USER_DECLINED_BACKUP_BANNER* = "userDeclinedBackupBanner"
 const DEFAULT_USER_DECLINED_BACKUP_BANNER = false
 const LSS_KEY_GIF_UNFURLING_ENABLED* = "gifUnfurlingEnabled"
 const DEFAULT_GIF_UNFURLING_ENABLED* = false
-const LSS_KEY_COPY_MESSAGE_LINKS_ENABLED* = "copyMessageLinksEnabled"
-const DEFAULT_COPY_MESSAGE_LINKS_ENABLED* = false
 const LS_KEY_LOCAL_BACKUP_CHOSEN_PATH* = "localBackupChosenPath"
 
 logScope:
@@ -852,18 +850,6 @@ QtObject:
     write = setGifUnfurlingEnabled
     notify = gifUnfurlingEnabledChanged
 
-  proc copyMessageLinksEnabledChanged*(self: LocalAccountSettings) {.signal.}
-  proc getCopyMessageLinksEnabled*(self: LocalAccountSettings): bool {.slot.} =
-    getSettingsProp[bool](self, LSS_KEY_COPY_MESSAGE_LINKS_ENABLED, newQVariant(DEFAULT_COPY_MESSAGE_LINKS_ENABLED))
-  proc setCopyMessageLinksEnabled*(self: LocalAccountSettings, value: bool) {.slot.} =
-    setSettingsProp(self, LSS_KEY_COPY_MESSAGE_LINKS_ENABLED, newQVariant(value)):
-      self.copyMessageLinksEnabledChanged()
-
-  QtProperty[bool] copyMessageLinksEnabled:
-    read = getCopyMessageLinksEnabled
-    write = setCopyMessageLinksEnabled
-    notify = copyMessageLinksEnabledChanged
-
   proc localBackupChosenPathChanged*(self: LocalAccountSettings) {.signal.}
 
   proc getLocalBackupChosenPathSetting*(self: LocalAccountSettings): string =
@@ -937,7 +923,6 @@ QtObject:
       of LSS_KEY_STICKERS_ENS_ROPSTEN: self.stickersEnsRopstenChanged()
       of LSS_KEY_USER_DECLINED_BACKUP_BANNER: self.userDeclinedBackupBannerChanged()
       of LSS_KEY_GIF_UNFURLING_ENABLED: self.gifUnfurlingEnabledChanged()
-      of LSS_KEY_COPY_MESSAGE_LINKS_ENABLED: self.copyMessageLinksEnabledChanged()
 
   proc notifyAll(self: LocalAccountSettings) =
     self.storeToKeychainValueChanged()
@@ -975,7 +960,6 @@ QtObject:
     self.stickersEnsRopstenChanged()
     self.userDeclinedBackupBannerChanged()
     self.gifUnfurlingEnabledChanged()
-    self.copyMessageLinksEnabledChanged()
     self.localBackupChosenPathChanged()
 
   proc setup(self: LocalAccountSettings, settingsFileDir: string) =

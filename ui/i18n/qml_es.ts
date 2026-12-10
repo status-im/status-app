@@ -1150,10 +1150,6 @@
         <translation>Permisos de comunidad ENS habilitados</translation>
     </message>
     <message>
-        <source>Enable Copying Message Links</source>
-        <translation>Habilitar la copia de enlaces de mensajes</translation>
-    </message>
-    <message>
         <source>The account will be logged out. When you login again, the selected mode will be enabled</source>
         <translation>La cuenta se cerrará sesión. Cuando vuelvas a iniciar sesión, el modo seleccionado estará habilitado</translation>
     </message>
@@ -12017,7 +12013,7 @@ al cargar</translation>
         <translation>Copiar mensaje</translation>
     </message>
     <message>
-        <source>Copy link to message</source>
+        <source>Copy message link</source>
         <translation>Copiar enlace al mensaje</translation>
     </message>
     <message>

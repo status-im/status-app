@@ -347,8 +347,8 @@ StatusMenu {
     MsgCtxAction {
         id: copyMessageLinkAction
         objectName: "messageContextMenu_copyLink"
-        text: qsTr("Copy link to message")
-        icon.name: "copy"
+        text: qsTr("Copy message link")
+        icon.name: "link-2"
         enabled: root.expanded && root.messageLinkSharingEnabled
         onTriggered: root.copyMessageLink()
     }
