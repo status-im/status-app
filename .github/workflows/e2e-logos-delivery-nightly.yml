@@ -1,0 +1,88 @@
+name: e2e Logos Delivery nightly
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+concurrency:
+  group: e2e-logos-delivery-nightly
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: github.repository == 'status-im/status-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run-id: ${{ steps.app.outputs.run-id }}
+      artefact: ${{ steps.app.outputs.artefact }}
+      app-sha: ${{ steps.app.outputs.app-sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Select nightly Linux package
+        id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 test/e2e/scripts/ci/resolve_delivery_nightly.py
+
+  tests:
+    needs: resolve
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: linux
+      run-id: ${{ needs.resolve.outputs.run-id }}
+      artefact: ${{ needs.resolve.outputs.artefact }}
+      pytest-args: not (keycard or benchmark)
+      backend: logos-delivery
+      waku-release: nightly
+      results-name: e2e-logos-delivery-nightly-results
+      timeout-minutes: 150
+      allow-failure: false
+
+  report:
+    needs: [resolve, tests]
+    # A separate job can report setup failures and timeouts even without JUnit.
+    if: ${{ always() && !cancelled() && needs.resolve.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Test execution owns the workflow result, even if publishing or uploading
+    # this advisory report fails.
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Download test results
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-logos-delivery-nightly-results
+          path: delivery-results
+      - name: Download fleet logs
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-logos-delivery-nightly-fleet
+          path: delivery-results/fleet
+      - name: Report failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESOLVE_RESULT: ${{ needs.resolve.result }}
+          TEST_RESULT: ${{ needs.tests.result }}
+          APP_RUN_ID: ${{ needs.resolve.outputs.run-id }}
+          APP_SHA: ${{ needs.resolve.outputs.app-sha }}
+          APP_ARTEFACT: ${{ needs.resolve.outputs.artefact }}
+        run: python3 test/e2e/scripts/ci/report_delivery_nightly.py

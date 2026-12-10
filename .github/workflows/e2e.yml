@@ -45,6 +45,10 @@ on:
         description: The messaging backend of the app, go-waku or logos-delivery.
         type: string
         default: go-waku
+      waku-release:
+        description: Optional nightly node release (Linux only). Empty keeps the pinned fleet.
+        type: string
+        default: ''
     secrets:
       WALLET_TEST_USER_SEED:
         required: false
@@ -125,12 +129,17 @@ jobs:
           esac
       - name: E2E tests
         env:
+          E2E_WAKU_RELEASE: ${{ inputs.waku-release }}
           GITHUB_TOKEN: ${{ github.token }}
           WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
           # Through the environment: pasted into the script, it would run as shell.
           MARKERS: ${{ inputs.pytest-args }}
           TESTS: ${{ inputs.tests }}
         run: |
+          if [ -n "$E2E_WAKU_RELEASE" ] && [ "$RUNNER_OS" != Linux ]; then
+            echo '::error::The nightly node release option is supported on Linux only.'
+            exit 1
+          fi
           if [ "$RUNNER_OS" = Linux ]; then
             echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin || echo "No GHCR login."
           fi
@@ -160,3 +169,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           "$(command -v python3 || command -v python)" test/e2e/scripts/ci/failure_summary.py
+      - name: Upload nightly fleet logs
+        if: ${{ always() && inputs.waku-release == 'nightly' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logos-delivery-nightly-fleet
+          path: |
+            ~/.cache/status-e2e/waku/logs/
+            ~/.cache/status-e2e/waku/release.txt
+          if-no-files-found: warn
+          retention-days: 7
