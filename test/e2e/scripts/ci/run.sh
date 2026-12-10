@@ -34,7 +34,7 @@ native_tests() { # <app> <python of the venv> <pytest arguments>
     AUT_PATH=$(native "$app")
     INSPECTOR_PLUGINS=$(native "$plugins")
     export AUT_PATH INSPECTOR_PLUGINS
-    export STATUS_RUNTIME_HTTP_API=False STATUS_RUNTIME_WS_API=False STATUS_RUNTIME_TEST_MODE=1
+    export STATUS_RUNTIME_TEST_MODE=1
     export E2E_LOCAL_WAKU_FLEET=1
     "$python" -m pytest -p no:cacheprovider "$@"
 }

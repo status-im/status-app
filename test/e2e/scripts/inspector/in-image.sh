@@ -31,7 +31,6 @@ if [ ! -f "$dapp/node_modules/@walletconnect/sign-client/package.json" ]; then
   }
 fi
 
-export STATUS_RUNTIME_HTTP_API=False STATUS_RUNTIME_WS_API=False
 export QML_DISABLE_CACHE=1 QT_QPA_PLATFORM=xcb QT_LOGGING_RULES='*.warning=true'
 export QTWEBENGINE_CHROMIUM_FLAGS="${QTWEBENGINE_CHROMIUM_FLAGS:---disable-gpu}"
 export STATUS_RUNTIME_TEST_MODE=1 STATUS_NO_DESKTOP_INTEGRATION=1 LIBGL_ALWAYS_SOFTWARE=1

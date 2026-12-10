@@ -321,16 +321,6 @@ type StatusDesktopConfig = object
     longdesc: "Can be one of: \"go-waku\", \"logos-delivery\""
     name: "MESSAGING_BACKEND"
     abbr: "messaging-backend" .}: string
-  httpApiEnabled* {.
-    defaultValue: CONNECTOR_ENABLED
-    desc: "Enable HTTP RPC API"
-    name: "HTTP_API"
-    abbr: "http-api" .}: bool
-  wsApiEnabled* {.
-    defaultValue: CONNECTOR_ENABLED
-    desc: "Enable WebSocket RPC API"
-    name: "WS_API"
-    abbr: "ws-api" .}: bool
   apiLogging* {.
     defaultValue: false
     desc: "Enables status-go API logging"
