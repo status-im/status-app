@@ -687,7 +687,7 @@ QtObject {
                 appendPermission(index++, Constants.permissionType.viewAndPost, gated)
         }
 
-        // Valid mention-grammar pub key ("0x" + 130 hex) for member i, so mock
+        // Valid mention-grammar pub key ("0x04" + 128 hex) for member i, so mock
         // mentions parse and resolve exactly like production ones
         function memberKey(i) {
             return "0x04" + i.toString(16).padStart(128, "0")

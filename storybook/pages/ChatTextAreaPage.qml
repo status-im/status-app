@@ -131,11 +131,11 @@ unclosed fence here (no closing triple-tick)
     readonly property var sel: textArea.delimitersAtSelection(textArea.selectionStart,
                                                               textArea.selectionEnd)
 
-    // A detectable uncompressed key: "0x" + 130 hex (what the parser's mention rule requires).
+    // A detectable uncompressed key: "0x04" + 128 hex (what the parser's mention rule requires).
     function randomPubKey() {
         const chars = "0123456789abcdef"
-        let s = "0x"
-        for (let i = 0; i < 130; ++i)
+        let s = "0x04"
+        for (let i = 0; i < 128; ++i)
             s += chars[Math.floor(Math.random() * chars.length)]
         return s
     }

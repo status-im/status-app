@@ -12,7 +12,7 @@ SplitView {
     id: root
 
     readonly property string profileUrl: "https://status.app/u#zQ3shwQPhRuDJSjVGVBnTjCdgXy5i9WQaeVPdGJD6yTarJQSj"
-    readonly property string mentionKey: "0x" + "a".repeat(130)
+    readonly property string mentionKey: "0x04" + "a".repeat(128)
     readonly property string avatar: "data:image/svg+xml," + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#4360df"/><circle cx="16" cy="12" r="6" fill="white"/><ellipse cx="16" cy="30" rx="12" ry="10" fill="white"/></svg>')
 
