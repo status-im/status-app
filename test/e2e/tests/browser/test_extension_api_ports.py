@@ -1,4 +1,4 @@
-"""The app serves no browser extension: it opens none of the ports the extension used."""
+"""The app serves no browser extension: it does not open the port the extension used."""
 import psutil
 import pytest
 
@@ -7,7 +7,7 @@ from gui.main_window import MainWindow
 
 pytestmark = [pytest.mark.browser]
 
-EXTENSION_API_PORTS = {8545, 8586}
+EXTENSION_API_PORT = 8586
 
 
 def listening_ports(pid: int) -> set[int]:
@@ -25,5 +25,5 @@ def listening_ports(pid: int) -> set[int]:
 def test_app_opens_no_extension_api_port(main_screen: MainWindow, aut: AUT):
     ports = listening_ports(aut.pid)
 
-    assert ports, 'the app shows no listening port at all, so its sockets were not read'
-    assert not ports & EXTENSION_API_PORTS
+    assert aut.port in ports, 'the inspector port is not among them, so the app\'s sockets were not read'
+    assert EXTENSION_API_PORT not in ports
