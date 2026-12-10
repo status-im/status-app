@@ -288,4 +288,23 @@ Item {
             compare(parsed.cropRect.height, 1300)
         }
     }
+
+    TestCase {
+        name: "Utils_getBlackOrWhiteOn"
+
+        function test_returnsBlackOrWhite_data() {
+            return [
+                { tag: "light background", background: "#ffffff", expected: "#000000" },
+                { tag: "dark background", background: "#000000", expected: "#ffffff" },
+                { tag: "no account", background: "transparent", expected: "#ffffff" },
+            ]
+        }
+
+        // Colors the account name over the account color, see status-app#19516
+        function test_returnsBlackOrWhite(data) {
+            const result = Utils.getBlackOrWhiteOn(Qt.color(data.background))
+
+            compare(result.toString(), data.expected)
+        }
+    }
 }

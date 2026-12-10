@@ -64,7 +64,7 @@ AbstractButton {
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
-            color: Utils.getContrastingColor(Theme.palette, d.pillColor)
+            color: Utils.getBlackOrWhiteOn(d.pillColor)
             font.weight: Font.Medium
         }
     }
