@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 import StatusQ.Components
 import StatusQ.Controls
+import StatusQ.Core
 import StatusQ.Core.Theme
 
 import utils
@@ -10,7 +11,7 @@ import utils
 /**
   * One destination row of the share picker: avatar, name, per-type subtitle
   * (contact: elided compressed key + online dot; group: members count;
-  * community channel: "#name" + community name) and a trailing checkbox.
+  * community channel: "#name" + community name, thread: parent chat) and a trailing checkbox.
   * A tap anywhere on the row, checkbox included, emits toggled(chatId) once;
   * the checked state is owned by the host.
   */
@@ -28,6 +29,9 @@ StatusListItem {
     required property int onlineStatus
     required property string sectionName
 
+    property string threadId
+    property string parentChatName
+
     property bool checked: false
     // False while the selection is full: the row can't be ticked, only unticked.
     property bool selectable: true
@@ -37,6 +41,7 @@ StatusListItem {
     QtObject {
         id: d
 
+        readonly property bool isThread: root.threadId !== ""
         readonly property bool isContact: root.chatType === Constants.chatType.oneToOne
         readonly property bool isGroup: root.chatType === Constants.chatType.privateGroupChat
         readonly property bool isChannel: root.chatType === Constants.chatType.communityChat
@@ -46,10 +51,28 @@ StatusListItem {
     leftPadding: 8
     rightPadding: 12 - checkBox.rightPadding
 
-    title: d.isChannel ? "#" + root.name : root.name
-    // People and groups read as names; channels (and threads later) don't.
-    statusListItemTitle.font.weight: d.isContact || d.isGroup ? Font.DemiBold : Font.Normal
+    title: d.isChannel && !d.isThread ? "#" + root.name : root.name
+    statusListItemTitle.font.weight: !d.isThread && (d.isContact || d.isGroup) ? Font.DemiBold : Font.Normal
+    statusListItemTitle.leftPadding: d.isThread ? 16 : 0
+
+    Loader {
+        parent: root.statusListItemTitle
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        active: d.isThread
+        sourceComponent: StatusIcon {
+            objectName: "shareDestinationThreadIcon"
+            width: 12
+            height: 12
+            icon: "thread"
+            color: root.statusListItemTitle.color
+        }
+    }
+
     subTitle: {
+        if (d.isThread)
+            return d.isChannel ? qsTr("%1 › #%2").arg(root.sectionName).arg(root.parentChatName)
+                               : root.parentChatName
         if (d.isContact)
             return Utils.getElidedCompressedPk(root.chatId)
         if (d.isGroup)
@@ -68,7 +91,7 @@ StatusListItem {
     }
 
     statusListItemIcon {
-        name: root.name
+        name: d.isThread ? root.parentChatName : root.name
         active: true
         badge.visible: d.isContact
         badge.color: root.onlineStatus === Constants.onlineStatus.online ? Theme.palette.successColor1 : Theme.palette.baseColor1

@@ -24,7 +24,7 @@ Item {
         id: modelComponent
         ListModel {
             readonly property var data: [
-                { chatId: "0x04alice", name: "Alice", color: "", colorId: 1, icon: "", emoji: "", sectionId: "personal", sectionName: "Chat", chatType: 1, membersCount: 0, onlineStatus: 1 },
+                { chatId: "0x04alice", threadId: "", parentChatName: "", name: "Alice", color: "", colorId: 1, icon: "", emoji: "", sectionId: "personal", sectionName: "Chat", chatType: 1, membersCount: 0, onlineStatus: 1 },
                 { chatId: "channel-pets", name: "pets", color: "#887af9", colorId: 4, icon: "", emoji: "🐶", sectionId: "community-1", sectionName: "Status", chatType: 6, membersCount: 0, onlineStatus: 0 },
                 { chatId: "group-travel", name: "Travel Days", color: "#7cda00", colorId: 2, icon: "", emoji: "🏔️", sectionId: "personal", sectionName: "Chat", chatType: 3, membersCount: 5, onlineStatus: 0 },
                 { chatId: "channel-feedback", name: "feedback-desktop", color: "#887af9", colorId: 4, icon: "", emoji: "🖥️", sectionId: "community-1", sectionName: "Status", chatType: 6, membersCount: 0, onlineStatus: 0 }
@@ -109,6 +109,49 @@ Item {
             compare(destinations[0].sectionId, "community-1")
             compare(destinations[1].chatId, "group-travel")
             compare(StringUtils.plainText(sendSpy.signalArguments[0][1]), "https://youtu.be/d3wHC956WLk")
+        }
+
+        function test_threadsAreSeparateDestinationsAcrossTabs() {
+            const model = createTemporaryObject(modelComponent, root)
+            model.append([
+                { chatId: "group-travel", threadId: "release", name: "Release summary", parentChatName: "Travel Days",
+                  color: "#7cda00", colorId: 2, icon: "", emoji: "🏔️", sectionId: "personal", sectionName: "Chat",
+                  chatType: 3, membersCount: 5, onlineStatus: 0 },
+                { chatId: "channel-pets", threadId: "photos", name: "Photo thread", parentChatName: "pets",
+                  color: "#887af9", colorId: 4, icon: "", emoji: "🐶", sectionId: "community-1", sectionName: "Status",
+                  chatType: 6, membersCount: 0, onlineStatus: 0 }
+            ])
+            const picker = createPicker({ model, maxDestinations: 3 })
+
+            switchTab(picker, ShareDestinationTabBar.Tab.Groups)
+            const group = findChild(currentList(picker), "shareDestinationDelegate_group-travel")
+            const groupThread = findChild(currentList(picker), "shareDestinationDelegate_group-travel:release")
+            compare(findChild(groupThread, "shareDestinationThreadIcon").icon, "thread")
+            compare(groupThread.title, "Release summary")
+            compare(groupThread.subTitle, "Travel Days")
+            mouseClick(groupThread)
+            verify(groupThread.checked)
+            verify(!group.checked)
+            mouseClick(group)
+            verify(group.checked)
+
+            switchTab(picker, ShareDestinationTabBar.Tab.Communities)
+            const channel = findChild(currentList(picker), "shareDestinationDelegate_channel-pets")
+            const channelThread = findChild(currentList(picker), "shareDestinationDelegate_channel-pets:photos")
+            compare(channelThread.subTitle, "Status › #pets")
+            mouseClick(channelThread)
+            compare(picker.selectedCount, 3)
+            verify(!channel.enabled)
+
+            mouseClick(findChild(picker, "shareDestinationPickerSelectedToggle"))
+            waitForPagesToSettle(picker, ShareDestinationTabBar.Tab.All)
+            tryCompare(currentList(picker), "count", 3)
+            mouseClick(findChild(picker, "statusChatInputSendButton"))
+            compare(sendSpy.signalArguments[0][0], [
+                { sectionId: "personal", chatId: "group-travel" },
+                { sectionId: "personal", chatId: "group-travel", threadId: "release" },
+                { sectionId: "community-1", chatId: "channel-pets", threadId: "photos" }
+            ])
         }
 
         function test_searchAppliesToCurrentTabAcrossSwitches() {

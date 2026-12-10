@@ -34,9 +34,19 @@ SplitView {
         Component.onCompleted: append(data)
     }
 
+    ListModel {
+        id: threadsModel
+
+        ListElement { chatId: "0x04d1"; threadId: "weekend-plans"; name: "Weekend plans"; archived: false }
+        ListElement { chatId: "group-travel"; threadId: "release-summary"; name: "2.39 Release summary"; archived: false }
+        ListElement { chatId: "group-travel"; threadId: "trip-checklist"; name: "Trip checklist"; archived: false }
+        ListElement { chatId: "channel-feedback-desktop"; threadId: "desktop-feedback"; name: "Desktop feedback roundup"; archived: false }
+    }
+
     RecentPostableDestinationsAdaptor {
         id: adaptor
         sourceModel: destinationsModel
+        threadModel: threadsModel
     }
 
     QtObject {

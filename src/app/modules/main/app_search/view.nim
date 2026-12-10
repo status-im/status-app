@@ -123,6 +123,8 @@ QtObject:
   proc setSwitcherOpen*(self: View, open: bool) {.slot.} =
     self.delegate.setSwitcherOpen(open)
 
+  proc setSharePickerOpen*(self: View, open: bool) {.slot.} =
+    self.delegate.setSharePickerOpen(open)
+
   proc delete*(self: View) =
     self.QObject.delete
-

@@ -31,6 +31,21 @@ Item {
     }
 
     Component {
+        id: threadProviderComponent
+
+        QtObject {
+            property var openChanges: []
+            readonly property ListModel switcherThreadModel: ListModel {
+                ListElement { chatId: "channel-pets"; threadId: "photos"; name: "Pet photos"; archived: false }
+            }
+
+            function setSharePickerOpen(open) {
+                openChanges = openChanges.concat([open])
+            }
+        }
+    }
+
+    Component {
         id: rootStoreComponent
 
         AppStores.RootStore {
@@ -38,6 +53,7 @@ Item {
             property var chatSearchModel: null
             property var releasedPaths: []
             property var activatedChats: []
+            property var activatedThreads: []
             property var navigation: []
 
             function releaseShareIntakeFiles(imagePaths) {
@@ -46,6 +62,10 @@ Item {
             function setActiveSectionChat(sectionId, chatId) {
                 activatedChats = activatedChats.concat([{ sectionId, chatId }])
                 navigation = navigation.concat(["activate"])
+            }
+            function setActiveSectionThread(sectionId, chatId, threadId) {
+                activatedThreads = activatedThreads.concat([{ sectionId, chatId, threadId }])
+                navigation = navigation.concat(["thread"])
             }
             function setNavToMsgDetailsFlag(navigate) {
                 navigation = navigation.concat([navigate ? "details" : "list"])
@@ -186,6 +206,34 @@ Item {
                                     { sectionId: "personal", chatId: "0x04alice" }], "hi", [])
             compare(rootStore.navigation, ["details", "activate"])
             compare(rootStore.activatedChats, [{ sectionId: "community-1", chatId: "channel-pets" }])
+            waitForUnload()
+        }
+
+        function test_shareLoadsThreadsWhileThePickerIsOpen() {
+            const provider = createTemporaryObject(threadProviderComponent, root)
+            loader.appSearchModule = provider
+            loader.threadsEnabled = true
+
+            launchAndOpen("hi", [])
+            compare(provider.openChanges, [true])
+            tryCompare(picker().model, "count", 4)
+            compare(picker().model.get(2).chatId, "channel-pets")
+            compare(picker().model.get(3).threadId, "photos")
+            compare(picker().model.get(3).parentChatName, "pets")
+
+            picker().cancelRequested()
+            waitForUnload()
+            compare(provider.openChanges, [true, false])
+        }
+
+        function test_sendOpensTheFirstDestinationThread() {
+            launchAndOpen("hi", ["/cache/a.png"])
+            const destinations = [{ sectionId: "community-1", chatId: "channel-pets", threadId: "photos" },
+                                  { sectionId: "community-1", chatId: "channel-pets" }]
+            picker().sendRequested(destinations, "hi", ["/cache/a.png"])
+            compare(rootStore.navigation, ["details", "thread"])
+            compare(rootStore.activatedThreads, [destinations[0]])
+            compare(rootChatStore.sends[0].destinations, destinations)
             waitForUnload()
         }
 
