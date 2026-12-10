@@ -116,6 +116,11 @@ Flickable {
     // overridden.
     property Component placeholder: null
 
+    // The owner may give a fresh population time to arrive before showing its
+    // placeholder. The fill still reserves space and stages rows as usual.
+    property bool showFillPlaceholder: true
+    onShowFillPlaceholderChanged: d.applyPlaceholder()
+
     // Ask for more by itself when a band the user can see still has content
     // behind it. The band - widened by prefetchMargin - is the trigger area,
     // so a view with no placeholder reserves nothing and pages only when told
@@ -701,7 +706,7 @@ Flickable {
                 return null
 
             if (fillBand.visible)
-                return fillBand
+                return root.showFillPlaceholder ? fillBand : null
 
             const start = d.bandInViewport(topBand)
             const end = d.bandInViewport(bottomBand)
