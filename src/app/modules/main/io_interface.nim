@@ -162,12 +162,6 @@ method getActiveSectionId*(self: AccessInterface): string {.base.} =
 method communitiesModuleDidLoad*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method emitMailserverWorking*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
-method emitMailserverNotWorking*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
 method emitMessagingNetworkConnected*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 

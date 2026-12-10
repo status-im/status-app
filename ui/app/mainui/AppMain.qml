@@ -373,15 +373,6 @@ Item {
             AudioUtils.play("qrc:/imports/assets/audio/notification.wav")
         }
 
-        function onMailserverWorking() {
-            mailserverConnectionBanner.hide()
-        }
-
-        function onMailserverNotWorking() {
-            if (d.isMessagingRelatedSectionType)
-                mailserverConnectionBanner.show()
-        }
-
         function onMessagingNetworkConnected() {
             d.messagingNetworkDisconnected = false
             d.doShowMessagingBanner = false
@@ -1903,14 +1894,6 @@ Item {
                         appMain.communitiesStore?.setActiveCommunity(communityId)
                 }
                 onCloseClicked: hide()
-            }
-
-            ModuleWarning {
-                id: mailserverConnectionBanner
-                type: ModuleWarning.Warning
-                text: qsTr("Can not connect to store node. Retrying automatically")
-                onCloseClicked: hide()
-                Layout.fillWidth: true
             }
 
             Timer {

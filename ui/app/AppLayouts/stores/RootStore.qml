@@ -181,8 +181,6 @@ QtObject {
     signal closePopupsRequested()
     signal showEphemeralNewsNotification(string newsTitle, string newsArticleJson)
     signal playNotificationSound()
-    signal mailserverWorking()
-    signal mailserverNotWorking()
     signal messagingNetworkConnected()
     signal messagingNetworkDisconnected()
 
@@ -219,14 +217,6 @@ QtObject {
 
         function onPlayNotificationSound() {
             root.playNotificationSound()
-        }
-
-        function onMailserverWorking() {
-            root.mailserverWorking()
-        }
-
-        function onMailserverNotWorking() {
-            root.mailserverNotWorking()
         }
 
         function onMessagingNetworkConnected() {

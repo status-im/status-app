@@ -4,8 +4,6 @@ import io_interface
 import ../../../../core/eventemitter
 import app_service/service/general/service as general_service
 import app_service/service/devices/service as devices_service
-import app_service/service/settings/service as settings_service
-import app_service/service/node_configuration/service as node_configuration_service
 import app_service/common/types
 
 logScope:
@@ -15,24 +13,18 @@ type
   Controller* = ref object of RootObj
     delegate: io_interface.AccessInterface
     events: EventEmitter
-    settingsService: settings_service.Service
-    nodeConfigurationService: node_configuration_service.Service
     generalService: general_service.Service
     devicesService: devices_service.Service
 
 proc newController*(
     delegate: io_interface.AccessInterface,
     events: EventEmitter,
-    settingsService: settings_service.Service,
-    nodeConfigurationService: node_configuration_service.Service,
     generalService: general_service.Service,
     devicesService: devices_service.Service,
   ): Controller =
   result = Controller()
   result.delegate = delegate
   result.events = events
-  result.settingsService = settingsService
-  result.nodeConfigurationService = nodeConfigurationService
   result.generalService = generalService
   result.devicesService = devicesService
 
@@ -47,12 +39,6 @@ proc init*(self: Controller) =
   self.events.on(SIGNAL_BACKUP_COMPLETED) do(e: Args):
     let args = BackupCompletedArg(e)
     self.delegate.onBackupCompleted(args.error)
-
-proc getUseMailservers*(self: Controller): bool =
-  return self.settingsService.getUseMailservers()
-
-proc setUseMailservers*(self: Controller, value: bool): bool =
-  return self.settingsService.toggleUseMailservers(value)
 
 proc performLocalBackup*(self: Controller) =
   self.devicesService.performLocalBackup()

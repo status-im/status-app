@@ -159,21 +159,11 @@ QtObject:
 
   proc openStoreToKeychainPopup*(self: View) {.signal.}
 
-  proc mailserverWorking*(self:View) {.signal.}
-
-  proc mailserverNotWorking*(self:View) {.signal.}
-
   proc messagingNetworkConnected*(self: View) {.signal.}
 
   proc messagingNetworkDisconnected*(self: View) {.signal.}
 
   proc displayWindowsOsNotification*(self:View, title: string, message: string) {.signal.}
-
-  proc emitMailserverWorking*(self: View) =
-    self.mailserverWorking()
-
-  proc emitMailserverNotWorking*(self: View) =
-    self.mailserverNotWorking()
 
   proc emitMessagingNetworkConnected*(self: View) =
     self.messagingNetworkConnected()

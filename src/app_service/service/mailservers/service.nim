@@ -1,11 +1,8 @@
 import nimqml, tables, json, sequtils, strutils, system, chronicles
 
-import ./dto/mailserver as mailserver_dto
 import ../../../app/core/signals/types
 import ../../../app/core/[main]
 import ../../../app/core/tasks/[qt, threadpool]
-import ../settings/service as settings_service
-import ../node_configuration/service as node_configuration_service
 import ../../../backend/mailservers as status_mailservers
 
 logScope:
@@ -21,7 +18,6 @@ type
     messageIds*: seq[string]
 
 # Signals which may be emitted by this service:
-const SIGNAL_MAILSERVER_NOT_WORKING* = "mailserverNotWorking"
 const SIGNAL_MAILSERVER_SYNCED* = "mailserverSynced"
 const SIGNAL_MAILSERVER_HISTORY_REQUEST_STARTED* = "historyRequestStarted"
 const SIGNAL_MAILSERVER_HISTORY_REQUEST_COMPLETED* = "historyRequestCompleted"
@@ -36,25 +32,18 @@ proc fillGapsTask(argEncoded: string) {.gcsafe, nimcall.} =
 
 QtObject:
   type Service* = ref object of QObject
-    mailservers: seq[tuple[name: string, nodeAddress: string]]
     events: EventEmitter
     threadpool: ThreadPool
-    settingsService: settings_service.Service
-    nodeConfigurationService: node_configuration_service.Service
 
   # Forward declaration:
   proc doConnect(self: Service)
 
   proc delete*(self: Service)
-  proc newService*(events: EventEmitter, threadpool: ThreadPool,
-    settingsService: settings_service.Service,
-    nodeConfigurationService: node_configuration_service.Service): Service =
+  proc newService*(events: EventEmitter, threadpool: ThreadPool): Service =
     new(result, delete)
     result.QObject.setup
     result.events = events
     result.threadpool = threadpool
-    result.settingsService = settingsService
-    result.nodeConfigurationService = nodeConfigurationService
 
   proc init*(self: Service) =
     self.doConnect()
@@ -69,10 +58,6 @@ QtObject:
     self.threadpool.start(arg)
 
   proc doConnect(self: Service) =
-    self.events.on(SignalType.MailserverNotWorking.event) do(e: Args):
-      info "mailserver not working"
-      self.events.emit(SIGNAL_MAILSERVER_NOT_WORKING, Args())
-
     self.events.on(SignalType.HistoryRequestStarted.event) do(e: Args):
       let h = HistoryRequestStartedSignal(e)
       info "history request started", numBatches=h.numBatches

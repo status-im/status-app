@@ -1967,10 +1967,6 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Navštívit vaši komunitu</translation>
     </message>
     <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation>Nelze se připojit k úložnému uzlu. Automatické opakování</translation>
-    </message>
-    <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
         <translation>Pocket Network (POKT) &amp; Infura jsou momentálně nedostupné pro %1. Zůstatky pro tyto řetězce jsou k %2.</translation>
     </message>

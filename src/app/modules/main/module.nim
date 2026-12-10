@@ -1213,12 +1213,6 @@ method networkConnectionModuleDidLoad*[T](self: Module[T]) =
 method viewDidLoad*[T](self: Module[T]) =
   self.checkIfModuleDidLoad()
 
-method emitMailserverWorking*[T](self: Module[T]) =
-  self.view.emitMailserverWorking()
-
-method emitMailserverNotWorking*[T](self: Module[T]) =
-  self.view.emitMailserverNotWorking()
-
 method emitMessagingNetworkConnected*[T](self: Module[T]) =
   self.view.emitMessagingNetworkConnected()
 

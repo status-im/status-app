@@ -1967,10 +1967,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Перейти до своєї спільноти</translation>
     </message>
     <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation>Не вдалося підключитися до вузла зберігання. Повторна спроба автоматична</translation>
-    </message>
-    <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
         <translation>Pocket Network (POKT) та Infura зараз недоступні для %1. Баланси в цих мережах наведено станом на %2.</translation>
     </message>

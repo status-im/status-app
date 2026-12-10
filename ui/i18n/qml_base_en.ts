@@ -1954,10 +1954,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
         <translation type="unfinished"></translation>
     </message>

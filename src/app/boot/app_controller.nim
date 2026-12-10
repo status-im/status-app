@@ -218,8 +218,7 @@ proc newAppController*(statusFoundation: StatusFoundation): AppController =
     result.networkService)
   result.devicesService = devices_service.newService(statusFoundation.events, statusFoundation.threadpool,
     result.settingsService, result.accountsService, result.walletAccountService)
-  result.mailserversService = mailservers_service.newService(statusFoundation.events, statusFoundation.threadpool,
-    result.settingsService, result.nodeConfigurationService)
+  result.mailserversService = mailservers_service.newService(statusFoundation.events, statusFoundation.threadpool)
   result.nodeService = node_service.newService(statusFoundation.events, statusFoundation.threadpool, result.settingsService,
     result.nodeConfigurationService)
   result.gifService = gif_service.newService(result.settingsService, statusFoundation.events, statusFoundation.threadpool)
