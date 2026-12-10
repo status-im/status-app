@@ -77,6 +77,12 @@ Item {
     property bool stickersLoaded: false
     property alias chatLogView: chatLogView
     readonly property bool fillPlaceholderVisible: chatLogView.fillPlaceholderVisible
+    property bool deferFillPlaceholder: false
+    readonly property bool messagesReady: !!d.attachedStore
+                                          && d.attachedStore === messageStore
+                                          && !d.attaching
+                                          && !!renamedMessages.sourceModel
+                                          && !chatLogView.initialLoading
     property bool isContactBlocked: false
     property bool isChatBlocked: false
     property bool isOneToOne: false
@@ -1151,6 +1157,7 @@ Item {
         placeholder: MessageRowsSkeleton {
             stackFromTop: chatLogView.placeholderBelowRows
         }
+        showFillPlaceholder: !root.deferFillPlaceholder
         placeholderHeight: height
         prefetchMargin: height / 2
         acquireBudget: 8

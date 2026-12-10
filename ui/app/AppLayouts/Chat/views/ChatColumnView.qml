@@ -581,6 +581,8 @@ Item {
                 Loader {
                     id: contentViewLoader
 
+                    property bool hasShownMessages: false
+
                     readonly property bool selected: root.threadId
                                                      ? model.itemId === root.threadId
                                                      : model.active
@@ -611,6 +613,8 @@ Item {
                         rootStore: root.rootStore
                         messagesView: sharedMessagesView
                         isBlocked: model.blocked
+                        revisiting: contentViewLoader.hasShownMessages
+                        onMessagesShown: contentViewLoader.hasShownMessages = true
 
                         Component.onCompleted: {
                             chatContentModule = d.getChatContentModule(model.itemId)
@@ -651,6 +655,7 @@ Item {
                 messageStore: d.activeContentItem && root.messagesViewEnabled
                               ? d.activeContentItem.messageStore
                               : d.fallbackMessageStore
+                deferFillPlaceholder: d.activeContentItem?.deferLoadingSkeleton ?? false
                 chatId: d.activeContentItem ? d.activeContentItem.chatId : ""
                 isThreadView: !!sharedMessagesView.messageStore
                               && !!sharedMessagesView.messageStore.threadId

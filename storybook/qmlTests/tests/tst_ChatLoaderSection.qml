@@ -34,6 +34,7 @@ Item {
 
     ListModel { id: chatsModel }
     ListModel { id: messagesModel }
+    ListModel { id: secondChatMessages }
 
     QtObject {
         id: d
@@ -78,14 +79,14 @@ Item {
             }
         }
 
-        function buildMessages(count) {
-            messagesModel.clear()
+        function buildMessages(count, model = messagesModel, prefix = "msg-") {
+            model.clear()
             const now = Date.now()
             for (let i = 0; i < count; ++i) {
                 const own = i % 3 === 1
                 const ts = now - (count - i) * 60000
-                messagesModel.append({
-                    id: "msg-" + i,
+                model.append({
+                    id: prefix + i,
                     prevMsgIndex: i - 1,
                     nextMsgIndex: i + 1,
                     prevMsgTimestamp: ts - 60000,
@@ -226,7 +227,7 @@ Item {
             }
 
             readonly property var messagesModule: QtObject {
-                readonly property var model: messagesModel
+                property var model: messagesModel
                 readonly property bool loading: false
                 readonly property string threadId: contentModule.parentChatId !== contentModule.chatId ? contentModule.chatId : ""
                 readonly property string threadName: contentModule.chatName
@@ -239,6 +240,13 @@ Item {
                 signal reactionActionFailed()
                 signal scrollToMessage(string messageId)
                 signal moreMessagesLoaded()
+
+                readonly property var readingPositions: QtObject {
+                    property string record
+                    function takeJump() { return "" }
+                    function getRecord(threadId) { return record }
+                    function setRecord(threadId, value) { record = value }
+                }
 
                 function getChatId() {
                     return contentModule.getChatIdMisreportsParent ? contentModule.chatId
@@ -336,7 +344,8 @@ Item {
             ChatStores.ChatStoresConfig.chatSectionModule = null
             ChatStores.ChatStoresConfig.currentChatContentModule = null
             d.contentModules = ({})
-                    }
+            secondChatMessages.clear()
+        }
 
         // Members-panel skeleton behavior is covered by tst_ChatViewMembersSkeleton.
 
@@ -480,6 +489,56 @@ Item {
                     return lv
             }
             return null
+        }
+
+        function test_reopeningLoadedChatDoesNotFlashSkeleton() {
+            d.buildMessages(22)
+            d.buildMessages(10, secondChatMessages, "other-")
+            d.contentModuleFor("chat-1").messagesModule.model = secondChatMessages
+            harness.active = true
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            tryVerify(() => !!activeReadyLogView(loader), 10000)
+            const log = activeReadyLogView(loader)
+            waitForNextFrame(log)
+
+            log.contentY = Math.max(0, log.contentHeight - log.height * 1.5)
+            verify(!log.atBottom)
+            waitForNextFrame(log)
+            let anchor = -1
+            for (let row = 0; row < log.rowCount; ++row) {
+                if (log.viewportOffsetToRow(row) >= 0
+                        && log.viewportOffsetToRow(row) < log.itemAtRow(row).height) {
+                    anchor = row
+                    break
+                }
+            }
+            verify(anchor >= 0, "a message at the top of the viewport can be restored")
+            const key = log.keyAtRow(anchor)
+            const offset = log.viewportOffsetToRow(anchor)
+
+            d.setActiveChat("chat-1")
+            tryVerify(() => !!activeReadyLogView(loader) && log.keyAtRow(0) === "other-0", 10000)
+            waitForNextFrame(log)
+
+            let flash = false
+            const observeFill = () => {
+                if (log.parent.chatId === "chat-0")
+                    flash = flash || log.fillPlaceholderVisible
+            }
+            log.fillPlaceholderVisibleChanged.connect(observeFill)
+            d.setActiveChat("chat-0")
+            compare(log.parent.chatId, "chat-0")
+            observeFill()
+            verify(!findChild(log.parent.parent, "chatMessagesSkeleton"))
+            tryVerify(() => !!activeReadyLogView(loader) && log.keyAtRow(0) === "msg-0", 10000)
+            waitForNextFrame(log)
+            log.fillPlaceholderVisibleChanged.disconnect(observeFill)
+
+            verify(!flash, "reopening a loaded chat should reveal its rows without a skeleton")
+            compare(log.rowForKey("other-0"), -1)
+            compare(findAllIn(loader, "chatLogView", []).length, 1)
+            fuzzyCompare(log.viewportOffsetToRow(log.rowForKey(key)), offset, 1)
         }
 
         // Switching to a chat must cost the same whether its history holds
