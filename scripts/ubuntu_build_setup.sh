@@ -85,7 +85,7 @@ function install_qt {
   pip install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
   aqt install-qt linux desktop ${QT_VERSION} linux_gcc_64 -m qtwebchannel \
   qtwebview qtwebsockets qt5compat \
-  qtmultimedia qtwebengine qtpositioning qthttpserver \
+  qtmultimedia qtwebengine@6.140.0 qtpositioning qthttpserver \
   qtserialport qtshadertools qtimageformats qtscxml -O ${QT_INSTALL_DIR}
 }
 

@@ -30,7 +30,7 @@ env:
   GO_VERSION: 1.26.5
   QT_VERSION: 6.12.1
   QT_MODULES: >-
-    qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine
+    qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine@6.140.0
     qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver
   NIMFLAGS: --colors:off
   FLAG_SWAP_ENABLED: 1
