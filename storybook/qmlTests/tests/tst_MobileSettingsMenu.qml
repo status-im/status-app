@@ -25,10 +25,15 @@ Item {
         name: "MobileSettingsMenu"
         when: windowShown
 
-        function test_rowsThatDoNotFitScrollInsteadOfLeavingTheSheet() {
+        function openMenu() {
             const menu = createTemporaryObject(menuComponent, root)
             menu.open()
             tryCompare(menu, "opened", true)
+            return menu
+        }
+
+        function test_rowsThatDoNotFitScrollInsteadOfLeavingTheSheet() {
+            const menu = openMenu()
             const rows = findChild(menu.contentItem, "menuRows")
             menu.height = rows.implicitHeight / 2
             tryVerify(() => menu.contentItem.height < rows.implicitHeight)
@@ -37,9 +42,7 @@ Item {
         }
 
         function test_savingAFileIsOfferedOnlyForAnOpenedFile() {
-            const menu = createTemporaryObject(menuComponent, root)
-            menu.open()
-            tryCompare(menu, "opened", true)
+            const menu = openMenu()
             const item = findChild(menu.contentItem, "saveFileItem")
             verify(!!item)
             verify(!item.visible)
@@ -54,6 +57,49 @@ Item {
             mouseClick(item)
             compare(spy.count, 1)
             tryCompare(menu, "opened", false)
+        }
+
+        function rowByTitle(menu, title) {
+            const rows = findChild(menu.contentItem, "menuRows")
+            verify(!!rows, "menu rows")
+            for (let i = 0; i < rows.children.length; ++i) {
+                const child = rows.children[i]
+                if (child && child.title === title)
+                    return child
+            }
+            return null
+        }
+
+        function clickRow(menu, title, signalName) {
+            const item = rowByTitle(menu, title)
+            verify(!!item, title)
+            verify(item.visible)
+            tryVerify(() => item.height > 0)
+            waitForRendering(item)
+            const spy = createTemporaryQmlObject("import QtTest; SignalSpy {}", root)
+            spy.target = menu
+            spy.signalName = signalName
+            mouseClick(item)
+            compare(spy.count, 1)
+            tryCompare(menu, "opened", false)
+        }
+
+        function test_clearSiteDataHiddenUntilTheBackendSupportsIt() {
+            const menu = openMenu()
+            const item = rowByTitle(menu, qsTr("Clear site data"))
+            verify(!!item)
+            verify(!item.visible)
+
+            menu.clearSiteDataSupported = true
+            clickRow(menu, qsTr("Clear site data"), "clearSiteData")
+        }
+
+        function test_clearBrowsingData() {
+            clickRow(openMenu(), qsTr("Clear browsing data"), "clearBrowsingData")
+        }
+
+        function test_forceReload() {
+            clickRow(openMenu(), qsTr("Force reload"), "forceReload")
         }
     }
 }

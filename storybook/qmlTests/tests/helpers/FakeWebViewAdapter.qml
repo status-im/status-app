@@ -84,7 +84,12 @@ Item {
     function goForward() {}
     function goBackOrForward(offset) {}
     function stop() {}
-    function forceReload() {}
+    property int forceReloadCalls: 0
+    property int clearSiteDataCalls: 0
+    property int clearBrowsingDataCalls: 0
+    function forceReload() { root.forceReloadCalls += 1 }
+    function clearSiteData() { root.clearSiteDataCalls += 1 }
+    function clearBrowsingData() { root.clearBrowsingDataCalls += 1 }
     function detachView() { root.detachCalls += 1 }
     function saveState() { return root.savedState }
     property int terminateRendererCalls: 0

@@ -428,9 +428,16 @@ QtObject {
         }
     }
 
+    /// Storybook sets this to a fake adapter QML URL; empty keeps the platform default.
+    property url webViewAdapterPath: ""
+
     readonly property var webViewAdapterComponent: Component {
         LazyWebViewAdapter {
             id: lazyView
+
+            adapterPath: root.webViewAdapterPath.toString() !== "" ? root.webViewAdapterPath
+                         : (SQUtils.Utils.isMobile ? "MobileWebViewAdapter.qml"
+                                                   : "WebViewAdapter.qml")
 
             // StackLayout never sizes a child that was added while the layout was
             // hidden, and neither forceLayout() nor re-setting currentIndex repairs
