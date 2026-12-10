@@ -1125,10 +1125,10 @@ Item {
             compare(input.sentMessages.length, 2)
         }
 
-        function openDraft(view) {
+        function openDraft(view, index = 0) {
             view.threadsFeatureEnabled = true
             const messages = view.chatContentModule.messagesModule
-            const parentId = SQUtils.ModelUtils.get(messages.model, 0, "id")
+            const parentId = SQUtils.ModelUtils.get(messages.model, index, "id")
             const column = harness.findChildByTypePrefix(view.centerPanel, "ChatColumnView")
             harness.findChildByTypePrefix(column, "ChatMessagesView").openThread("", "", parentId)
             tryCompare(view.rightPanel, "status", Loader.Ready)
@@ -1258,6 +1258,62 @@ Item {
             compare(sent[0].paymentRequests,
                     [{receiver: "0xabc", amount: "100", tokenKey: "usdc", symbol: "USDC", logoUri: ""}])
             view.rootStore.rejectedImages = []
+        }
+
+        // Image preparation is tracked per draft: closing a preparing draft or finishing another
+        // one's preparation must not make it sendable again (it would be created twice).
+        function test_draftPreparingImagesStaysPendingPerDraft() {
+            harness.loader.active = true
+            tryVerify(() => harness.loader.item.status === Loader.Ready, 120000)
+            const view = harness.findChildByTypePrefix(harness.loader.item, "ChatView")
+            const store = view.rootStore
+            const messages = view.chatContentModule.messagesModule
+            store.deferImagePreparation = true
+            store.pendingImagePreparations = []
+            try {
+                const parentA = openDraft(view, 0)
+                let panel = view.rightPanel.item.newThreadPanel
+                panel.chatInput.setText("Draft A")
+                panel.chatInput.fileUrlsAndSources = ["file:///a.png"]
+                panel.chatInput.tryFinalizeMessage()
+                compare(store.pendingImagePreparations.length, 1)
+                verify(panel.pending)
+
+                // Reopening the closed draft A keeps it pending, so it can't be sent twice
+                findChild(view.rightPanel.item, "closeThreadPanelButton").clicked(null)
+                tryCompare(view.rightPanel, "status", Loader.Null)
+                openDraft(view, 0)
+                panel = view.rightPanel.item.newThreadPanel
+                verify(panel.pending)
+                panel.chatInput.stickerSelected("hash", "7", "https://sticker")
+                compare(store.pendingImagePreparations.length, 1)
+
+                // Draft B stays pending when A's preparation finishes first
+                findChild(view.rightPanel.item, "closeThreadPanelButton").clicked(null)
+                tryCompare(view.rightPanel, "status", Loader.Null)
+                const parentB = openDraft(view, 1)
+                verify(parentB !== parentA)
+                panel = view.rightPanel.item.newThreadPanel
+                panel.chatInput.setText("Draft B")
+                panel.chatInput.fileUrlsAndSources = ["file:///b.png"]
+                panel.chatInput.tryFinalizeMessage()
+                compare(store.pendingImagePreparations.length, 2)
+                messages.deferThreadCreation = true
+                store.completeImagePreparation(0)
+                tryCompare(messages, "threadCreationRequests", [parentA])
+                verify(panel.pending)
+                panel.chatInput.tryFinalizeMessage()
+                compare(store.pendingImagePreparations.length, 1)
+
+                // Creations run one at a time: B's starts once A's completes
+                store.completeImagePreparation(0)
+                messages.completeThreadCreation(parentA)
+                tryCompare(messages, "threadCreationRequests", [parentA, parentB])
+            } finally {
+                store.deferImagePreparation = false
+                store.pendingImagePreparations = []
+                messages.deferThreadCreation = false
+            }
         }
 
         function test_reopenPendingDraftRestoresItsInput() {

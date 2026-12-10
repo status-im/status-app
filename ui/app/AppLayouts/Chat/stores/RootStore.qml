@@ -328,8 +328,9 @@ QtObject {
                                       .map(file => AttachmentPreparer.resolve(file,
                 // No need to convert base64 data URLs, they are already in the correct format
                 isBase64DataUrl(file) ? file : UrlUtils.convertUrlToLocalPath(file)))
-            if (imagePaths.length > 0)
-                sources.forEach(file => AttachmentPreparer.release(file))
+            // The send owns the prepared files now and deletes them once sent; the rejected
+            // ones aren't needed anymore either
+            sources.forEach(file => AttachmentPreparer.release(file))
             callback(imagePaths)
         })
     }

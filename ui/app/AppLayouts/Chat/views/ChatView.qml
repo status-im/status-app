@@ -241,8 +241,24 @@ Item {
         property QtObject threadDraft: null
         property string threadDraftError
         property bool threadDraftNeedsFocus: false
-        // Waiting for the draft's images to be prepared before submitting it.
-        property bool threadDraftPreparing: false
+        // Drafts ("chatId/parentMessageId") waiting for their images to be prepared before being
+        // submitted. Kept per draft: a closed draft still submits once ready, and stays pending if reopened.
+        property var threadDraftsPreparing: ({})
+        readonly property bool threadDraftPreparing:
+            !!threadDraftsPreparing[threadDraftKey(newThreadParentChatId, newThreadParentMessageId)]
+
+        function threadDraftKey(chatId, parentMessageId) {
+            return chatId + "/" + parentMessageId
+        }
+
+        function setThreadDraftPreparing(key, preparing) {
+            const drafts = Object.assign({}, threadDraftsPreparing)
+            if (preparing)
+                drafts[key] = true
+            else
+                delete drafts[key]
+            threadDraftsPreparing = drafts
+        }
 
         function submitThreadDraft(text, name, attachments) {
             if (threadDraft?.pending || threadDraftPreparing)
@@ -267,15 +283,16 @@ Item {
                 submit([])
                 return
             }
-            threadDraftPreparing = true
+            const key = threadDraftKey(chatId, parentMessageId)
+            setThreadDraftPreparing(key, true)
             root.rootStore.prepareImages(fileUrlsAndSources, imagePaths => {
-                threadDraftPreparing = false
+                setThreadDraftPreparing(key, false)
                 submit(imagePaths)
             })
         }
 
         function submitThreadSticker(hashId, packId, url, name) {
-            if (threadDraft?.pending)
+            if (threadDraft?.pending || threadDraftPreparing)
                 return
             threadDraftError = ""
             const requestId = root.threadReplyStore.submitSticker(root.rootStore.chatCommunitySectionModule,
@@ -436,8 +453,6 @@ Item {
         function closeThreadPanel() {
             newThreadParentMessageId = ""
             threadDraftNeedsFocus = false
-            // A draft still being prepared is submitted once ready, just no longer shown.
-            threadDraftPreparing = false
             threadDraft = null
             threadPanelRevision++
             threadNameEditId = ""
