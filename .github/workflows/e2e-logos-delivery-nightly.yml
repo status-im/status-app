@@ -1,0 +1,124 @@
+name: e2e Logos Delivery nightly
+
+on:
+  push:
+    branches:
+      - ci/logos-delivery-nightly-actions
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/e2e-logos-delivery-nightly.yml
+      - .github/workflows/e2e.yml
+      - docker-compose.waku.yml
+      - test/e2e/scripts/**
+      - scripts/tests/test_delivery_nightly.py
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: 'Optional e2e nightly run ID. Empty selects the latest available Linux package on master.'
+        type: string
+        default: ''
+      report-issues:
+        description: 'Publish failures to GitHub (off for manual validation). Scheduled runs always publish.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+concurrency:
+  # Push and PR runs of the same branch share a group, so only the newest
+  # validation continues. Other branches cannot cancel the scheduled run.
+  group: e2e-logos-delivery-nightly-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    if: github.event_name != 'schedule' || github.repository == 'status-im/status-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run-id: ${{ steps.app.outputs.run-id }}
+      artefact: ${{ steps.app.outputs.artefact }}
+      app-sha: ${{ steps.app.outputs.app-sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Select nightly Linux package
+        id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_RUN_ID: ${{ inputs.run-id }}
+        run: python3 test/e2e/scripts/ci/resolve_delivery_nightly.py
+
+  tests:
+    needs: resolve
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: linux
+      run-id: ${{ needs.resolve.outputs.run-id }}
+      artefact: ${{ needs.resolve.outputs.artefact }}
+      pytest-args: not (keycard or benchmark)
+      backend: logos-delivery
+      waku-release: nightly
+      results-name: e2e-logos-delivery-nightly-results
+      timeout-minutes: 150
+      allow-failure: false
+
+  report:
+    needs: [resolve, tests]
+    # A separate job can report setup failures and timeouts even without JUnit.
+    if: ${{ always() && !cancelled() && needs.resolve.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Test execution owns the workflow result, even if publishing or uploading
+    # this advisory report fails.
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Download test results
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-logos-delivery-nightly-results
+          path: delivery-results
+      - name: Download fleet logs
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-logos-delivery-nightly-fleet
+          path: delivery-results/fleet
+      - name: Report failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_ISSUES: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.report-issues) }}
+          RESOLVE_RESULT: ${{ needs.resolve.result }}
+          TEST_RESULT: ${{ needs.tests.result }}
+          APP_RUN_ID: ${{ needs.resolve.outputs.run-id }}
+          APP_SHA: ${{ needs.resolve.outputs.app-sha }}
+          APP_ARTEFACT: ${{ needs.resolve.outputs.artefact }}
+        run: python3 test/e2e/scripts/ci/report_delivery_nightly.py --results delivery-results --output delivery-report
+      - name: Upload report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logos-delivery-nightly-report
+          path: delivery-report/
+          retention-days: 7
