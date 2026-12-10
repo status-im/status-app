@@ -14,7 +14,7 @@ SplitView {
     id: root
 
     readonly property ChatTextAppearance textAppearance: MessageTextAppearance { theme: root.Theme }
-    readonly property string mentionKey: "0x" + "a".repeat(130)
+    readonly property string mentionKey: "0x04" + "a".repeat(128)
     readonly property var mentionsMap: ({[root.mentionKey]: "robertf.ox.eth"})
     readonly property string statusImage: ModelsData.icons.status
     readonly property string travelImage: "data:image/svg+xml," + encodeURIComponent(

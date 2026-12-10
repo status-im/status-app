@@ -454,7 +454,7 @@ Item {
         // loadText() detects textual mentions and rebuilds them as pills (name resolved from the
         // supplied map); getText() then round-trips back to the same wire text.
         function test_loadText_buildsPillsAndRoundTrips() {
-            const key = "0x" + "a".repeat(130) // a detectable uncompressed key
+            const key = "0x04" + "a".repeat(128) // a detectable uncompressed key
             const names = {}
             names[key] = "Alice"
             names["0x00001"] = "everyone"
@@ -472,6 +472,57 @@ Item {
             compare(b.name, "@everyone")
 
             compare(control.sendableText(), wire)
+        }
+
+        // A pill directly followed by punctuation (#23430 ")", #23380 "'s") is sent as
+        // "@0x…" glued to that text; loading it back must still give pills, not raw keys.
+        function test_mentionFollowedByPunctuation_roundTrips_data() {
+            return [
+                { tag: "closing paren", before: "(", after: ")" },
+                { tag: "apostrophe s", before: "", after: "'s reply" },
+                { tag: "everyone + paren", before: "(", after: ")", everyone: true },
+                { tag: "everyone + apostrophe", before: "", after: "'s", everyone: true },
+            ]
+        }
+        function test_mentionFollowedByPunctuation_roundTrips(data) {
+            const key = data.everyone ? "0x00001" : "0x04" + "c".repeat(128)
+            control.text = ""
+            control.insert(0, data.before)
+            control.insertMention(control.length, "@alice", key)
+            control.insert(control.length, data.after)
+
+            const wire = data.before + "@" + key + data.after
+            compare(control.sendableText(), wire)
+
+            // start from an empty editor, so the pill below comes from loadText() alone
+            control.text = ""
+            tryCompare(mentionsRepeater, "count", 0)
+
+            const names = {}
+            names[key] = "Alice"
+            control.loadText(wire, names)
+            tryCompare(mentionsRepeater, "count", 1)
+            compare(mentionsRepeater.itemAt(0).pubKey, key)
+            compare(mentionsRepeater.itemAt(0).name, "@Alice")
+            compare(control.sendableText(), wire)
+        }
+
+        // An id directly followed by a letter or a digit is plain text (same as in status-go).
+        function test_mentionFollowedByLetterOrDigit_isPlainText_data() {
+            return [
+                { tag: "letters", id: "0x04" + "c".repeat(128), after: "xyz" },
+                { tag: "everyone + letter", id: "0x00001", after: "s" },
+                { tag: "everyone + hex", id: "0x00001", after: "f3a9c" },
+            ]
+        }
+        function test_mentionFollowedByLetterOrDigit_isPlainText(data) {
+            const names = {}
+            names[data.id] = "Alice"
+            const wire = "@" + data.id + data.after
+            control.loadText(wire, names)
+            compare(control.sendableText(), wire)
+            compare(control.text, wire)
+            compare(mentionsRepeater.count, 0)
         }
 
         // Unknown pub keys fall back to the pub key itself; the system tag to "everyone".
@@ -972,7 +1023,7 @@ Item {
         }
 
         function test_mentionsDisabled_loadTextKeepsTextualMentions() {
-            const key = "0x" + "a".repeat(130)
+            const key = "0x04" + "a".repeat(128)
             const names = {}
             names[key] = "Alice"
             const wire = "hi @" + key + " and @0x00001 done"
