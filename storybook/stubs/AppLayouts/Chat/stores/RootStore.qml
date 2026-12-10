@@ -98,10 +98,23 @@ QtObject {
         return sendMessageHandler ? sendMessageHandler(chatId, text, replyId, files, startNewThread, name) : false
     }
 
-    // Images are sent from their sources as they are; tests can set `rejectedImages`.
+    // Images are sent from their sources as they are; tests can set `rejectedImages`, and
+    // `deferImagePreparation` to finish preparations later with `completeImagePreparation`.
     property var rejectedImages: []
+    property bool deferImagePreparation: false
+    property var pendingImagePreparations: []
     function prepareImages(fileUrlsAndSources, callback) {
-        callback(fileUrlsAndSources.map(file => file.toString()).filter(file => !rejectedImages.includes(file)))
+        const finish = () => callback(fileUrlsAndSources.map(file => file.toString())
+                                                        .filter(file => !rejectedImages.includes(file)))
+        if (deferImagePreparation)
+            pendingImagePreparations = pendingImagePreparations.concat(finish)
+        else
+            finish()
+    }
+    function completeImagePreparation(index) {
+        const finish = pendingImagePreparations[index]
+        pendingImagePreparations = pendingImagePreparations.filter((_, i) => i !== index)
+        finish()
     }
 
     property var sentStickers: []
