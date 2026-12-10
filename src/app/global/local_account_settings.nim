@@ -47,6 +47,8 @@ const LSS_KEY_SHOW_DELETE_THREAD_WARNING* = "showDeleteThreadWarning"
 const DEFAULT_SHOW_DELETE_THREAD_WARNING = true
 const LSS_KEY_TERMS_BANNER_DISMISSED* = "termsBannerDismissed"
 const DEFAULT_TERMS_BANNER_DISMISSED = false
+const LSS_KEY_CHAT_LIST_EMPTY* = "chatListEmpty"
+const DEFAULT_CHAT_LIST_EMPTY = false
 const LSS_KEY_ACTIVE_SECTION* = "activeSection"
 const DEFAULT_ACTIVE_SECTION = ""
 const LAST_SECTION_CHAT = "LastSectionChat"
@@ -583,6 +585,19 @@ QtObject:
     write = setTermsBannerDismissed
     notify = termsBannerDismissedChanged
 
+  # As the messenger last saw it: known at a start before the chats are loaded
+  proc chatListEmptyChanged*(self: LocalAccountSettings) {.signal.}
+  proc getChatListEmpty*(self: LocalAccountSettings): bool {.slot.} =
+    getSettingsProp[bool](self, LSS_KEY_CHAT_LIST_EMPTY, newQVariant(DEFAULT_CHAT_LIST_EMPTY))
+  proc setChatListEmpty*(self: LocalAccountSettings, value: bool) {.slot.} =
+    setSettingsProp(self, LSS_KEY_CHAT_LIST_EMPTY, newQVariant(value)):
+      self.chatListEmptyChanged()
+
+  QtProperty[bool] chatListEmpty:
+    read = getChatListEmpty
+    write = setChatListEmpty
+    notify = chatListEmptyChanged
+
   proc showDeleteThreadWarningChanged*(self: LocalAccountSettings) {.signal.}
   proc getShowDeleteThreadWarning*(self: LocalAccountSettings): bool {.slot.} =
     getSettingsProp[bool](self, LSS_KEY_SHOW_DELETE_THREAD_WARNING, newQVariant(DEFAULT_SHOW_DELETE_THREAD_WARNING))
@@ -902,6 +917,7 @@ QtObject:
       of LSS_KEY_SHOW_DELETE_MESSAGE_WARNING: self.showDeleteMessageWarningChanged()
       of LSS_KEY_SHOW_DELETE_THREAD_WARNING: self.showDeleteThreadWarningChanged()
       of LSS_KEY_TERMS_BANNER_DISMISSED: self.termsBannerDismissedChanged()
+      of LSS_KEY_CHAT_LIST_EMPTY: self.chatListEmptyChanged()
       of LSS_KEY_ACTIVE_SECTION: self.activeSectionChanged()
       of LSS_KEY_OPEN_LINKS_IN_STATUS: self.openLinksInStatusChanged()
       of LSS_KEY_SHOULD_SHOW_FAVORITES_BAR: self.shouldShowFavoritesBarChanged()
@@ -938,6 +954,8 @@ QtObject:
     self.quitOnCloseChanged()
     self.showDeleteMessageWarningChanged()
     self.showDeleteThreadWarningChanged()
+    self.chatListEmptyChanged()
+    self.termsBannerDismissedChanged()
     self.activeSectionChanged()
     self.openLinksInStatusChanged()
     self.shouldShowFavoritesBarChanged()
