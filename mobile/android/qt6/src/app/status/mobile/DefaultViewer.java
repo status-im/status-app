@@ -26,16 +26,22 @@ import java.util.List;
 public final class DefaultViewer {
     private static final String TAG = "StatusDefaultViewer";
 
+    // The Opened File the system was last asked about; it comes back when the user picks Status.
+    private static volatile Uri offeredFile;
+
     private DefaultViewer() {}
 
-    /** See {@link DefaultViewerRules#state}; "" for a type Status does not claim. Called from Qt via JNI. */
-    public static String state(Context ctx, String mimeType) {
+    /**
+     * See {@link DefaultViewerRules#state}; "" for a type Status does not claim.
+     * fileUrl is the Opened File on show, or "". Called from Qt via JNI.
+     */
+    public static String state(Context ctx, String mimeType, String fileUrl) {
         if (!DefaultViewerRules.isType(mimeType)) {
             return "";
         }
         try {
             PackageManager pm = ctx.getPackageManager();
-            Intent view = viewIntent(ctx, mimeType);
+            Intent view = askIntent(ctx, pm, mimeType, fileUrl);
             ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
             if (chosen == null || chosen.activityInfo == null) {
                 return DefaultViewerRules.state(ctx.getPackageName(), null, false, null);
@@ -51,15 +57,16 @@ public final class DefaultViewer {
 
     /**
      * Asks the system which app opens the type. False when it would not ask:
-     * an app opens the type already. Called from Qt via JNI.
+     * an app opens the type already. fileUrl is the Opened File on show, or "".
+     * Called from Qt via JNI.
      */
-    public static boolean offer(Activity activity, String mimeType) {
+    public static boolean offer(Activity activity, String mimeType, String fileUrl) {
         if (!DefaultViewerRules.isType(mimeType)) {
             return false;
         }
         try {
             PackageManager pm = activity.getPackageManager();
-            Intent view = viewIntent(activity, mimeType);
+            Intent view = askIntent(activity, pm, mimeType, fileUrl);
             ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
             if (chosen == null || chosen.activityInfo == null) {
                 return false;
@@ -67,8 +74,15 @@ public final class DefaultViewer {
             if (isCandidate(pm, view, chosen)) {
                 return false;
             }
-            writeProbe(activity, DefaultViewerRules.probeName(mimeType));
-            activity.startActivity(view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            if (isOwn(activity, view.getData())) {
+                writeProbe(activity, DefaultViewerRules.probeName(mimeType));
+                view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                offeredFile = null;
+            } else {
+                // Another app's file: Status cannot pass its read access on.
+                offeredFile = view.getData();
+            }
+            activity.startActivity(view);
             return true;
         } catch (ActivityNotFoundException | SecurityException | IOException e) {
             Log.w(TAG, "could not offer the default viewer: " + e.getClass().getSimpleName());
@@ -82,15 +96,10 @@ public final class DefaultViewer {
         try {
             PackageManager pm = ctx.getPackageManager();
             for (String type : DefaultViewerRules.TYPES) {
-                Intent view = viewIntent(ctx, type);
-                ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
-                if (chosen == null || chosen.activityInfo == null
-                        || !ctx.getPackageName().equals(chosen.activityInfo.packageName)) {
-                    continue;
-                }
-                int candidates = pm.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY).size();
-                if (DefaultViewerRules.opensByChoice(ctx.getPackageName(),
-                        chosen.activityInfo.packageName, candidates)) {
+                // The choice holds for the apps of the file it was made with: the probe's or a media file's.
+                if (opensByChoice(ctx, pm, viewIntent(ctx, type))
+                        || opensByChoice(ctx, pm, new Intent(Intent.ACTION_VIEW)
+                                .setDataAndType(Uri.parse(DefaultViewerRules.mediaUri(type)), type))) {
                     own.add(type);
                 }
             }
@@ -98,6 +107,15 @@ public final class DefaultViewer {
             Log.w(TAG, "could not list the default types: " + e.getClass().getSimpleName());
         }
         return own.toArray(new String[0]);
+    }
+
+    private static boolean opensByChoice(Context ctx, PackageManager pm, Intent view) {
+        ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
+        if (chosen == null || chosen.activityInfo == null) {
+            return false;
+        }
+        int candidates = pm.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY).size();
+        return DefaultViewerRules.opensByChoice(ctx.getPackageName(), chosen.activityInfo.packageName, candidates);
     }
 
     /**
@@ -123,8 +141,43 @@ public final class DefaultViewer {
         return false;
     }
 
-    /** True for a probe, which comes back to us when the user picks Status. */
+    /**
+     * What the system says about the type, for the log: who opens it and which
+     * apps it chooses from, for the probe and for the Opened File. Called from Qt via JNI.
+     */
+    public static String report(Context ctx, String mimeType, String fileUrl) {
+        if (!DefaultViewerRules.isType(mimeType)) {
+            return "";
+        }
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            Intent probe = viewIntent(ctx, mimeType);
+            StringBuilder report = new StringBuilder("type=").append(mimeType)
+                    .append(" sdk=").append(android.os.Build.VERSION.SDK_INT)
+                    .append(" device=").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+                    .append(" | probe: ").append(describe(pm, probe));
+            Uri file = contentUri(fileUrl);
+            if (file != null) {
+                Intent real = new Intent(Intent.ACTION_VIEW).setDataAndType(file, mimeType);
+                report.append(" | file(").append(file.getAuthority()).append("): ")
+                        .append(DefaultViewerRules.sameApps(candidates(pm, probe), candidates(pm, real))
+                                ? "the same apps" : describe(pm, real))
+                        .append(" | asks=").append(isOwn(ctx, askIntent(ctx, pm, mimeType, fileUrl).getData())
+                                ? "probe" : "file");
+            }
+            return report.toString();
+        } catch (RuntimeException e) {
+            return "type=" + mimeType + " failed: " + e.getClass().getSimpleName();
+        }
+    }
+
+    /** True for a file the system was asked about, which comes back to us when the user picks Status. */
     static boolean isProbe(Context ctx, Uri uri) {
+        Uri offered = offeredFile;
+        if (offered != null && offered.equals(uri)) {
+            offeredFile = null;
+            return true;
+        }
         Uri probe = probeUri(ctx, "Status.pdf");
         String path = probe.getPath();
         String dir = path == null ? "" : path.substring(0, path.lastIndexOf('/'));
@@ -134,6 +187,47 @@ public final class DefaultViewer {
     private static Intent viewIntent(Context ctx, String mimeType) {
         return new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(probeUri(ctx, DefaultViewerRules.probeName(mimeType)), mimeType);
+    }
+
+    // The system keeps "Always" with the apps it chose from and drops it when a
+    // file brings another app in. So it is asked about the Opened File when
+    // that file's apps differ from the probe's.
+    private static Intent askIntent(Context ctx, PackageManager pm, String mimeType, String fileUrl) {
+        Intent probe = viewIntent(ctx, mimeType);
+        Uri file = contentUri(fileUrl);
+        if (file == null || isOwn(ctx, file)) {
+            return probe;
+        }
+        Intent real = new Intent(Intent.ACTION_VIEW).setDataAndType(file, mimeType);
+        return DefaultViewerRules.sameApps(candidates(pm, probe), candidates(pm, real)) ? probe : real;
+    }
+
+    private static Uri contentUri(String fileUrl) {
+        if (fileUrl == null || !fileUrl.startsWith("content://")) {
+            return null;
+        }
+        return Uri.parse(fileUrl);
+    }
+
+    private static boolean isOwn(Context ctx, Uri uri) {
+        return uri != null && (ctx.getPackageName() + ".qtprovider").equalsIgnoreCase(uri.getAuthority());
+    }
+
+    private static List<String> candidates(PackageManager pm, Intent view) {
+        List<String> names = new ArrayList<>();
+        for (ResolveInfo candidate : pm.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY)) {
+            if (candidate.activityInfo != null) {
+                names.add(candidate.activityInfo.packageName + "/" + candidate.activityInfo.name);
+            }
+        }
+        return names;
+    }
+
+    private static String describe(PackageManager pm, Intent view) {
+        ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
+        String opens = chosen == null || chosen.activityInfo == null
+                ? "nobody" : chosen.activityInfo.packageName + "/" + chosen.activityInfo.name;
+        return "opens=" + opens + " apps=" + candidates(pm, view);
     }
 
     private static Intent appSettings(String packageName) {

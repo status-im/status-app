@@ -25,6 +25,17 @@ Item {
         name: "MobileSettingsMenu"
         when: windowShown
 
+        function test_rowsThatDoNotFitScrollInsteadOfLeavingTheSheet() {
+            const menu = createTemporaryObject(menuComponent, root)
+            menu.open()
+            tryCompare(menu, "opened", true)
+            const rows = findChild(menu.contentItem, "menuRows")
+            menu.height = rows.implicitHeight / 2
+            tryVerify(() => menu.contentItem.height < rows.implicitHeight)
+            compare(rows.height, rows.implicitHeight)
+            compare(menu.contentItem.contentHeight, rows.implicitHeight)
+        }
+
         function test_savingAFileIsOfferedOnlyForAnOpenedFile() {
             const menu = createTemporaryObject(menuComponent, root)
             menu.open()

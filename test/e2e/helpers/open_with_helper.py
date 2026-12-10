@@ -42,15 +42,26 @@ def open_with_status(path: Path) -> None:
 
 @allure.step('Hand {path} to the running Status')
 def open_via_running_instance(aut, path: Path) -> None:
+    _run_second_instance(aut, f'--uri={file_uri(path)}')
+
+
+@allure.step('Hand {path} to the running Status, as a file manager does')
+def open_via_file_manager(aut, path: Path) -> None:
+    """A local file arrives as its bare path: a .desktop entry's %U on Linux,
+    the "%1" of the registered open command on Windows."""
+    _run_second_instance(aut, str(path))
+
+
+def _run_second_instance(aut, argument: str) -> None:
     command = [
         str(aut.path),
         f'--datadir={aut.app_data}',
-        f'--uri={file_uri(path)}',
         f'--LOG_LEVEL={configs.testpath.LOG_LEVEL}',
+        argument,
     ]
     env = os.environ.copy()
     env.pop('QT_QPA_GENERIC_PLUGINS', None)
-    LOG.info('Second instance argv: %s', command)
+    LOG.info('Second instance argv: %d parts', len(command))
     with open(configs.AUT_LOG_FILE, 'ab') as log:
         try:
             completed = subprocess.run(

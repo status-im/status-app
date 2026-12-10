@@ -1470,7 +1470,11 @@ Item {
         browserEnabled: d.isBrowserEnabled
         thirdpartyServicesEnabled: appMain.rootStore.thirdpartyServicesEnabled
         browserFn: () => browserLayoutContainer
-        showBrowserFn: () => globalConns.onAppSectionBySectionTypeChanged(Constants.appSection.browser)
+        showBrowserFn: () => {
+            globalConns.onAppSectionBySectionTypeChanged(Constants.appSection.browser)
+            // A sidebar left open would cover the file.
+            sidebar.close()
+        }
         releaseFn: fileUrl => SystemUtils.releaseOpenedFileUrl(fileUrl)
         notifyFn: message => Global.displayToastMessage(message, "", "info", false,
                                                         Constants.ephemeralNotificationType.normal, "")

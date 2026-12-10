@@ -55,6 +55,20 @@ final class DefaultViewerRules {
         return ownPackage.equals(chosenPackage) && candidates > 1;
     }
 
+    /** Whether the system chooses from the same apps for two files, in any order. */
+    static boolean sameApps(List<String> apps, List<String> otherApps) {
+        return new java.util.HashSet<>(apps).equals(new java.util.HashSet<>(otherApps));
+    }
+
+    /** Where the system's media store keeps files of the type: the address a gallery or a file manager hands over. */
+    static String mediaUri(String mimeType) {
+        String type = mimeType == null ? "" : mimeType.toLowerCase(Locale.ROOT);
+        String kind = type.startsWith("image/") ? "images/media"
+                : type.startsWith("video/") ? "video/media"
+                : type.startsWith("audio/") ? "audio/media" : "file";
+        return "content://media/external/" + kind + "/0";
+    }
+
     /** The probe's file name for a type Status claims, else null. */
     static String probeName(String mimeType) {
         if (!isType(mimeType)) {

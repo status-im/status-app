@@ -3,8 +3,22 @@ import QtTest
 
 import AppLayouts.Browser
 
+import utils
+
 Item {
     id: root
+
+    // Keeps the user's answers in memory.
+    Component {
+        id: preferencesComponent
+
+        BrowserPreferencesStoreBase {
+            property var values: ({})
+
+            function put(category, key, value) { values[category + "/" + key] = String(value) }
+            function get(category, key) { return values[category + "/" + key] ?? "" }
+        }
+    }
 
     Component {
         id: offerComponent
@@ -13,16 +27,16 @@ Item {
             // What the platform says about a type, else about every type.
             property var platform: ({})
             property string platformAll: "none"
-            property bool wanted: true
             property var offers: []
-            property int dismissals: 0
+            property var confirmations: []
+
+            appVersion: "2.40.1"
 
             fileTypeFn: file => ({ pdf: "application/pdf", png: "image/png", mp3: "audio/mpeg",
                                    html: "text/html" })[file.split(".").pop()] ?? ""
             defaultViewerFn: type => platform[type] ?? platformAll
             offerFn: type => { offers = offers.concat([type]); return true }
-            suggestedFn: () => wanted
-            dismissFn: () => { dismissals++; wanted = false }
+            onConfirmed: typeName => { confirmations = confirmations.concat([typeName]) }
         }
     }
 
@@ -35,8 +49,21 @@ Item {
     TestCase {
         name: "DefaultViewerOffer"
 
+        // wanted, neverAskedFormats and postponedRelease are what the user answered before.
         function makeOffer(props) {
-            return createTemporaryObject(offerComponent, root, props ?? {})
+            const rest = Object.assign({}, props)
+            const preferences = createTemporaryObject(preferencesComponent, root)
+            if (rest.wanted !== undefined)
+                preferences.setSuggestDefaultViewer(rest.wanted)
+            for (const format of rest.neverAskedFormats ?? [])
+                preferences.addDefaultViewerNeverAsked(format)
+            if (rest.postponedRelease)
+                preferences.setDefaultViewerPostponedRelease(rest.postponedRelease)
+            delete rest.wanted
+            delete rest.neverAskedFormats
+            delete rest.postponedRelease
+            rest.preferences = preferences
+            return createTemporaryObject(offerComponent, root, rest)
         }
 
         // The desktop has no default viewer to offer.
@@ -45,13 +72,24 @@ Item {
             compare(offer.defaultViewerFn("application/pdf"), "")
             compare(offer.offerFn("application/pdf"), false)
             compare(offer.fileTypeFn("file:///tmp/report.pdf"), "")
-            compare(offer.suggestedFn(), true)
+            compare(offer.preferences.getSuggestDefaultViewer(), true)
         }
 
         function test_offeredWhileAFileShowsAndAndroidAsksEachTime() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
             verify(offer.shown)
             compare(offer.typeName, "PDFs")
+        }
+
+        // The system keeps the choice with the apps that file brought in.
+        function test_theSystemIsAskedAboutTheFileOnShow() {
+            const offer = makeOffer({ openedFile: "" })
+            const asked = []
+            offer.defaultViewerFn = (type, file) => { asked.push("state " + file); return "none" }
+            offer.offerFn = (type, file) => { asked.push("offer " + file); return true }
+            offer.openedFile = "content://media/doc/report.pdf"
+            offer.accept()
+            compare(asked, ["state content://media/doc/report.pdf", "offer content://media/doc/report.pdf"])
         }
 
         // When the system shows nothing, the user can choose again.
@@ -109,18 +147,91 @@ Item {
             verify(!offer.shown)
         }
 
-        function test_dismissingHidesTheOfferForEveryTypeAndTellsTheHost() {
+        function test_neverAskHidesTheOfferForThatTypeOnlyAndTellsTheHost() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
-            offer.dismiss()
+            offer.neverAsk()
             verify(!offer.shown)
-            compare(offer.dismissals, 1)
+            compare(offer.preferences.getDefaultViewerNeverAsked(), ["application/pdf"])
+            verify(offer.preferences.getSuggestDefaultViewer())
+            offer.openedFile = "content://media/doc/photo.png"
+            verify(offer.shown)
+            offer.openedFile = "content://media/doc/report.pdf"
+            verify(!offer.shown)
+        }
+
+        function test_neverAskedTypeStaysHiddenInALaterRun() {
+            const offer = makeOffer({ neverAskedFormats: ["application/pdf"],
+                                      openedFile: "content://media/doc/report.pdf" })
+            verify(!offer.shown)
+        }
+
+        // audio/mp3 and audio/mpeg are one format to the user.
+        function test_neverAskCoversEverySpellingOfTheFormat() {
+            const offer = makeOffer({ neverAskedFormats: ["audio/mpeg"] })
+            offer.fileTypeFn = file => "audio/mp3"
+            offer.openedFile = "content://media/doc/song.mp3"
+            compare(offer.typeName, "MP3 audio")
+            verify(!offer.shown)
+        }
+
+        function test_laterHidesTheOfferForEveryTypeAndTellsTheHostTheRelease() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.postpone()
+            verify(!offer.shown)
+            compare(offer.preferences.getDefaultViewerPostponedRelease(), "2.40")
+            compare(offer.preferences.getDefaultViewerNeverAsked(), [])
             offer.openedFile = "content://media/doc/photo.png"
             verify(!offer.shown)
         }
 
+        function test_laterHoldsThroughPatchReleases() {
+            const offer = makeOffer({ postponedRelease: "2.40", appVersion: "2.40.3",
+                                      openedFile: "content://media/doc/report.pdf" })
+            verify(!offer.shown)
+        }
+
+        function test_offeredAgainAfterAMajorUpgrade() {
+            const offer = makeOffer({ postponedRelease: "2.39", appVersion: "2.40.0",
+                                      openedFile: "content://media/doc/report.pdf" })
+            verify(offer.shown)
+        }
+
+        // A build whose version names no release cannot tell an upgrade.
+        function test_laterHoldsForTheRunWhenTheVersionNamesNoRelease() {
+            const offer = makeOffer({ appVersion: "abc1234", openedFile: "content://media/doc/report.pdf" })
+            offer.postpone()
+            verify(!offer.shown)
+            compare(offer.preferences.getDefaultViewerPostponedRelease(), "")
+            offer.refresh()
+            verify(!offer.shown)
+        }
+
+        function test_turningTheOfferBackOnForgetsNeverAskAndLater() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.neverAsk()
+            offer.openedFile = "content://media/doc/photo.png"
+            offer.postpone()
+            verify(!offer.shown)
+            offer.preferences.setSuggestDefaultViewer(false)
+            offer.preferences.setSuggestDefaultViewer(true)
+            offer.refresh()
+            verify(offer.shown)
+            offer.openedFile = "content://media/doc/report.pdf"
+            verify(offer.shown)
+        }
+
+        function test_turningTheOfferOffKeepsNeverAskAndLater() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.neverAsk()
+            offer.postpone()
+            offer.preferences.setSuggestDefaultViewer(false)
+            compare(offer.preferences.getDefaultViewerNeverAsked(), ["application/pdf"])
+            compare(offer.preferences.getDefaultViewerPostponedRelease(), "2.40")
+        }
+
         function test_readsTheUsersChoiceAgainOnRefresh() {
             const offer = makeOffer({ wanted: false, openedFile: "content://media/doc/report.pdf" })
-            offer.wanted = true
+            offer.preferences.setSuggestDefaultViewer(true)
             offer.refresh()
             verify(offer.shown)
         }
@@ -130,7 +241,8 @@ Item {
             offer.accept()
             compare(offer.offers, ["application/pdf"])
             verify(!offer.shown)
-            compare(offer.dismissals, 0)
+            compare(offer.preferences.getDefaultViewerNeverAsked(), [])
+            compare(offer.preferences.getDefaultViewerPostponedRelease(), "")
         }
 
         function test_stillOffersAnotherTypeAfterAnAnswer() {
@@ -140,38 +252,41 @@ Item {
             verify(offer.shown)
         }
 
-        function test_confirmsWhenStatusOpensTheTypeAfterTheOffer() {
+        function test_confirmsOnceWhenStatusOpensTheTypeAfterTheOffer() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
             offer.accept()
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
             offer.platformAll = "self"
             offer.refresh()
-            verify(offer.confirmed)
+            compare(offer.confirmations, ["PDFs"])
+            verify(!offer.shown)
+            offer.refresh()
+            compare(offer.confirmations, ["PDFs"])
+        }
+
+        function test_confirmsOnceWhenTheTypeShowsAgainAfterAnotherType() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.accept()
+            offer.platform = { "application/pdf": "self" }
+            offer.refresh()
+            compare(offer.confirmations, ["PDFs"])
+            offer.openedFile = "content://media/doc/photo.png"
+            offer.openedFile = "content://media/doc/report.pdf"
+            compare(offer.confirmations, ["PDFs"])
             verify(!offer.shown)
         }
 
-        function test_confirmationGoesOnceAcknowledged() {
+        function test_noConfirmationWhenTheUserPickedNoApp() {
             const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
             offer.accept()
-            offer.platformAll = "self"
             offer.refresh()
-            offer.acknowledge()
-            verify(!offer.confirmed)
-        }
-
-        function test_confirmationStaysWithItsType() {
-            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
-            offer.accept()
-            offer.platformAll = "self"
-            offer.refresh()
-            offer.openedFile = "content://media/doc/photo.png"
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
         }
 
         function test_noConfirmationWhenStatusAlreadyOpenedTheType() {
             const offer = makeOffer({ platformAll: "self", openedFile: "content://media/doc/report.pdf" })
             offer.refresh()
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
         }
 
         function test_noConfirmationForATypeItDidNotAskAbout() {
@@ -179,7 +294,7 @@ Item {
             offer.accept()
             offer.platform = { "image/png": "self" }
             offer.openedFile = "content://media/doc/photo.png"
-            verify(!offer.confirmed)
+            compare(offer.confirmations, [])
         }
 
         function test_asksThePlatformAboutTheShownType() {

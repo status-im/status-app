@@ -288,35 +288,59 @@ QVariantMap SystemUtilsInternal::openedFileInfo(const QString &fileUrl) const
     return Status::OpenedFileIntake::description(fileUrl);
 }
 
-QString SystemUtilsInternal::defaultViewer(const QString &mimeType) const
-{
 #ifdef Q_OS_ANDROID
+namespace {
+QString defaultViewerText(const char *method, const QString &mimeType, const QString &fileUrl)
+{
     QJniObject context = QNativeInterface::QAndroidApplication::context();
     if (!context.isValid())
         return {};
-    return QJniObject::callStaticObjectMethod("app/status/mobile/DefaultViewer", "state",
-                                              "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
-                                              context.object<jobject>(),
-                                              QJniObject::fromString(mimeType).object<jstring>())
+    return QJniObject::callStaticObjectMethod(
+               "app/status/mobile/DefaultViewer", method,
+               "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+               context.object<jobject>(), QJniObject::fromString(mimeType).object<jstring>(),
+               QJniObject::fromString(fileUrl).object<jstring>())
         .toString();
+}
+}
+#endif
+
+QString SystemUtilsInternal::defaultViewer(const QString &mimeType, const QString &fileUrl) const
+{
+#ifdef Q_OS_ANDROID
+    return defaultViewerText("state", mimeType, fileUrl);
 #else
     Q_UNUSED(mimeType)
+    Q_UNUSED(fileUrl)
     return {};
 #endif
 }
 
-bool SystemUtilsInternal::offerDefaultViewer(const QString &mimeType) const
+QString SystemUtilsInternal::defaultViewerReport(const QString &mimeType, const QString &fileUrl) const
+{
+#ifdef Q_OS_ANDROID
+    return defaultViewerText("report", mimeType, fileUrl);
+#else
+    Q_UNUSED(mimeType)
+    Q_UNUSED(fileUrl)
+    return {};
+#endif
+}
+
+bool SystemUtilsInternal::offerDefaultViewer(const QString &mimeType, const QString &fileUrl) const
 {
 #ifdef Q_OS_ANDROID
     QJniObject activity = QNativeInterface::QAndroidApplication::context();
     if (!activity.isValid())
         return false;
     return QJniObject::callStaticMethod<jboolean>("app/status/mobile/DefaultViewer", "offer",
-                                                  "(Landroid/app/Activity;Ljava/lang/String;)Z",
+                                                  "(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)Z",
                                                   activity.object<jobject>(),
-                                                  QJniObject::fromString(mimeType).object<jstring>());
+                                                  QJniObject::fromString(mimeType).object<jstring>(),
+                                                  QJniObject::fromString(fileUrl).object<jstring>());
 #else
     Q_UNUSED(mimeType)
+    Q_UNUSED(fileUrl)
     return false;
 #endif
 }

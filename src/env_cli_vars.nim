@@ -346,6 +346,10 @@ type StatusDesktopConfig = object
     desc: "Sets address for prometheus metrics"
     name: "METRICS_ADDRESS"
     abbr: "metrics-address" .}: string
+  launchArgs* {.
+    argument
+    desc: "Files or links to open, as \"Open with\" passes them"
+    name: "file-or-link" .}: seq[string]
 
 # On macOS the first time when a user gets the "App downloaded from the
 # internet" warning, and clicks the Open button, the OS passes a unique process

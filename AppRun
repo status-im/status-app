@@ -14,6 +14,10 @@ export PATH="${APPDIR}/usr/bin:${PATH}"
 #    file's `Exec=nim_status_client` is rewritten to point at the AppImage.
 #  * StartupWMClass (shipped in nim-status.desktop) must match the WM_CLASS
 #    instance name Qt sets, so the shell can map a running window back here.
+#  * %U hands files and status-app: links to the app. The entry declares no
+#    file type, so Status never becomes the default for one on its own; file
+#    managers offer it in "Open With" among the other applications that take
+#    files.
 #
 # Rewritten on every run, which keeps the entry correct when the AppImage is
 # moved or replaced by a newer version.
@@ -29,14 +33,24 @@ install_desktop_entry() {
 
   [[ -f "${template}" ]] || return 0
   mkdir -p "${apps_dir}" "${icons_dir}" || return 0
-  cp -f "${APPDIR}/status.png" "${icons_dir}/status.png" 2>/dev/null
+  cmp -s "${APPDIR}/status.png" "${icons_dir}/status.png" ||
+    cp -f "${APPDIR}/status.png" "${icons_dir}/status.png" 2>/dev/null
+  # Toolkits trust an icon-theme.cache that is as new as the theme directory.
+  # One older than the icon does not list it; a newer directory makes them
+  # drop it.
+  local theme_dir="${data_dir}/icons/hicolor"
+  local cache="${theme_dir}/icon-theme.cache"
+  if [[ -f "${cache}" && "${icons_dir}/status.png" -nt "${cache}" &&
+        ! "${theme_dir}" -nt "${cache}" ]]; then
+    touch "${theme_dir}" 2>/dev/null
+  fi
 
   local line contents=""
   while IFS= read -r line || [[ -n "${line}" ]]; do
     [[ "${line}" == Exec=* ]] && continue
     contents+="${line}"$'\n'
   done <"${template}"
-  contents+="Exec=\"${APPIMAGE}\""$'\n'
+  contents+="Exec=\"${APPIMAGE}\" %U"$'\n'
 
   # Only write when the entry would actually change; every write wakes the
   # desktop shell's file monitor.
@@ -80,29 +94,6 @@ PCSCD_PIDFILE="/tmp/pcscd/pcscd.pid"
 
 mkdir -p "$(dirname "$PCSCD_PIDFILE")"
 
-# Kill any orphan pcscd from previous runs using saved PID
-if [ -f "$PCSCD_PIDFILE" ]; then
-  OLD_PID=$(cat "$PCSCD_PIDFILE" 2>/dev/null)
-  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-    echo "Killing orphan pcscd process $OLD_PID"
-    kill -9 "$OLD_PID" 2>/dev/null || true
-    sleep 0.2
-  fi
-  rm -f "$PCSCD_PIDFILE"
-fi
-
-# kill any pcscd processes by name as fallback
-pkill -9 pcscd 2>/dev/null || true
-sleep 0.1
-
-rm -rf "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
-mkdir -p "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
-
-# pcscd usbdropdir is compile-time /tmp/pcscd/drivers; the AppImage mount path is random.
-if [ -d "${APPDIR}/usr/lib/pcsc/drivers" ]; then
-  cp -a "${APPDIR}/usr/lib/pcsc/drivers/." "${PCSCD_DRIVERS_DIR}/"
-fi
-
 cleanup_pcscd() {
   if [ -n "$PCSCD_PID" ] && kill -0 "$PCSCD_PID" 2>/dev/null; then
     echo "Killing pcscd process $PCSCD_PID"
@@ -111,8 +102,6 @@ cleanup_pcscd() {
   fi
   rm -f "$PCSCD_PIDFILE"
 }
-
-trap cleanup_pcscd EXIT TERM INT
 
 # Poll until the predicate succeeds or the timeout elapses; poll interval =
 # timeout/20. Timeout is non-fatal (callers tolerate it), hence WARN.
@@ -131,13 +120,56 @@ wait_for() {
   done
 }
 
-echo "starting pcscd with ${APPDIR}/usr/bin/pcscd --foreground --auto-exit &"
-"${APPDIR}/usr/bin/pcscd" --foreground --auto-exit &
-PCSCD_PID=$!
-echo "$PCSCD_PID" >"$PCSCD_PIDFILE"
+# A pcscd started for a Status that is still running is in use: a second
+# launch only hands its files and links to that Status and exits.
+pcscd_in_use() {
+  local pid ppid
+  pid=$(cat "$PCSCD_PIDFILE" 2>/dev/null)
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null || return 1
+  ppid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')
+  [[ -n "$ppid" && "$(ps -o comm= -p "$ppid" 2>/dev/null)" == nim_status_cli* ]]
+}
 
-wait_for "pcscd socket ${PCSCD_SOCKET}" 5 \
-  bash -c "[[ -S '${PCSCD_SOCKET}' ]]" || true
+start_pcscd() {
+  # Kill any orphan pcscd from previous runs using saved PID
+  if [ -f "$PCSCD_PIDFILE" ]; then
+    OLD_PID=$(cat "$PCSCD_PIDFILE" 2>/dev/null)
+    if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+      echo "Killing orphan pcscd process $OLD_PID"
+      kill -9 "$OLD_PID" 2>/dev/null || true
+      sleep 0.2
+    fi
+    rm -f "$PCSCD_PIDFILE"
+  fi
+
+  # kill any pcscd processes by name as fallback
+  pkill -9 pcscd 2>/dev/null || true
+  sleep 0.1
+
+  rm -rf "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
+  mkdir -p "${PCSCD_RUN_DIR}" "${PCSCD_DRIVERS_DIR}"
+
+  # pcscd usbdropdir is compile-time /tmp/pcscd/drivers; the AppImage mount path is random.
+  if [ -d "${APPDIR}/usr/lib/pcsc/drivers" ]; then
+    cp -a "${APPDIR}/usr/lib/pcsc/drivers/." "${PCSCD_DRIVERS_DIR}/"
+  fi
+
+  trap cleanup_pcscd EXIT TERM INT
+
+  echo "starting pcscd with ${APPDIR}/usr/bin/pcscd --foreground --auto-exit &"
+  "${APPDIR}/usr/bin/pcscd" --foreground --auto-exit &
+  PCSCD_PID=$!
+  echo "$PCSCD_PID" >"$PCSCD_PIDFILE"
+
+  wait_for "pcscd socket ${PCSCD_SOCKET}" 5 \
+    bash -c "[[ -S '${PCSCD_SOCKET}' ]]" || true
+}
+
+if pcscd_in_use; then
+  echo "keeping pcscd $(cat "$PCSCD_PIDFILE") of the running Status"
+else
+  start_pcscd
+fi
 
 DEFAULT_LANG=en_US.UTF-8
 if [[ "$LANG" == "C.UTF-8" ]]; then
