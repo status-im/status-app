@@ -8,12 +8,17 @@ import app/modules/main/app_search/controller as search_controller
 import app/modules/main/app_search/module as search_module
 import app/modules/main/app_search/view
 import app/modules/main/app_search/models/[chat_search_model, location_menu_sub_model]
+import app/modules/main/app_search/models/result_model
+import app/modules/main/app_search/models/result_item
 import app/modules/main/app_search/models/[location_menu_model, location_menu_item, location_menu_sub_item]
 import app_service/common/activity_center
+import app_service/common/types
 import app_service/service/message/service as message_service
 import app_service/service/message/dto/[message, thread]
 import app_service/service/chat/service as chat_service
 import app_service/service/chat/dto/chat
+import app_service/service/community/service as community_service
+import app_service/service/contacts/service as contact_service
 
 import app/global/feature_flags
 import app/global/global_singleton
@@ -32,6 +37,7 @@ import app/modules/main/chat_section/chat_content/messages/io_interface as messa
 privateAccess(search_controller.Controller)
 privateAccess(search_module.Module)
 privateAccess(view.View)
+privateAccess(result_model.Model)
 privateAccess(message_service.Service)
 privateAccess(chat_service.Service)
 privateAccess(LocalAccountSettings)
@@ -102,6 +108,35 @@ suite "thread switcher":
       search.setSwitcherOpen(false)
 
 suite "thread content search":
+  test "search keeps contact requests, discord, bridge and image messages":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    const senderKey = "0x0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"
+    const chatId = "search-message-types"
+    chats.chats[chatId] = ChatDto(id: chatId, name: "Alice", active: true, chatType: ChatType.PrivateGroupChat)
+    let module = search_module.newModule(nil, events, contacts, chats, communities, service)
+    defer: module.delete()
+    module.controller.searchTerm = "hello"
+
+    module.onSearchMessagesDone(@[
+      MessageDto(id: "plain", chatId: chatId, `from`: senderKey, contentType: ContentType.Message, text: "plain hello"),
+      MessageDto(id: "request", chatId: chatId, `from`: senderKey, contentType: ContentType.ContactRequest, text: "please add me"),
+      MessageDto(id: "discord", chatId: chatId, `from`: senderKey, contentType: ContentType.DiscordMessage,
+        discordMessage: DiscordMessage(content: "from discord")),
+      MessageDto(id: "bridge", chatId: chatId, `from`: senderKey, contentType: ContentType.BridgeMessage,
+        bridgeMessage: BridgeMessage(content: "from the bridge")),
+      MessageDto(id: "image", chatId: chatId, `from`: senderKey, contentType: ContentType.Image, text: "photo caption"),
+      MessageDto(id: "sticker", chatId: chatId, `from`: senderKey, contentType: ContentType.Sticker, text: "sticker should stay hidden"),
+    ])
+
+    var texts = initHashSet[string]()
+    for item in module.view.searchResultModel().resultList:
+      texts.incl(result_item.content(item))
+    check texts == ["plain hello", "please add me", "from discord", "from the bridge", "photo caption"].toHashSet
+
   test "global search keeps the active parent and thread without scanning other chats":
     if THREADS_ENABLED:
       let events = createEventEmitter()
