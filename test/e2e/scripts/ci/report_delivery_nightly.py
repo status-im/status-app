@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Group nightly UI failures, reusing one issue and deduplicating run attempts."""
 
-import argparse
 from datetime import datetime, timezone
 import hashlib
 import html
@@ -125,8 +124,7 @@ def write_test_summary(results, failures, env):
         summary.write("\n".join(lines) + "\n")
 
 
-def report(results, output, env=os.environ, github_factory=GitHub):
-    output.mkdir(parents=True, exist_ok=True)
+def report(results, env=os.environ):
     summary = {"action": "error", "issue_url": None}
     try:
         run_url = (f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{env['GITHUB_REPOSITORY']}"
@@ -140,7 +138,6 @@ def report(results, output, env=os.environ, github_factory=GitHub):
             # missing results rather than losing the interruption report.
             failures = []
             summary["junit_error"] = "JUnit was incomplete or malformed; inspect the run logs."
-        summary["failed_tests"] = failures
         write_test_summary(results, failures, env)
         failed = (env.get("RESOLVE_RESULT") != "success" or env.get("TEST_RESULT") != "success"
                   or bool(summary.get("junit_error")))
@@ -168,20 +165,11 @@ def report(results, output, env=os.environ, github_factory=GitHub):
                "Inspect the Actions logs and artifacts linked above.\n")
         )
         if len(body) > 60000:
-            body = body[:59000] + f"\n\nTruncated. Full failures are in the report artifact: {run_url}\n"
-        (output / "issue-body.md").write_text(f"# {title}\n\n{body}")
-        if env.get("PUBLISH_ISSUES", "false").lower() != "true":
-            summary["action"] = "dry-run"
-        else:
-            action, url = github_factory(env["GITHUB_REPOSITORY"], env["GH_TOKEN"]).publish(marker, title, body)
-            summary.update(action=action, issue_url=url)
+            body = body[:59000] + f"\n\nTruncated. Full results are in the test artifacts: {run_url}\n"
+        action, url = GitHub(env["GITHUB_REPOSITORY"], env["GH_TOKEN"]).publish(marker, title, body)
+        summary.update(action=action, issue_url=url)
         return summary
-    except Exception as exc:
-        # Do not print API response bodies or tokens in Actions annotations.
-        summary["message"] = f"Reporting failed: {type(exc).__name__}"
-        raise
     finally:
-        (output / "issue-report.json").write_text(json.dumps(summary, indent=2) + "\n")
         if env.get("GITHUB_STEP_SUMMARY"):
             with Path(env["GITHUB_STEP_SUMMARY"]).open("a") as step:
                 step.write(f"Delivery nightly reporting: **{summary['action']}**\n\n")
@@ -189,13 +177,5 @@ def report(results, output, env=os.environ, github_factory=GitHub):
                     step.write(summary["issue_url"] + "\n")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    print(json.dumps(report(args.results, args.output), indent=2))
-
-
 if __name__ == "__main__":
-    main()
+    print(json.dumps(report(Path("delivery-results")), indent=2))

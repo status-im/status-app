@@ -3,16 +3,6 @@ name: e2e Logos Delivery nightly
 on:
   schedule:
     - cron: '17 4 * * *'
-  workflow_dispatch:
-    inputs:
-      run-id:
-        description: 'Optional e2e nightly run ID. Empty selects the latest available Linux package on master.'
-        type: string
-        default: ''
-      report-issues:
-        description: 'Publish failures to GitHub (off for manual validation). Scheduled runs always publish.'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -23,13 +13,9 @@ concurrency:
   group: e2e-logos-delivery-nightly
   cancel-in-progress: false
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
   resolve:
-    if: github.event_name != 'schedule' || github.repository == 'status-im/status-app'
+    if: github.repository == 'status-im/status-app'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -44,7 +30,6 @@ jobs:
         id: app
         env:
           GH_TOKEN: ${{ github.token }}
-          APP_RUN_ID: ${{ inputs.run-id }}
         run: python3 test/e2e/scripts/ci/resolve_delivery_nightly.py
 
   tests:
@@ -95,17 +80,9 @@ jobs:
       - name: Report failures
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISH_ISSUES: ${{ github.event_name == 'schedule' || inputs.report-issues }}
           RESOLVE_RESULT: ${{ needs.resolve.result }}
           TEST_RESULT: ${{ needs.tests.result }}
           APP_RUN_ID: ${{ needs.resolve.outputs.run-id }}
           APP_SHA: ${{ needs.resolve.outputs.app-sha }}
           APP_ARTEFACT: ${{ needs.resolve.outputs.artefact }}
-        run: python3 test/e2e/scripts/ci/report_delivery_nightly.py --results delivery-results --output delivery-report
-      - name: Upload report
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-logos-delivery-nightly-report
-          path: delivery-report/
-          retention-days: 7
+        run: python3 test/e2e/scripts/ci/report_delivery_nightly.py
