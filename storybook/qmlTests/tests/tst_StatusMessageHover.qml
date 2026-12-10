@@ -122,6 +122,22 @@ Item {
             tryCompare(control, "effectiveHovered", false)
         }
 
+        // `highlighted` keeps the hovered look - background and outgoing status - while the
+        // pointer is elsewhere, without reporting a hover.
+        function test_highlightedLooksHovered() {
+            const control = createControl()
+            control.outgoingStatus = StatusMessage.OutgoingStatus.Sent
+            const header = findChild(control, "StatusMessage_header")
+            verify(!!header)
+            const background = control.background.color.toString()
+            verify(!header.showOutgoingStatusLabel)
+
+            control.highlighted = true
+            verify(header.showOutgoingStatusLabel, "the outgoing status shows")
+            verify(control.background.color.toString() !== background, "the background is highlighted")
+            compare(hoverSpy.count, 0, "and no hover is reported")
+        }
+
         // A touch tap must not report hover at all (the synthesized mouse move is suppressed).
         // Note the synthesized hover latches on and does not clear by itself, so this checks that
         // hover never pulses true at any point, not merely that it settled back to false.

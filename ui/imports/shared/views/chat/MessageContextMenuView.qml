@@ -158,11 +158,7 @@ StatusMenu {
         onTriggered: d.closeOnPressOutside = true
     }
 
-    HoverHandler {
-        id: hoverHandler
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onHoveredChanged: root.hoverChanged(hovered)
-    }
+    onPointerHoveredChanged: root.hoverChanged(root.pointerHovered)
 
     Item {
         objectName: "messageContextMenu_singleRowActions"
@@ -204,11 +200,6 @@ StatusMenu {
                 onOpenEmojiPopup: (parent, mouse) => {
                     root.openEmojiPopup(parent, mouse)
                     root.close()
-                }
-
-                HoverHandler {
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onHoveredChanged: root.hoverChanged(hovered)
                 }
             }
 
@@ -398,6 +389,5 @@ StatusMenu {
         icon.width: d.iconSize
         icon.height: d.iconSize
         icon.color: Theme.palette.primaryColor1
-        onHoveredChanged: root.hoverChanged(hovered)
     }
 }

@@ -122,6 +122,9 @@ Menu {
         rippleOrigin: root.rippleOrigin
     }
 
+    // True while a pointer is anywhere over the menu, its items and padding included.
+    readonly property bool pointerHovered: !!root.contentItem?.parent?.hovered
+
     contentItem: StatusScrollView {
         id: scrollView
         padding: 0

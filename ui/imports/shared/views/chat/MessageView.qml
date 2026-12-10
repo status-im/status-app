@@ -1101,6 +1101,8 @@ Loader {
                             root.isBridgeMessage ||
                             root.senderId !== root.prevMessageSenderId || root.prevMessageDeleted
                 isActiveMessage: d.isMessageActive
+                // The hover menu sits outside the message: stay highlighted while it is open.
+                highlighted: d.contextMenuOpenedFromHover
                 leftPadding: root.extraLeftPadding
                 topPadding: showHeader ? Theme.halfPadding : 0
                 bottomPadding: showHeader && d.nextMessageHasHeader ? Theme.halfPadding : 2

@@ -481,6 +481,77 @@ Item {
                    "gap hover must not open a menu on the neighboring message")
         }
 
+        // A message far enough from the top for its hover menu to open above it.
+        function hoverMenuOverMessage(id) {
+            const view = createTemporaryObject(messageViewComp, root, {
+                y: 200,
+                messageId: id,
+                senderId: "0xsender",
+                senderDisplayName: "Sender",
+                unparsedText: "hover me, then my menu"
+            })
+            tryVerify(() => messageViewReady(view), 5000, "MessageView must be ready")
+            mouseMove(root, root.width - 1, root.height - 1)
+            const delegate = hoverMessageDelegate(view)
+            tryVerify(() => hasQuickActionsMenu(view), 3000)
+            const menu = findChild(view, "MessageContextMenuView")
+            return { view, delegate, menu,
+                     actions: findChild(menu.contentItem, "messageContextMenu_singleRowActions") }
+        }
+
+        // A spot on the menu that is not on any of its reactions or buttons.
+        function moveOntoMenuPadding(actions) {
+            mouseMove(actions, 1, actions.height / 2)
+        }
+
+        function test_messageStaysHighlightedWhileThePointerIsOnItsHoverMenu() {
+            const {view, delegate, actions} = hoverMenuOverMessage("msg-highlight")
+            verify(delegate.highlighted, "a message with its hover menu open is highlighted")
+
+            moveOntoMenuPadding(actions)
+            tryVerify(() => !delegate.effectiveHovered, 1000, "the message itself is no longer hovered")
+            wait(600) // past the hover-exit close delay
+            verify(hasQuickActionsMenu(view), "the menu stays open under the pointer")
+            verify(delegate.highlighted, "and its message stays highlighted")
+
+            mouseMove(root, root.width - 1, root.height - 1)
+            tryVerify(() => !hasQuickActionsMenu(view), 2000, "leaving both closes the menu")
+            verify(!delegate.highlighted, "and the highlight goes with it")
+        }
+
+        function test_hoverMenuStaysWhileThePointerMovesAcrossIt() {
+            const {view, actions} = hoverMenuOverMessage("msg-across-menu")
+            const reactions = findChild(actions, "messageContextMenu_reactionsRow")
+            const reply = findChild(actions, "messageContextMenu_replyTo")
+            verify(!!reactions && !!reply)
+
+            // The visible button right after Reply, to find the gap between the two.
+            const next = reply.parent.children
+                .filter(item => item.visible && item.x > reply.x)
+                .sort((a, b) => a.x - b.x)[0]
+            verify(!!next, "a button follows Reply")
+            const gap = next.x - (reply.x + reply.width)
+            verify(gap > 0, "the buttons have a gap between them")
+
+            mouseMove(reactions, reactions.width / 2, reactions.height / 2)
+            wait(600) // past the hover-exit close delay
+            verify(hasQuickActionsMenu(view), "open while on the reactions")
+
+            mouseMove(reply, reply.width / 2, reply.height / 2)
+            tryVerify(() => reply.hovered, 1000)
+            wait(600)
+            verify(hasQuickActionsMenu(view), "open while on a button")
+
+            mouseMove(reply, reply.width + gap / 2, reply.height / 2)
+            tryVerify(() => !reply.hovered, 1000)
+            wait(600)
+            verify(hasQuickActionsMenu(view), "open in the gap between buttons")
+
+            moveOntoMenuPadding(actions)
+            wait(600)
+            verify(hasQuickActionsMenu(view), "open on the menu's padding")
+        }
+
         function cleanup() {
             tryVerify(() => {
                 findChild(root, "pickerStub")?.close()
