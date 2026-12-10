@@ -355,7 +355,7 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_SENDING_FINISHED) do(e: Args):
     let args = SendingFinishedArgs(e)
-    self.delegate.onShareImagesSendFinished(args.chatId, args.sendToken)
+    self.delegate.onShareImagesSendFinished(args.chatId, args.sendToken, args.threadId)
 
   self.events.on(SIGNAL_OS_NOTIFICATION_CLICKED) do(e: Args):
     var args = ClickedNotificationArgs(e)
@@ -632,12 +632,13 @@ proc requestUnfurlUrls*(self: Controller, urls: seq[string]): string =
   self.messageService.asyncUnfurlUrls(urls)
 
 proc sendSharedText*(self: Controller, chatId, text: string, contentType: int, linkPreviews: seq[LinkPreview],
-    paymentRequests: seq[PaymentRequest]) =
+    paymentRequests: seq[PaymentRequest], threadId: string) =
   self.chatService.asyncSendChatMessage(chatId, text, "", contentType, singletonInstance.userProfile.getPreferredName(),
-    linkPreviews, paymentRequests)
+    linkPreviews, paymentRequests, threadId = threadId)
 
 proc sendSharedImages*(self: Controller, chatId: string, imagePaths: seq[string], text: string,
     linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], releaseCachedFiles: bool, sendToken: string,
-    releasePaths: seq[string]) =
+    releasePaths: seq[string], threadId: string) =
   self.chatService.asyncSendImages(chatId, $(%imagePaths), text, "", singletonInstance.userProfile.getPreferredName(),
-    linkPreviews, paymentRequests, releaseCachedFiles = releaseCachedFiles, sendToken = sendToken, releasePaths = releasePaths)
+    linkPreviews, paymentRequests, threadId = threadId, releaseCachedFiles = releaseCachedFiles,
+    sendToken = sendToken, releasePaths = releasePaths)

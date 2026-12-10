@@ -61,8 +61,41 @@ Item {
         }
     }
 
+    Component {
+        id: threadModelComponent
+
+        ListModel {
+            ListElement { chatId: "chat-design-group"; threadId: "z"; name: "First sibling"; archived: false }
+            ListElement { chatId: "channel-general"; threadId: "community"; name: "Community thread"; archived: false }
+            ListElement { chatId: "chat-design-group"; threadId: "a"; name: "Second sibling"; archived: false }
+            ListElement { chatId: "chat-design-group"; threadId: "archived"; name: "Archived"; archived: true }
+            ListElement { chatId: "channel-announcements"; threadId: "locked"; name: "Locked"; archived: false }
+        }
+    }
+
     TestCase {
         name: "RecentPostableDestinationsAdaptorTest"
+
+        function test_threadsStayUnderPostableParentsInSiblingOrder() {
+            const chats = createTemporaryObject(destinationsModelComponent, root)
+            const threads = createTemporaryObject(threadModelComponent, root)
+            const adaptor = createTemporaryObject(testComponent, root,
+                                                  { sourceModel: chats, threadModel: threads })
+            const model = adaptor.model
+            tryCompare(model, "count", 6)
+            compare(ModelUtils.modelToFlatArray(model, "name"),
+                    ["Alice", "Design crew", "First sibling", "Second sibling", "general", "Community thread"])
+            compare(model.get(2).parentChatName, "Design crew")
+            compare(model.get(5).sectionName, "CryptoKitties")
+
+            chats.setProperty(3, "lastOwnMessageTimestamp", 2000)
+            tryVerify(() => model.get(0).chatId === "channel-general")
+            compare(model.get(1).threadId, "community")
+
+            chats.setProperty(1, "canPost", false)
+            tryCompare(model, "count", 3)
+            compare(ModelUtils.modelToFlatArray(model, "threadId"), ["", "community", ""])
+        }
 
         function test_filtersOutNonPostableDestinations() {
             const sourceModel = createTemporaryObject(destinationsModelComponent, root)
