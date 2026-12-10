@@ -59,6 +59,11 @@ Control {
     property bool paymentRequestFeatureEnabled: false
 
     property bool isReply: false
+    // The text segments of the replied-to message, for the owner to resolve
+    // their Status links into replyInlineLinks.
+    readonly property alias replySegments: replyPanel.messageSegments
+    // URL -> resolved link: the reply preview shows them as inline links.
+    property alias replyInlineLinks: replyPanel.inlineLinks
 
     property bool isImage: false
     property bool isEdit: false
@@ -519,12 +524,15 @@ Control {
         return isImage
     }
 
-    function showReplyArea(userName, senderIcon, senderColor, message, contentType, image, album, albumCount, sticker, paymentRequests) {
+    // `message` is the text as sent, markdown with "@0x…" mentions, which
+    // `mentionNames` (pubKey -> display name) names.
+    function showReplyArea(userName, senderIcon, senderColor, message, mentionNames, contentType, image, album, albumCount, sticker, paymentRequests) {
         isReply = true
 
         replyPanel.nameText = userName
         replyPanel.avatarImage = senderIcon
         replyPanel.avatarColor = senderColor
+        replyPanel.mentionsMap = mentionNames ?? {}
         replyPanel.messageText = contentType === Constants.messageContentType.stickerType
                 ? "" : message
 

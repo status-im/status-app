@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 
 import shared.status
+import utils
 
 import AppLayouts.Chat.controls
 import AppLayouts.Chat.stores as ChatStores
@@ -159,6 +160,50 @@ Item {
             item.input.setText("See " + url + " now")
             tryVerify(() => textInput.inlineLinksModel.rowCount() === 1, 2000)
             compare(item.input.getTextWithPublicKeys(), "See " + url + " now")
+        }
+
+        function replyText(item) {
+            return findChild(item.input, "statusChatInputReplyText")
+        }
+
+        // The message replied to shows its Status links as inline links in
+        // the reply preview, resolved apart from the input's.
+        function test_replyPreviewShowsInlineLinks() {
+            const item = createTemporaryObject(helperComponent, root)
+            item.input.showReplyArea("Bob", "", "red", "See " + url + " now", {}, 0)
+            verify(item.input.isReply)
+            compare(item.links.replyResolver.urls, [url])
+            tryVerify(() => item.links.replyResolver.active)
+            compare(item.links.replyResolver.item.urls, [url])
+            tryCompare(replyText(item), "text", "Bob See Status \u203a # general now")
+            verify(!item.links.resolver.active, "the input itself holds no link")
+            compare(item.input.getTextWithPublicKeys(), "")
+
+            // Gone with the reply.
+            item.input.resetReplyArea()
+            verify(!item.links.replyResolver.active)
+        }
+
+        function test_replyPreviewWithoutLinks() {
+            const item = createTemporaryObject(helperComponent, root)
+            item.input.showReplyArea("Bob", "", "red", "plain **text**", {}, 0)
+            verify(!item.links.replyResolver.active)
+            compare(replyText(item).text, "Bob plain text")
+        }
+
+        function test_replyPreviewMention() {
+            const item = createTemporaryObject(helperComponent, root)
+            const key = "0x04" + "b2".repeat(64)
+            item.input.showReplyArea("Bob", "", "red", "@" + key + " see " + url, {[key]: "Alice"}, 0)
+            tryCompare(replyText(item), "text", "Bob @Alice see Status \u203a # general")
+        }
+
+        function test_replyPreviewSticker() {
+            const item = createTemporaryObject(helperComponent, root)
+            item.input.showReplyArea("Bob", "", "red", url, {}, Constants.messageContentType.stickerType,
+                                     "", "", 0, {})
+            verify(!item.links.replyResolver.active)
+            compare(replyText(item).text, "Bob Sticker")
         }
 
         function test_refreshTakesLinksInAtOnce() {
