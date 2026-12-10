@@ -30,6 +30,8 @@ QtObject {
     readonly property bool shareFlowPending: !!internal.mainModuleInst && internal.mainModuleInst.shareFlowPending
     readonly property string activeSectionId: internal.mainModuleInst.activeSection.id
     readonly property int activeSectionType: internal.mainModuleInst.activeSection.sectionType
+    // This start ends in the messenger: known while the section is still the loading one
+    readonly property bool startsInMessenger: !!internal.mainModuleInst && internal.mainModuleInst.startsInMessenger
     property bool localBackupEnabled: false
 
     // TODO: Once RootStore initializes all stores, initialize this property here instead.

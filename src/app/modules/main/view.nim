@@ -27,6 +27,7 @@ QtObject:
       sharePaymentRequestModelVariant: QVariant
       tmpCommunityId: string # shouldn't be used anywhere except in prepareCommunitySectionModuleForCommunityId/getCommunitySectionModule procs
       mainLoaded: bool
+      startsInMessenger: bool
       shareFlowPending: bool
 
   proc activeSectionSet*(self: View, item: SectionItem)
@@ -66,6 +67,20 @@ QtObject:
   QtProperty[bool] mainLoaded:
     read = getMainLoaded
     notify = mainLoadedChanged
+
+  proc startsInMessengerChanged*(self: View) {.signal.}
+  proc getStartsInMessenger(self: View): bool {.slot.} =
+    return self.startsInMessenger
+  proc setStartsInMessenger*(self: View, startsInMessenger: bool) =
+    if self.startsInMessenger == startsInMessenger:
+      return
+    self.startsInMessenger = startsInMessenger
+    self.startsInMessengerChanged()
+
+  ## True when this start ends in the messenger: known before its section exists
+  QtProperty[bool] startsInMessenger:
+    read = getStartsInMessenger
+    notify = startsInMessengerChanged
 
   proc shareFlowPendingChanged*(self: View) {.signal.}
   proc getShareFlowPending(self: View): bool {.slot.} =

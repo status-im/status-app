@@ -702,10 +702,12 @@ method load*[T](
   var activeSection: SectionItem
   var activeSectionId = singletonInstance.localAccountSettings.getActiveSection()
 
-  # Default to Chat section if no active section is set or if the active section is the settings section
-  # or if the active section is the home page section but home page is not enabled
-  if activeSectionId == "" or activeSectionId == SETTINGS_SECTION_ID or
-    (activeSectionId == HOMEPAGE_SECTION_ID and not homePageEnabled):
+  let fallsBackToMessenger = defaultsToMessenger(activeSectionId, homePageEnabled)
+  # Only the personal chat counts: a saved community may be gone by now
+  self.view.setStartsInMessenger(
+    fallsBackToMessenger or activeSectionId == singletonInstance.userProfile.getPubKey()
+  )
+  if fallsBackToMessenger:
     # chat not present on start; will morph into personalChatSectionItem once everything is loaded
     activeSectionId = LOADING_SECTION_ID
 

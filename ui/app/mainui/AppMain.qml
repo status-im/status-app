@@ -1176,6 +1176,10 @@ Item {
             if (!sidebar.slideAnimationRunning)
                 appMain.rootStore.notifySectionTransitionSettled()
         })
+        // A portrait start that ends on the messenger's landing page, as remembered: the chat loader shows it at once
+        readonly property bool startsOnChatLandingPage: appMain.isPortraitMode
+                                                        && appMain.accountSettingsStore.chatListEmpty
+                                                        && appMain.rootStore.startsInMessenger
         readonly property bool isMessagingRelatedSectionType: activeSectionType === Constants.appSection.chat ||
                                                               activeSectionType === Constants.appSection.community
         readonly property bool isWalletRelatedSectionType: activeSectionType === Constants.appSection.wallet ||
@@ -2380,7 +2384,7 @@ Item {
                         case Constants.appSection.homePage:
                             return Constants.appViewStackIndex.homePage
                         case Constants.appSection.loadingSection:
-                            return -1
+                            return d.startsOnChatLandingPage ? Constants.appViewStackIndex.chat : -1
                         case Constants.appSection.chat:
                             return Constants.appViewStackIndex.chat
                         case Constants.appSection.community:
@@ -2498,6 +2502,9 @@ Item {
                         onSupportBotChatRequested: () => {
                             d.goToSupportChatBot()
                         }
+                        onShareOwnProfileRequested: Global.shareProfileDialogRequested(d.myPublicKey)
+                        onTermsOfUseRequested: Global.termsOfUseRequested()
+                        onPrivacyPolicyRequested: Global.privacyPolicyRequested()
                     }
 
                     CommunitiesPortalLoader {
@@ -2727,13 +2734,15 @@ Item {
                     // and paint it from the first frame, even while inactive, so the
                     // overlay is only needed where nothing else paints yet: the
                     // communities portal, and the transient loadingSection while the
-                    // persisted section is restored. A community section whose
+                    // persisted section is restored, unless the chat loader stands
+                    // in for it with the landing page. A community section whose
                     // repeater delegate does not exist yet is left to the
                     // currentIndex fallback, which shows another community's
                     // loader — the right shape, unlike a chat-shaped overlay.
                     active: !appMain.mainReady
                             && (d.activeSectionType === Constants.appSection.communitiesPortal
-                                || d.activeSectionType === Constants.appSection.loadingSection)
+                                || (d.activeSectionType === Constants.appSection.loadingSection
+                                    && !d.startsOnChatLandingPage))
                     sourceComponent: d.activeSectionType === Constants.appSection.communitiesPortal
                                      ? communitiesPortalLoading
                                      : chatLayoutLoading

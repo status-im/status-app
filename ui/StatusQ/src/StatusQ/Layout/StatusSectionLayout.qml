@@ -199,6 +199,17 @@ LayoutChooser {
     }
 
     /*!
+        \qmlmethod StatusSectionLayout::jumpToIndex(int index)
+        Like \l setCurrentIndex(), without the portrait view's slide.
+    */
+    function jumpToIndex(index: int) {
+        // The view first: it follows d.currentIndex with a slide
+        if (d.portrait)
+            d.portrait.jumpToIndex(index)
+        d.currentIndex = index
+    }
+
+    /*!
         \qmlsignal
         This signal is emitted when the back button of the header component
         is pressed.

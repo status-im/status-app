@@ -7,6 +7,12 @@ QtObject {
         showUsersList = show
     }
 
+    property bool chatListEmpty: false
+
+    function setChatListEmpty(empty) {
+        chatListEmpty = empty
+    }
+
     property bool termsBannerDismissed: false
 
     function dismissTermsBanner() {
