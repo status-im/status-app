@@ -83,6 +83,9 @@ Control {
 
     property bool showHeader: true
     property bool isActiveMessage: false
+    // Keeps the message looking hovered (highlight, outgoing status) without affecting hover
+    // tracking, e.g. while a menu opened by hovering the message is under the pointer instead.
+    property bool highlighted: false
     property bool disableHover: false
     property bool disableEmojis: false
     property color overrideBackgroundColor: "transparent"
@@ -164,7 +167,7 @@ Control {
             if (root.editMode)
                 return Theme.palette.baseColor2;
 
-            if (root.effectiveHovered || root.isActiveMessage) {
+            if (d.hoveredLook || root.isActiveMessage) {
                 if (root.hasMention)
                     return Theme.palette.mentionColor3;
                 if (root.isPinned)
@@ -336,7 +339,7 @@ Control {
                             })
                             displayNameClickable: root.profileClickable
                             isMobile: root.isMobile
-                            showOutgoingStatusLabel: root.hovered && !root.isInPinnedPopup
+                            showOutgoingStatusLabel: d.hoveredLook && !root.isInPinnedPopup
                             onClicked: (sender) => root.senderNameClicked(sender)
                             onResendClicked: root.resendClicked()
                         }
@@ -441,7 +444,7 @@ Control {
                             enabled: !root.disableEmojis
                             reactionsModel: root.reactionsModel
                             limitReached: !!root.reactionsModel && root.reactionsModel.ModelCount.count >= root.maxEmojiReactionsPerMessage
-                            messageHighlighted: root.hovered || root.isActiveMessage
+                            messageHighlighted: d.hoveredLook || root.isActiveMessage
 
                             onAddEmojiClicked: (sender, mouse) => root.addReactionClicked(sender, mouse)
                             onToggleReaction: (hexcode) => root.toggleReactionClicked(hexcode)
@@ -517,6 +520,8 @@ Control {
         property bool touchHoverSuppressed: false
         readonly property bool effectiveHovered: (root.hovered || d.textHovered) && !d.touchHoverSuppressed
         onEffectiveHoveredChanged: root.hoverChanged(root.messageId, d.effectiveHovered)
+        // How the message looks while hovered, also kept by `highlighted`.
+        readonly property bool hoveredLook: d.effectiveHovered || root.highlighted
         property bool textHovered
     }
 
