@@ -257,7 +257,7 @@ QtObject:
     pinnedMsgCursor: Table[string, MessageCursor]
     historyGeneration: int
     numOfPinnedMessagesPerChat: Table[string, int] # [chat_id, num_of_pinned_messages]
-    chatThreadsByParentIdByChat: Table[string, Table[string, ThreadDto]]
+    chatThreadsByParentIdByChat: Table[string, OrderedTable[string, ThreadDto]]
     chatThreadListsLoadedChats: HashSet[string]
     chatThreadListsLoadingChats: HashSet[string]
     chatThreadSummariesLoadedChats: HashSet[string]
@@ -296,7 +296,7 @@ QtObject:
     result.msgCursor = initTable[string, MessageCursor]()
     result.threadMsgCursor = initTable[string, MessageCursor]()
     result.pinnedMsgCursor = initTable[string, MessageCursor]()
-    result.chatThreadsByParentIdByChat = initTable[string, Table[string, ThreadDto]]()
+    result.chatThreadsByParentIdByChat = initTable[string, OrderedTable[string, ThreadDto]]()
     result.chatThreadListsLoadedChats = initHashSet[string]()
     result.chatThreadListsLoadingChats = initHashSet[string]()
     result.chatThreadSummariesLoadedChats = initHashSet[string]()
@@ -345,23 +345,30 @@ QtObject:
         self.chatThreadsByParentIdByChat[chatId][thread.parentMessageId], thread)
 
   proc replaceChatThreadsCache(self: Service, chatId: string, threads: seq[ThreadDto]): seq[ThreadDto] =
-    var threadsByParentId = initTable[string, ThreadDto]()
+    var snapshot = initOrderedTable[string, ThreadDto]()
     for thread in threads:
       if thread.parentMessageId.len > 0:
-        let merged = self.mergeCachedThread(chatId, thread)
-        threadsByParentId[thread.parentMessageId] = merged
-        result.add(merged)
-    # A snapshot started before deletion may omit the thread altogether.
-    # Keep tombstones independently of the current list contents.
+        snapshot[thread.parentMessageId] = self.mergeCachedThread(chatId, thread)
+
+    # The chat list appends new threads after existing siblings. Preserve that
+    # order when refreshing the cache so the share picker can use it too.
+    var threadsByParentId = initOrderedTable[string, ThreadDto]()
     for parentId, existing in self.chatThreadsByParentIdByChat.getOrDefault(chatId):
-      if existing.deleted and not threadsByParentId.hasKey(parentId):
+      if snapshot.hasKey(parentId):
+        threadsByParentId[parentId] = snapshot[parentId]
+      elif existing.deleted:
+        # A snapshot started before deletion may omit the tombstone.
         threadsByParentId[parentId] = existing
-        result.add(existing)
+    for parentId, thread in snapshot:
+      if not threadsByParentId.hasKey(parentId):
+        threadsByParentId[parentId] = thread
+
+    result = toSeq(threadsByParentId.values)
     self.chatThreadsByParentIdByChat[chatId] = threadsByParentId
 
   proc cacheThreads(self: Service, chatId: string, threads: seq[ThreadDto]) =
     if not self.chatThreadsByParentIdByChat.hasKey(chatId):
-      self.chatThreadsByParentIdByChat[chatId] = initTable[string, ThreadDto]()
+      self.chatThreadsByParentIdByChat[chatId] = initOrderedTable[string, ThreadDto]()
 
     for thread in threads:
       if thread.parentMessageId.len > 0:
@@ -1369,7 +1376,7 @@ QtObject:
 
       # Updates received after the request began take precedence over its snapshot.
       for chatId in chatIds:
-        var merged = initTable[string, ThreadDto]()
+        var merged = initOrderedTable[string, ThreadDto]()
         for thread in threadsByChat.getOrDefault(chatId):
           merged[thread.parentMessageId] = thread
         let pending = if includeSummaries: self.chatThreadSummariesPendingUpdates.getOrDefault(chatId)

@@ -27,7 +27,7 @@ Control {
 
     readonly property alias count: listView.count
 
-    signal toggleRequested(string chatId)
+    signal toggleRequested(string destinationId)
 
     QtObject {
         id: d
@@ -57,8 +57,9 @@ Control {
                 },
                 FastExpressionFilter {
                     enabled: root.selectedOnly
-                    expression: !!root.selection && root.selection.chatIds.indexOf(model.chatId) !== -1
-                    expectedRoles: ["chatId"]
+                    expression: !!root.selection
+                                && root.selection.contains(root.selection.idFor(model.chatId, model.threadId))
+                    expectedRoles: ["chatId", "threadId"]
                 },
                 AnyOf {
                     enabled: !!root.searchPhrase
@@ -69,11 +70,16 @@ Control {
         }
 
         delegate: ShareDestinationDelegate {
-            objectName: "shareDestinationDelegate_" + chatId
+            required property var model
+
+            readonly property string destinationId: root.selection?.idFor(chatId, threadId) ?? chatId
+            objectName: "shareDestinationDelegate_" + destinationId
             width: ListView.view.width
-            checked: !!root.selection && root.selection.chatIds.indexOf(chatId) !== -1
+            threadId: model.threadId ?? ""
+            parentChatName: model.parentChatName ?? ""
+            checked: !!root.selection && root.selection.contains(destinationId)
             selectable: !root.selection || !root.selection.isFull
-            onToggled: chatId => root.toggleRequested(chatId)
+            onToggled: root.toggleRequested(destinationId)
         }
 
         StatusBaseText {
