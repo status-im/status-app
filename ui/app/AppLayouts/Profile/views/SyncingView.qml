@@ -227,7 +227,7 @@ SettingsContentBase {
                         Layout.fillWidth: true
                         spacing: Theme.halfPadding
 
-                        StatusCheckBox {
+                        StatusSwitch {
                             Layout.fillWidth: true
                             objectName: "enableMessageSyncingCheckBox"
 
