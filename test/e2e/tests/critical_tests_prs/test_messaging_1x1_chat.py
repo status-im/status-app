@@ -1,4 +1,3 @@
-import os
 import random
 import string
 import time
@@ -255,8 +254,4 @@ def test_1x1_chat_add_contact_in_settings(multiple_instances):
             switch_to_aut(aut_one, main_window)
             assert driver.wait_until(lambda: user_two.name in messages_screen.left_panel.get_chats_names,
                                   timeout), f'{chat} is present in chats list'
-
-        # TEMPORARY: remove after validating nightly issue creation and reuse.
-        if os.environ.get('E2E_WAKU_RELEASE') == 'nightly':
-            pytest.fail('INTENTIONAL REPORTING VALIDATION: nightly UI issue creation/reuse test')
 

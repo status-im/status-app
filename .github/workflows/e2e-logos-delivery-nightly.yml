@@ -1,17 +1,6 @@
 name: e2e Logos Delivery nightly
 
 on:
-  push:
-    branches:
-      - ci/logos-delivery-nightly-actions
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - .github/workflows/e2e-logos-delivery-nightly.yml
-      - .github/workflows/e2e.yml
-      - docker-compose.waku.yml
-      - test/e2e/scripts/**
-      - scripts/tests/test_delivery_nightly.py
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
@@ -31,10 +20,8 @@ permissions:
   packages: read
 
 concurrency:
-  # Push and PR runs of the same branch share a group, so only the newest
-  # validation continues. Other branches cannot cancel the scheduled run.
-  group: e2e-logos-delivery-nightly-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  group: e2e-logos-delivery-nightly
+  cancel-in-progress: false
 
 defaults:
   run:
@@ -70,8 +57,6 @@ jobs:
       run-id: ${{ needs.resolve.outputs.run-id }}
       artefact: ${{ needs.resolve.outputs.artefact }}
       pytest-args: not (keycard or benchmark)
-      # TEMPORARY reporting validation: remove to restore the full nightly suite.
-      tests: tests/critical_tests_prs/test_messaging_1x1_chat.py::test_1x1_chat_add_contact_in_settings
       backend: logos-delivery
       waku-release: nightly
       results-name: e2e-logos-delivery-nightly-results
@@ -110,13 +95,7 @@ jobs:
       - name: Report failures
         env:
           GH_TOKEN: ${{ github.token }}
-          # TEMPORARY: enable live publishing for this branch's push validation.
-          # Remove the push clause after verifying issue creation/reuse.
-          PUBLISH_ISSUES: >-
-            ${{ github.event_name == 'schedule' ||
-            (github.event_name == 'workflow_dispatch' && inputs.report-issues) ||
-            (github.event_name == 'push' && github.repository == 'status-im/status-app' &&
-            github.ref == 'refs/heads/ci/logos-delivery-nightly-actions') }}
+          PUBLISH_ISSUES: ${{ github.event_name == 'schedule' || inputs.report-issues }}
           RESOLVE_RESULT: ${{ needs.resolve.result }}
           TEST_RESULT: ${{ needs.tests.result }}
           APP_RUN_ID: ${{ needs.resolve.outputs.run-id }}
