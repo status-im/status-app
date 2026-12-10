@@ -657,6 +657,144 @@ Item {
             fuzzyCompare(item.inlineIconRects[0].rect.x, x - 300, 1)
         }
 
+        // maximumLineCount wraps the text into a few lines, as the chat
+        // input's reply preview shows it, and elides the last one.
+        readonly property string longText: "The quick brown fox jumps over the lazy dog. ".repeat(12)
+
+        function test_linesShortTextStaysOnOneLine() {
+            const oneLine = create("hello world")
+            const item = create("hello world", {maximumLineCount: 3})
+            verify(!item.truncated)
+            compare(item.displayedText, "hello world")
+            compare(item.contentHeight, oneLine.contentHeight)
+        }
+
+        function test_linesWrapAndElideTheLast() {
+            const oneLine = create("hello").contentHeight
+            const item = create(longText, {width: 300, maximumLineCount: 3})
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026"))
+            // Far more than one line holds, far less than the whole text.
+            verify(item.displayedText.length > 2 * create(longText, {width: 300}).displayedText.length)
+            verify(item.displayedText.length < longText.length)
+            fuzzyCompare(item.contentHeight, 3 * oneLine, 2)
+            compare(item.implicitHeight, item.contentHeight)
+        }
+
+        function test_linesFollowTheWidth() {
+            const oneLine = create("hello").contentHeight
+            const text = "The quick brown fox jumps over the lazy dog"
+            const item = create(text, {width: 900, maximumLineCount: 3})
+            compare(item.contentHeight, oneLine)
+            item.width = item.implicitWidth * 0.6
+            verify(!item.truncated)
+            fuzzyCompare(item.contentHeight, 2 * oneLine, 2)
+            item.width = 30
+            verify(item.truncated)
+            fuzzyCompare(item.contentHeight, 3 * oneLine, 2)
+            item.width = 900
+            verify(!item.truncated)
+            compare(item.displayedText, text)
+            compare(item.contentHeight, oneLine)
+        }
+
+        function test_linesTakeTheAppearanceLineHeight() {
+            const oneLine = create("hello").contentHeight
+            const item = create(longText, {width: 300, maximumLineCount: 2, lineHeight: oneLine + 10})
+            fuzzyCompare(item.contentHeight, 2 * (oneLine + 10), 2)
+            item.appearance.lineHeight = oneLine + 20
+            fuzzyCompare(item.contentHeight, 2 * (oneLine + 20), 2)
+        }
+
+        function test_linesOfALongTextAreCut() {
+            const item = create("word ".repeat(400), {width: 2000, maximumLineCount: 3})
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026"))
+        }
+
+        function test_linesStartAtTheRightWhenRightToLeft() {
+            const item = create("هذا رد طويل بما يكفي بحيث يجب على المعاينة قطعه وإضافة علامة الحذف في نهايته ".repeat(3),
+                                {width: 240, color: "red", maximumLineCount: 3})
+            verify(item.truncated)
+            const ink = inkExtent(item)
+            verify(ink.right > item.width - 6, `right edge ${ink.right}`)
+        }
+
+        function test_linesPlaceInlineLinkIcons() {
+            const label = "Status \u203a general"
+            const link = {text: label, href: "https://status.app/cc/x", mention: true, inlineIconOffsets: [0]}
+            const item = create("", {width: 300, maximumLineCount: 3})
+            item.segments = [link, {text: " " + "filler ".repeat(6)}, link]
+            verify(!item.truncated)
+            compare(item.inlineIconCount, 2)
+            const rects = item.inlineIconRects
+            // The first on the first line, the second lines below.
+            verify(rects[0].rect.y < create("hello").contentHeight)
+            verify(rects[1].rect.y > rects[0].rect.y + rects[0].rect.height)
+            for (const placement of rects)
+                verify(placement.rect.y + placement.rect.height <= item.height + 0.5)
+
+            // Cut off with the line it is on, and back.
+            const line = Math.floor(rects[1].rect.y / create("hello").contentHeight)
+            verify(line >= 1)
+            item.maximumLineCount = line
+            verify(item.truncated)
+            compare(item.inlineIconCount, 1)
+            item.maximumLineCount = 3
+            compare(item.inlineIconCount, 2)
+        }
+
+        function test_linesBackToOne() {
+            const item = create(longText, {width: 300, maximumLineCount: 3})
+            const lines = item.contentHeight
+            item.maximumLineCount = 1
+            verify(item.contentHeight < lines / 2)
+            compare(item.contentHeight, create(longText, {width: 300}).contentHeight)
+            compare(item.displayedText, create(longText, {width: 300}).displayedText)
+        }
+
+        // The trailing text is never elided: the ellipsis goes before it.
+        function test_trailingText_data() {
+            return [{tag: "one line", lines: 1}, {tag: "three lines", lines: 3}]
+        }
+
+        function test_trailingText(data) {
+            const item = create("hello", {maximumLineCount: data.lines, trailingText: "2 Images"})
+            verify(!item.truncated)
+            compare(item.displayedText, "hello 2 Images")
+            compare(item.text, "hello 2 Images")
+
+            item.segments = MarkdownUtils.toChatTextSegments(longText, {})
+            item.width = 300
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026 2 Images"), item.displayedText)
+            verify(item.text.endsWith(" 2 Images"))
+
+            item.segments = []
+            compare(item.displayedText, "2 Images")
+            compare(item.text, "2 Images")
+
+            item.trailingText = ""
+            compare(item.displayedText, "")
+        }
+
+        function test_trailingTextAfterTheEditedMarker() {
+            const item = create("hello", {edited: true, trailingText: "Sticker"})
+            compare(item.displayedText, "hello (edited) Sticker")
+        }
+
+        function test_trailingTextInTheMarkerColour() {
+            const item = create("", {width: 300, color: "black", editedMarkerColor: "red"})
+            item.trailingText = "WWWW"
+            verify(colorPixels(grabImage(item), Qt.color("red")) > 2)
+        }
+
+        function test_trailingTextAfterACutText() {
+            const item = create("word ".repeat(400), {width: 2000, trailingText: "Sticker"})
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026 Sticker"))
+        }
+
         function test_continuousResize() {
             const item = create("**Bold text** with a 👨‍👩‍👧‍👦 family and `code`, plus a long ending")
             for (const direction of [1, -1]) {
