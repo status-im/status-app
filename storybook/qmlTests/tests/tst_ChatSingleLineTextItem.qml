@@ -364,6 +364,119 @@ Item {
             verify(colorPixels(image, Qt.color("lime")) > 20)
         }
 
+        // An inline link's background is the item's own, rounded where the
+        // link starts and ends, as ChatTextItem paints it.
+        readonly property string pillLabel: "Status \u203a general"
+        function pill(href) {
+            return {text: pillLabel, href: href ?? "https://status.app/cc/x", mention: true,
+                    inlineIconOffsets: [0]}
+        }
+
+        function test_inlineLinkBackground() {
+            const item = create("", {width: 400})
+            item.segments = [{text: "See "}, pill(), {text: " now"}]
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 1)
+            const background = rects[0].rect
+            compare(rects[0].href, "https://status.app/cc/x")
+            verify(rects[0].roundLeft)
+            verify(rects[0].roundRight)
+            // The whole link, its icon included.
+            const icon = item.inlineIconRects[0].rect
+            verify(background.x < icon.x)
+            verify(background.x + background.width > icon.x + icon.width + 20)
+            verify(background.y <= icon.y)
+            verify(background.y + background.height >= icon.y + icon.height)
+            verify(background.y + background.height <= item.height + 0.5)
+            // The label before it isn't covered.
+            verify(background.x > 10)
+        }
+
+        function test_mentionKeepsItsBackground() {
+            const item = create("", {width: 400})
+            item.segments = [{text: "@alice", href: "//0xabc", mention: true}]
+            compare(item.inlineLinkRects().length, 0)
+        }
+
+        function test_inlineLinkBackgroundSquareWhereCut() {
+            const item = create("", {width: 900})
+            item.segments = [{text: "See "}, pill()]
+            const whole = item.inlineLinkRects()[0].rect
+            item.width = whole.x + whole.width / 2
+            verify(item.truncated)
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 1)
+            verify(rects[0].roundLeft)
+            verify(!rects[0].roundRight, "cut by the elision")
+            verify(rects[0].rect.width < whole.width)
+            // Cut before the link: none.
+            item.width = whole.x / 2
+            compare(item.inlineLinkRects().length, 0)
+        }
+
+        function test_inlineLinkBackgroundSquareWhereCapped_data() {
+            return [{tag: "one line", maximumLineCount: 1},
+                    {tag: "lines", maximumLineCount: 20}]
+        }
+
+        function test_inlineLinkBackgroundSquareWhereCapped(data) {
+            // A label past the preview length: the cut is no end of the link,
+            // even where all that is kept fits.
+            const item = create("", {width: 20000, maximumLineCount: data.maximumLineCount})
+            const long = Object.assign(pill(), {text: "abcd ".repeat(150)})
+            item.segments = [{text: "See "}, long]
+            verify(item.truncated)
+            const rects = item.inlineLinkRects()
+            verify(rects.length > 0)
+            verify(rects[0].roundLeft)
+            verify(!rects[rects.length - 1].roundRight, "cut by the preview length")
+        }
+
+        function test_inlineLinkBackgroundRightToLeft() {
+            const item = create("", {width: 400})
+            item.segments = [{text: "\u05e9\u05dc\u05d5\u05dd "}, pill()]
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 1)
+            verify(rects[0].roundLeft)
+            verify(rects[0].roundRight)
+            verify(rects[0].rect.x > 100, "at the right edge")
+        }
+
+        function test_inlineLinkBackgroundOnWrappedLines() {
+            const item = create("", {width: 900, maximumLineCount: 3})
+            item.segments = [{text: "See "}, pill()]
+            const whole = item.inlineLinkRects()[0].rect
+            // The link wraps after its first word.
+            item.width = whole.x + whole.width * 0.6
+            verify(!item.truncated)
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 2)
+            verify(rects[0].roundLeft)
+            verify(!rects[0].roundRight, "cut by the line break")
+            verify(!rects[1].roundLeft, "cut by the line break")
+            verify(rects[1].roundRight)
+            verify(rects[1].rect.y >= rects[0].rect.y + rects[0].rect.height - 0.5)
+            compare(rects[1].rect.x, 0)
+            // Not over the space before the break.
+            verify(rects[0].rect.x + rects[0].rect.width <= item.width)
+        }
+
+        // In wrapped lines the background takes the appearance's line height,
+        // centred on the text, and the link's ends are padded as much: its
+        // first icon has the same room on every side.
+        function test_inlineLinkPaddingOnWrappedLines() {
+            const lineHeight = create("hello").contentHeight + 12
+            const item = create("", {width: 900, maximumLineCount: 3, lineHeight: lineHeight})
+            item.segments = [{text: "See "}, pill()]
+            const background = item.inlineLinkRects()[0].rect
+            const icon = item.inlineIconRects[0].rect
+            fuzzyCompare(background.height, lineHeight, 1)
+            const above = icon.y - background.y
+            const below = background.y + background.height - icon.y - icon.height
+            fuzzyCompare(above, below, 1)
+            fuzzyCompare(icon.x - background.x, above, 1.5)
+        }
+
         // The horizontal extent of the painted text, in item coordinates.
         function inkExtent(item) {
             const image = grabImage(item)

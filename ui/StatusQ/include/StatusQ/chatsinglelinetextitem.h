@@ -54,6 +54,9 @@ public:
     qreal contentHeight() const { return implicitHeight(); }
     QVariantList inlineIconRects() const { return m_inlineIconRects; }
     int inlineIconCount() const { return int(m_inlineIconRects.size()); }
+    // Inline link backgrounds ({rect, href, roundLeft, roundRight}) in item
+    // coordinates, as painted. For tests.
+    Q_INVOKABLE QVariantList inlineLinkRects() const;
 signals:
     void appearanceChanged();
     void segmentsChanged();
@@ -100,6 +103,13 @@ private:
     // The space an icon takes in m_text, and the inline link it belongs to.
     struct InlineIcon { int position; QString href; int index; };
     QList<InlineIcon> m_inlineIcons;
+    // The text an inline link takes in m_text, the room for its icons included.
+    struct InlineSpan { int start; int end; QString href; };
+    QList<InlineSpan> m_inlineSpans;
+    struct InlineBackground { QRectF rect; QString href; bool roundLeft; bool roundRight; };
+    QList<InlineBackground> inlineBackgrounds() const;
+    // The appearance's line height where it applies: to wrapped lines.
+    qreal linesHeight() const;
     QVariantList m_inlineIconRects;
     // How much of m_text the layout holds, as last shaped.
     int m_shapedLength = 0;

@@ -1,21 +1,28 @@
 #include "StatusQ/chatsinglelinetextitem.h"
 #include "chattextaccessibility.h"
+#include "roundedrectnode.h"
 #include "StatusQ/chattextformat.h"
 #include "StatusQ/markdownast.h"
 #include <QFontMetricsF>
 #include <QTextBoundaryFinder>
 #include <QQuickWindow>
+#include <QSGRectangleNode>
+#include <QSGRendererInterface>
 #include <QSGTextNode>
 #include <QtMath>
 #include <limits>
 #include <utility>
 
 namespace {
+// The inline link backgrounds, then the text over them.
 class TextNode : public QSGNode
 {
 public:
     quint64 revision = 0;
     QPointF position;
+    qreal devicePixelRatio = 0;
+    QSGNode* backgrounds = nullptr;
+    QSGTextNode* text = nullptr;
 };
 
 // Whether the character at `pos` (past combining marks) joins the one before
@@ -122,6 +129,7 @@ void ChatSingleLineTextItem::rebuild()
     m_text.clear();
     m_formats.clear();
     m_inlineIcons.clear();
+    m_inlineSpans.clear();
     int emojiSize = -1;
     bool afterCode = false;
     int quote = 0;
@@ -168,7 +176,10 @@ void ChatSingleLineTextItem::rebuild()
         // An inline link's label takes the inline link colours, as in the
         // message it quotes, a mention the mention ones.
         const bool inlineLink = !segment.inlineIconOffsets.isEmpty();
-        if (segment.mention())
+        // An inline link's background is painted by the item, rounded, as in
+        // the message: see inlineBackgrounds().
+        const bool pill = inlineLink && !segment.code() && !code;
+        if (segment.mention() && !pill)
             format.setBackground(inlineLink ? m_appearance->inlineLinkBackground()
                                             : m_appearance->mentionBackground());
         if (role == ChatTextFormat::ForegroundRole::Mention)
@@ -177,16 +188,27 @@ void ChatSingleLineTextItem::rebuild()
             format.setForeground(m_appearance->linkColor());
         else if (role == ChatTextFormat::ForegroundRole::Quote)
             format.setForeground(m_appearance->quoteColor());
-        if (!segment.inlineIconOffsets.isEmpty() && !segment.code() && !code) {
+        if (pill) {
             // An inline link's label, one line already: each icon reserves an
             // em-wide no-break space, glued to the label as ChatTextItem does.
             QTextCharFormat iconFormat = format;
             const QFontMetricsF metrics(format.font().resolve(m_appearance->font()));
+            const qreal em = metrics.horizontalAdvance(QChar(0x2003));
             if (const qreal space = metrics.horizontalAdvance(QChar::Nbsp); space > 0) {
                 iconFormat.setFontLetterSpacingType(QFont::PercentageSpacing);
-                iconFormat.setFontLetterSpacing(100 * metrics.horizontalAdvance(QChar(0x2003)) / space);
+                iconFormat.setFontLetterSpacing(100 * em / space);
+            }
+            // The narrow no-break spaces at the two ends pad the background as
+            // much as it extends above and below an icon, as in ChatTextItem.
+            QTextCharFormat paddingFormat = format;
+            const qreal textHeight = metrics.ascent() + metrics.descent();
+            const qreal padding = (qMax(linesHeight(), textHeight) - qMin(em, textHeight)) / 2;
+            if (const qreal narrow = metrics.horizontalAdvance(QChar(0x202f)); padding > narrow) {
+                paddingFormat.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+                paddingFormat.setFontLetterSpacing(padding - narrow);
             }
             const QString& label = segment.text;
+            const int spanStart = int(m_text.size());
             const qsizetype iconsBefore = m_inlineIcons.size();
             int previous = 0;
             for (qsizetype i = 0; i < segment.inlineIconOffsets.size(); ++i) {
@@ -195,10 +217,12 @@ void ChatSingleLineTextItem::rebuild()
                     continue;
                 append(QStringView(label).mid(previous, offset - previous), format);
                 if (i == 0)
-                    append(QStringLiteral("\u202f"), format);
+                    append(QStringLiteral("\u202f"), paddingFormat);
                 const int position = int(m_text.size());
                 append(QString(QChar::Nbsp), iconFormat);
-                append(QStringLiteral("\u202f\u2060"), format);
+                // An icon that ends the label ends the inline link.
+                append(QStringLiteral("\u202f"), offset == label.size() ? paddingFormat : format);
+                append(QStringLiteral("\u2060"), format);
                 if (position < m_text.size())
                     m_inlineIcons.append({position, segment.href, int(i)});
                 previous = offset;
@@ -206,7 +230,11 @@ void ChatSingleLineTextItem::rebuild()
             append(QStringView(label).mid(previous), format);
             // A final icon already has a trailing gap; labels need the same padding.
             if (m_inlineIcons.size() > iconsBefore && previous < label.size())
-                append(QStringLiteral("\u202f"), format);
+                append(QStringLiteral("\u202f"), paddingFormat);
+            // A label cut by the buffer ends past it: it is square there.
+            if (spanStart < m_text.size())
+                m_inlineSpans.append({spanStart, m_capped ? std::numeric_limits<int>::max()
+                                                          : int(m_text.size()), segment.href});
             continue;
         }
         // Cut before flattening and the emoji scan, so their cost is bounded too.
@@ -258,6 +286,9 @@ void ChatSingleLineTextItem::rebuild()
             m_formats.last().length = qMin(m_formats.last().length, int(end) - m_formats.last().start);
         while (!m_inlineIcons.isEmpty() && m_inlineIcons.last().position >= end)
             m_inlineIcons.removeLast();
+        // A link's span keeps its end: a cut is no end to round.
+        while (!m_inlineSpans.isEmpty() && m_inlineSpans.last().start >= end)
+            m_inlineSpans.removeLast();
         m_capped = true;
     }
     // A cut text is elided before its end, so the marker could only show
@@ -365,7 +396,7 @@ bool ChatSingleLineTextItem::shapeLines(int length, bool ellipsis)
     // Every line is at least as tall as a single-line preview's, and as the
     // appearance's line height: emoji and code don't make a line jump.
     const auto minimum = m_appearance->singleLineMetrics();
-    const qreal lineHeight = m_appearance->lineHeight();
+    const qreal lineHeight = linesHeight();
     const int textLength = int(m_layout.text().size());
     qreal y = 0;
     int end = 0;
@@ -566,6 +597,68 @@ void ChatSingleLineTextItem::updateInlineIconRects()
     emit inlineIconRectsChanged();
 }
 
+qreal ChatSingleLineTextItem::linesHeight() const
+{
+    return m_maximumLineCount > 1 ? m_appearance->lineHeight() : 0;
+}
+
+// The whole inline link, including the room for its icons, on each line it
+// takes: a side is rounded where the link starts or ends, square where a line
+// break or the elision cuts it, as ChatTextItem paints it. Spaces before a
+// line break are not covered. Each takes the line's height, centred on the
+// text.
+QList<ChatSingleLineTextItem::InlineBackground> ChatSingleLineTextItem::inlineBackgrounds() const
+{
+    QList<InlineBackground> backgrounds;
+    if (m_inlineSpans.isEmpty() || m_layout.lineCount() == 0)
+        return backgrounds;
+    const QPointF origin = linePosition();
+    const QString text = m_layout.text();
+    const qreal minimumHeight = linesHeight();
+    for (const auto& span : std::as_const(m_inlineSpans)) {
+        const int spanEnd = qMin(span.end, m_shapedLength);
+        if (span.start >= spanEnd)
+            break;
+        for (int i = 0; i < m_layout.lineCount(); ++i) {
+            const QTextLine line = m_layout.lineAt(i);
+            const int from = qMax(span.start, line.textStart());
+            int to = qMin(spanEnd, line.textStart() + line.textLength());
+            const bool starts = from == span.start;
+            const bool ends = to == span.end;
+            if (!ends) {
+                while (to > from && text.at(to - 1) == QLatin1Char(' '))
+                    --to;
+            }
+            if (from >= to)
+                continue;
+            const qreal x1 = line.cursorToX(from);
+            const qreal x2 = line.cursorToX(to);
+            const qreal height = qMax(minimumHeight, line.height());
+            // In a right-to-left run the link starts on the right.
+            const bool leftToRight = x1 <= x2;
+            backgrounds.append({QRectF(origin.x() + qMin(x1, x2),
+                                       origin.y() + line.y() - (height - line.height()) / 2,
+                                       qAbs(x2 - x1), height),
+                                span.href,
+                                leftToRight ? starts : ends,
+                                leftToRight ? ends : starts});
+        }
+    }
+    return backgrounds;
+}
+
+QVariantList ChatSingleLineTextItem::inlineLinkRects() const
+{
+    QVariantList rects;
+    for (const auto& background : inlineBackgrounds()) {
+        rects.append(QVariantMap{{QStringLiteral("rect"), background.rect},
+                                 {QStringLiteral("href"), background.href},
+                                 {QStringLiteral("roundLeft"), background.roundLeft},
+                                 {QStringLiteral("roundRight"), background.roundRight}});
+    }
+    return rects;
+}
+
 QSGNode* ChatSingleLineTextItem::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
 {
     if (!window() || m_layout.text().isEmpty()) {
@@ -575,19 +668,67 @@ QSGNode* ChatSingleLineTextItem::updatePaintNode(QSGNode* old, UpdatePaintNodeDa
     auto* root = static_cast<TextNode*>(old);
     if (!root) {
         root = new TextNode;
-        root->appendChildNode(window()->createTextNode());
+        root->backgrounds = new QSGNode;
+        root->text = window()->createTextNode();
+        root->appendChildNode(root->backgrounds);
+        root->appendChildNode(root->text);
     }
-    auto* node = static_cast<QSGTextNode*>(root->firstChild());
+    QSGTextNode* node = root->text;
     node->setViewport(boundingRect());
     // A right-to-left line sits at the right edge, as Text aligns it. Every
     // line shares one baseline, whatever part of the text is visible.
     const QPointF position = linePosition();
-    if (root->revision != m_revision || root->position != position) {
+    const qreal devicePixelRatio = window()->effectiveDevicePixelRatio();
+    if (root->revision != m_revision || root->position != position
+            || root->devicePixelRatio != devicePixelRatio) {
         root->revision = m_revision;
         root->position = position;
+        root->devicePixelRatio = devicePixelRatio;
         node->clear();
         node->setColor(m_appearance->color());
         node->addTextLayout(position, &m_layout);
+
+        const QColor color = m_appearance->inlineLinkBackground();
+        const QList<InlineBackground> backgrounds = color.isValid() && color.alpha() > 0
+                ? inlineBackgrounds() : QList<InlineBackground>();
+        // The software renderer draws only its own node types: square, and
+        // updated in place, as in ChatTextItem: it does not draw a rectangle
+        // node that replaces a removed one in the same update.
+        const bool software = window()->rendererInterface()->graphicsApi()
+                == QSGRendererInterface::Software;
+        if (software) {
+            QSGNode* child = root->backgrounds->firstChild();
+            for (const auto& background : backgrounds) {
+                auto* rectangle = static_cast<QSGRectangleNode*>(child);
+                if (!rectangle) {
+                    rectangle = window()->createRectangleNode();
+                    root->backgrounds->appendChildNode(rectangle);
+                } else {
+                    child = child->nextSibling();
+                }
+                rectangle->setRect(background.rect);
+                rectangle->setColor(color);
+            }
+            while (child) {
+                QSGNode* next = child->nextSibling();
+                root->backgrounds->removeChildNode(child);
+                delete child;
+                child = next;
+            }
+        } else {
+            while (QSGNode* child = root->backgrounds->firstChild()) {
+                root->backgrounds->removeChildNode(child);
+                delete child;
+            }
+            for (const auto& background : backgrounds) {
+                Qt::Edges rounded;
+                rounded.setFlag(Qt::LeftEdge, background.roundLeft);
+                rounded.setFlag(Qt::RightEdge, background.roundRight);
+                root->backgrounds->appendChildNode(createRoundedRectNode(
+                        background.rect, m_appearance->inlineLinkRadius(), 0, color, {},
+                        devicePixelRatio, rounded));
+            }
+        }
     }
     return root;
 }
@@ -643,11 +784,9 @@ void ChatSingleLineTextItem::applyAppearance(ChatTextAppearance::Change change)
     case ChatTextAppearance::EmojiOnlyPixelSize:
         return;
     case ChatTextAppearance::LineHeight:
-        // Spaces wrapped lines only.
-        if (m_maximumLineCount > 1) {
-            m_linesWidth = -1;
-            layout();
-        }
+        // Spaces wrapped lines, and pads their inline links, only.
+        if (m_maximumLineCount > 1)
+            rebuild();
         return;
     default:
         rebuild();
