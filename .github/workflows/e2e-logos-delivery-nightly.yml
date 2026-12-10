@@ -107,17 +107,6 @@ jobs:
         with:
           name: e2e-logos-delivery-nightly-fleet
           path: delivery-results/fleet
-      - name: JUnit test summary
-        continue-on-error: true
-        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
-        with:
-          name: Logos Delivery nightly UI tests
-          path: delivery-results/**/junit.xml
-          reporter: python-xunit
-          use-actions-summary: 'true'
-          list-tests: failed
-          fail-on-error: 'false'
-          fail-on-empty: 'false'
       - name: Report failures
         env:
           GH_TOKEN: ${{ github.token }}

@@ -91,6 +91,40 @@ def failure_details(failures):
     return "\n\n".join(sections)
 
 
+def write_test_summary(results, failures, env):
+    if not env.get("GITHUB_STEP_SUMMARY"):
+        return
+    cases = []
+    for path in sorted(results.rglob("junit.xml")):
+        try:
+            cases.extend(ET.parse(path).getroot().iter("testcase"))
+        except ET.ParseError:
+            continue
+    lines = ["## Logos Delivery nightly UI tests", ""]
+    if cases:
+        skipped = sum(case.find("skipped") is not None for case in cases)
+        failed = sum(case.find("failure") is not None or case.find("error") is not None for case in cases)
+        duration = 0.0
+        for case in cases:
+            try:
+                duration += float(case.get("time", "0"))
+            except ValueError:
+                pass
+        lines += [
+            "| Total | Passed | Failed / errors | Skipped | Duration |",
+            "| ---: | ---: | ---: | ---: | ---: |",
+            f"| {len(cases)} | {len(cases) - failed - skipped} | {failed} | {skipped} | {duration:.1f}s |", "",
+        ]
+        if failures:
+            lines += [failure_details(failures[:20]), ""]
+            if len(failures) > 20:
+                lines += ["Showing the first 20 failures; full details are in the report artifact.", ""]
+    else:
+        lines += ["No complete JUnit results were produced. Check the setup/test logs.", ""]
+    with Path(env["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+        summary.write("\n".join(lines) + "\n")
+
+
 def report(results, output, env=os.environ, github_factory=GitHub):
     output.mkdir(parents=True, exist_ok=True)
     summary = {"action": "error", "issue_url": None}
@@ -107,6 +141,7 @@ def report(results, output, env=os.environ, github_factory=GitHub):
             failures = []
             summary["junit_error"] = "JUnit was incomplete or malformed; inspect the run logs."
         summary["failed_tests"] = failures
+        write_test_summary(results, failures, env)
         failed = (env.get("RESOLVE_RESULT") != "success" or env.get("TEST_RESULT") != "success"
                   or bool(summary.get("junit_error")))
         if not failures and not failed:
