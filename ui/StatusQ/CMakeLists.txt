@@ -229,6 +229,8 @@ add_library(StatusQ ${LIB_TYPE}
         src/chatsinglelinetextitem.cpp
         src/chattextaccessibility.cpp
         src/chattextaccessibility.h
+        src/roundedrectnode.cpp
+        src/roundedrectnode.h
         src/chattextappearance.cpp
         src/messageheaderappearance.cpp
         src/messageheaderitem.cpp
