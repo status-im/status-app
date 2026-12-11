@@ -15,16 +15,19 @@ type
   ShareDestination* = object
     sectionId*: string
     chatId*: string
+    threadId*: string
 
   ImageSend* = object
     token*: string
     chatId*: string
+    threadId*: string
     imagePaths*: seq[string]
     withText*: bool
     paymentRequests*: seq[PaymentRequest]
 
   TextSend* = object
     chatId*: string
+    threadId*: string
     paymentRequests*: seq[PaymentRequest]
 
   PendingShare* = object
@@ -44,6 +47,7 @@ type
   ImageDispatch* = object
     token*: string
     chatId*: string
+    threadId*: string
     imagePaths*: seq[string]
     withText*: bool
     paymentRequests*: seq[PaymentRequest]
@@ -62,9 +66,10 @@ proc parseShareDestinations*(destinationsJson: string): seq[ShareDestination] =
     if destinations.len >= SHARE_MAX_DESTINATIONS:
       break
     let chatId = entry{"chatId"}.getStr()
-    if chatId == "" or destinations.anyIt(it.chatId == chatId):
+    let threadId = entry{"threadId"}.getStr()
+    if chatId == "" or destinations.anyIt(it.chatId == chatId and it.threadId == threadId):
       continue
-    destinations.add(ShareDestination(sectionId: entry{"sectionId"}.getStr(), chatId: chatId))
+    destinations.add(ShareDestination(sectionId: entry{"sectionId"}.getStr(), chatId: chatId, threadId: threadId))
   return destinations
 
 # Share sends never prompt: only urls the plan already allows are unfurled.
@@ -94,7 +99,8 @@ proc imageSendPlan*(destinations: seq[ShareDestination], imagePaths: seq[string]
   var sends: seq[ImageSend] = @[]
   for dest in destinations:
     for batch in imageBatches(imagePaths, shareToken, perMessage, firstIndex = sends.len):
-      sends.add(ImageSend(token: batch.token, chatId: dest.chatId, imagePaths: batch.imagePaths,
+      sends.add(ImageSend(token: batch.token, chatId: dest.chatId, threadId: dest.threadId,
+        imagePaths: batch.imagePaths,
         withText: batch.withText,
         paymentRequests: if batch.withText: paymentRequests else: @[]))
   return sends
@@ -103,7 +109,8 @@ proc textSendPlan*(destinations: seq[ShareDestination], paymentRequests: seq[Pay
   ## One message per destination, each carrying the same payment requests.
   var sends: seq[TextSend] = @[]
   for dest in destinations:
-    sends.add(TextSend(chatId: dest.chatId, paymentRequests: paymentRequests))
+    sends.add(TextSend(chatId: dest.chatId, threadId: dest.threadId,
+      paymentRequests: paymentRequests))
   return sends
 
 proc needsUnfurl*(mode: UrlUnfurlingMode, text: string): bool =
@@ -133,13 +140,14 @@ proc takeNextImageDispatch*(queue: var seq[PendingShare]): Option[ImageDispatch]
     return none(ImageDispatch)
   queue[0].nextImageSend = i + 1
   let send = active.imageSends[i]
-  return some(ImageDispatch(token: send.token, chatId: send.chatId, imagePaths: send.imagePaths,
+  return some(ImageDispatch(token: send.token, chatId: send.chatId, threadId: send.threadId,
+    imagePaths: send.imagePaths,
     withText: send.withText, paymentRequests: send.paymentRequests,
     releaseCachedFiles: i == active.imageSends.len - 1))
 
-proc matchesActiveImageSend*(queue: seq[PendingShare], chatId, sendToken: string): bool =
+proc matchesActiveImageSend*(queue: seq[PendingShare], chatId, sendToken: string, threadId = ""): bool =
   ## True iff the finished signal belongs to the active share's current image send:
-  ## that send's own token, and chatId is the destination it was dispatched to.
+  ## that send's own token and destination.
   if queue.len == 0:
     return false
   let active = queue[0]
@@ -147,7 +155,7 @@ proc matchesActiveImageSend*(queue: seq[PendingShare], chatId, sendToken: string
   if sentIndex < 0 or sentIndex >= active.imageSends.len:
     return false
   let send = active.imageSends[sentIndex]
-  return send.token == sendToken and send.chatId == chatId
+  return send.token == sendToken and send.chatId == chatId and send.threadId == threadId
 
 proc unfurlFailureMatchesActive*(queue: seq[PendingShare], requestUuid: string): bool =
   ## True iff a failed unfurl hop (plan request or urls request) belongs to the active share.

@@ -23,6 +23,7 @@ Control {
     id: root
 
     required property var model
+    onModelChanged: shareSelection.retainOnly(root.model)
 
     property string text
     property var imagePaths: []
@@ -73,8 +74,12 @@ Control {
             const count = root.model.ModelCount.count
             for (let i = 0; i < count; i++) {
                 const row = ModelUtils.get(root.model, i)
-                if (shareSelection.contains(row.chatId))
-                    result.push({ sectionId: row.sectionId, chatId: row.chatId })
+                if (!shareSelection.contains(shareSelection.idFor(row.chatId, row.threadId)))
+                    continue
+                const destination = { sectionId: row.sectionId, chatId: row.chatId }
+                if (row.threadId)
+                    destination.threadId = row.threadId
+                result.push(destination)
             }
             return result
         }
@@ -111,9 +116,9 @@ Control {
         searchPhrase: searchBox.text
         leftPadding: d.contentInset
         rightPadding: d.contentInset
-        onToggleRequested: chatId => {
+        onToggleRequested: destinationId => {
             d.dismissSearchKeyboard()
-            shareSelection.toggle(chatId)
+            shareSelection.toggle(destinationId)
         }
     }
 

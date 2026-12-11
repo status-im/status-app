@@ -71,7 +71,7 @@ Item {
             const model = createTemporaryObject(modelComponent, this)
             sel.toggle("a"); sel.toggle("gone")
             sel.retainOnly(model)
-            compare(sel.chatIds, ["a"])
+            compare(sel.destinationIds, ["a"])
         }
 
         function test_retainOnlyDoesNotNotifyWhenNothingChanges() {

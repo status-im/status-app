@@ -2267,7 +2267,8 @@ proc dispatchNextShareImageSend[T](self: Module[T]) =
     linkPreviews = if d.withText: share.linkPreviews else: @[],
     paymentRequests = d.paymentRequests,
     releaseCachedFiles = d.releaseCachedFiles, sendToken = d.token,
-    releasePaths = if d.releaseCachedFiles: share.imagePaths else: @[])
+    releasePaths = if d.releaseCachedFiles: share.imagePaths else: @[],
+    threadId = d.threadId)
 
 proc dispatchShareSend[T](self: Module[T]) =
   let share = self.shareQueue[0]
@@ -2278,7 +2279,8 @@ proc dispatchShareSend[T](self: Module[T]) =
     self.dispatchNextShareImageSend()
     return
   for send in textSendPlan(share.destinations, share.paymentRequests):
-    self.controller.sendSharedText(send.chatId, share.text, share.contentType, share.linkPreviews, send.paymentRequests)
+    self.controller.sendSharedText(send.chatId, share.text, share.contentType, share.linkPreviews,
+      send.paymentRequests, send.threadId)
   self.finishActiveShare()
 
 proc startActiveShare[T](self: Module[T]) =
@@ -2328,8 +2330,8 @@ method onShareUnfurlFailed*[T](self: Module[T], requestUuid: string) =
   self.shareQueue[0].unfurlRequestUuid = ""
   self.dispatchShareSend()
 
-method onShareImagesSendFinished*[T](self: Module[T], chatId: string, sendToken: string) =
-  if not matchesActiveImageSend(self.shareQueue, chatId, sendToken):
+method onShareImagesSendFinished*[T](self: Module[T], chatId, sendToken, threadId: string) =
+  if not matchesActiveImageSend(self.shareQueue, chatId, sendToken, threadId):
     return
   self.dispatchNextShareImageSend()
 

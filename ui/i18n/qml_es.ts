@@ -16469,6 +16469,10 @@ al cargar</translation>
 </context>
 <context>
     <name>ShareDestinationDelegate</name>
+    <message>
+        <source>%1 › #%2</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation>

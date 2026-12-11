@@ -380,7 +380,7 @@ method onShareUrlsUnfurled*(self: AccessInterface, requestUuid: string, linkPrev
 method onShareUnfurlFailed*(self: AccessInterface, requestUuid: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method onShareImagesSendFinished*(self: AccessInterface, chatId: string, sendToken: string) {.base.} =
+method onShareImagesSendFinished*(self: AccessInterface, chatId, sendToken, threadId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method setCommunityIdToSpectate*(self: AccessInterface, commnityId: string, channelUuid: string = "") {.base.} =

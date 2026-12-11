@@ -3108,6 +3108,8 @@ Item {
 
         rootStore: appMain.rootStore
         rootChatStore: appMain.rootChatStore
+        appSearchModule: appMain.rootStore.appSearchStore.appSearchModule
+        threadsEnabled: appMain.featureFlagsStore.threadsEnabled
         excludedChatId: ""
         paymentRequestFeatureEnabled: appMain.featureFlagsStore.paymentRequestEnabled
         areTestNetworksEnabled: appMain.networksStore.areTestNetworksEnabled

@@ -40,6 +40,7 @@ type
     communitiesLoaded: bool
     threadLocationChatId: string
     switcherOpen: bool
+    sharePickerOpen: bool
     switcherParents: Table[string, ChatSearchItem]
 
 proc newModule*(delegate: delegate_interface.AccessInterface, events: EventEmitter, contactsService: contact_service.Service,
@@ -193,7 +194,7 @@ method prepareThreadLocationMenuModel*(self: Module, chatId: string) =
 proc rebuildSwitcherThreads(self: Module)
 
 method onThreadLocationsLoaded*(self: Module, threads: seq[ThreadDto], completedChatIds: seq[string]) =
-  if self.switcherOpen and (completedChatIds.anyIt(self.switcherParents.hasKey(it)) or
+  if (self.switcherOpen or self.sharePickerOpen) and (completedChatIds.anyIt(self.switcherParents.hasKey(it)) or
       threads.anyIt(self.switcherParents.hasKey(it.chatId))):
     self.rebuildSwitcherThreads()
 
@@ -443,7 +444,7 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
   if chat.chatType == ChatType.OneToOne:
     onlineStatus = toOnlineStatus(self.controller.getStatusForContactWithId(chat.id).statusType).int
 
-  return chat_search_item.initItem(
+  result = chat_search_item.initItem(
     chat.id,
     chatName,
     chat.color,
@@ -467,6 +468,8 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
     membersCount = chat.members.len,
     onlineStatus = onlineStatus,
   )
+  if isCommunity:
+    result.communityThumbnail = self.controller.getCommunityById(chat.communityId).images.thumbnail
 
 proc rebuildSwitcherThreads(self: Module) =
   var items: seq[ChatSearchItem]
@@ -477,7 +480,7 @@ proc rebuildSwitcherThreads(self: Module) =
   self.view.switcherThreadModel().setItems(items)
 
 proc refreshSwitcherParents(self: Module) =
-  if not self.switcherOpen:
+  if not (self.switcherOpen or self.sharePickerOpen):
     return
 
   let sectionId = self.delegate.getSectionId(SectionType.Chat)
@@ -503,16 +506,20 @@ proc refreshSwitcherParents(self: Module) =
   self.rebuildSwitcherThreads()
   self.controller.loadThreadLocationsForChats(newParentIds)
 
-method setSwitcherOpen*(self: Module, open: bool) =
-  let enabled = open and THREADS_ENABLED
-  if self.switcherOpen == enabled:
-    return
-  self.switcherOpen = enabled
-  if enabled:
+proc updateThreadPickerState(self: Module) =
+  if self.switcherOpen or self.sharePickerOpen:
     self.refreshSwitcherParents()
   else:
     self.switcherParents.clear()
     self.view.switcherThreadModel().setItems(@[])
+
+method setSwitcherOpen*(self: Module, open: bool) =
+  self.switcherOpen = open and THREADS_ENABLED
+  self.updateThreadPickerState()
+
+method setSharePickerOpen*(self: Module, open: bool) =
+  self.sharePickerOpen = open and THREADS_ENABLED
+  self.updateThreadPickerState()
 
 method onSwitcherThreadsInvalidated*(self: Module, chatId: string) =
   if self.switcherParents.hasKey(chatId):
@@ -582,7 +589,7 @@ method contactUpdated*(self: Module, contactId: string) =
 
 method communityEdited*(self: Module, community: CommunityDto) =
   self.refreshSwitcherParents()
-  self.view.chatSearchModel().updateSectionNameOnChats(community.id, community.name)
+  self.view.chatSearchModel().updateCommunityOnChats(community.id, community.name, community.images.thumbnail)
 
 method chatAdded*(self: Module, chat: ChatDto) =
   self.refreshSwitcherParents()
