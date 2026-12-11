@@ -118,6 +118,16 @@ Item {
             compare(panel.chatInput.fileUrlsAndSources.length, 2)
         }
 
+        function test_imagesAloneCanBeSentOnUntitledParent() {
+            const panel = makePanel({parentMessageText: ""})
+            const spy = createTemporaryObject(spyComponent, root, {target: panel})
+            panel.chatInput.fileUrlsAndSources = ["file:///a.png"]
+            tryVerify(() => findChild(panel.chatInput, "statusChatInputToolBar").sendButton.enabled)
+            panel.chatInput.tryFinalizeMessage()
+            compare(spy.count, 1)
+            compare(spy.signalArguments[0][1], "")
+        }
+
         function test_paymentRequestsAreKeptByTheDraft() {
             const panel = makePanel({paymentRequestFeatureEnabled: true})
             const spy = createTemporaryObject(spyComponent, root, {target: panel})

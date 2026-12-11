@@ -58,6 +58,8 @@ Item {
                 { tag: "typed thread name", text: "", threadName: "payday", placeholder: "", enabled: true },
                 { tag: "name placeholder", text: "", threadName: "", placeholder: "parent", enabled: true },
                 { tag: "message text", text: "hello", threadName: "", placeholder: "", enabled: true },
+                { tag: "images only", text: "", threadName: "", placeholder: "", images: ["file:///a.png"], enabled: false },
+                { tag: "name not required", text: "", threadName: "", placeholder: "", required: false, enabled: true },
             ]
         }
 
@@ -65,6 +67,8 @@ Item {
             const input = createTemporaryObject(inputComponent, root, {
                 threadsEnabled: true,
                 newThreadNamePlaceholder: data.placeholder,
+                requireThreadNameOrText: data.required ?? true,
+                fileUrlsAndSources: data.images ?? [],
                 paymentRequestModel: paymentRequestComponent.createObject(root)
             })
             sendSpy.target = input
