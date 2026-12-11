@@ -42,7 +42,7 @@ Item {
         }
 
         function test_semanticMentions() {
-            const key = "0x" + "a".repeat(130)
+            const key = "0x04" + "a".repeat(128)
             const names = ({[key]: "Alice"})
             const segments = MarkdownUtils.toChatTextSegments("> @" + key + " @0x00001 [link](https://status.app) `@" + key + "`", names)
             const mentions = segments.filter(segment => segment.mention)
@@ -123,7 +123,7 @@ Item {
         }
 
         function test_mentionsAndWalletLinks() {
-            const key = "0x" + "a".repeat(130)
+            const key = "0x04" + "a".repeat(128)
             const names = {}
             names[key] = "Alice"
             const segments = MarkdownUtils.toChatTextSegments("@" + key + " @0x00001 alice.eth", names)
@@ -233,7 +233,7 @@ Item {
         // `text` is the accessible name and what e2e reads: the plain body with
         // mentions resolved, as MarkdownUtils.plainText gives it, plus the marker.
         function test_plainText_data() {
-            const key = "0x" + "a".repeat(130)
+            const key = "0x04" + "a".repeat(128)
             return [
                 {tag: "formatting", source: "a **b** _c_ ~~d~~ `e` [f](https://status.app)"},
                 {tag: "mention", source: "hi @" + key + " there", mentions: ({[key]: "Alice"})},

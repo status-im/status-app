@@ -4,8 +4,8 @@
 
 // Uncompressed public keys per the status-go mention grammar: "0x" + 130 hex chars
 // (markdownparser.cpp matchMention). Two distinct keys for the multi-mention cases.
-static const QString kKeyA = QStringLiteral("0x") + QString(130, QLatin1Char('a'));
-static const QString kKeyB = QStringLiteral("0x") + QString(130, QLatin1Char('b'));
+static const QString kKeyA = QStringLiteral("0x04") + QString(128, QLatin1Char('a'));
+static const QString kKeyB = QStringLiteral("0x04") + QString(128, QLatin1Char('b'));
 
 class TestMarkdownUtils : public QObject
 {
@@ -50,6 +50,21 @@ private slots:
         // A terminating char (here end-of-text after "!") is required for the mention to match.
         QCOMPARE(utils.mentions(QStringLiteral("hi @") + kKeyA + QStringLiteral("!")),
                  QStringList{kKeyA});
+    }
+
+    // A mention pill serialized right before punctuation (#23430, #23380) is still found.
+    void mentionDirectlyFollowedByPunctuation()
+    {
+        QCOMPARE(utils.mentions(QStringLiteral("(@") + kKeyA + QStringLiteral(")")),
+                 QStringList{kKeyA});
+        QCOMPARE(utils.mentions(QStringLiteral("@") + kKeyA + QStringLiteral("'s reply")),
+                 QStringList{kKeyA});
+        QCOMPARE(utils.mentions(QStringLiteral("@") + kKeyA + QStringLiteral("@") + kKeyB
+                                + QStringLiteral(")")),
+                 (QStringList{kKeyA, kKeyB}));
+        // "@everyones": the everyone tag directly followed by a letter
+        QCOMPARE(utils.mentions(QStringLiteral("hi @0x00001s")),
+                 QStringList{QStringLiteral("0x00001")});
     }
 
     void systemTagEveryone()

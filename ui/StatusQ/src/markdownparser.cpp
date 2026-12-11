@@ -229,60 +229,50 @@ struct MentionSpan {
     QString   pubKey;  // e.g. "0x04ab…" (uncompressed) or "0x00001" (everyone)
 };
 
-// Mention grammar, ported verbatim from status-go's markdown parser (status-im/markdown).
+// Mention grammar, based on status-go's markdown parser (status-im/markdown).
 // Two forms are recognised (compressed @z… is intentionally out of scope):
-//  - uncompressed public key: "@0x" + exactly 130 lowercase-hex chars,
-//  - system tag:              "@0x" + exactly 5 digits, last digit != '0' (only 0x00001 =
-//     "everyone" is meaningful).
-// Either must be followed by end-of-text or a terminating char. The "@" itself may appear
-// anywhere (no left-boundary requirement), matching status-go.
+//  - uncompressed public key: "@0x04" + exactly 128 lowercase-hex chars (SEC1 uncompressed
+//    keys always start with 04),
+//  - the "everyone" system tag: exactly "@0x00001" (the only system tag in use).
+// The "@" itself may appear anywhere (no left-boundary requirement), matching status-go.
+//
+// Right boundary: none. Both ids have a fixed length and cannot be confused with each
+// other (uncompressed keys start with 0x04), so they are self-delimiting and anything may
+// follow them. The chat input serializes a mention pill as "@" + id immediately followed
+// by whatever the user typed next, e.g. "(@alice)" → "(@0x…)", "@alice's" → "@0x…'s",
+// "@everyones" → "@0x00001s" (#23430, #23380).
+// status-go detects mentions (the recipient's `mentioned` flag / notifications) with the
+// same grammar (status-im/markdown#10, status-im/status-go#8184).
 // TODO:
 //  - improve the grammar to allow compressed mentions (z-base-32) (if needed)
-//  - improve detection (e.g. when no delimiter on the right side)
 constexpr qsizetype kPubKeyLen = 132;        // "0x" + 130 hex
-constexpr qsizetype kSystemTagLen = 7;       // "0x" + 5 digits
+constexpr QLatin1StringView kEveryoneTag("0x00001");
 
 constexpr bool isMentionHexChar(QChar c) { return (c >= '0'_L1 && c <= '9'_L1) || (c >= 'a'_L1 && c <= 'f'_L1); }
-constexpr bool isMentionDigit(QChar c)   { return c >= '0'_L1 && c <= '9'_L1; }
-
-// end-of-text or one of the status-go terminators.
-constexpr bool isTerminatingMentionChar(QStringView text, qsizetype i)
-{
-    if (i >= text.length())
-        return true;
-    const QChar c = text[i];
-    return c.isSpace() || c == QLatin1Char('.') || c == QLatin1Char(',')
-        || c == QLatin1Char(':') || c == QLatin1Char(';') || c == QLatin1Char('!')
-        || c == QLatin1Char('?');
-}
 
 // Tries to match a mention starting at the '@' at `at`. Returns the exclusive end (> at) and
 // fills `pubKey` on success; returns -1 on no match.
-constexpr qsizetype matchMention(QStringView text, qsizetype at, QString& pubKey)
+qsizetype matchMention(QStringView text, qsizetype at, QString& pubKey)
 {
     const qsizetype n = text.length() - at; // chars available from '@' inclusive
 
-    // Uncompressed public key: "@0x" + 130 hex.
-    if (n >= kPubKeyLen + 1 && text[at + 1] == QLatin1Char('0') && text[at + 2] == QLatin1Char('x')) {
+    // Uncompressed public key: "@0x04" + 128 hex. Requiring the 04 prefix also keeps
+    // "@0x00001" + hex text from being read as a key.
+    if (n >= kPubKeyLen + 1 && text[at + 1] == QLatin1Char('0') && text[at + 2] == QLatin1Char('x')
+            && text[at + 3] == QLatin1Char('0') && text[at + 4] == QLatin1Char('4')) {
         bool ok = true;
-        for (qsizetype i = 3; i <= kPubKeyLen; ++i)
+        for (qsizetype i = 5; i <= kPubKeyLen; ++i)
             if (!isMentionHexChar(text[at + i])) { ok = false; break; }
-        if (ok && isTerminatingMentionChar(text, at + kPubKeyLen + 1)) {
+        if (ok) {
             pubKey = text.sliced(at + 1, kPubKeyLen).toString();
             return at + kPubKeyLen + 1;
         }
     }
 
-    // System tag: "@0x" + 5 digits, last digit != '0'.
-    if (n >= kSystemTagLen + 1 && text[at + 1] == QLatin1Char('0') && text[at + 2] == QLatin1Char('x')
-            && text[at + kSystemTagLen] != QLatin1Char('0')) {
-        bool ok = true;
-        for (qsizetype i = 3; i <= kSystemTagLen; ++i)
-            if (!isMentionDigit(text[at + i])) { ok = false; break; }
-        if (ok && isTerminatingMentionChar(text, at + kSystemTagLen + 1)) {
-            pubKey = text.sliced(at + 1, kSystemTagLen).toString();
-            return at + kSystemTagLen + 1;
-        }
+    // The "everyone" system tag.
+    if (text.sliced(at + 1).startsWith(kEveryoneTag)) {
+        pubKey = kEveryoneTag;
+        return at + 1 + kEveryoneTag.size();
     }
 
     return -1;

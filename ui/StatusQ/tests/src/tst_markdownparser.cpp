@@ -810,7 +810,7 @@ Document
     // "@0x" + 130 hex → a Mention leaf carrying the pub key; the "@…" text is not a child.
     void mentionUncompressed()
     {
-        const QString key = QStringLiteral("0x") + QString(130, QLatin1Char('a'));
+        const QString key = QStringLiteral("0x04") + QString(128, QLatin1Char('a'));
         const int mEnd = 3 + 1 + int(key.size()); // "hi " + "@" + key
         const int docEnd = mEnd + 1;              // + "!"
         const QString expected = QStringLiteral(
@@ -840,6 +840,64 @@ Document [0,12)
         QVERIFY(d("@0x00001").contains(QLatin1String("Mention [0,8) \"0x00001\"")));   // eol
         QVERIFY(d("@0x00001.").contains(QLatin1String("Mention [0,8) \"0x00001\""))); // '.'
         QVERIFY(d("say @0x00001, ok").contains(QLatin1String("Mention [4,12) \"0x00001\"")));
+        // other punctuation directly after the tag closes it too
+        QVERIFY(d("(@0x00001)").contains(QLatin1String("Mention [1,9) \"0x00001\"")));
+        QVERIFY(d("@0x00001's").contains(QLatin1String("Mention [0,8) \"0x00001\"")));
+        // the tag has a fixed length, so even letters/digits may follow it
+        QVERIFY(d("@0x00001s").contains(QLatin1String("Mention [0,8) \"0x00001\"")));
+        QVERIFY(d("@0x00001x").contains(QLatin1String("Mention [0,8) \"0x00001\"")));
+        QVERIFY(d("@0x000012").contains(QLatin1String("Mention [0,8) \"0x00001\"")));
+        // ...including a run of hex chars: it is not read as a public key (no 0x04 prefix)
+        QVERIFY(d("@0x00001" + QString(125, QLatin1Char('a')))
+                    .contains(QLatin1String("Mention [0,8) \"0x00001\"")));
+    }
+
+    // A public key has a fixed length, so whatever directly follows it ends the mention:
+    // the chat input sends a pill as "@0x…" glued to the next typed char (#23430, #23380).
+    void mentionUncompressedFollowedByAnything_data()
+    {
+        QTest::addColumn<QString>("before");
+        QTest::addColumn<QString>("after");
+
+        QTest::newRow("closing paren") << "(" << ")";
+        QTest::newRow("apostrophe s") << "" << "'s reply";
+        QTest::newRow("typographic apostrophe") << "" << QString::fromUtf8("’s");
+        QTest::newRow("bracket") << "[" << "]";
+        QTest::newRow("double quote") << "\"" << "\"";
+        QTest::newRow("dash") << "" << "-ish";
+        QTest::newRow("slash") << "" << "/bob";
+        QTest::newRow("letters") << "" << "xyz";
+        QTest::newRow("more hex") << "" << "abc9";
+        QTest::newRow("emoji") << "" << QString::fromUtf8("\U0001F600");
+        QTest::newRow("whitespace") << "" << " ok";
+        QTest::newRow("eol") << "hi " << "";
+    }
+
+    void mentionUncompressedFollowedByAnything()
+    {
+        QFETCH(QString, before);
+        QFETCH(QString, after);
+
+        const QString key = QStringLiteral("0x04") + QString(128, QLatin1Char('b'));
+        const qsizetype start = before.size();
+        const qsizetype end = start + 1 + key.size();
+        const QString expected = QStringLiteral("Mention [%1,%2) \"%3\"").arg(start).arg(end).arg(key);
+
+        const QString tree = d(before + "@" + key + after);
+        QVERIFY2(tree.contains(expected), qPrintable(tree));
+        if (!after.isEmpty())
+            QVERIFY2(tree.contains(QStringLiteral("Text [%1,").arg(end)), qPrintable(tree));
+    }
+
+    // Two pills typed back to back are both recognised.
+    void mentionAdjacentMentions()
+    {
+        const QString a = QStringLiteral("0x04") + QString(128, QLatin1Char('a'));
+        const QString b = QStringLiteral("0x04") + QString(128, QLatin1Char('b'));
+        const QString tree = d("@" + a + "@" + b + "@0x00001");
+        QVERIFY2(tree.contains(QStringLiteral("Mention [0,133) \"%1\"").arg(a)), qPrintable(tree));
+        QVERIFY2(tree.contains(QStringLiteral("Mention [133,266) \"%1\"").arg(b)), qPrintable(tree));
+        QVERIFY2(tree.contains(QStringLiteral("Mention [266,274) \"0x00001\"")), qPrintable(tree));
     }
 
     // Shapes that must NOT be recognised as mentions.
@@ -847,8 +905,17 @@ Document [0,12)
     {
         QVERIFY(!d("@alice").contains(QLatin1String("Mention")));    // plain name
         QVERIFY(!d("@0x1234").contains(QLatin1String("Mention")));   // too short
-        QVERIFY(!d("@0x00001x").contains(QLatin1String("Mention"))); // non-terminating char
-        QVERIFY(!d("@0x00000 ").contains(QLatin1String("Mention"))); // system tag ending in 0
+        // "everyone" (0x00001) is the only system tag; other short ids are plain text
+        QVERIFY(!d("@0x00000 ").contains(QLatin1String("Mention")));
+        QVERIFY(!d("@0x00002 ").contains(QLatin1String("Mention")));
+        QVERIFY(!d("@0x12345").contains(QLatin1String("Mention")));
+        QVERIFY(!d("(@0x12345)").contains(QLatin1String("Mention")));
+        QVERIFY(!d("@0x12345abc").contains(QLatin1String("Mention")));
+        // a key must start with 0x04 (SEC1 uncompressed)
+        QVERIFY(!d("@0x05" + QString(128, QLatin1Char('a'))).contains(QLatin1String("Mention")));
+        // a truncated/uppercase key is not misread as a mention
+        QVERIFY(!d("@0x04123abcdef").contains(QLatin1String("Mention")));
+        QVERIFY(!d("@0x04123" + QString(125, QLatin1Char('A'))).contains(QLatin1String("Mention")));
     }
 
     // Mentions are not detected inside inline code or fenced code blocks.
