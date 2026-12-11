@@ -408,7 +408,19 @@ Item {
         function openChatFromList(chatId: string) {
             listOpenedChatId = chatId
             requestCenterPanel()
-            root.sectionLayout?.goToNextPanel()
+
+            if (!root.sectionLayout?.isPortrait)
+                return
+
+            // Back to the list leaves this chat active, so tapping its selected
+            // row does not run the backend activation that clears keepUnread.
+            if (root.sectionLayout.currentIndex === StatusSectionLayout.LeftPanel
+                    && chatId === root.activeItemId
+                    && chatId === (infoMessageStore.threadId || infoMessageStore.chatId)
+                    && infoMessageStore.keepUnread)
+                infoMessageStore.messageModule.updateKeepUnread(false)
+
+            root.sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
         }
 
         // On portrait the toolbar already carries the back button, so it also hosts the thread title

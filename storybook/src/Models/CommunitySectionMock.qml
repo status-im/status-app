@@ -281,7 +281,7 @@ QtObject {
                 readonly property bool requiresPermissions: contentModule.info.requiresPermissions
                 readonly property bool active: contentModule.chatId === root.activeChatId
                 readonly property bool muted: false
-                readonly property bool hasUnreadMessages: false
+                property bool hasUnreadMessages: false
                 readonly property bool highlight: false
                 readonly property string emoji: ""
                 readonly property bool canView: contentModule.info.canView
@@ -301,6 +301,7 @@ QtObject {
             readonly property var messagesModule: QtObject {
                 readonly property var model: contentModule.messagesModel
                 readonly property bool loading: false
+                property bool keepUnread: false
                 // the last message jumped to
                 property string jumpedToMessageId
                 property string threadId: ""
@@ -359,7 +360,8 @@ QtObject {
                     scrollToMessage(messageId)
                 }
                 function loadMoreMessages() { moreMessagesLoaded() }
-                function updateKeepUnread(flag) {}
+                function updateKeepUnread(flag) { keepUnread = flag }
+                function addNewMessagesMarker() {}
                 function createThread(parentMessageId) {
                     threadCreationRequests = threadCreationRequests.concat(parentMessageId)
                     if (!deferThreadCreation)
@@ -434,7 +436,7 @@ QtObject {
                 function setText(text) {}
             }
 
-            function markAllMessagesRead() {}
+            function markAllMessagesRead() { chatDetails.hasUnreadMessages = false }
             function markMessageRead(id) {}
             function getMyChatId() { return contentModule.chatId }
             function amIChatAdmin() {
