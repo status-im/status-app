@@ -494,6 +494,59 @@ Item {
             compare(chat.panelInView, false)
         }
 
+        function test_portraitReopensSelectedChat_data() {
+            return [{ tag: "at-newest", atNewest: true },
+                    { tag: "in-history", atNewest: false }]
+        }
+
+        function test_portraitReopensSelectedChat(data) {
+            harness.loader.active = true
+            const loader = harness.loader.item
+            tryCompare(loader, "status", Loader.Ready, 120000)
+            const view = harness.findChildByTypePrefix(loader, "ChatView")
+            const layout = view.sectionLayout
+            layout.criteria = [true, true]
+            tryCompare(layout, "isPortrait", true)
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+
+            const contentModule = view.chatContentModule
+            const chatId = view.activeItemId
+            let transcript
+            tryVerify(() => {
+                transcript = findChild(view.centerPanel, "chatLogView")
+                return transcript && !transcript.busy && transcript.rowCount > 0
+            })
+            if (!data.atNewest)
+                transcript.positionViewAtEnd()
+            tryCompare(transcript, "atBottom", data.atNewest)
+
+            contentModule.messagesModule.keepUnread = true
+            contentModule.chatDetails.hasUnreadMessages = true
+            verify(layout.tryGoBack())
+            tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+            tryCompare(layout, "panelSwitchOngoing", false)
+            compare(contentModule.chatDetails.hasUnreadMessages, true)
+
+            const list = findChild(view.leftPanel.item, "statusChatListAndCategoriesChatList")
+            verify(!!list)
+            list.chatItemClicked(chatId)
+
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+            tryCompare(layout, "panelSwitchOngoing", false)
+            compare(view.activeItemId, chatId)
+            compare(contentModule.messagesModule.keepUnread, false)
+            if (!data.atNewest) {
+                // Let the read check queued by the panel reveal run before scrolling.
+                let checked = false
+                Qt.callLater(() => checked = true)
+                tryVerify(() => checked)
+                compare(transcript.atBottom, false)
+                compare(contentModule.chatDetails.hasUnreadMessages, true)
+                transcript.positionViewAtBeginning()
+            }
+            tryCompare(contentModule.chatDetails, "hasUnreadMessages", false)
+        }
+
         function test_closeThreadTeardown_data() {
             return [{ tag: "from-message", fromInfo: false }, { tag: "from-info", fromInfo: true }]
         }
