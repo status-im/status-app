@@ -205,12 +205,27 @@ Item {
             input.text = text
             input.cursorPosition = input.length
             tryVerify(() => input.spellChecker.issues.length > 0)
+            verify(waitForRendering(input))
             const rect = input.positionToRectangle(position)
             documentTester.requestContextMenu(input, Qt.point(rect.x + 1, rect.y + rect.height / 2))
             const menu = findChild(controlUnderTest, "chatInputEditMenu")
             verify(menu)
             tryCompare(menu, "opened", true)
             tryCompare(input.spellChecker, "suggestionsPending", false)
+            // Suggestions are inserted asynchronously after the menu opens; wait for the
+            // menu's ColumnLayout to lay them out so newly added items aren't stacked at y = 0.
+            tryVerify(() => {
+                let prevBottom = -1
+                for (let i = 0; i < menu.count; ++i) {
+                    const item = menu.itemAt(i)
+                    if (!item || !item.visible)
+                        continue
+                    if (item.width <= 0 || item.height <= 0 || item.y < prevBottom)
+                        return false
+                    prevBottom = item.y + item.height
+                }
+                return prevBottom > 0
+            })
             return menu
         }
 
