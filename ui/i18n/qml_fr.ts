@@ -17202,6 +17202,14 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
 <context>
     <name>StatusChatListItem</name>
     <message>
+        <source>Expand threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collapse threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unmute</source>
         <translation>Réactiver le son</translation>
     </message>

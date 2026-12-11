@@ -1,5 +1,5 @@
 import nimqml, tables, json, sequtils, chronicles, os, strutils, uuids, base64
-import std/[times, os]
+import std/[times, os, sets]
 import ../../common/utils as common_utils
 
 import app/core/tasks/[qt, threadpool]
@@ -169,6 +169,7 @@ QtObject:
     events: EventEmitter
     chats: Table[string, ChatDto] # [chat_id, ChatDto]
     contactService: contact_service.Service
+    collapsedThreadChatIds: HashSet[string]
     # In-flight sends by token, so a chat that loads after the announcement
     # can still echo them.
     pendingSends: OrderedTable[string, SendingStartedArgs]
@@ -196,6 +197,7 @@ QtObject:
     result.threadpool = threadpool
     result.contactService = contactService
     result.chats = initTable[string, ChatDto]()
+    result.collapsedThreadChatIds = initHashSet[string]()
     result.sectionCountsTimer = QTimer.create()
     result.sectionCountsTimer.setSingleShot(true)
     let svc = result
@@ -347,8 +349,35 @@ QtObject:
       error "error get active chats: ", msg = e.msg
       self.events.emit(SIGNAL_CHATS_LOADING_FAILED, Args())
 
+  proc loadCollapsedChatThreads(self: Service) =
+    try:
+      let response = status_chat.collapsedChatThreads()
+      self.collapsedThreadChatIds.clear()
+      if not response.result.isNil and response.result.kind == JArray:
+        for entry in response.result:
+          let chatId = entry{"chatId"}.getStr()
+          if chatId.len > 0:
+            self.collapsedThreadChatIds.incl(chatId)
+    except RpcException as e:
+      error "failed to load collapsed chat threads", msg = e.msg
+
+  proc areThreadsCollapsed*(self: Service, chatId: string): bool =
+    chatId in self.collapsedThreadChatIds
+
+  proc saveThreadsCollapsed*(self: Service, chatId: string, collapsed: bool): bool =
+    try:
+      discard status_chat.toggleCollapsedChatThreads(chatId, collapsed)
+      if collapsed:
+        self.collapsedThreadChatIds.incl(chatId)
+      else:
+        self.collapsedThreadChatIds.excl(chatId)
+      return true
+    except RpcException as e:
+      error "failed to save collapsed chat threads", chatId, msg = e.msg
+
   proc init*(self: Service) =
     self.doConnect()
+    self.loadCollapsedChatThreads()
 
     self.sectionCountsEnabled = true
     self.asyncGetActiveChats()

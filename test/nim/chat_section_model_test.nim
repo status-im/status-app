@@ -185,6 +185,33 @@ suite "updating chat items":
     # Two roles because hideIfPermissionsNotMet has a collateral role update
     check(updatedRoles.len() == 2)
 
+  test "channel hide policy updates existing threads and their visibility role":
+    let parent = createTestChatItem("channel")
+    let thread = createTestChatItem("thread", isThread = true, parentChatId = parent.id)
+    let unrelatedThread = createTestChatItem("other-thread", isThread = true, parentChatId = "other-channel")
+    model.setData(@[parent, thread, unrelatedThread])
+    discard model.changeCanPostValues(parent.id, false, false, false, false)
+
+    var visibilityRole: cint
+    for role, name in model.roleNames():
+      if name == "shouldBeHiddenBecausePermissionsAreNotMet":
+        visibilityRole = role.cint
+    require visibilityRole != 0
+    let qtModel = gen_qabstractitemmodel_types.QAbstractItemModel(h: model.vptr, owned: false)
+    var visibilityUpdates = 0
+    gen_qabstractitemmodel.onDataChanged(qtModel,
+      proc(topLeft, bottomRight: gen_qabstractitemmodel_types.QModelIndex, roles: openArray[cint]) =
+        if visibilityRole in roles:
+          inc visibilityUpdates)
+
+    for hide in [true, false]:
+      visibilityUpdates = 0
+      discard model.updateCommunityItemDetailsById(parent.id, "", "", "", "", hide)
+      check model.itemShouldBeHiddenBecauseNotPermitted(parent) == hide
+      check model.itemShouldBeHiddenBecauseNotPermitted(thread) == hide
+      check not unrelatedThread.hideIfPermissionsNotMet
+      check visibilityUpdates == 2
+
   test "append a chat to category and change the opened state":
     # Append a chat to a category
     model.appendItem(chatC)
@@ -206,7 +233,7 @@ suite "updating chat items":
     let chat = model.getItemById("0xc")
     check(chat.categoryOpened == false)
 
-  test "parent timestamp updates thread sort timestamps":
+  test "thread sort timestamps follow the parent when either receives a message":
     let parent = createTestChatItem("0xparent")
     let thread = initChatItem(
       id = "0xthread",
@@ -233,6 +260,12 @@ suite "updating chat items":
 
     model.updateLastMessageOnItemById("0xparent", "new message", 123)
 
+    check(parent.sortTimestamp == 123)
+    check(thread.sortTimestamp == 123)
+
+    model.updateLastMessageOnItemById(thread.id, "thread reply", 456)
+
+    check(thread.lastMessageTimestamp == 456)
     check(parent.sortTimestamp == 123)
     check(thread.sortTimestamp == 123)
 
@@ -377,3 +410,79 @@ suite "hidden role (chat list virtualization)":
 
     model.updateNotificationsForItemById("0xc", hasUnreadMessages = false, notificationsCount = 0)
     check(model.getItemById("0xc").hidden == true)
+
+  test "collapsed threads react to selection and unread activity independently per parent":
+    let selected = createTestChatItem("selected", catId = "0xcatA", isThread = true, parentChatId = "0xc")
+    let sibling = createTestChatItem("sibling", catId = "0xcatA", isThread = true, parentChatId = "0xc")
+    let other = createTestChatItem("other", isThread = true, parentChatId = "0xa")
+    model.appendItemsAfterParent(@[selected, sibling], "0xc")
+    model.appendItemAfterParent(other, model.getItemIdxById("0xa"))
+    for thread in [selected, sibling, other]:
+      model.updateFollowedById(thread.id, true)
+
+    model.setActiveItem(selected.id)
+    model.setThreadsCollapsed("0xc", true)
+    check not selected.hiddenByCollapsedThreads
+    check sibling.hiddenByCollapsedThreads
+    check not other.hiddenByCollapsedThreads
+    check not model.getItemById("0xc").hidden
+
+    model.setActiveItem("0xa")
+    check selected.hiddenByCollapsedThreads
+    model.updateNotificationsForItemById(sibling.id, hasUnreadMessages = true, notificationsCount = 0)
+    check not sibling.hiddenByCollapsedThreads
+    model.changeMutedOnItemById(sibling.id, true)
+    check sibling.hiddenByCollapsedThreads
+    model.changeMutedOnItemByCategoryId("0xcatA", false)
+    check not sibling.hiddenByCollapsedThreads
+    model.changeMutedOnItemByCategoryId("0xcatA", true)
+    model.changeCategoryOpened("0xcatA", false)
+    check sibling.hidden
+    model.updateNotificationsForItemById(sibling.id, hasUnreadMessages = false, notificationsCount = 1)
+    check not sibling.hidden
+    check not sibling.hiddenByCollapsedThreads
+    model.updateNotificationsForItemById(sibling.id, hasUnreadMessages = false, notificationsCount = 0)
+    check sibling.hiddenByCollapsedThreads
+    model.changeCategoryOpened("0xcatA", true)
+    check not sibling.hidden
+    check sibling.hiddenByCollapsedThreads
+    model.setThreadsCollapsed("0xc", false)
+    check not sibling.hiddenByCollapsedThreads
+
+  test "restored collapse state applies to threads arriving after section load":
+    var parent = createTestChatItem("restored-parent")
+    let expandedParent = createTestChatItem("expanded-parent")
+    parent.threadsCollapsed = true
+    model.setData(@[parent, expandedParent])
+
+    var followed = createTestChatItem("restored-thread", isThread = true, parentChatId = parent.id)
+    var other = createTestChatItem("expanded-thread", isThread = true, parentChatId = expandedParent.id)
+    followed.followed = true
+    other.followed = true
+    model.appendItemsAfterParent(@[followed], parent.id)
+    model.appendItemsAfterParent(@[other], expandedParent.id)
+
+    check model.getItemById(parent.id).threadsCollapsed
+    check followed.hiddenByCollapsedThreads
+    check not other.hiddenByCollapsedThreads
+
+  test "followed thread availability updates for late arrivals, archive and removal":
+    let parent = model.getItemById("0xc")
+    var first = createTestChatItem("first", isThread = true, parentChatId = parent.id)
+    var second = createTestChatItem("second", isThread = true, parentChatId = parent.id)
+    first.followed = true
+    second.followed = true
+    model.setThreadsCollapsed(parent.id, true)
+    model.appendItemsAfterParent(@[first, second], parent.id)
+    check first.hiddenByCollapsedThreads
+    check second.hiddenByCollapsedThreads
+    check parent.hasFollowedThreads
+    model.updateArchivedById(first.id, true)
+    check parent.hasFollowedThreads
+    model.updateFollowedById(second.id, false)
+    check not parent.hasFollowedThreads
+    model.updateArchivedById(first.id, false)
+    check parent.hasFollowedThreads
+    model.removeItemById(first.id)
+    check not parent.hasFollowedThreads
+    check parent.threadsCollapsed

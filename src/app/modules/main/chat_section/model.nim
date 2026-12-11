@@ -43,12 +43,14 @@ type
                                               #(MemberRole , HideIfPermissionsNotMet, canPost and canView)
     MissingEncryptionKey
     PermissionsCheckOngoing
-    Hidden # derived: chat hidden by its collapsed category
-           # (depends on CategoryOpened, Active, Muted, HasUnreadMessages, NotificationsCount)
+    Hidden # derived category visibility
     IsThread
     ParentChatId
     Archived
     Followed
+    HasFollowedThreads
+    ThreadsCollapsed
+    HiddenByCollapsedThreads
 
 QtObject:
   type
@@ -151,7 +153,9 @@ QtObject:
       ModelRole.ParentChatId.int:"parentChatId",
       ModelRole.Archived.int:"archived",
       ModelRole.Followed.int:"followed",
-
+      ModelRole.HasFollowedThreads.int:"hasFollowedThreads",
+      ModelRole.ThreadsCollapsed.int:"threadsCollapsed",
+      ModelRole.HiddenByCollapsedThreads.int:"hiddenByCollapsedThreads",
     }.toTable
 
   method data(self: Model, index: QModelIndex, role: int): QVariant =
@@ -243,6 +247,12 @@ QtObject:
       return newQVariant(item.archived)
     of ModelRole.Followed:
       return newQVariant(item.followed)
+    of ModelRole.HasFollowedThreads:
+      return newQVariant(item.hasFollowedThreads)
+    of ModelRole.ThreadsCollapsed:
+      return newQVariant(item.threadsCollapsed)
+    of ModelRole.HiddenByCollapsedThreads:
+      return newQVariant(item.hiddenByCollapsedThreads)
 
   proc getItemIdxById(items: seq[ChatItem], id: string): int =
     var idx = 0
@@ -255,18 +265,55 @@ QtObject:
   proc getItemIdxById*(self: Model, id: string): int =
     return getItemIdxById(self.items, id)
 
+  proc isFollowedThread(item: ChatItem): bool =
+    item.isThread and item.followed and not item.archived
+
+  proc refreshHasFollowedThreads(self: Model, parentId: string) =
+    let ind = self.getItemIdxById(parentId)
+    if ind == -1:
+      return
+    let hasFollowedThreads = self.items.anyIt(it.parentChatId == parentId and it.isFollowedThread)
+    updateRolesAndNotify:
+      updateRole(hasFollowedThreads)
+
   proc setData*(self: Model, items: seq[ChatItem]) =
     self.beginResetModel()
     self.items = items
+    var parents: Table[string, int]
+    for ind, item in self.items:
+      if not item.isCategory and not item.isThread:
+        self.items[ind].hasFollowedThreads = false
+        parents[item.id] = ind
+    for ind, item in self.items:
+      if item.isThread:
+        let parentIndex = parents.getOrDefault(item.parentChatId, -1)
+        if parentIndex >= 0:
+          self.items[ind].threadsCollapsed = self.items[parentIndex].threadsCollapsed
+          if item.isFollowedThread:
+            self.items[parentIndex].hasFollowedThreads = true
     self.endResetModel()
 
     self.countChanged()
 
+  proc insertItems(self: Model, index: int, items: openArray[ChatItem], parentIndex: int) =
+    let parent = if parentIndex >= 0: self.items[parentIndex] else: nil
+    let modelIndex = newQModelIndex()
+    defer: modelIndex.delete
+
+    self.beginInsertRows(modelIndex, index, index + items.len - 1)
+    for offset, item in items:
+      var newItem = item
+      if not parent.isNil:
+        newItem.threadsCollapsed = parent.threadsCollapsed
+      self.items.insert(newItem, index + offset)
+    self.endInsertRows()
+
+    if not parent.isNil and items.anyIt(it.isFollowedThread):
+      self.refreshHasFollowedThreads(parent.id)
+    self.countChanged()
+
   # IMPORTANT: if you call this function for a chat with a category, make sure the category is appended first
   proc appendItem*(self: Model, item: ChatItem, ignoreCategory: bool = false) =
-    let parentModelIndex = newQModelIndex()
-    defer: parentModelIndex.delete
-
     var indexToInsertTo = item.position
     if item.isCategory:
       indexToInsertTo = item.categoryPosition
@@ -285,25 +332,14 @@ QtObject:
     elif indexToInsertTo >= self.items.len + 1:
       indexToInsertTo = self.items.len
 
-    self.beginInsertRows(parentModelIndex, indexToInsertTo, indexToInsertTo)
-    self.items.insert(item, indexToInsertTo)
-    self.endInsertRows()
-
-    self.countChanged()
+    let parentIndex = if item.isThread: self.getItemIdxById(item.parentChatId) else: -1
+    self.insertItems(indexToInsertTo, [item], parentIndex)
 
   proc appendItemAfterParent*(self: Model, item: ChatItem, parentIndex: int) =
     if parentIndex < 0 or parentIndex >= self.items.len:
       return
 
-    let parentModelIndex = newQModelIndex()
-    defer: parentModelIndex.delete
-
-    let indexToInsertTo = parentIndex + 1
-    self.beginInsertRows(parentModelIndex, indexToInsertTo, indexToInsertTo)
-    self.items.insert(item, indexToInsertTo)
-    self.endInsertRows()
-
-    self.countChanged()
+    self.insertItems(parentIndex + 1, [item], parentIndex)
 
   proc appendItemsAfterParent*(self: Model, items: seq[ChatItem], parentId: string) =
     if items.len == 0:
@@ -318,15 +354,22 @@ QtObject:
         self.items[indexToInsertTo].parentChatId == parentId:
       inc indexToInsertTo
 
-    let parentModelIndex = newQModelIndex()
-    defer: parentModelIndex.delete
+    self.insertItems(indexToInsertTo, items, parentIndex)
 
-    self.beginInsertRows(parentModelIndex, indexToInsertTo, indexToInsertTo + items.len - 1)
-    for offset, item in items:
-      self.items.insert(item, indexToInsertTo + offset)
-    self.endInsertRows()
-
-    self.countChanged()
+  proc setThreadsCollapsed*(self: Model, parentId: string, collapsed: bool) =
+    let parentIndex = self.getItemIdxById(parentId)
+    if parentIndex == -1:
+      return
+    let parent = self.items[parentIndex]
+    if parent.isCategory or parent.isThread or parent.threadsCollapsed == collapsed:
+      return
+    for ind, item in self.items:
+      if ind == parentIndex or (item.isThread and item.parentChatId == parentId):
+        updateRolesAndNotify:
+          let wasHidden = item.hiddenByCollapsedThreads
+          updateRoleWithValue(threadsCollapsed, collapsed)
+          if item.hiddenByCollapsedThreads != wasHidden:
+            roles.add(ModelRole.HiddenByCollapsedThreads.int)
 
   proc changeCategoryOpened*(self: Model, categoryId: string, opened: bool) {.slot.} =
     for ind in 0 ..< self.items.len:
@@ -355,10 +398,13 @@ QtObject:
     let parentModelIndex = newQModelIndex()
     defer: parentModelIndex.delete
 
+    let removed = self.items[idx]
     self.beginRemoveRows(parentModelIndex, idx, idx)
     self.items.delete(idx)
     self.endRemoveRows()
 
+    if removed.isFollowedThread:
+      self.refreshHasFollowedThreads(removed.parentChatId)
     self.countChanged()
 
   proc removeItemById*(self: Model, id: string) =
@@ -392,9 +438,12 @@ QtObject:
       let isChannelToSetActive = (self.items[ind].id == id)
       if self.items[ind].active != isChannelToSetActive:
         updateRolesAndNotify:
+          let wasHidden = self.items[ind].hiddenByCollapsedThreads
           updateRoleWithValue(active, isChannelToSetActive)
           if roles.len > 0:
             roles.add(ModelRole.Hidden.int) # depends on active
+          if self.items[ind].hiddenByCollapsedThreads != wasHidden:
+            roles.add(ModelRole.HiddenByCollapsedThreads.int)
 
   proc activeItem*(self: Model): ChatItem =
     for i in 0 ..< self.items.len:
@@ -416,11 +465,19 @@ QtObject:
 
     return self.items[index].requiresPermissions
 
-  proc changeMutedOnItemById*(self: Model, id: string, muted: bool) =
-    updateItemRolesAndNotify self.getItemIdxById(id):
+  proc updateMuted(self: Model, ind: int, muted: bool) =
+    updateRolesAndNotify:
+      let wasHidden = self.items[ind].hiddenByCollapsedThreads
       updateRole(muted)
       if roles.len > 0:
         roles.add(ModelRole.Hidden.int) # depends on muted
+      if self.items[ind].hiddenByCollapsedThreads != wasHidden:
+        roles.add(ModelRole.HiddenByCollapsedThreads.int)
+
+  proc changeMutedOnItemById*(self: Model, id: string, muted: bool) =
+    let ind = self.getItemIdxById(id)
+    if ind != -1:
+      self.updateMuted(ind, muted)
 
   proc changeCanPostValues*(self: Model, id: string, canPost, canView, canPostReactions, viewersCanPostReactions: bool): seq[int] =
     updateItemRolesAndNotify self.getItemIdxById(id):
@@ -447,10 +504,7 @@ QtObject:
   proc changeMutedOnItemByCategoryId*(self: Model, categoryId: string, muted: bool) =
     for ind in 0 ..< self.items.len:
       if self.items[ind].categoryId == categoryId and self.items[ind].muted != muted:
-        updateRolesAndNotify:
-          updateRole(muted)
-          if roles.len > 0:
-            roles.add(ModelRole.Hidden.int) # depends on muted
+        self.updateMuted(ind, muted)
 
   proc allChannelsAreHiddenBecauseNotPermitted*(self: Model): bool =
     for i in 0 ..< self.items.len:
@@ -474,17 +528,26 @@ QtObject:
     if ind == -1:
       return
 
+    let hidePolicyChanged = self.items[ind].hideIfPermissionsNotMet != hideIfPermissionsNotMet
     var rolesChanged = false
     updateRolesAndNotify rolesChanged:
       updateRole(name)
       updateRole(description)
       updateRole(emoji)
       updateRole(color)
-      if self.items[ind].hideIfPermissionsNotMet != hideIfPermissionsNotMet:
+      if hidePolicyChanged:
         roles.add(ModelRole.ShouldBeHiddenBecausePermissionsAreNotMet.int)
       updateRole(hideIfPermissionsNotMet)
       if roles.len > 0:
         result = roles # return roles so that we can use it in tests
+
+    if hidePolicyChanged:
+      for ind, item in self.items:
+        if item.isThread and item.parentChatId == id:
+          updateRolesAndNotify:
+            updateRoleWithValue(hideIfPermissionsNotMet, hideIfPermissionsNotMet)
+            if roles.len > 0:
+              roles.add(ModelRole.ShouldBeHiddenBecausePermissionsAreNotMet.int)
 
     if rolesChanged:
       self.updateHiddenFlagForCategory(self.items[ind].categoryId)
@@ -554,26 +617,48 @@ QtObject:
       updateRole(onlineStatus)
 
   proc updateArchivedById*(self: Model, id: string, archived: bool) =
-    updateItemRolesAndNotify self.getItemIdxById(id):
+    let ind = self.getItemIdxById(id)
+    if ind == -1:
+      return
+    let item = self.items[ind]
+    let wasFollowed = item.isFollowedThread
+    updateRolesAndNotify:
       updateRole(archived)
+    if wasFollowed != item.isFollowedThread:
+      self.refreshHasFollowedThreads(item.parentChatId)
 
   proc updateFollowedById*(self: Model, id: string, followed: bool) =
-    updateItemRolesAndNotify self.getItemIdxById(id):
+    let ind = self.getItemIdxById(id)
+    if ind == -1:
+      return
+    let item = self.items[ind]
+    let wasFollowed = item.isFollowedThread
+    updateRolesAndNotify:
+      let wasHidden = item.hiddenByCollapsedThreads
       updateRole(followed)
+      if item.hiddenByCollapsedThreads != wasHidden:
+        roles.add(ModelRole.HiddenByCollapsedThreads.int)
+    if wasFollowed != item.isFollowedThread:
+      self.refreshHasFollowedThreads(item.parentChatId)
 
   proc updateNotificationsForItemById*(self: Model, id: string, hasUnreadMessages: bool,
       notificationsCount: int) =
     updateItemRolesAndNotify self.getItemIdxById(id):
+      let wasHidden = self.items[ind].hiddenByCollapsedThreads
       updateRole(hasUnreadMessages)
       updateRole(notificationsCount)
       if roles.len > 0:
         roles.add(ModelRole.Hidden.int) # depends on hasUnreadMessages/notificationsCount
+      if self.items[ind].hiddenByCollapsedThreads != wasHidden:
+        roles.add(ModelRole.HiddenByCollapsedThreads.int)
 
   proc updateLastMessageOnItemById*(self: Model, id: string, lastMessageUnparsedText: string, lastMessageTimestamp: int) =
     updateItemRolesAndNotify self.getItemIdxById(id):
       updateRole(lastMessageUnparsedText)
       updateRole(lastMessageTimestamp)
-      updateRoleWithValue(sortTimestamp, lastMessageTimestamp)
+      # Thread activity updates its preview, while its parent sets the sidebar order.
+      if not self.items[ind].isThread:
+        updateRoleWithValue(sortTimestamp, lastMessageTimestamp)
 
     for ind in 0 ..< self.items.len:
       if self.items[ind].isThread and self.items[ind].parentChatId == id:

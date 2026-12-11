@@ -109,6 +109,7 @@
         <file>StatusQ/Controls/StatusButtonRow.qml</file>
         <file>StatusQ/Controls/StatusChatInfoButton.qml</file>
         <file>StatusQ/Controls/StatusChatListCategoryItemButton.qml</file>
+        <file>StatusQ/Controls/StatusChatListCollapseButton.qml</file>
         <file>StatusQ/Controls/StatusCheckBox.qml</file>
         <file>StatusQ/Controls/StatusCircularProgressBar.qml</file>
         <file>StatusQ/Controls/StatusClearButton.qml</file>

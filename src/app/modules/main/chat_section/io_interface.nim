@@ -401,6 +401,9 @@ method reorderCommunityCategories*(self: AccessInterface, categoryId: string, po
 method toggleCollapsedCommunityCategoryAsync*(self: AccessInterface, categoryId: string, collapsed: bool) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method toggleCollapsedThreads*(self: AccessInterface, chatId: string, collapsed: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method reorderCommunityChat*(self: AccessInterface, categoryId: string, chatId: string, position: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 

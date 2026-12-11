@@ -35,6 +35,7 @@ Item {
     property bool highlightItem: true
     property bool showCategoryActionButtons: false
     property bool showThreads: true
+    property bool ignoreCategoryCollapse: false
     property bool isMobile: Utils.isMobile
 
     property alias statusChatListItems: statusChatListItems
@@ -52,6 +53,7 @@ Item {
     signal chatItemReordered(string categoryId, string chatId, int to)
     signal categoryAddButtonClicked(string id)
     signal toggleCollapsedCommunityCategory(string categoryId, bool collapsed)
+    signal toggleCollapsedThreads(string chatId, bool collapsed)
 
     Binding {
         target: statusChatListItems.verticalScrollBar
@@ -74,6 +76,7 @@ Item {
                 ValueFilter {
                     roleName: "hidden"
                     value: false
+                    enabled: !root.ignoreCategoryCollapse
                 },
                 ValueFilter {
                     roleName: "isThread"
@@ -164,7 +167,8 @@ Item {
                 onClicked: mouse => {
                     if (draggableItem.isCategory) {
                         statusChatListCategoryItem.clicked(mouse);
-                    } else {
+                    } else if (mouse.button !== Qt.LeftButton ||
+                               !statusChatListItem.threadToggleContains(draggableItem, mouse.x, mouse.y)) {
                         statusChatListItem.clicked(mouse);
                     }
                 }
@@ -234,6 +238,9 @@ Item {
                         chatId: model.itemId
                         categoryId: model.categoryId
                         isThread: model.isThread ?? false
+                        showThreadToggle: root.showThreads && !isThread && (model.hasFollowedThreads ?? false)
+                        threadsCollapsed: model.threadsCollapsed ?? false
+                        onThreadToggleClicked: root.toggleCollapsedThreads(chatId, !threadsCollapsed)
                         name: chatId === root.selfChatId ? qsTr("%1 (You)").arg(model.name) : model.name
                         type: model.type ?? StatusChatListItem.Type.CommunityChat
                         muted: model.muted
