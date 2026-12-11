@@ -163,6 +163,7 @@ public:
     // Replaces the document with `text`, converting textual mentions ("@0x…", "@0x00001")
     // detected by the parser into mention pills. `names` maps pubKey → display name (the
     // system tag falls back to "everyone", unknown keys to the pub key itself).
+    // The load starts a fresh undo/redo history: the replaced content is not reachable by undo.
     Q_INVOKABLE void setTextWithMentions(const QString& text, const QVariantMap& names = {});
 
     // Returns [{start, end, bold, italic, strikethrough}, ...] — for unit tests

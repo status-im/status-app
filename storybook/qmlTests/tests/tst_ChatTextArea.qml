@@ -451,6 +451,36 @@ Item {
             compare(control.textWithMentions(), "@0x00001")
         }
 
+        // loadText() replaces the content (e.g. on a chat switch) without an undo step, so undo
+        // can't bring back another chat's text (#21870); typing after the load stays undoable.
+        function test_loadText_startsFreshUndoHistory() {
+            control.forceActiveFocus()
+            control.loadText("", ({}))
+            keyClick(Qt.Key_A)
+            keyClick(Qt.Key_B)
+            compare(control.text, "ab")
+            verify(control.canUndo)
+
+            control.loadText("other chat draft", ({}))
+            compare(control.text, "other chat draft")
+            verify(!control.canUndo)
+            verify(!control.canRedo)
+
+            keySequence(StandardKey.Undo)
+            compare(control.text, "other chat draft")
+
+            control.loadText("", ({}))
+            verify(!control.canUndo)
+            keySequence(StandardKey.Undo)
+            compare(control.text, "")
+
+            keyClick(Qt.Key_C)
+            compare(control.text, "c")
+            verify(control.canUndo)
+            keySequence(StandardKey.Undo)
+            compare(control.text, "")
+        }
+
         // ── emoji shortcode context (":" trigger) ───────────────────────────────
 
         // ":" at text start + two token chars ⇒ entering, filter is the typed shortcode.

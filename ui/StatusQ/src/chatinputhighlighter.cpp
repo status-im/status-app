@@ -951,6 +951,10 @@ void ChatInputHighlighter::setTextWithMentions(const QString& text, const QVaria
         insertPlain(text.mid(pos));
 
     cursor.endEditBlock();
+
+    // The loaded text is a new starting point (e.g. another chat's draft or the message being
+    // edited), not an edit: undo must not bring back what was there before.
+    document()->clearUndoRedoStacks();
 }
 
 QQuickTextDocument* ChatInputHighlighter::quickTextDocument() const
