@@ -248,7 +248,7 @@ ColumnLayout {
                         delegate: root.delegate
                     }
 
-                    TextInput {
+                    StatusTextField {
                         id: edit
                         objectName: "chatRecipientInput"
                         Accessible.name: SQUtils.Utils.formatAccessibleName("Input for adding group members", "chatRecipientInput")
@@ -261,28 +261,10 @@ ColumnLayout {
                                         2 * Theme.smallPadding)
                         height: 30
 
-                        verticalAlignment: Text.AlignVCenter
-                        font.pixelSize: Theme.primaryTextFontSize
-                        color: Theme.palette.directColor1
-
-                        selectByMouse: true
-                        selectionColor: Theme.palette.primaryColor2
-                        selectedTextColor: color
-
-                        cursorDelegate: StatusCursorDelegate {
-                            cursorVisible: edit.cursorVisible
-                        }
-
-                        // selectedText is not notified correctly when selection is cleared on Android.
-                        // Similarly cursorVisible is not updated properly to be visible when text is
-                        // deselected. As a workaround selection is tracked via selectionStart
-                        // and selectionEnd and deselect is called manually to update cursor visibility.
-                        readonly property bool noSelection: selectionStart === selectionEnd
-
-                        onNoSelectionChanged: {
-                            if (noSelection && activeFocus)
-                                deselect()
-                        }
+                        leftPadding: 0
+                        topPadding: 0
+                        bottomPadding: 0
+                        background: null
 
                         onTextEdited: {
                             if (suggestionsDialog.forceHide && !pasteOperation)
@@ -339,7 +321,7 @@ ColumnLayout {
         StatusMouseArea {
             anchors.fill: parent
             propagateComposedEvents: true
-            onPressed: {
+            onPressed: mouse => {
                 edit.forceActiveFocus()
                 InputMethod.show()
                 mouse.accepted = false
