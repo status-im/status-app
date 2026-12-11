@@ -16,6 +16,13 @@ Item {
         }
     }
 
+    Component {
+        id: paymentRequestComponent
+        ListModel {
+            ListElement { receiver: "0xabc"; amount: "1"; tokenKey: "1-0x0"; symbol: "ETH"; logoUri: "" }
+        }
+    }
+
     SignalSpy {
         id: sendSpy
         signalName: "sendMessageRequested"
@@ -42,6 +49,37 @@ Item {
             tryVerify(() => sendButton.enabled)
             input.tryFinalizeMessage()
             compare(sendSpy.count, 1)
+        }
+
+        function test_newThreadNeedsNameOrText_data() {
+            return [
+                { tag: "payment request only", text: "", threadName: "", placeholder: "", enabled: false },
+                { tag: "whitespace text", text: "   ", threadName: "", placeholder: "", enabled: false },
+                { tag: "typed thread name", text: "", threadName: "payday", placeholder: "", enabled: true },
+                { tag: "name placeholder", text: "", threadName: "", placeholder: "parent", enabled: true },
+                { tag: "message text", text: "hello", threadName: "", placeholder: "", enabled: true },
+            ]
+        }
+
+        function test_newThreadNeedsNameOrText(data) {
+            const input = createTemporaryObject(inputComponent, root, {
+                threadsEnabled: true,
+                newThreadNamePlaceholder: data.placeholder,
+                paymentRequestModel: paymentRequestComponent.createObject(root)
+            })
+            sendSpy.target = input
+            waitForRendering(input)
+            input.startNewThread = true
+            if (data.text)
+                input.setText(data.text)
+            const threadNameInput = findChild(input, "threadNameInput")
+            tryVerify(() => !!threadNameInput.item)
+            threadNameInput.item.text = data.threadName
+
+            const sendButton = findChild(input, "statusChatInputSendButton")
+            tryCompare(sendButton, "enabled", data.enabled)
+            input.tryFinalizeMessage()
+            compare(sendSpy.count, data.enabled ? 1 : 0)
         }
     }
 }
