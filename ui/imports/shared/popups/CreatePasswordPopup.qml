@@ -92,7 +92,7 @@ StatusDialog {
     }
 
     footer: StatusDialogFooter {
-        bottomPadding: root.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: root.padding + root.footerSafeArea
         rightButtons: ObjectModel {
             StatusFlatButton {
                 objectName: "createPasswordCancelButton"

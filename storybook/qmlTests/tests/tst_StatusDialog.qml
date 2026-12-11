@@ -94,5 +94,36 @@ Item {
 
             compare(controlUnderTest.bottomSheet, true) // bottom sheet on mobile
         }
+
+        // The overlay's safe area carries the system bars and the keyboard
+        function test_centered_dialog_stays_inside_the_safe_area() {
+            controlUnderTest.open()
+            tryCompare(controlUnderTest, "opened", true)
+            const overlay = controlUnderTest.parent
+            overlay.SafeArea.additionalMargins.top = 40
+            overlay.SafeArea.additionalMargins.bottom = 300
+
+            compare(controlUnderTest.bottomSheet, false)
+            tryVerify(() => controlUnderTest.y >= 40)
+            tryVerify(() => controlUnderTest.y + controlUnderTest.height <= root.height - 300)
+            compare(controlUnderTest.footer.bottomPadding, controlUnderTest.padding)
+
+            overlay.SafeArea.additionalMargins.top = 0
+            overlay.SafeArea.additionalMargins.bottom = 0
+        }
+
+        function test_bottomSheet_footer_clears_the_bottom_inset() {
+            root.width = d.mobileWindowWidth
+            root.height = d.mobileWindowHeight
+            controlUnderTest.open()
+            tryCompare(controlUnderTest, "opened", true)
+            const overlay = controlUnderTest.parent
+            overlay.SafeArea.additionalMargins.bottom = 30
+
+            compare(controlUnderTest.bottomSheet, true)
+            tryCompare(controlUnderTest.footer, "bottomPadding", controlUnderTest.padding + 30)
+
+            overlay.SafeArea.additionalMargins.bottom = 0
+        }
     }
 }
