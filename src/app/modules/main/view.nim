@@ -30,8 +30,6 @@ QtObject:
       startsInMessenger: bool
       shareFlowPending: bool
 
-  proc activeSectionSet*(self: View, item: SectionItem)
-
   proc delete*(self: View)
 
   proc newView*(delegate: io_interface.AccessInterface): View =
@@ -109,7 +107,7 @@ QtObject:
   proc editItem*(self: View, item: SectionItem) =
     self.model.editItem(item)
     if self.activeSection.getId() == item.id:
-      self.activeSectionSet(item)
+      self.activeSection.setActiveSectionData(item)
 
   proc model*(self: View): SectionModel =
     return self.model
@@ -205,7 +203,10 @@ QtObject:
     notify = activeSectionChanged
 
   proc activeSectionSet*(self: View, item: SectionItem) =
+    let changed = self.activeSection.getId() != item.id
     self.activeSection.setActiveSectionData(item)
+    if changed:
+      self.activeSectionChanged()
 
   proc setNthEnabledSectionActive*(self: View, nth: int) {.slot.} =
     let item = self.model.getNthEnabledItem(nth)
