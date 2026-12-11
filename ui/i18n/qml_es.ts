@@ -12064,6 +12064,17 @@ al cargar</translation>
 </context>
 <context>
     <name>MessageView</name>
+    <message numerus="yes">
+        <source>%n images</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation type="unfinished">Imagen</translation>
+    </message>
     <message>
         <source>You sent a contact request to %1</source>
         <translation>Enviaste una solicitud de contacto a %1</translation>

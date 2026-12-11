@@ -96,6 +96,7 @@ type
     bridgeName: string
     paymentRequestModel: payment_request_model.Model
     hasThread: bool
+    startsThread*: bool
     threadSummary: ThreadSummary
     threadParticipantsModel: thread_participant_model.Model
 
@@ -366,6 +367,12 @@ proc `$`*(self: Item): string =
 
 proc id*(self: Item): string {.inline.} =
   self.id
+
+proc setAlbumThreadRoot*(self: Item, rootId: string): bool =
+  if self.id == rootId or rootId notin self.albumMessageIds:
+    return false
+  self.id = rootId
+  return true
 
 proc communityId*(self: Item): string {.inline.} =
   self.communityId

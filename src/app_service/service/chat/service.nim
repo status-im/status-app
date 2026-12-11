@@ -24,6 +24,7 @@ import app/core/prepared_attachments
 import app/core/signals/types
 
 import ../../common/message as message_common
+import ../../common/types
 
 export chat_dto
 export section_unread_counts
@@ -66,6 +67,7 @@ type
     threadId*: string
     sendToken*: string
     error*: string
+    createdThreadId*: string
 
   MessageSendingSuccess* = ref object of Args
     chat*: ChatDto
@@ -561,10 +563,11 @@ QtObject:
       if args.chatId == chatId and args.threadId == threadId:
         result.add(args)
 
-  proc finishSending(self: Service, chatId, threadId, sendToken: string, error: string = "") =
+  proc finishSending(self: Service, chatId, threadId, sendToken: string, error = "", createdThreadId = "") =
     self.pendingSends.del(sendToken)
     self.events.emit(SIGNAL_SENDING_FINISHED,
-      SendingFinishedArgs(chatId: chatId, threadId: threadId, sendToken: sendToken, error: error))
+      SendingFinishedArgs(chatId: chatId, threadId: threadId, sendToken: sendToken, error: error,
+        createdThreadId: createdThreadId))
 
   proc asyncSendImages*(self: Service,
                    chatId: string,
@@ -577,8 +580,12 @@ QtObject:
                    threadId: string = "",
                    releaseCachedFiles: bool = true,
                    sendToken: string = "",
-                   releasePaths: seq[string] = @[]) =
+                   releasePaths: seq[string] = @[],
+                   startNewThread = false,
+                   newThreadName = "",
+                   reportFailureInParentChat = false) =
     let token = if sendToken == "": $genUUID() else: sendToken
+    let failureThreadId = if reportFailureInParentChat: "" else: threadId
     try:
       let (standardLinkPreviews, statusLinkPreviews) = extractLinkPreviewsLists(linkPreviews)
 
@@ -599,6 +606,9 @@ QtObject:
         sendToken: token,
         releasePathsJson: $(%releasePaths),
         preparedAttachmentsDir: getPreparedAttachmentsDir(),
+        startNewThread: startNewThread,
+        newThreadName: newThreadName,
+        failureThreadId: failureThreadId,
       )
 
       self.threadpool.start(arg)
@@ -610,13 +620,14 @@ QtObject:
         releasePreparedAttachments(toRelease, getPreparedAttachmentsDir())
         when defined(android) or defined(ios):
           releaseCachedShareFiles(toRelease)
-      self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(chatId: chatId, threadId: threadId, error: e.msg))
+      self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(chatId: chatId, threadId: failureThreadId, error: e.msg))
       self.finishSending(chatId, threadId, token, e.msg)
 
 
   proc onAsyncSendImagesDone*(self: Service, rpcResponseJson: string) {.slot.} =
     var rpcResponseObj: JsonNode = newJObject()
     var sendError = ""
+    var createdThreadId = ""
     try:
       rpcResponseObj = rpcResponseJson.parseJson
 
@@ -625,18 +636,26 @@ QtObject:
         raise newException(CatchableError, errorString)
 
       let rpcResponse = Json.decode($rpcResponseObj["response"], RpcResponse[JsonNode])
+      if not rpcResponse.error.isNil:
+        raise newException(ValueError, rpcResponse.error.message)
 
       let (chats, messages) = self.processMessengerResponse(rpcResponse)
       if chats.len == 0 or messages.len == 0:
         raise newException(CatchableError, "no chat or message returned")
+      if rpcResponseObj{"startNewThread"}.getBool():
+        let threads = rpcResponse.result{"threads"}
+        if threads != nil and threads.kind == JArray and threads.len == 1:
+          createdThreadId = threads[0]{"threadId"}.getStr()
+        if createdThreadId.len == 0:
+          raise newException(ValueError, "No thread returned for the root album")
     except Exception as e:
       error "Error sending images", msg = e.msg
       sendError = e.msg
       self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(chatId: rpcResponseObj{"chatId"}.getStr,
-        threadId: rpcResponseObj{"threadId"}.getStr, error: sendError))
+        threadId: rpcResponseObj{"failureThreadId"}.getStr, error: sendError))
     finally:
       self.finishSending(rpcResponseObj{"chatId"}.getStr, rpcResponseObj{"threadId"}.getStr,
-        rpcResponseObj{"sendToken"}.getStr, sendError)
+        rpcResponseObj{"sendToken"}.getStr, sendError, createdThreadId)
 
   proc asyncSendChatMessage*(self: Service,
       chatId: string,

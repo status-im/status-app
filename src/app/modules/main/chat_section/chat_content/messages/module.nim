@@ -133,7 +133,10 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
 
     # Add image to album if album already exists
     if (message.contentType == ContentType.Image and len(message.albumId) != 0):
-      if (self.view.model().updateAlbumIfExists(message.albumId, message.image, message.id)):
+      if self.view.model().updateAlbumIfExists(message.albumId, message.image, message.id, message.startsThread):
+        let thread = self.controller.getThreadForParentMessage(message.id)
+        if thread.threadId.len > 0:
+          self.updateThreadSummary(thread)
         continue
 
       self.updateQuotedImages(result, message)
@@ -358,9 +361,20 @@ method reloadMessageHistory*(self: Module) =
   self.reevaluateViewLoadingState()
 
 method messagesAdded*(self: Module, messages: seq[MessageDto]) =
-  if self.controller.getThread().deleted:
+  let thread = self.controller.getThread()
+  if thread.deleted:
     return
   let threadId = self.controller.getMyThreadId()
+  if THREADS_ENABLED and threadId.len > 0:
+    # Remaining images can reach the parent chat after the thread was opened.
+    let model = self.view.model()
+    let rootIndex = model.findIndexForMessageId(thread.parentMessageId)
+    if rootIndex >= 0:
+      let albumId = model.items[rootIndex].albumId
+      if albumId.len > 0:
+        for message in messages:
+          if message.threadId.len == 0 and message.albumId == albumId and not message.deleted and not message.deletedForMe:
+            discard model.updateAlbumIfExists(albumId, message.image, message.id)
   let filtered = if THREADS_ENABLED: messages.filterIt(it.threadId == threadId) else: messages
 
   if filtered.len == 0:
@@ -392,6 +406,7 @@ method onSendingStarted*(self: Module, sendToken, text, replyTo: string, content
   let now = int64(epochTime() * 1000)
   var dto = MessageDto(
     id: pendingMessageId(sendToken),
+    startsThread: startNewThread,
     chatId: chatDto.id,
     localChatId: chatDto.id,
     threadId: self.controller.getMyThreadId(),
@@ -990,19 +1005,16 @@ proc updateItemsByAlbum(self: Module, items: var seq[Item], message: MessageDto)
   for i in 0 ..< items.len:
     let item = items[i]
     if item.albumId == message.albumId:
-      # Check if message already in album
-      for j in 0 ..< item.albumMessageIds.len:
-        if item.albumMessageIds[j] == message.id:
-          return true
-
-        var albumImages = item.albumMessageImages
-        var albumMessagesIds = item.albumMessageIds
-        albumMessagesIds.add(message.id)
-        albumImages.add(message.image)
-        item.albumMessageImages = albumImages
-        item.albumMessageIds = albumMessagesIds
-        items[i] = item
-        return true
+      item.startsThread = item.startsThread or message.startsThread
+      if message.id notin item.albumMessageIds:
+        item.albumMessageIds = item.albumMessageIds & @[message.id]
+        item.albumMessageImages = item.albumMessageImages & @[message.image]
+      let thread = self.controller.getThreadForParentMessage(message.id)
+      if thread.threadId.len > 0:
+        discard item.setAlbumThreadRoot(message.id)
+        item.hasThread = true
+        item.threadSummary = self.threadSummary(thread)
+      return true
   return false
 
 method isFirstUnseenMessageInitialized*(self: Module): bool =

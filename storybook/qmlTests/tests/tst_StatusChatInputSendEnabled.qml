@@ -59,6 +59,8 @@ Item {
                 { tag: "name placeholder", text: "", threadName: "", placeholder: "parent", enabled: true },
                 { tag: "message text", text: "hello", threadName: "", placeholder: "", enabled: true },
                 { tag: "images only", text: "", threadName: "", placeholder: "", images: ["file:///a.png"], enabled: false },
+                { tag: "named image-only thread", text: "", threadName: "photos", placeholder: "", images: ["file:///a.png"], enabled: true },
+                { tag: "captioned image thread", text: "caption", threadName: "", placeholder: "", images: ["file:///a.png"], enabled: true },
                 { tag: "name not required", text: "", threadName: "", placeholder: "", required: false, enabled: true },
             ]
         }
@@ -69,7 +71,7 @@ Item {
                 newThreadNamePlaceholder: data.placeholder,
                 requireThreadNameOrText: data.required ?? true,
                 fileUrlsAndSources: data.images ?? [],
-                paymentRequestModel: paymentRequestComponent.createObject(root)
+                paymentRequestModel: data.images ? null : paymentRequestComponent.createObject(root)
             })
             sendSpy.target = input
             waitForRendering(input)
@@ -84,6 +86,10 @@ Item {
             tryCompare(sendButton, "enabled", data.enabled)
             input.tryFinalizeMessage()
             compare(sendSpy.count, data.enabled ? 1 : 0)
+            if (data.enabled && data.images) {
+                compare(sendSpy.signalArguments[0][0], true)
+                compare(sendSpy.signalArguments[0][1], data.threadName || data.text)
+            }
         }
     }
 }

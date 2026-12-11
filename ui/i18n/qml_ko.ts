@@ -12003,6 +12003,16 @@ to load</source>
 </context>
 <context>
     <name>MessageView</name>
+    <message numerus="yes">
+        <source>%n images</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation type="unfinished">이미지</translation>
+    </message>
     <message>
         <source>You sent a contact request to %1</source>
         <translation>%1에게 연락처 요청을 보냈습니다</translation>

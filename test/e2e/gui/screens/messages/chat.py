@@ -661,6 +661,16 @@ class ChatMessagesView(QObject):
         self.choose_images(paths)
         self.send_message()
 
+    @allure.step('Start a thread from the main chat input')
+    def start_thread(self, text: str, title: str = '', images=()):
+        if text:
+            self.type_message(text)
+        chat_input = self._chat_input.object
+        chat_input.initialThreadName = title
+        chat_input.startNewThread = True
+        self.choose_images(images)
+        self.send_message()
+
     @allure.step('Send GIF URL to chat')
     def send_gif_to_chat(self, url: str):
         chat_input = self._chat_input.object
