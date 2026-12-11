@@ -285,5 +285,25 @@ Item {
             tryCompare(header, "height", wideHeaderHeight)
             verify(flex.y >= header.y + header.height)
         }
+
+        function test_tabsAreTraitsOrPropertiesAndLinks() {
+            const view = createTemporaryObject(viewComponent, root, {
+                width: 900,
+                height: 600
+            })
+            verify(view !== null)
+            waitForRendering(view)
+
+            const col = view.contentChildren[0]
+            const tabBar = findDirectChildByTypeName(col, "StatusTabBar")
+            verify(tabBar !== null)
+            compare(tabBar.count, 2)
+
+            const labels = [tabBar.itemAt(0).text, tabBar.itemAt(1).text]
+            verify(labels[0] === "Traits" || labels[0] === "Properties",
+                   "First tab was " + labels[0])
+            compare(labels[1], "Links")
+            verify(labels.indexOf("Activity") === -1)
+        }
     }
 }
