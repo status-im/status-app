@@ -146,6 +146,8 @@ Control {
     property alias startNewThread: toolBar.threadButton.checked
     // Every message starts a new thread: the thread toggle is hidden and stays on.
     property bool threadOnly: false
+    // A new thread needs a name or message text to be sent.
+    property bool requireThreadNameOrText: true
     readonly property alias newThreadName: d.newThreadName
     property string newThreadNamePlaceholder
     property string initialThreadName
@@ -204,6 +206,8 @@ Control {
         // NB: Greek uppercase Xi letter instead of an inline SVG which we can't recolor
         readonly property string inlineThreadIcon: 'Ξ '
         readonly property string newThreadName: toolBar.threadButton.checked ? (threadNameInput.item?.text.trim() || root.newThreadNamePlaceholder || StatusQUtils.StringUtils.plainTextSingleLine(messageInputField.text, Constants.maxThreadNameLength)) : ""
+        readonly property bool threadNameMissing: root.requireThreadNameOrText && toolBar.threadButton.checked
+                                                  && newThreadName.trim() === ""
 
         // Code state driving the tri-state code button (none → span → block → none). At the caret it
         // comes from the AST node or the raw delimiter run; across a selection from selDelim.
@@ -417,7 +421,7 @@ Control {
         - hides extended area
       */
     function tryFinalizeMessage() {
-        if (!root.sendEnabled)
+        if (!root.sendEnabled || d.threadNameMissing)
             return
         // Convert a trailing ASCII emoticon ("hello :)") that was never completed with a space.
         try {
@@ -1158,7 +1162,7 @@ Control {
                 imageDialog.open()
             }
 
-            sendButton.enabled: root.sendEnabled
+            sendButton.enabled: root.sendEnabled && !d.threadNameMissing
                                && (messageInputField.length > 0 || messageInputField.preeditText
                                    || root.fileUrlsAndSources.length > 0
                                    || (!!root.paymentRequestModel && root.paymentRequestModel.ModelCount.count > 0))

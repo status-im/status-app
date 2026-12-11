@@ -131,6 +131,7 @@ ColumnLayout {
         threadsEnabled: true
         threadsEnabledV2: root.threadsEnabledV2
         threadOnly: true
+        requireThreadNameOrText: false
         startNewThread: true
         preserveInputOnSend: true
         initialThreadName: root.initialThreadName
