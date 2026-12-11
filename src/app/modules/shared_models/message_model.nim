@@ -78,6 +78,7 @@ type
     PaymentRequestModel
     CompressedKey
     HasThread
+    StartsThread
     ThreadId
     ThreadOriginalMessageId
     ThreadTitle
@@ -209,6 +210,7 @@ QtObject:
       ModelRole.PaymentRequestModel.int: "paymentRequestModel",
       ModelRole.CompressedKey.int: "compressedKey",
       ModelRole.HasThread.int: "hasThread",
+      ModelRole.StartsThread.int: "startsThread",
       ModelRole.ThreadId.int: "threadId",
       ModelRole.ThreadOriginalMessageId.int: "threadOriginalMessageId",
       ModelRole.ThreadTitle.int: "threadTitle",
@@ -457,6 +459,8 @@ QtObject:
       result = newQVariant(item.compressedKey)
     of ModelRole.HasThread:
       result = newQVariant(item.hasThread)
+    of ModelRole.StartsThread:
+      result = newQVariant(item.startsThread)
     of ModelRole.ThreadId:
       result = newQVariant(item.threadSummary.threadId)
     of ModelRole.ThreadOriginalMessageId:
@@ -787,8 +791,12 @@ QtObject:
 
   proc setThreadSummary*(self: Model, messageIndex: int, summary: ThreadSummary) =
     updateItemRolesAndNotify messageIndex:
+      # An album can be assembled before its thread root or metadata arrives.
+      # Use the root's ID for lookups and actions on that row.
+      if self.items[ind].setAlbumThreadRoot(summary.originalMessageId):
+        roles.add(ModelRole.Id.int)
       let previous = self.items[ind].threadSummary
-      if previous == summary:
+      if previous == summary and roles.len == 0:
         return
 
       let previousParticipantsModel = self.items[ind].threadParticipantsModel
@@ -1084,10 +1092,14 @@ QtObject:
       if not self.items[i].seen and self.items[i].mentioned:
         return self.items[i].id
 
-  proc updateAlbumIfExists*(self: Model, albumId: string, messageImage: string, messageId: string): bool =
+  proc updateAlbumIfExists*(self: Model, albumId: string, messageImage: string, messageId: string,
+      startsThread = false): bool =
     for ind in 0 ..< self.items.len:
       let item = self.items[ind]
       if item.albumId == albumId:
+        if startsThread:
+          updateRolesAndNotify:
+            updateRoleWithValue(startsThread, true)
         # Check if message already in album
         for j in 0 ..< item.albumMessageIds.len:
           if item.albumMessageIds[j] == messageId:
@@ -1189,3 +1201,4 @@ QtObject:
     )
     result.mentionedNames = message.mentionedNames
     result.messageImageFormat = message.imageFormat
+    result.startsThread = message.startsThread

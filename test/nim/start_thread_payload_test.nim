@@ -13,3 +13,11 @@ suite "startThreadFromNewMessage payload":
     check message.hasKey("paymentRequests")
     check message["paymentRequests"] == paymentRequests
     check payload[0]["threadName"].getStr == "my thread"
+    check not payload[0].hasKey("imagePaths")
+
+  test "carries the root album paths in order":
+    let paths = @["/first.png", "/second.png"]
+    let payload = startThreadFromNewMessagePayload("chat-1", "caption", 7, "",
+      newJArray(), newJArray(), newJArray(), "", paths)
+    check payload[0]["imagePaths"] == %paths
+    check payload[0]["message"]["text"].getStr() == "caption"

@@ -70,7 +70,8 @@ proc getChatId*(self: Module): string =
   return self.controller.getChatId()
 
 method sendImages*(self: Module, imagePathsJson: string, msg: string, replyTo: string,
-    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], sendToken: string = "") =
+    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], sendToken: string = "",
+    startNewThread = false, newThreadName = "") =
   self.controller.sendImages(
     imagePathsJson = imagePathsJson,
     msg = msg,
@@ -80,6 +81,8 @@ method sendImages*(self: Module, imagePathsJson: string, msg: string, replyTo: s
     paymentRequests = paymentRequests,
     self.threadId,
     sendToken = sendToken,
+    startNewThread = startNewThread,
+    newThreadName = newThreadName,
   )
 
 method sendChatMessage*(

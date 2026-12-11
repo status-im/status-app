@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import pytest
 from allure_commons._allure import step
 
 import configs
 import driver
 from constants import RandomUser, UserAccount
+from driver.objects_access import find_descendant_by_object_name
 from ext.test_files.base64_images import BASE_64_IMAGE_JPEG
 from gui.main_window import MainWindow
 from helpers.chat_helper import skip_message_backup_popup_if_visible
@@ -86,6 +89,8 @@ def test_messaging_1x1_thread_side_panel_list_and_image(multiple_instances):
             thread_panel.close()
             parent = messages_screen.chat.find_message_by_text(parent_message, 0)
             assert parent.thread_card_title() == thread_title
+            parent_text = find_descendant_by_object_name(parent.object, 'StatusTextMessage_chatText')
+            assert parent_text is not None and parent_text.visible
             assert '2' in parent.thread_card_count(), (
                 f'Thread card count was {parent.thread_card_count()!r}'
             )
@@ -123,3 +128,72 @@ def test_messaging_1x1_thread_side_panel_list_and_image(multiple_instances):
             assert driver.wait_until(contact_chat_has_no_image, timeout_msec), (
                 'Image from thread appeared in contact chat transcript'
             )
+
+        with step('Start a new thread with a captioned image album'):
+            caption = random_text_message()
+            album_title = 'Captioned album'
+            album_reply = 'A newer reply in the album thread'
+            attachments = Path(__file__).resolve().parents[2] / 'ext' / 'test_files'
+            album = [BASE_64_IMAGE_JPEG, attachments / 'banner.png']
+            messages_screen.group_chat.start_thread(caption, album_title, album)
+
+            def assert_parent_root(text, title, preview):
+                root = messages_screen.chat.find_message_by_text(text, 0)
+                assert driver.wait_until(
+                    root.has_thread_card,
+                    timeout_msec,
+                ), 'Thread card did not appear'
+                assert root.thread_card_title() == title
+                assert driver.wait_until(lambda: root.thread_card_preview() == preview, timeout_msec)
+                header = find_descendant_by_object_name(root.object, 'StatusMessage_header')
+                assert header is not None and header.visible
+                body = find_descendant_by_object_name(root.object, 'StatusTextMessage_chatText')
+                assert body is not None and body.visible and text in str(body.text)
+                image_album = find_descendant_by_object_name(root.object, 'StatusMessage_imageAlbum')
+                assert image_album is None
+                return root
+
+            def assert_album_root(preview, send_reply=False):
+                root = assert_parent_root(caption, album_title, preview)
+                root.open_thread_from_card()
+                assert thread_panel.is_open
+                thread_root = thread_panel.find_message(caption)
+
+                def album_images_ready():
+                    for index in range(2):
+                        slot = find_descendant_by_object_name(thread_root.object, f'album_image_loader_{index}')
+                        if slot is None or not slot.imageLoaded:
+                            return False
+                        image = getattr(slot.item, 'imageAlias', None)
+                        if image is None or image.status != 1:  # QML Image.Ready
+                            return False
+                    return True
+
+                assert driver.wait_until(album_images_ready, timeout_msec), 'Both thread root images did not load'
+                if send_reply:
+                    thread_panel.send_message(album_reply)
+                    thread_panel.find_message(album_reply)
+                thread_panel.close()
+                if send_reply:
+                    assert_parent_root(caption, album_title, album_reply)
+
+            assert_album_root(caption, send_reply=True)
+
+        with step('Image-only, single-image, and text-only starts keep their parent headers and summaries'):
+            messages_screen.group_chat.start_thread('', 'Three images', [*album, attachments / 'tv_signal.png'])
+            assert_parent_root('3 images', 'Three images', '3 images')
+
+            messages_screen.group_chat.send_message_to_group_chat('lol')
+            messages_screen.chat.find_message_by_text('lol', 0)
+
+            messages_screen.group_chat.start_thread('One image caption', 'Single image', album[:1])
+            assert_parent_root('One image caption', 'Single image', 'One image caption')
+
+            messages_screen.group_chat.start_thread('Text-only opening message', 'Text thread')
+            assert_parent_root('Text-only opening message', 'Text thread', 'Text-only opening message')
+
+        with step('The recipient sees the latest reply and the complete root album'):
+            switch_to_aut(aut_two, main_window)
+            messages_screen = main_window.left_panel.open_messages_screen()
+            messages_screen.left_panel.click_chat_by_name(user_one.name)
+            assert_album_root(album_reply)
