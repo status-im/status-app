@@ -732,11 +732,18 @@ Item {
                           messageText: "Design tokens", timestamp: 10 })
             pins.append({ id: "newer", unparsedText: "Roadmap",
                           messageText: "Roadmap", timestamp: 20 })
-            tryCompare(list, "count", 2)
+            const url = "https://example.org/Status"
+            pins.append({ id: "link", unparsedText: url,
+                          messageText: url, timestamp: 15 })
+            tryCompare(list, "count", 3)
             tryCompare(statusText, "visible", false)
             compare(SQUtils.ModelUtils.get(list.model, 0, "id"), "newer")
+            compare(SQUtils.ModelUtils.get(list.model, 1, "id"), "link")
             mouseClick(findChild(panel, "membersSearchButton"))
             const search = findChild(panel, "chatInfoSearchBox")
+            search.text = "EXAMPLE.ORG/status"
+            tryCompare(list, "count", 1)
+            compare(SQUtils.ModelUtils.get(list.model, 0, "id"), "link")
             search.text = "tokens"
             tryCompare(list, "count", 1)
             compare(SQUtils.ModelUtils.get(list.model, 0, "id"), "older")
@@ -745,7 +752,7 @@ Item {
             tryCompare(statusText, "visible", true)
             compare(statusText.text, qsTr("No pinned messages found"))
             search.text = ""
-            tryCompare(list, "count", 2)
+            tryCompare(list, "count", 3)
 
             jumpSpy.target = messages
             tryVerify(() => !!list.itemAtIndex(0))

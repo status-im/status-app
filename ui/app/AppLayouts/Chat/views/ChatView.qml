@@ -867,6 +867,8 @@ Item {
                     filters: SQUtils.SearchFilter {
                         roleName: "unparsedText"
                         searchPhrase: rightPanelLoader.item?.searchText ?? ""
+                        enabled: searchPhrase.length > 0
+                        syntax: RegExpFilter.FixedString
                     }
                     sorters: RoleSorter { roleName: "timestamp"; sortOrder: Qt.DescendingOrder }
                 }
