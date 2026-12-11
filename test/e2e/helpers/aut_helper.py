@@ -55,6 +55,14 @@ def _session_stopped(aut: AUT) -> bool:
     return aut.session is None or not aut.session.is_running
 
 
+@allure.step('Close the main window')
+def close_main_window(main_window):
+    _save_settings_if_dirty()
+    window = main_window.object
+    window.close()
+    return window
+
+
 @allure.step('Quit the application with StandardKey.Quit')
 def quit_app(main_window, aut):
     assert aut.session is not None and aut.session.is_running, 'AUT is not running before the quit shortcut'

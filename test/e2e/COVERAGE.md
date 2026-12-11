@@ -81,6 +81,7 @@ Threads are checked in a 1:1 chat, a group, and a community channel.
 - **Language in Settings** (Korean or Czech) survives re-login and a full restart.
 - **Spell check.** A suggestion can be applied. Turning spell check off stops suggestions, including after restart.
 - **Quit shortcut** closes the app even when “minimize to tray on close” is on. Skipped only if the machine has no system tray.
+- **Close button.** With “minimize to tray on close” on, the window close button hides the app in the tray on Windows and Linux and minimizes it to the Dock on macOS. The app keeps running and comes back. With the option off, the same button quits the app. Skipped only if the machine has no system tray.
 
 ## Keycard (separate nightly run)
 
