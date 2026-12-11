@@ -631,7 +631,7 @@ suite "thread navigation":
     check model.items[index].albumMessageImages == @["root.png", "late.png"]
     check model.findIndexForMessageId("other") == -1
 
-  test "sibling-first album histories hydrate the canonical root reactions":
+  test "sibling-first album histories use the canonical root metadata and reactions":
     let events = createEventEmitter()
     let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
     let contacts = contact_service.newService(events, nil, nil, nil)
@@ -642,21 +642,27 @@ suite "thread navigation":
         true, contacts, communities, chats, service, nil, nil)
       defer: module.delete()
       let sibling = MessageDto(id: "sibling", albumId: "album", contentType: ContentType.Image,
-        image: "sibling.png", clock: 2)
+        image: "sibling.png", clock: 3, timestamp: 300, text: "Sibling caption")
       let parent = MessageDto(id: "root", albumId: "album", contentType: ContentType.Image,
-        image: "root.png", startsThread: true, clock: 1)
+        image: "root.png", startsThread: true, clock: 1, timestamp: 100, text: "Root caption")
+      let intervening = MessageDto(id: "intervening", clock: 2, timestamp: 200)
       let siblingReaction = ReactionDto(id: "sibling-reaction", messageId: "sibling", emoji: "sibling")
       let rootReaction = ReactionDto(id: "root-reaction", messageId: "root", emoji: "root")
       if acrossPages:
-        module.newMessagesLoaded(@[sibling], @[siblingReaction])
+        module.newMessagesLoaded(@[sibling, intervening], @[siblingReaction])
         module.newMessagesLoaded(@[parent], @[rootReaction])
       else:
-        module.newMessagesLoaded(@[sibling, parent], @[siblingReaction, rootReaction])
+        module.newMessagesLoaded(@[sibling, intervening, parent], @[siblingReaction, rootReaction])
       let model = module.view.model()
       let index = model.findIndexForMessageId("root")
       require index >= 0
       let item = model.items[index]
       check item.id == "root"
+      check item.clock == 1
+      check item.timestamp == 100
+      check item.unparsedText == "Root caption"
+      check item.albumMessageImages == @["sibling.png", "root.png"]
+      check model.findIndexForMessageId("intervening") < index
       check item.getReactionId("root", "") == "root-reaction"
       check item.getReactionId("sibling", "") == ""
       check model.findIndexForMessageId("sibling") == index
