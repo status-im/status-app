@@ -1,4 +1,6 @@
+import contextlib
 import os
+import time
 
 import allure
 import logging
@@ -56,6 +58,8 @@ class AUT:
         self.session = None
         self.pid = None
         self.port = None
+        self._started_at = None
+        self._log_offset = 0
         self.aut_id = f'AUT_{shortuuid.ShortUUID().random(length=8)}'
         self.app_data = configs.testpath.STATUS_DATA / f'app_{shortuuid.ShortUUID().random(length=10)}'
         if user_data is not None:
@@ -97,11 +101,59 @@ class AUT:
             except Exception as err:
                 state = 'running' if self.pid and psutil.pid_exists(self.pid) else 'exited'
                 LOG.error('Failed to connect to AUT (process %s): %s', state, err)
+                self._log_startup_diagnostics()
                 self.stop()
                 raise RuntimeError(f'{err} (process {state})') from err
             LOG.info('Connected to AUT!')
         session.activate(self.session)
         return self
+
+    def _log_startup_diagnostics(self):
+        """Records why the app did not answer on its port: how far it got, and the load around it."""
+        try:
+            elapsed = time.monotonic() - self._started_at if self._started_at else -1
+            LOG.error('AUT startup diagnostics (aut=%s, pid=%s, port=%s, %.1fs since launch)',
+                      self.aut_id, self.pid, self.port, elapsed)
+
+            try:
+                proc = psutil.Process(self.pid)
+                children = proc.children(recursive=True)
+                cpu = proc.cpu_times()
+                LOG.error('AUT process: status=%s threads=%d cpu_user=%.1fs cpu_system=%.1fs rss=%dMB children=%s',
+                          proc.status(), proc.num_threads(), cpu.user, cpu.system,
+                          proc.memory_info().rss // 2 ** 20,
+                          [(child.pid, child.name(), child.status()) for child in children])
+            except (psutil.Error, TypeError) as err:
+                LOG.error('AUT process is not inspectable: %s', err)
+
+            holders = [(conn.pid, conn.status) for conn in psutil.net_connections('tcp')
+                       if conn.laddr and conn.laddr.port == self.port]
+            LOG.error('TCP connections on port %s (pid, status): %s', self.port, holders)
+
+            memory = psutil.virtual_memory()
+            others = list(psutil.process_iter())
+            for other in others:
+                with contextlib.suppress(psutil.Error):
+                    other.cpu_percent(None)
+            psutil.cpu_percent(None)
+            time.sleep(0.5)
+            usage = []
+            for other in others:
+                with contextlib.suppress(psutil.Error):
+                    usage.append((other.cpu_percent(None), other.pid, other.name()))
+            LOG.error('Machine: cpus=%d load=%s cpu_percent=%s available_memory=%dMB',
+                      psutil.cpu_count(), os.getloadavg(), psutil.cpu_percent(None),
+                      memory.available // 2 ** 20)
+            LOG.error('Busiest processes (cpu %%, pid, name): %s', sorted(usage, reverse=True)[:5])
+
+            with open(configs.AUT_LOG_FILE, 'rb') as log:
+                log.seek(self._log_offset)
+                output = log.read().decode(errors='replace').splitlines()
+            LOG.error('Inspector reported listening: %s. AUT output since launch (%d lines, last 30):\n%s',
+                      any('Inspector server listening' in line for line in output),
+                      len(output), '\n'.join(line[:300] for line in output[-30:]))
+        except Exception as err:  # diagnostics must never hide the connection error
+            LOG.error('Could not collect AUT startup diagnostics: %s', err)
 
     @allure.step('Start AUT')
     def start(self):
@@ -139,6 +191,8 @@ class AUT:
         LOG.info('AUT argv (%d parts): %s', len(command), command)
         try:
             with open(configs.AUT_LOG_FILE, "ab") as log:
+                self._log_offset = log.tell()
+                self._started_at = time.monotonic()
                 self.pid = local_system.execute(command, stderr=log, stdout=log, env=child_env)
         except Exception as err:
             LOG.error('Failed to start AUT: %s', err)
