@@ -68,6 +68,7 @@ Item {
         }
 
         Component { id: searchSpyComponent; SignalSpy { signalName: "openAppSearch" } }
+        Component { id: paymentSpyComponent; SignalSpy { signalName: "tokenPaymentRequested" } }
         Component { id: previewPayloadModelComponent; ListModel {} }
 
         Component {
@@ -1339,6 +1340,44 @@ Item {
             compare(messages.threadCreationRequests, [parentId])
             messages.completeThreadCreation(parentId)
             tryCompare(view.rootStore, "openThreadId", parentId)
+        }
+
+        function test_openThreadForwardsAPaymentRequest() {
+            harness.loader.active = true
+            const loader = harness.loader.item
+            tryVerify(() => loader.status === Loader.Ready, 120000)
+            const view = harness.findChildByTypePrefix(loader, "ChatView")
+            view.sectionLayout.criteria = [false, true]
+            view.threadsFeatureEnabled = true
+            const parentId = view.activeItemId
+            let threadId = ""
+            for (let i = 0; i < harness.mock.chatsModel.count; ++i) {
+                const row = harness.mock.chatsModel.get(i)
+                if (row.type === Constants.chatType.communityChat && row.itemId !== parentId) {
+                    threadId = row.itemId
+                    break
+                }
+            }
+            verify(!!threadId)
+            harness.mock.setActiveChat(threadId)
+            harness.mock.setActiveChat(parentId)
+            view.rootStore.openThreadPanel(threadId, "Thread", parentId)
+            tryCompare(view.rightPanel, "status", Loader.Ready)
+            let column
+            tryVerify(() => {
+                column = harness.findChildByTypePrefix(view.rightPanel.item, "ChatColumnView")
+                return !!column && column.threadId === threadId
+            })
+            const messagesView = harness.findChildByTypePrefix(column, "ChatMessagesView")
+            verify(!!messagesView, "the open thread has its own messages view")
+            const spy = createTemporaryObject(paymentSpyComponent, this)
+            spy.target = view
+            spy.clear()
+            messagesView.tokenPaymentRequested("0xabc", "usdc", "100")
+            compare(spy.count, 1)
+            compare(spy.signalArguments[0][0], "0xabc")
+            compare(spy.signalArguments[0][1], "usdc")
+            compare(spy.signalArguments[0][2], "100")
         }
 
         function test_creationAndDelayedSwipeCleanup() {
