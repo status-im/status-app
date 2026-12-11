@@ -1,0 +1,170 @@
+name: CI linux
+
+# CI is split into one workflow per platform: GitHub re-runs a job only once
+# its whole workflow run has finished.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  # Runs on master publish the build images and save the caches that pull requests restore.
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/ci-changes.yml
+
+  # Publishes the images the jobs run in, named after their Dockerfiles: a changed
+  # Dockerfile is built once, here, before the jobs that use it.
+  # Forks cannot push packages; their jobs build the image themselves.
+  image:
+    name: image (${{ matrix.image }})
+    if: >-
+      github.repository == 'status-im/status-app' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    # CI tests publishes desktop too: of the two jobs of a push, the later finds it published.
+    concurrency:
+      group: ci-image-${{ matrix.image }}-${{ github.sha }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # tests is built on desktop: build-image.sh gets that one first.
+        image: [desktop, tests]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Publish the image unless it is published
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ matrix.image }}
+        run: scripts/ci-publish-image.sh "$NAME"
+
+  linux:
+    name: linux
+    needs: [changes, image]
+    # Skipped for a pull request that changes only documentation; a failed filter does not skip it.
+    # Nor does a failed or skipped image job: the container action then builds the image itself.
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # scripts/version.sh, run by every make call, needs the tags and the history.
+          fetch-depth: 0
+          filter: blob:none
+      # Jenkins builds ci/tests.Dockerfile without BASE, so its default must name the current image.
+      - name: Test image base is current
+        run: |
+          base="$(sed -nE 's/^ARG BASE=(.*)$/\1/p' ci/tests.Dockerfile)"
+          image="$(ci/build-image.sh --image desktop)"
+          if [ "$base" != "$image" ]; then
+            echo "::error file=ci/tests.Dockerfile::BASE defaults to $base, but ci/Dockerfile now builds $image"
+            exit 1
+          fi
+      - uses: ./.github/actions/ci-prepare
+      # linuxdeployqt and appimagetool are AppImages: without FUSE they unpack and run.
+      - uses: ./.github/actions/container
+        with:
+          image: desktop
+          env: APPIMAGE_EXTRACT_AND_RUN=1
+      - uses: ./.github/actions/ci-cache-restore
+        with:
+          caches: go ccache
+          in-image: true
+      - name: Dependencies
+        run: $IN_IMAGE make update
+      - name: status-go
+        run: $IN_IMAGE make status-go
+      - name: Package
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+        run: $IN_IMAGE make tgz-linux
+      - uses: ./.github/actions/ci-cache-save
+        if: ${{ !cancelled() }}
+      # The tarball preserves the AppImage's executable bit.
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: linux-x86_64
+          file: pkg/Status.tar.gz
+          suffix: .tar.gz
+
+  # The desktop suite (test/e2e) against the build of this run, only if it succeeded.
+  # It runs for pull requests and manual runs, not for a push to master.
+  e2e-linux:
+    needs: linux
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.linux.result == 'success' }}
+    permissions: &e2e-permissions
+      contents: read
+      actions: read
+      packages: read
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: linux
+      run-id: ${{ github.run_id }}
+
+  # The same suite with the app on the logos-delivery messaging backend.
+  e2e-linux-logos-delivery:
+    needs: linux
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.linux.result == 'success' }}
+    permissions: *e2e-permissions
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: linux
+      run-id: ${{ github.run_id }}
+      backend: logos-delivery
+      results-name: e2e-linux-logos-delivery-results
+
+  # The check a branch rule can require. A skipped e2e-linux reports nothing
+  # under the name of its tests, so a rule requiring that name waits forever.
+  e2e:
+    name: e2e
+    needs: [linux, e2e-linux]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Result
+        env:
+          BUILD: ${{ needs.linux.result }}
+          TESTS: ${{ needs.e2e-linux.result }}
+        run: |
+          echo "linux build: $BUILD, e2e-linux: $TESTS, event: $GITHUB_EVENT_NAME"
+          case "$BUILD/$TESTS" in
+            success/success) exit 0 ;;
+            # Nothing was built: a change in documentation only.
+            skipped/skipped) exit 0 ;;
+            # A push to master builds and does not run the suite.
+            success/skipped) [ "$GITHUB_EVENT_NAME" = push ] && exit 0 ;;
+          esac
+          echo "::error::The Linux e2e suite did not pass (build: $BUILD, tests: $TESTS)."
+          exit 1

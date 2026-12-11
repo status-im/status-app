@@ -42,7 +42,7 @@ jobs:
           run_id=
           artefact=
           full_sha=
-          # A red ui-tests job still publishes the Windows package. Tests check out
+          # A run whose other jobs failed may still have published the .7z. Tests check out
           # that run's commit, so versions.env matches the Qt in the binary.
           while read -r id sha; do
             [ -n "$id" ] || continue
@@ -53,7 +53,7 @@ jobs:
               full_sha=$sha
               break
             fi
-          done < <(gh run list --workflow ci.yml --branch master --limit 30 \
+          done < <(gh run list --workflow ci-windows.yml --branch master --limit 30 \
             --json databaseId,headSha,status \
             --jq '.[] | select(.status == "completed") | "\(.databaseId) \(.headSha)"')
           if [ -z "$artefact" ]; then
