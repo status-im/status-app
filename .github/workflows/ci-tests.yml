@@ -1,0 +1,152 @@
+name: CI tests
+
+# CI is split into one workflow per platform: GitHub re-runs a job only once
+# its whole workflow run has finished.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  # Runs on master publish the build images and save the caches that pull requests restore.
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/ci-changes.yml
+
+  # Publishes the image the jobs run in, named after its Dockerfile: a changed
+  # Dockerfile is built once, here, before the jobs that use it.
+  # Forks cannot push packages; their jobs build the image themselves.
+  image:
+    name: image (${{ matrix.image }})
+    if: >-
+      github.repository == 'status-im/status-app' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    # CI linux publishes desktop too: of the two jobs of a push, the later finds it published.
+    concurrency:
+      group: ci-image-${{ matrix.image }}-${{ github.sha }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [desktop]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Publish the image unless it is published
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ matrix.image }}
+        run: scripts/ci-publish-image.sh "$NAME"
+
+  ui-tests:
+    name: ui-tests
+    needs: [changes, image]
+    # Skipped for a pull request that changes only documentation; a failed filter does not skip it.
+    # Nor does a failed or skipped image job: the container action then builds the image itself.
+    if: &if-code ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - &checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # scripts/version.sh, run by every make call, needs the tags and the history.
+          fetch-depth: 0
+          filter: blob:none
+      - &prepare
+        uses: ./.github/actions/ci-prepare
+      - &container
+        uses: ./.github/actions/container
+        id: container
+        with:
+          image: desktop
+          env: |
+            QML_DISABLE_DISK_CACHE=true
+            QT_QPA_PLATFORM=offscreen
+      - uses: ./.github/actions/ci-cache-restore
+        with:
+          caches: ccache
+          in-image: true
+      - name: QML lint
+        run: $IN_IMAGE make qml-lint
+      - name: StatusQ tests
+        if: ${{ !cancelled() && steps.container.outcome == 'success' }}
+        run: $IN_IMAGE make run-statusq-tests
+      - name: StatusQ sanity checker
+        if: ${{ !cancelled() && steps.container.outcome == 'success' }}
+        run: $IN_IMAGE make run-statusq-sanity-checker
+      - name: Storybook tests
+        if: ${{ !cancelled() && steps.container.outcome == 'success' }}
+        run: $IN_IMAGE make run-storybook-tests
+      - name: Storybook pages validator
+        if: ${{ !cancelled() && steps.container.outcome == 'success' }}
+        run: $IN_IMAGE make run-storybook-pages-validator
+      - name: Translations are up to date
+        if: ${{ !cancelled() && steps.container.outcome == 'success' }}
+        run: |
+          $IN_IMAGE make update-translations
+          if ! git diff --quiet -- 'ui/i18n/*.ts'; then
+            git diff --stat -- 'ui/i18n/*.ts'
+            echo "::error::Translation files are out of date: run 'make update-translations' and commit the result."
+            exit 1
+          fi
+      - &save
+        uses: ./.github/actions/ci-cache-save
+        if: ${{ !cancelled() }}
+
+  nim-tests:
+    name: nim-tests
+    needs: [changes, image]
+    if: *if-code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - *checkout
+      - *prepare
+      - *container
+      - uses: ./.github/actions/ci-cache-restore
+        with:
+          caches: go ccache
+          in-image: true
+      - name: Dependencies
+        run: $IN_IMAGE make update
+      - name: status-go
+        run: $IN_IMAGE make status-go
+      # The tests build one at a time, so what they link is built here, each
+      # with every core.
+      - name: Libraries and resources
+        run: |
+          for target in statusq qrcodegen status-keycard-qt rcc; do
+            $IN_IMAGE make "$target"
+          done
+      # Nim generates the same C for a test whose sources did not change, so
+      # its compiler runs through ccache: the directory holds gcc as a link to it.
+      - name: Nim tests
+        run: |
+          $IN_IMAGE ccache --zero-stats
+          $IN_IMAGE sh -c 'PATH="/usr/lib/ccache:$PATH" make tests-nim-linux'
+          $IN_IMAGE ccache --show-stats
+      - *save

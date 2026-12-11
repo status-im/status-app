@@ -22,7 +22,7 @@ RUN = {
     "html_url": "https://github.com/o/r/actions/runs/42",
     "head_branch": "master",
     "event": "push",
-    "path": ".github/workflows/ci.yml",
+    "path": ".github/workflows/ci-android.yml",
 }
 OLDER_RUN = {**RUN, "id": 41, "head_sha": OLDER_SHA, "html_url": "https://github.com/o/r/actions/runs/41"}
 # 2026-12-03T03:00:00Z
@@ -110,7 +110,7 @@ def answers(runs=(RUN, OLDER_RUN), jobs=None, artifacts=None):
             {"id": 6, "name": "Status-master-0123456-linux-x86_64.tar.gz", "expired": False},
             {"id": 7, "name": APK, "expired": False},
         ]
-    canned = {"repos/o/r/actions/workflows/ci.yml/runs": {"workflow_runs": list(runs)}}
+    canned = {"repos/o/r/actions/workflows/ci-android.yml/runs": {"workflow_runs": list(runs)}}
     for run in runs:
         apk = f"Status-master-{run['head_sha'][:7]}-android-arm64.apk"
         canned[f"repos/o/r/actions/runs/{run['id']}"] = run
@@ -184,7 +184,7 @@ def test_no_completed_run(tmp_path, workflow):
     result, outputs, _, _ = run_find(tmp_path, workflow, answers(runs=()))
     assert result.returncode == 1
     assert not outputs
-    assert "No completed CI run" in result.stdout
+    assert "No completed CI android run" in result.stdout
 
 
 def test_an_older_run_chosen_by_hand(tmp_path, workflow):
@@ -203,7 +203,7 @@ def test_a_run_chosen_by_hand_must_be_ci_on_master(tmp_path, workflow, field, va
     result, outputs, _, called = run_find(tmp_path, workflow, responses, run_id_input="42")
     assert result.returncode == 1
     assert not outputs
-    assert "is not a CI run of a push to master" in result.stdout
+    assert "is not a CI android (ci-android.yml) run of a push to master" in result.stdout
     assert called == ["repos/o/r/actions/runs/42"]
 
 
