@@ -372,6 +372,7 @@ proc setAlbumThreadRoot*(self: Item, rootId: string): bool =
   if self.id == rootId or rootId notin self.albumMessageIds:
     return false
   self.id = rootId
+  self.reactionsModel.clear()
   return true
 
 proc communityId*(self: Item): string {.inline.} =

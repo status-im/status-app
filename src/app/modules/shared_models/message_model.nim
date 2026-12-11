@@ -1097,23 +1097,15 @@ QtObject:
     for ind in 0 ..< self.items.len:
       let item = self.items[ind]
       if item.albumId == albumId:
-        if startsThread:
-          updateRolesAndNotify:
-            updateRoleWithValue(startsThread, true)
-        # Check if message already in album
-        for j in 0 ..< item.albumMessageIds.len:
-          if item.albumMessageIds[j] == messageId:
-            return true
-        var albumImages = item.albumMessageImages
-        var albumMessagesIds = item.albumMessageIds
-        albumMessagesIds.add(messageId)
-        albumImages.add(messageImage)
-        let targetAlbumMessageImages = albumImages
-        let targetAlbumMessageIds = albumMessagesIds
+        let isNewImage = messageId notin item.albumMessageIds
         updateRolesAndNotify:
-          updateRoleWithValue(albumMessageImages, targetAlbumMessageImages)
-          if self.items[ind].albumMessageIds != targetAlbumMessageIds:
-            self.items[ind].albumMessageIds = targetAlbumMessageIds
+          if isNewImage:
+            updateRoleWithValue(albumMessageImages, item.albumMessageImages & @[messageImage])
+            self.items[ind].albumMessageIds = item.albumMessageIds & @[messageId]
+          if startsThread:
+            updateRoleWithValue(startsThread, true)
+            if item.setAlbumThreadRoot(messageId):
+              roles.add(ModelRole.Id.int)
         self.notifyRepliesTo([item.id].toHashSet)
         return true
     return false

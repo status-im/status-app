@@ -16,6 +16,7 @@ type Delegate = ref object of input_interface.AccessInterface
   sends: seq[(string, int, string)]
   paymentSends: seq[seq[PaymentRequest]]
   imageSends: seq[(string, string, string)]
+  textThreadStarts: seq[(bool, string)]
   imageThreadStarts: seq[(bool, string)]
   completions: seq[(string, string)]
   composerCompletions: int
@@ -25,7 +26,7 @@ method sendChatMessage(self: Delegate, msg: string, replyTo: string, contentType
     newThreadName: string, sendToken: string = "") =
   check replyTo == ""
   check linkPreviews.len == 0
-  check not startNewThread
+  self.textThreadStarts.add((startNewThread, newThreadName))
   self.sends.add((msg, contentType, sendToken))
   self.paymentSends.add(paymentRequests)
 
@@ -70,6 +71,25 @@ suite "isolated text sends":
     check delegate.imageThreadStarts == @[(true, "Named thread")]
     check delegate.paymentSends[0][0].receiver == "0xoriginal"
     check view.paymentRequestModel.getPaymentRequests()[0].receiver == "0xnewDraft"
+
+  test "rejected thread images fall back to the caption and preserve its metadata":
+    let delegate = Delegate()
+    let view = input_view.newView(delegate)
+    defer: view.delete()
+    view.addPaymentRequest("0xoriginal", "1", "eth", "ETH", "")
+    let request = view.captureImageSend("Caption", "", true, "Named thread")
+    view.paymentRequestModel.clearItems()
+    view.sendPreparedImages(request, "[]")
+    check delegate.sends == @[("Caption", 1, "")]
+    check delegate.textThreadStarts == @[(true, "Named thread")]
+    check delegate.paymentSends[0][0].receiver == "0xoriginal"
+    check delegate.imageSends.len == 0
+
+    let imageOnly = view.captureImageSend(" ", "", true, "Image-only thread")
+    view.sendPreparedImages(imageOnly, "[]")
+    check delegate.sends.len == 1
+    check delegate.imageSends == @[("[]", "", "")]
+    check delegate.imageThreadStarts == @[(true, "Image-only thread")]
 
   test "text slot preserves the parent composer and rejects blank or uncorrelated sends":
     let delegate = Delegate()

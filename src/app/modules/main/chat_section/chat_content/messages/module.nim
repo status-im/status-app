@@ -47,6 +47,7 @@ type
     controller: Controller
     moduleLoaded: bool
     initialMessagesLoaded: bool
+    pendingThreadAlbumImages: OrderedTable[string, MessageDto]
     firstUnseenMessageState: FirstUnseenMessageState
     getMessageRequestId: UUID
     threadEditRequestId: string
@@ -196,13 +197,6 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
     self.updateLinkPreviewsContacts(item, requestFromMailserver = item.seen)
     self.updateLinkPreviewsCommunities(item, requestFromMailserver = item.seen)
 
-    for r in reactions:
-      if r.messageId == message.id:
-        let userWhoAddedThisReaction = self.controller.getContactById(r.`from`)
-        let didIReactWithThisEmoji = userWhoAddedThisReaction.id == singletonInstance.userProfile.getPubKey()
-        item.addReaction(r.emoji, didIReactWithThisEmoji, userWhoAddedThisReaction.id,
-          userWhoAddedThisReaction.userDefaultDisplayName(), r.id)
-
     if message.editedAt != 0:
       item.isEdited = true
 
@@ -211,6 +205,23 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
       item.gapTo = message.gapParameters.to
 
     result.add(item)
+
+  if reactions.len > 0:
+    let model = self.view.model()
+    var newItemsById = initTable[string, Item]()
+    for item in result:
+      newItemsById[item.id] = item
+    for reaction in reactions:
+      var item = newItemsById.getOrDefault(reaction.messageId)
+      if item.isNil:
+        let index = model.findIndexForMessageId(reaction.messageId)
+        if index < 0 or model.items[index].id != reaction.messageId:
+          continue
+        item = model.items[index]
+      let author = self.controller.getContactById(reaction.`from`)
+      if item.shouldAddReaction(reaction.emoji, reaction.`from`):
+        let isOwnReaction = reaction.`from` == singletonInstance.userProfile.getPubKey()
+        item.addReaction(reaction.emoji, isOwnReaction, reaction.`from`, author.userDefaultDisplayName(), reaction.id)
 
 
 proc createFetchMoreMessagesItem(self: Module): Item =
@@ -345,6 +356,15 @@ method newMessagesLoaded*(self: Module, messages: seq[MessageDto], reactions: se
     if filtered.len > 0:
       self.view.model().resetNewMessagesMarker()
 
+  if self.pendingThreadAlbumImages.len > 0:
+    let model = self.view.model()
+    let rootIndex = model.findIndexForMessageId(self.controller.getThread().parentMessageId)
+    if rootIndex >= 0:
+      let albumId = model.items[rootIndex].albumId
+      for image in self.pendingThreadAlbumImages.values:
+        if image.albumId == albumId:
+          discard model.updateAlbumIfExists(albumId, image.image, image.id)
+    self.pendingThreadAlbumImages.clear()
   self.initialMessagesLoaded = true
   # Empty or filtered pages must also advance or finish a pending message search.
   self.checkIfMessageLoadedAndScroll()
@@ -353,6 +373,7 @@ method newMessagesLoaded*(self: Module, messages: seq[MessageDto], reactions: se
 
 method reloadMessageHistory*(self: Module) =
   self.initialMessagesLoaded = false
+  self.pendingThreadAlbumImages.clear()
   self.view.model().clear()
   for args in self.controller.pendingSends():
     self.onSendingStarted(args.sendToken, args.text, args.replyTo, args.contentType,
@@ -369,12 +390,14 @@ method messagesAdded*(self: Module, messages: seq[MessageDto]) =
     # Remaining images can reach the parent chat after the thread was opened.
     let model = self.view.model()
     let rootIndex = model.findIndexForMessageId(thread.parentMessageId)
-    if rootIndex >= 0:
-      let albumId = model.items[rootIndex].albumId
-      if albumId.len > 0:
-        for message in messages:
-          if message.threadId.len == 0 and message.albumId == albumId and not message.deleted and not message.deletedForMe:
-            discard model.updateAlbumIfExists(albumId, message.image, message.id)
+    let albumId = if rootIndex >= 0: model.items[rootIndex].albumId else: ""
+    for message in messages:
+      if message.threadId.len != 0 or message.albumId.len == 0 or message.deleted or message.deletedForMe:
+        continue
+      if message.albumId == albumId:
+        discard model.updateAlbumIfExists(albumId, message.image, message.id)
+      elif rootIndex < 0 and not self.initialMessagesLoaded:
+        self.pendingThreadAlbumImages[message.id] = message
   let filtered = if THREADS_ENABLED: messages.filterIt(it.threadId == threadId) else: messages
 
   if filtered.len == 0:
@@ -554,6 +577,7 @@ method setThreadId*(self: Module, threadId: string) =
   self.view.setThreadEditPending(false)
   self.updateThreadDetails()
   self.initialMessagesLoaded = false
+  self.pendingThreadAlbumImages.clear()
   self.view.model().clear()
 
   self.updateChatFetchMoreMessages()
@@ -832,6 +856,7 @@ method deleteMessage*(self: Module, messageId: string) =
   self.controller.deleteMessage(messageId)
 
 method onMessageRemoved*(self: Module, messageId, removedBy: string) =
+  self.pendingThreadAlbumImages.del(messageId)
   var removedByValue = removedBy
   if removedBy == "":
     # removedBy is empty if it was removed by the sender
@@ -846,6 +871,7 @@ method onMessageRemoved*(self: Module, messageId, removedBy: string) =
 
 method onMessagesDeleted*(self: Module, messageIds: seq[string]) =
   for messageId in messageIds:
+    self.pendingThreadAlbumImages.del(messageId)
     self.view.model().removeItem(messageId)
 
 method editMessage*(self: Module, messageId: string, updatedMsg: string) =
@@ -1010,8 +1036,9 @@ proc updateItemsByAlbum(self: Module, items: var seq[Item], message: MessageDto)
         item.albumMessageIds = item.albumMessageIds & @[message.id]
         item.albumMessageImages = item.albumMessageImages & @[message.image]
       let thread = self.controller.getThreadForParentMessage(message.id)
-      if thread.threadId.len > 0:
+      if message.startsThread or thread.threadId.len > 0:
         discard item.setAlbumThreadRoot(message.id)
+      if thread.threadId.len > 0:
         item.hasThread = true
         item.threadSummary = self.threadSummary(thread)
       return true
