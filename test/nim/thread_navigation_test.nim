@@ -21,7 +21,7 @@ import app_service/service/contacts/service as contact_service
 import app_service/service/community/service as community_service
 import app_service/service/community/dto/community
 import app_service/service/message/message_cursor
-import app_service/service/message/dto/message
+import app_service/service/message/dto/[message, reaction]
 import app_service/service/message/dto/thread
 import app_service/common/types
 import backend/response_type
@@ -604,6 +604,62 @@ suite "thread navigation":
     let reply = module.view.model().findIndexForMessageId("reply")
     require reply >= 0
     check module.view.model().items[reply].responseToMessageWithId == "root"
+
+  test "an album image arriving during first-page loading is merged once":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, contacts, communities, chats, service, nil, nil, threadId = "root")
+    defer: module.delete()
+    service.chatThreadsByParentIdByChat["chat"] = {
+      "root": ThreadDto(chatId: "chat", threadId: "root", parentMessageId: "root")
+    }.toTable
+
+    let late = MessageDto(id: "late", albumId: "album", contentType: ContentType.Image, image: "late.png")
+    module.messagesAdded(@[late, late, MessageDto(id: "other", albumId: "other-album", image: "other.png")])
+    module.newMessagesLoaded(@[MessageDto(id: "root", threadId: "root", albumId: "album",
+      contentType: ContentType.Image, image: "root.png", albumImagesCount: 2, clock: 1)], @[])
+    module.messagesAdded(@[late])
+
+    let model = module.view.model()
+    let index = model.findIndexForMessageId("root")
+    require index >= 0
+    check model.items[index].albumMessageIds == @["root", "late"]
+    check model.items[index].albumMessageImages == @["root.png", "late.png"]
+    check model.findIndexForMessageId("other") == -1
+
+  test "sibling-first album histories hydrate the canonical root reactions":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    for acrossPages in [false, true]:
+      let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+        true, contacts, communities, chats, service, nil, nil)
+      defer: module.delete()
+      let sibling = MessageDto(id: "sibling", albumId: "album", contentType: ContentType.Image,
+        image: "sibling.png", clock: 2)
+      let parent = MessageDto(id: "root", albumId: "album", contentType: ContentType.Image,
+        image: "root.png", startsThread: true, clock: 1)
+      let siblingReaction = ReactionDto(id: "sibling-reaction", messageId: "sibling", emoji: "sibling")
+      let rootReaction = ReactionDto(id: "root-reaction", messageId: "root", emoji: "root")
+      if acrossPages:
+        module.newMessagesLoaded(@[sibling], @[siblingReaction])
+        module.newMessagesLoaded(@[parent], @[rootReaction])
+      else:
+        module.newMessagesLoaded(@[sibling, parent], @[siblingReaction, rootReaction])
+      let model = module.view.model()
+      let index = model.findIndexForMessageId("root")
+      require index >= 0
+      let item = model.items[index]
+      check item.id == "root"
+      check item.getReactionId("root", "") == "root-reaction"
+      check item.getReactionId("sibling", "") == ""
+      check model.findIndexForMessageId("sibling") == index
 
   test "info thread snapshots settle empty lists and incremental updates preserve other rows":
     let events = createEventEmitter()
