@@ -637,6 +637,18 @@ QtObject:
     self.insertItemsBasedOnClock(@[item])
 
   # Replied message was deleted
+  proc replaceAlbumRepresentative*(self: Model, index: int, item: Item) =
+    let oldId = self.items[index].id
+    let parent = newQModelIndex()
+    defer: parent.delete()
+    self.beginRemoveRows(parent, index, index)
+    self.items.delete(index)
+    self.endRemoveRows()
+    self.updateAdjacentMessageRolesAtIndex(index - 1)
+    self.updateAdjacentMessageRolesAtIndex(index)
+    self.insertItemBasedOnClock(item)
+    self.notifyRepliesTo([oldId, item.id].toHashSet)
+
   proc updateMessagesWhenQuotedMessageDeleted(self: Model, messageId: string) =
     for ind in 0 ..< self.items.len:
       if(self.items[ind].responseToMessageWithId == messageId):
@@ -1091,6 +1103,12 @@ QtObject:
     for i in countdown(self.items.len - 1, 0):
       if not self.items[i].seen and self.items[i].mentioned:
         return self.items[i].id
+
+  proc findIndexForAlbumId*(self: Model, albumId: string): int =
+    for index, item in self.items:
+      if item.albumId == albumId:
+        return index
+    return -1
 
   proc updateAlbumIfExists*(self: Model, albumId: string, messageImage: string, messageId: string,
       startsThread = false): bool =

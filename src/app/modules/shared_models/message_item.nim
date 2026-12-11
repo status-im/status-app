@@ -35,6 +35,7 @@ type
 
   Item* = ref object
     id: string
+    albumRootMetadataPending: bool
     communityId: string
     chatId: string
     responseToMessageWithId: string
@@ -372,8 +373,17 @@ proc setAlbumThreadRoot*(self: Item, rootId: string): bool =
   if self.id == rootId or rootId notin self.albumMessageIds:
     return false
   self.id = rootId
+  self.albumRootMetadataPending = true
   self.reactionsModel.clear()
   return true
+
+proc hasMessageMetadata*(self: Item, messageId: string): bool =
+  self.id == messageId and not self.albumRootMetadataPending
+
+proc inheritAlbumReactions*(self: Item, previous: Item) =
+  # If metadata rekeyed the old row first, it may already have root reactions.
+  if self.id == previous.id:
+    self.reactionsModel = previous.reactionsModel
 
 proc communityId*(self: Item): string {.inline.} =
   self.communityId
