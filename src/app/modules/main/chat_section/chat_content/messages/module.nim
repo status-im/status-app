@@ -81,7 +81,6 @@ proc createChatIdentifierItem(self: Module): Item
 proc createFetchMoreMessagesItem(self: Module): Item
 proc historyEndItems(self: Module): seq[Item]
 proc setChatDetails(self: Module, chatDetails: ChatDto)
-proc updateItemsByAlbum(self: Module, items: var seq[Item], message: MessageDto): bool
 proc updateLinkPreviewsContacts(self: Module, item: Item, requestFromMailserver: bool)
 proc updateLinkPreviewsCommunities(self: Module, item: Item, requestFromMailserver: bool)
 proc currentUserWalletContainsAddress(self: Module, address: string): bool
@@ -132,18 +131,43 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
     if message.deletedForMe:
       continue
 
-    # Add image to album if album already exists
-    if (message.contentType == ContentType.Image and len(message.albumId) != 0):
-      if self.view.model().updateAlbumIfExists(message.albumId, message.image, message.id, message.startsThread):
+    var albumModelIndex = -1
+    var albumPageIndex = -1
+    var albumItem: Item
+    var albumImages, albumMessageIds: seq[string]
+    if message.contentType == ContentType.Image and message.albumId.len > 0:
+      let model = self.view.model()
+      albumModelIndex = model.findIndexForAlbumId(message.albumId)
+      if albumModelIndex >= 0:
+        albumItem = model.items[albumModelIndex]
+      else:
+        self.updateQuotedImages(result, message)
+        for index, item in result:
+          if item.albumId == message.albumId:
+            albumPageIndex = index
+            albumItem = item
+            break
+
+      if not albumItem.isNil:
         let thread = self.controller.getThreadForParentMessage(message.id)
-        if thread.threadId.len > 0:
-          self.updateThreadSummary(thread)
-        continue
+        let isRoot = message.startsThread or thread.threadId.len > 0
+        if not isRoot or albumItem.hasMessageMetadata(message.id):
+          if albumModelIndex >= 0:
+            discard model.updateAlbumIfExists(message.albumId, message.image, message.id, message.startsThread)
+            if thread.threadId.len > 0:
+              self.updateThreadSummary(thread)
+          elif message.id notin albumItem.albumMessageIds:
+            albumItem.albumMessageIds = albumItem.albumMessageIds & @[message.id]
+            albumItem.albumMessageImages = albumItem.albumMessageImages & @[message.image]
+          continue
 
-      self.updateQuotedImages(result, message)
-
-      if (self.updateItemsByAlbum(result, message)):
-        continue
+        # Build the representative from the root DTO and keep the images
+        # already collected from other members of the album.
+        albumImages = albumItem.albumMessageImages
+        albumMessageIds = albumItem.albumMessageIds
+        if message.id notin albumMessageIds:
+          albumImages.add(message.image)
+          albumMessageIds.add(message.id)
 
     let sender = self.controller.getContactDetails(message.`from`)
 
@@ -180,8 +204,8 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
       sender,
       isCurrentUser,
       clearText = message.text,
-      albumImages = @[],
-      albumMessageIds = @[],
+      albumImages = albumImages,
+      albumMessageIds = albumMessageIds,
       deletedByContactDetails,
       quotedMessageAuthorDetails,
       transactionContract,
@@ -204,7 +228,14 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
       item.gapFrom = message.gapParameters.`from`
       item.gapTo = message.gapParameters.to
 
-    result.add(item)
+    if albumItem != nil:
+      item.inheritAlbumReactions(albumItem)
+    if albumModelIndex >= 0:
+      self.view.model().replaceAlbumRepresentative(albumModelIndex, item)
+    elif albumPageIndex >= 0:
+      result[albumPageIndex] = item
+    else:
+      result.add(item)
 
   if reactions.len > 0:
     let model = self.view.model()
@@ -1026,23 +1057,6 @@ proc updateQuotedImages(self: Module, items: var seq[Item], message: MessageDto)
       var quotedAlbumImages = item.quotedMessageAlbumMessageImages
       quotedAlbumImages.add(message.quotedMessage.albumImages)
       item.quotedMessageAlbumMessageImages = quotedAlbumImages
-
-proc updateItemsByAlbum(self: Module, items: var seq[Item], message: MessageDto): bool =
-  for i in 0 ..< items.len:
-    let item = items[i]
-    if item.albumId == message.albumId:
-      item.startsThread = item.startsThread or message.startsThread
-      if message.id notin item.albumMessageIds:
-        item.albumMessageIds = item.albumMessageIds & @[message.id]
-        item.albumMessageImages = item.albumMessageImages & @[message.image]
-      let thread = self.controller.getThreadForParentMessage(message.id)
-      if message.startsThread or thread.threadId.len > 0:
-        discard item.setAlbumThreadRoot(message.id)
-      if thread.threadId.len > 0:
-        item.hasThread = true
-        item.threadSummary = self.threadSummary(thread)
-      return true
-  return false
 
 method isFirstUnseenMessageInitialized*(self: Module): bool =
   return self.firstUnseenMessageState.initialized
