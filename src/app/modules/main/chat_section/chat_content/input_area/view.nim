@@ -1,4 +1,4 @@
-import nimqml, sets, std/[json, strutils]
+import nimqml, sets, uuids, std/[json, strutils, tables]
 import app/global/html_utils
 import ./io_interface
 import ./preserved_properties
@@ -6,6 +6,14 @@ import ./urls_model
 import app/modules/shared_models/link_preview_model as link_preview_model
 import app/modules/shared_models/payment_request_model as payment_request_model
 import app_service/service/message/dto/payment_request
+import app_service/service/message/dto/link_preview
+import app_service/common/types
+
+type ImageSendDraft = object
+  text, replyTo, threadName: string
+  startNewThread: bool
+  linkPreviews: seq[LinkPreview]
+  paymentRequests: seq[PaymentRequest]
 
 QtObject:
   type
@@ -20,6 +28,7 @@ QtObject:
       urlsModel: urls_model.Model
       urlsModelVariant: QVariant
       sendingInProgress: bool
+      imageSendDrafts: Table[string, ImageSendDraft]
       askToEnableLinkPreview: bool
       threadId: string
 
@@ -59,11 +68,30 @@ QtObject:
     self.delegate.sendChatMessage(msg, replyTo, contentType, self.linkPreviewModel.getUnfuledLinkPreviews(), self.payment_request_model.getPaymentRequests(), startNewThread, newThreadName)
     return true
 
-  proc sendImages*(self: View, imagePathsJson: string, msg: string, replyTo: string) {.slot.} =
-    # FIXME: Update this when `setText` is async.
+  proc captureImageSend*(self: View, msg: string, replyTo: string,
+      startNewThread: bool, newThreadName: string): string {.slot.} =
+    # Capture composer data before QML clears the draft while images are prepared.
     self.setSendingInProgress(true)
     self.delegate.setText(msg, false)
-    self.delegate.sendImages(imagePathsJson, msg, replyTo, self.linkPreviewModel.getUnfuledLinkPreviews(), self.payment_request_model.getPaymentRequests())
+    result = $genUUID()
+    self.imageSendDrafts[result] = ImageSendDraft(text: msg, replyTo: replyTo, threadName: newThreadName,
+      startNewThread: startNewThread, linkPreviews: self.linkPreviewModel.getUnfuledLinkPreviews(),
+      paymentRequests: self.paymentRequestModel.getPaymentRequests())
+
+  proc sendPreparedImages*(self: View, requestId: string, imagePathsJson: string) {.slot.} =
+    var draft: ImageSendDraft
+    if not self.imageSendDrafts.pop(requestId, draft):
+      return
+    if imagePathsJson == "[]":
+      if draft.text.strip().len > 0:
+        self.delegate.sendChatMessage(draft.text, draft.replyTo, ContentType.Message.int,
+          draft.linkPreviews, draft.paymentRequests, draft.startNewThread, draft.threadName)
+        return
+      if not draft.startNewThread:
+        self.setSendingInProgress(false)
+        return
+    self.delegate.sendImages(imagePathsJson, draft.text.strip(), draft.replyTo, draft.linkPreviews,
+      draft.paymentRequests, startNewThread = draft.startNewThread, newThreadName = draft.threadName)
 
   proc textMessageSent*(self: View, requestId: string, error: string) {.signal.}
 

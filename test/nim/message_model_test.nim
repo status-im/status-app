@@ -50,6 +50,24 @@ suite "empty model":
   test "initial size":
     require(model.rowCount() == 0)
 
+suite "thread root album":
+  test "thread metadata identifies the root when a sibling arrived first":
+    let model = newModel()
+    defer: model.delete()
+    let item = message_model.createMessageItemFromDtos(
+      message = MessageDto(id: "sibling", albumId: "album", image: "sibling.png",
+        contentType: ContentType.Image),
+      communityId = "", sender = ContactDetails(), isCurrentUser = false, clearText = "Caption")
+    model.insertItemBasedOnClock(item)
+    check model.updateAlbumIfExists("album", "root.png", "root", startsThread = true)
+    check model.findIndexForMessageId("root") == 0
+    check model.items[0].startsThread
+
+    model.setThreadSummary(0, ThreadSummary(threadId: "root", originalMessageId: "root", messagesCount: 1))
+    check model.items[0].id == "root"
+    check model.findIndexForMessageId("sibling") == 0
+    check model.items[0].albumMessageImages == @["sibling.png", "root.png"]
+
 suite "unread marker":
   test "marking the shared root unseen preserves the thread's unread marker":
     let model = newModel()

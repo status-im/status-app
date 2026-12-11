@@ -87,14 +87,10 @@ proc asyncFetchChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
     if messagesArr.isNil or messagesArr.kind != JArray:
       messagesArr = newJArray()
 
-    # Thread pagination only returns replies. Include the parent on the first page;
-    # threadId is set on this response copy so the thread view accepts the row.
-    if arg.threadId.len > 0 and arg.parentMessageId.len > 0 and arg.msgCursor.len == 0:
-      let parentResponse = status_go.getMessageByMessageId(arg.parentMessageId)
-      if not parentResponse.error.isNil:
-        raise newException(CatchableError, parentResponse.error.message)
-      if parentResponse.result.kind == JObject:
-        var parentMessage = parentResponse.result
+    # Mark copies of the root album for display alongside the thread replies.
+    let rootMessages = msgsResponse.result{"rootMessages"}
+    if rootMessages != nil and rootMessages.kind == JArray:
+      for parentMessage in rootMessages:
         parentMessage["threadId"] = %arg.threadId
         messagesArr.add(parentMessage)
 

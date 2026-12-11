@@ -12050,6 +12050,17 @@ to load</source>
 </context>
 <context>
     <name>MessageView</name>
+    <message numerus="yes">
+        <source>%n images</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>You sent a contact request to %1</source>
         <translation type="unfinished"></translation>

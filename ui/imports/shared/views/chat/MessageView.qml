@@ -178,6 +178,7 @@ Loader {
     property bool messageLinkSharingEnabled
     property bool threadsFeatureEnabled
     property bool hasThread: false
+    property bool startsThread: false
     property bool isThreadView: false
     property string threadId: ""
     property string threadOriginalMessageId: ""
@@ -518,6 +519,10 @@ Loader {
                                                    !root.isViewMemberMessagesePopup
         readonly property bool showThreadCard: root.threadsFeatureEnabled && root.hasThread && !root.isThreadView
                                                && !root.isInPinnedPopup && !root.isViewMemberMessagesePopup
+        readonly property bool hideThreadRootImages: showThreadCard && root.startsThread && root.isImage
+        readonly property string threadRootImageLabel: root.albumCount > 1
+                                                       ? qsTr("%n images", "", root.albumCount)
+                                                       : qsTr("Image")
 
         readonly property bool canPost: root.chatContentModule?.chatDetails?.canPost ?? false
         readonly property bool canView: canPost || (root.chatContentModule?.chatDetails?.canView ?? false)
@@ -1065,7 +1070,8 @@ Loader {
                 Layout.topMargin: showHeader && !root.isInPinnedPopup ? 2 : 0
                 Layout.bottomMargin: !root.isInPinnedPopup ? 2 : 0
 
-                readonly property int contentType: d.convertContentType(root.messageContentType)
+                readonly property int contentType: d.hideThreadRootImages ? StatusMessage.ContentType.Text
+                                                                          : d.convertContentType(root.messageContentType)
                 readonly property bool hideQuickActions: {
                     return root.isChatBlocked ||
                                   root.placeholderMessage ||
@@ -1262,7 +1268,9 @@ Loader {
                         }
                         return ""
                     }
-                    unparsedText: d.gifOnlyMessage ? "" : root.unparsedText
+                    unparsedText: d.hideThreadRootImages && !root.unparsedText
+                                  ? d.threadRootImageLabel
+                                  : d.gifOnlyMessage ? "" : root.unparsedText
                     mentionsMap: root.mentionsMap
                     inlineLinks: inlineLinkResolver.links
                     messageContent: {
@@ -1432,7 +1440,8 @@ Loader {
                                 image: root.threadLastMessageSenderImage,
                                 colorId: root.threadLastMessageSenderColorId
                             },
-                            text: root.threadLastMessageText,
+                            text: root.threadLastMessageText ||
+                                  (d.hideThreadRootImages && root.threadMessagesCount === 1 ? d.threadRootImageLabel : ""),
                             timestamp: root.threadLastMessageTimestamp
                         })
                         onContextMenuRequested: position => {

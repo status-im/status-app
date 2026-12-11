@@ -101,6 +101,7 @@ type MessageDto* = object
   chatId*: string
   localChatId*: string
   threadId*: string
+  startsThread*: bool
   clock*: int64
   replace*: string
   responseTo*: string
@@ -241,6 +242,7 @@ proc toMessageDto*(jsonObj: JsonNode): MessageDto =
   discard jsonObj.getProp("chatId", result.chatId)
   discard jsonObj.getProp("localChatId", result.localChatId)
   discard jsonObj.getProp("threadId", result.threadId)
+  discard jsonObj.getProp("startsThread", result.startsThread)
   discard jsonObj.getProp("clock", result.clock)
   discard jsonObj.getProp("replace", result.replace)
   discard jsonObj.getProp("responseTo", result.responseTo)
