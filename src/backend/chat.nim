@@ -86,16 +86,17 @@ proc sendChatMessage*(
     }
   ])
 
-proc startThreadFromNewMessage*(
+proc startThreadFromNewMessagePayload*(
     chatId: string,
     msg: string,
     contentType: int,
     preferredUsername: string,
     standardLinkPreviews: JsonNode,
     statusLinkPreviews: JsonNode,
+    paymentRequests: JsonNode,
     threadName: string,
-    ): RpcResponse[JsonNode] =
-  result = callPrivateRPC("startThreadFromNewMessage".prefix, %* [
+    ): JsonNode =
+  %* [
     {
       "message": {
         "chatId": chatId,
@@ -104,10 +105,25 @@ proc startThreadFromNewMessage*(
         "ensName": preferredUsername,
         "linkPreviews": standardLinkPreviews,
         "statusLinkPreviews": statusLinkPreviews,
+        "paymentRequests": paymentRequests,
       },
       "threadName": threadName,
     }
-  ])
+  ]
+
+proc startThreadFromNewMessage*(
+    chatId: string,
+    msg: string,
+    contentType: int,
+    preferredUsername: string,
+    standardLinkPreviews: JsonNode,
+    statusLinkPreviews: JsonNode,
+    paymentRequests: JsonNode,
+    threadName: string,
+    ): RpcResponse[JsonNode] =
+  result = callPrivateRPC("startThreadFromNewMessage".prefix,
+    startThreadFromNewMessagePayload(chatId, msg, contentType, preferredUsername,
+      standardLinkPreviews, statusLinkPreviews, paymentRequests, threadName))
 
 proc sendImages*(chatId: string,
                  images: var seq[string],

@@ -102,6 +102,7 @@ const asyncSendMessageTask: Task = proc(argEncoded: string) {.gcsafe, nimcall.} 
         arg.preferredUsername,
         arg.standardLinkPreviews,
         arg.statusLinkPreviews,
+        arg.paymentRequests,
         arg.newThreadName)
     else:
       status_chat.sendChatMessage(
