@@ -186,7 +186,7 @@ suite "shared inline message reads":
     check service.inlineThreadUnavailable("chat", "missing")
     service.chatThreadsByParentIdByChat["chat"] = {
       "parent": ThreadDto(chatId: "chat", threadId: "found", parentMessageId: "parent")
-    }.toTable
+    }.toOrderedTable
     check not service.inlineThreadUnavailable("chat", "found")
 
   test "failed summaries report unavailability without hiding known threads":
@@ -198,7 +198,7 @@ suite "shared inline message reads":
     check service.inlineThreadUnavailable("chat", "missing")
     service.chatThreadsByParentIdByChat["chat"] = {
       "parent": ThreadDto(chatId: "chat", threadId: "found", parentMessageId: "parent")
-    }.toTable
+    }.toOrderedTable
     check not service.inlineThreadUnavailable("chat", "found")
     service.onAsyncLoadChatThreadsForChats($(%* {
       "chatIds": ["chat"], "includeSummaries": true,

@@ -1098,7 +1098,7 @@ suite "inline metadata read bridge":
       else: messages.chatThreadSummariesLoadingChats.incl("chat")
       messages.chatThreadsByParentIdByChat["chat"] = {
         "parent": ThreadDto(chatId: "chat", threadId: "thread", parentMessageId: "parent", name: "Plans")
-      }.toTable
+      }.toOrderedTable
       check not delegate.controller.getInlineThreadDetails("chat", "thread", "")["contentUnavailable"].getBool
       delegate.inlineChanges.setLen(0)
       events.emit(chat_service.SIGNAL_CHAT_THREADS_UPDATED, chat_service.ChatThreadsUpdatedArgs(threads: @[
@@ -1119,7 +1119,7 @@ suite "inline metadata read bridge":
     messages.chatThreadSummariesLoadedChats.incl("chat")
     messages.chatThreadsByParentIdByChat["chat"] = {
       "parent": ThreadDto(chatId: "chat", threadId: "thread", parentMessageId: "parent", name: "Plans")
-    }.toTable
+    }.toOrderedTable
     let reader = controller.newController(ThreadDetailsDelegate(), events, "section", "current", false,
       nil, communities, chats, messages, nil, nil)
     defer: reader.delete()
