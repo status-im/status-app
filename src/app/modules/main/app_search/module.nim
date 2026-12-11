@@ -444,7 +444,7 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
   if chat.chatType == ChatType.OneToOne:
     onlineStatus = toOnlineStatus(self.controller.getStatusForContactWithId(chat.id).statusType).int
 
-  return chat_search_item.initItem(
+  result = chat_search_item.initItem(
     chat.id,
     chatName,
     chat.color,
@@ -468,6 +468,8 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
     membersCount = chat.members.len,
     onlineStatus = onlineStatus,
   )
+  if isCommunity:
+    result.communityThumbnail = self.controller.getCommunityById(chat.communityId).images.thumbnail
 
 proc rebuildSwitcherThreads(self: Module) =
   var items: seq[ChatSearchItem]
@@ -587,7 +589,7 @@ method contactUpdated*(self: Module, contactId: string) =
 
 method communityEdited*(self: Module, community: CommunityDto) =
   self.refreshSwitcherParents()
-  self.view.chatSearchModel().updateSectionNameOnChats(community.id, community.name)
+  self.view.chatSearchModel().updateCommunityOnChats(community.id, community.name, community.images.thumbnail)
 
 method chatAdded*(self: Module, chat: ChatDto) =
   self.refreshSwitcherParents()
