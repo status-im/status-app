@@ -1,4 +1,4 @@
-import std/[importutils, json, tables, sets, unittest]
+import std/[importutils, json, sequtils, tables, sets, unittest]
 import nimqml
 import ./support/qt_app
 
@@ -660,6 +660,40 @@ suite "thread navigation":
       check item.getReactionId("root", "") == "root-reaction"
       check item.getReactionId("sibling", "") == ""
       check model.findIndexForMessageId("sibling") == index
+
+  test "album root context renders the card on the first page and deduplicates the next page":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, contacts, communities, chats, service, nil, nil)
+    defer: module.delete()
+    let thread = ThreadDto(chatId: "chat", threadId: "root", parentMessageId: "root",
+      name: "Photos", messagesCount: 1)
+    service.chatThreadsByParentIdByChat["chat"] = {"root": thread}.toTable
+    let sibling = MessageDto(id: "sibling", albumId: "album", contentType: ContentType.Image,
+      image: "sibling.png", clock: 2)
+    let root = MessageDto(id: "root", albumId: "album", contentType: ContentType.Image,
+      image: "root.png", startsThread: true, clock: 1)
+    let reaction = ReactionDto(id: "root-reaction", messageId: "root", emoji: "root")
+
+    module.newMessagesLoaded(@[sibling, root], @[reaction])
+    let model = module.view.model()
+    let index = model.findIndexForMessageId("root")
+    require index >= 0
+    let item = model.items[index]
+    check item.id == "root"
+    check item.startsThread
+    check item.hasThread
+    check item.threadSummary.title == "Photos"
+    check item.getReactionId("root", "") == "root-reaction"
+
+    module.newMessagesLoaded(@[root], @[reaction])
+    check model.items.filterIt(it.albumId == "album").len == 1
+    check item.albumMessageIds == @["sibling", "root"]
+    check item.getReactionId("root", "") == "root-reaction"
 
   test "info thread snapshots settle empty lists and incremental updates preserve other rows":
     let events = createEventEmitter()
