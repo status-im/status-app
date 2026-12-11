@@ -15,7 +15,7 @@ from gui.components.messaging.message_context_menu_popup import MessageContextMe
 from gui.elements.button import Button
 from gui.elements.object import QObject
 from gui.screens.community import BannedCommunityScreen, CommunityScreen
-from helpers.chat_helper import message_plain_text, plain_text_from_message_object
+from helpers.chat_helper import inline_link_hrefs, message_plain_text, plain_text_from_message_object
 from scripts.tools.image import Image
 
 SENT_OUTGOING_ENUM = 2
@@ -247,17 +247,9 @@ class Message:
 
     @property
     def community_link(self) -> typing.Optional[str]:
-        # A community link shown inline displays the community's name, not
-        # its URL, so the message as sent is searched first.
-        try:
-            sent = getattr(self.object, 'unparsedText', None)
-        except (LookupError, RuntimeError, AttributeError):
-            sent = None
-        for text in (sent, message_plain_text(self)):
-            match = re.search(r'https?://status\.app/c/[^\s<]+', str(text or ''))
-            if match:
-                return match.group(0).rstrip('.,;:!?)]}')
-        return None
+        text = ' '.join([*inline_link_hrefs(self.object), message_plain_text(self)])
+        match = re.search(r'https?://status\.app/c/[^\s<]+', text)
+        return match.group(0).rstrip('.,;:!?)]}') if match else None
 
     def activate_link(self, href: str) -> None:
         text_bubble = _find_named_descendant(self.object, 'StatusTextMessage_chatText')

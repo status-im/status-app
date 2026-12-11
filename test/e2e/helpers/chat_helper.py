@@ -36,6 +36,17 @@ def plain_text_from_message_object(obj) -> str:
     return ''
 
 
+def inline_link_hrefs(obj) -> list[str]:
+    try:
+        chat_text = find_descendant_by_object_name(
+            obj, 'StatusTextMessage_chatText', _MESSAGE_TEXT_PARSE_DEPTH,
+        )
+        rects = chat_text.inlineLinkRects or []
+        return [str(href) for rect in rects if (href := getattr(rect, 'href', None))]
+    except (LookupError, RuntimeError, AttributeError, TypeError):
+        return []
+
+
 def message_plain_text(msg) -> str:
     return plain_text_from_message_object(msg.object)
 
