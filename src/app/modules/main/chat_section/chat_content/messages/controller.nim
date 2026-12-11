@@ -91,15 +91,18 @@ proc init*(self: Controller) =
     var args = MessagesArgs(e)
     if self.chatId != args.chatId:
       return
-    if self.threadId != args.threadId:
+    if self.threadId != args.threadId and args.threadId.len > 0:
       return
     self.delegate.messagesAdded(args.messages)
 
   self.events.on(SIGNAL_SENDING_SUCCESS) do(e:Args):
     let args = MessageSendingSuccess(e)
-    if self.chatId != args.chat.id or args.message.threadId != self.threadId:
+    if self.chatId != args.chat.id:
       return
-    self.delegate.onSendingMessageSuccess(args.message)
+    if args.message.threadId == self.threadId:
+      self.delegate.onSendingMessageSuccess(args.message)
+    elif args.message.threadId.len == 0 and args.message.albumId.len > 0:
+      self.delegate.messagesAdded(@[args.message])
 
   self.events.on(SIGNAL_SENDING_STARTED) do(e: Args):
     let args = SendingStartedArgs(e)

@@ -546,6 +546,16 @@
     </message>
 </context>
 <context>
+    <name>MessageView</name>
+    <message numerus="yes">
+        <source>%n images</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>MintTokensSettingsPanel</name>
     <message numerus="yes">
         <source>Remotely destruct %n token(s)</source>

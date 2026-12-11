@@ -344,15 +344,9 @@ QtObject {
 
         if (fileUrlsAndSources.length > 0) {
             const inputAreaModule = chatContentModule.inputAreaModule
-            prepareImages(fileUrlsAndSources, imagePaths => {
-                if (imagePaths.length === 0) {
-                    if (textMsg.trim().length > 0)
-                        inputAreaModule.sendMessage(textMsg, replyMessageId, Constants.messageContentType.messageType,
-                                                    startNewThread, newThreadName)
-                    return
-                }
-                inputAreaModule.sendImages(JSON.stringify(imagePaths), textMsg.trim(), replyMessageId)
-            })
+            const requestId = inputAreaModule.captureImageSend(textMsg, replyMessageId, !!startNewThread, newThreadName)
+            prepareImages(fileUrlsAndSources, imagePaths =>
+                inputAreaModule.sendPreparedImages(requestId, JSON.stringify(imagePaths)))
             result = true
         } else {
             result = chatContentModule.inputAreaModule.sendMessage(

@@ -1,8 +1,9 @@
-import std/[importutils, json, sets, unittest]
+import std/[importutils, json, sets, tables, unittest]
 import app/core/[eventemitter, unique_event_emitter]
 import app/modules/main/chat_section/chat_content/input_area/controller as input_controller
 import app/modules/main/chat_section/chat_content/input_area/io_interface as input_interface
 import app/modules/main/chat_section/chat_content/input_area/view as input_view
+import app/modules/main/chat_section/chat_content/input_area/link_preview_cache
 import app/modules/main/chat_section/chat_content/input_area/preserved_properties
 import app_service/service/chat/service as chat_service
 import app_service/service/message/dto/[link_preview, payment_request]
@@ -15,6 +16,7 @@ type Delegate = ref object of input_interface.AccessInterface
   sends: seq[(string, int, string)]
   paymentSends: seq[seq[PaymentRequest]]
   imageSends: seq[(string, string, string)]
+  imageThreadStarts: seq[(bool, string)]
   completions: seq[(string, string)]
   composerCompletions: int
 
@@ -28,11 +30,22 @@ method sendChatMessage(self: Delegate, msg: string, replyTo: string, contentType
   self.paymentSends.add(paymentRequests)
 
 method sendImages(self: Delegate, imagePathsJson: string, msg: string, replyTo: string,
-    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], sendToken: string = "") =
+    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], sendToken: string = "",
+    startNewThread = false, newThreadName = "") =
   check replyTo == ""
   check linkPreviews.len == 0
   self.imageSends.add((imagePathsJson, msg, sendToken))
+  self.imageThreadStarts.add((startNewThread, newThreadName))
   self.paymentSends.add(paymentRequests)
+
+method setText(self: Delegate, text: string, unfurlNewUrls: bool) =
+  discard
+
+method setLinkPreviewUrls(self: Delegate, urls: seq[string]) =
+  discard
+
+method setAskToEnableLinkPreview(self: Delegate, value: bool) =
+  discard
 
 method onTextMessageSent(self: Delegate, requestId, error: string) =
   self.completions.add((requestId, error))
@@ -41,6 +54,23 @@ method onComposerSendFinished(self: Delegate) =
   inc self.composerCompletions
 
 suite "isolated text sends":
+  test "preparing thread images keeps the original composer metadata":
+    let delegate = Delegate()
+    let view = input_view.newView(delegate)
+    defer: view.delete()
+    view.addPaymentRequest("0xoriginal", "1", "eth", "ETH", "")
+    let request = view.captureImageSend(" Caption ", "", true, "Named thread")
+    view.paymentRequestModel.clearItems()
+    view.addPaymentRequest("0xnewDraft", "2", "eth", "ETH", "")
+
+    let paths = $(%*["/a.png", "/b.png"])
+    view.sendPreparedImages(request, paths)
+    view.sendPreparedImages(request, paths)
+    check delegate.imageSends == @[(paths, "Caption", "")]
+    check delegate.imageThreadStarts == @[(true, "Named thread")]
+    check delegate.paymentSends[0][0].receiver == "0xoriginal"
+    check view.paymentRequestModel.getPaymentRequests()[0].receiver == "0xnewDraft"
+
   test "text slot preserves the parent composer and rejects blank or uncorrelated sends":
     let delegate = Delegate()
     let view = input_view.newView(delegate)
@@ -98,6 +128,40 @@ suite "isolated text sends":
     check delegate.completions == @[("request", "Too large")]
     check controller.draftImageSends.len == 0
     check delegate.composerCompletions == 0
+
+  test "overflow images use the newly created thread and are dropped if creation fails":
+    for succeeded in [true, false]:
+      let events = createEventEmitter()
+      let delegate = Delegate()
+      let controller = input_controller.Controller(delegate: delegate, chatId: "chat",
+        events: initUniqueUUIDEventEmitter(events), linkPreviewCache: newLinkPreiewCache())
+      controller.init()
+      defer: controller.delete()
+      # Leave dispatch paused so the test can inspect the next payload.
+      controller.imageBatches.inFlight = "paused"
+      let paths = $(%*["1.png", "2.png", "3.png", "4.png", "5.png", "6.png", "7.png"])
+      controller.sendImages(paths, "Caption", "", "", @[], @[], startNewThread = true,
+        newThreadName = "Album")
+      let root = controller.imageBatches.pending[0]
+      let overflow = controller.imageBatches.pending[1]
+      privateAccess(typeof(controller.imageBatchPayloads[root.token]))
+      check controller.imageBatchPayloads[root.token].newThreadName == "Album"
+      check controller.imageBatchPayloads[overflow.token].msg == ""
+
+      controller.imageBatches.pending.delete(0)
+      controller.pendingImageThreadRoot = root.token
+      events.emit(chat_service.SIGNAL_SENDING_FINISHED, chat_service.SendingFinishedArgs(
+        chatId: "chat", sendToken: root.token,
+        createdThreadId: if succeeded: "created-thread" else: "",
+        error: if succeeded: "" else: "Could not send"))
+
+      if succeeded:
+        check controller.imageBatchPayloads[overflow.token].threadId == "created-thread"
+        check controller.imageBatches.pending.len == 1
+      else:
+        check controller.imageBatches.pending.len == 0
+        check controller.composerSendTokens.len == 0
+        check delegate.composerCompletions == 1
 
   test "only the matching request completes and duplicate results are ignored":
     let events = createEventEmitter()
