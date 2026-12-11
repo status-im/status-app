@@ -2,7 +2,6 @@ import QtQuick
 import QtTest
 
 import mainui
-import utils
 
 Item {
     id: root
@@ -24,8 +23,7 @@ Item {
             sessionReady: true
             freshProfile: true
             currentMinorVersion: "2.40"
-            sectionType: Constants.appSection.wallet
-            chatCount: 0
+            chatViewOpen: false
         }
     }
 
@@ -52,9 +50,8 @@ Item {
             return trigger
         }
 
-        function enterMessenger(trigger, chatCount) {
-            trigger.chatCount = chatCount
-            trigger.sectionType = Constants.appSection.chat
+        function openChatView(trigger) {
+            trigger.chatViewOpen = true
             wait(0)
         }
 
@@ -76,33 +73,12 @@ Item {
             tryCompare(requests, "count", 1)
         }
 
-        function test_freshProfileIsAskedOnMessengerWithChats() {
+        function test_freshProfileIsAskedWhenChatViewOpens() {
             const trigger = createTrigger(createSettings())
-            enterMessenger(trigger, 0)
             compare(requests.count, 0)
 
-            trigger.sectionType = Constants.appSection.wallet
-            wait(0)
-            enterMessenger(trigger, 1)
+            openChatView(trigger)
             compare(requests.count, 1)
-        }
-
-        function test_freshProfileIsAskedWhenFirstChatAppearsInMessenger() {
-            const trigger = createTrigger(createSettings())
-            enterMessenger(trigger, 0)
-            compare(requests.count, 0)
-
-            trigger.chatCount = 1
-            wait(0)
-            compare(requests.count, 1)
-        }
-
-        function test_communitySectionDoesNotCount() {
-            const trigger = createTrigger(createSettings())
-            trigger.chatCount = 3
-            trigger.sectionType = Constants.appSection.community
-            wait(0)
-            compare(requests.count, 0)
         }
 
         function test_freshProfileIsAskedOnCommunityJoinRequest() {
@@ -120,16 +96,15 @@ Item {
         function test_requestsOncePerSession() {
             const trigger = createTrigger(createSettings())
             trigger.recordCommunityJoinRequest()
-            enterMessenger(trigger, 2)
+            openChatView(trigger)
             trigger.recordCommunityJoinRequest()
             compare(requests.count, 1)
         }
 
-        function test_restoredMessengerAsksAfterSessionReady() {
+        function test_restoredChatViewAsksAfterSessionReady() {
             const trigger = createTrigger(createSettings(), {
                 sessionReady: false,
-                sectionType: Constants.appSection.chat,
-                chatCount: 2
+                chatViewOpen: true
             })
             compare(requests.count, 0)
 
@@ -153,7 +128,7 @@ Item {
             compare(requests.count, 0)
 
             trigger.recordCommunityJoinRequest()
-            enterMessenger(trigger, 2)
+            openChatView(trigger)
             compare(requests.count, 0)
         }
 
@@ -175,15 +150,17 @@ Item {
             trigger.recordCommunityJoinRequest()
             compare(requests.count, 0)
 
-            enterMessenger(trigger, 1)
+            openChatView(trigger)
             compare(requests.count, 1)
         }
 
         function test_competingPrompt_data() {
             return [
-                { tag: "fresh, first ask pending", seen: false, lastShown: "", expected: 1 },
-                { tag: "re-ask due", seen: true, lastShown: "2.39", expected: 1 },
-                { tag: "decided this version", seen: true, lastShown: "2.40", expected: 0 }
+                { tag: "fresh, first ask pending", seen: false, lastShown: "", chatViewOpen: true, expected: 1 },
+                { tag: "re-ask due", seen: true, lastShown: "2.39", chatViewOpen: true, expected: 1 },
+                { tag: "decided this version", seen: true, lastShown: "2.40", chatViewOpen: true, expected: 0 },
+                { tag: "fresh, chat view closed", seen: false, lastShown: "", chatViewOpen: false, expected: 0 },
+                { tag: "re-ask due, chat view closed", seen: true, lastShown: "2.39", chatViewOpen: false, expected: 0 }
             ]
         }
 
@@ -193,12 +170,14 @@ Item {
                 enablePushNotificationsLastShownVersion: data.lastShown
             })
             const trigger = createTrigger(settings)
+            trigger.chatViewOpen = data.chatViewOpen
             trigger.recordCompetingPrompt()
             compare(requests.count, data.expected)
         }
 
         function test_competingPromptRequestsSynchronously() {
             const trigger = createTrigger(createSettings())
+            trigger.chatViewOpen = true
             const order = []
             trigger.promptRequested.connect(() => order.push("push"))
             trigger.recordCompetingPrompt()
@@ -219,7 +198,7 @@ Item {
                 enablePushNotificationsDontAskAgain: true
             })
             const trigger = createTrigger(settings)
-            enterMessenger(trigger, 1)
+            openChatView(trigger)
             trigger.recordCompetingPrompt()
             compare(requests.count, 0)
         }
@@ -237,7 +216,7 @@ Item {
                 enablePushNotificationsLastShownVersion: "2.39"
             })
             const trigger = createTrigger(settings, { currentMinorVersion: "" })
-            enterMessenger(trigger, 1)
+            openChatView(trigger)
             compare(requests.count, 0)
         }
     }
