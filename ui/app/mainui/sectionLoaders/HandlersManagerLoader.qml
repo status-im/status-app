@@ -17,6 +17,7 @@ Loader {
 
     required property Item popupParent
     required property QtObject messageBackupSettings
+    required property QtObject pushNotificationsSettings
 
     required property AppStores.RootStore rootStore
     required property AppStores.FeatureFlagsStore featureFlagsStore
@@ -71,6 +72,7 @@ Loader {
         setSource(QmlCompiler.handlersManagerUrl, {
             popupParent:            Qt.binding(() => root.popupParent),
             messageBackupSettings:  Qt.binding(() => root.messageBackupSettings),
+            pushNotificationsSettings: Qt.binding(() => root.pushNotificationsSettings),
             rootStore:              Qt.binding(() => root.rootStore),
             featureFlagsStore:      Qt.binding(() => root.featureFlagsStore),
             contactsStore:          Qt.binding(() => root.contactsStore),

@@ -307,4 +307,36 @@ Item {
             compare(result.toString(), data.expected)
         }
     }
+
+    TestCase {
+        name: "Utils_minorVersion"
+
+        function test_minorVersion_data() {
+            return [
+                { tag: "plain", version: "2.38.1", expected: "2.38" },
+                { tag: "v prefix", version: "v2.40.0", expected: "2.40" },
+                { tag: "suffix", version: "2.41.0-rc.1", expected: "2.41" },
+                { tag: "empty", version: "", expected: "" },
+                { tag: "garbage", version: "dev", expected: "" },
+            ]
+        }
+
+        function test_minorVersion(data) {
+            compare(Utils.minorVersion(data.version), data.expected)
+        }
+
+        function test_isAtLeastMinorVersion_data() {
+            return [
+                { tag: "equal", version: "2.38", minimum: "2.38", expected: true },
+                { tag: "newer minor", version: "2.40", minimum: "2.38", expected: true },
+                { tag: "newer major", version: "3.0", minimum: "2.38", expected: true },
+                { tag: "older minor", version: "2.37", minimum: "2.38", expected: false },
+                { tag: "malformed", version: "", minimum: "2.38", expected: false },
+            ]
+        }
+
+        function test_isAtLeastMinorVersion(data) {
+            compare(Utils.isAtLeastMinorVersion(data.version, data.minimum), data.expected)
+        }
+    }
 }

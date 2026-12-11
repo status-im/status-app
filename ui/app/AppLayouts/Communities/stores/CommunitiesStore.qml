@@ -69,10 +69,16 @@ QtObject {
     signal communityInfoRequestCompleted(string communityId, string errorMsg)
     signal communityJoinRequestSubmitted(string communityId)
 
+    // Emitted once this device's request to join a community is submitted
+    signal communityAccessRequested(string communityId)
+
     readonly property Connections _signingRequestConnections: Connections {
         target: root.communitiesModuleInst
         function onSigningRequested(keyUid, txHash, path, address) {
             Global.openSigningPopup(Constants.signingReason.communitiesSignSharedAddresses, keyUid, txHash, path, address)
+        }
+        function onCommunityAccessRequested(communityId: string) {
+            root.communityAccessRequested(communityId)
         }
     }
 

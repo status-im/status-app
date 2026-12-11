@@ -4,10 +4,13 @@ import StatusQ.Core.Utils as SQUtils
 
 /**
   * Runs scheduled actions right away, or holds them while `blocked`.
-  * Actions scheduled with `waitForIdle` are also held while `busy`.
+  * Actions scheduled with `waitForIdle` are also held while `busy` or while
+  * other actions are held.
   * Once unblocked, held actions run one at a time in scheduling order, each
-  * waiting until `busy` is false. Scheduling a key that is already held
-  * replaces its action and keeps its place.
+  * waiting until `busy` is false (rechecked on the next event loop turn after
+  * `busy` changes). Scheduling a key that is already held replaces its action
+  * and keeps its place, unless scheduled `ahead`, which moves it before every
+  * held action.
   */
 SQUtils.QObject {
     id: root
@@ -17,19 +20,24 @@ SQUtils.QObject {
 
     readonly property int pendingCount: d.keys.length
 
-    function schedule(key: string, action, waitForIdle = false) {
-        const alreadyHeld = d.keys.includes(key)
-        if (!root.blocked && (!waitForIdle || (!root.busy && !alreadyHeld))) {
+    function schedule(key: string, action, waitForIdle = false, ahead = false) {
+        if (!root.blocked && (!waitForIdle || (!root.busy && d.keys.length === 0))) {
             action()
             return
         }
-        if (!alreadyHeld)
+        if (ahead)
+            d.keys = [key].concat(d.keys.filter(k => k !== key))
+        else if (!d.keys.includes(key))
             d.keys = d.keys.concat([key])
         d.actions[key] = action
+        if (!root.blocked && !root.busy)
+            Qt.callLater(d.drain)
     }
 
     onBlockedChanged: d.drain()
-    onBusyChanged: d.drain()
+    // Deferred: an action that opens a popup flips a bound `busy` back while
+    // its change is still being notified, which Qt drops as a binding loop.
+    onBusyChanged: Qt.callLater(d.drain)
 
     QtObject {
         id: d
