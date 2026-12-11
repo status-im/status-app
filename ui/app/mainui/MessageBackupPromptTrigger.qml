@@ -1,14 +1,9 @@
 import QtQml
 
-import utils
-
 QtObject {
     id: root
 
-    required property QtObject settings
     required property bool sessionReady
-    required property string sectionId
-    required property int sectionType
     property bool freshProfile: false
     property bool messengerChatVisible: false
 
@@ -19,25 +14,14 @@ QtObject {
             root.promptRequested()
     }
 
-    // The section ID and type can change in the same navigation update.
-    onSectionIdChanged: Qt.callLater(d.recordVisit)
-    onSectionTypeChanged: Qt.callLater(d.recordVisit)
-    onSessionReadyChanged: {
-        Qt.callLater(d.recordVisit)
-        Qt.callLater(d.recordVisibleChat)
-    }
+    onSessionReadyChanged: Qt.callLater(d.recordVisibleChat)
     onFreshProfileChanged: Qt.callLater(d.recordVisibleChat)
     onMessengerChatVisibleChanged: Qt.callLater(d.recordVisibleChat)
-    Component.onCompleted: {
-        Qt.callLater(d.recordVisit)
-        Qt.callLater(d.recordVisibleChat)
-    }
+    Component.onCompleted: Qt.callLater(d.recordVisibleChat)
 
     readonly property QtObject _d: QtObject {
         id: d
 
-        readonly property int visitThreshold: 3
-        property string lastSectionId
         property bool visibleChatRecorded: false
 
         function recordVisibleChat() {
@@ -46,21 +30,6 @@ QtObject {
 
             visibleChatRecorded = true
             root.promptRequested()
-        }
-
-        function recordVisit() {
-            if (!root.sessionReady || !root.sectionId || root.sectionId === lastSectionId)
-                return
-
-            lastSectionId = root.sectionId
-            if (root.sectionType !== Constants.appSection.chat &&
-                    root.sectionType !== Constants.appSection.community)
-                return
-
-            if (root.settings.messageBackupVisitCount < visitThreshold)
-                ++root.settings.messageBackupVisitCount
-            if (root.settings.messageBackupVisitCount >= visitThreshold)
-                root.promptRequested()
         }
     }
 }

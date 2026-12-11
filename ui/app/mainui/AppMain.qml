@@ -1298,7 +1298,6 @@ Item {
         id: appMainLocalSettings
         category: "AppMainLocalSettings_%1".arg(d.myPublicKey)
         property bool enableMessageBackupPopupSeen: false
-        property int messageBackupVisitCount: 0
         property var whitelistedUnfurledDomains: []
         property string skinColor  // a name, not a `#rrggbb` value
         property int theme: ThemeUtils.Style.System
@@ -3077,10 +3076,7 @@ Item {
 
         sourceComponent: MessageBackupPromptTrigger {
             id: backupPromptTrigger
-            settings: appMainLocalSettings
             sessionReady: appMain.mainReady
-            sectionId: appMain.rootStore.activeSectionId
-            sectionType: d.activeSectionType
             freshProfile: localAccountSettings.freshProfile
             messengerChatVisible: d.activeSectionType === Constants.appSection.chat &&
                                   personalChatLayoutLoader.messengerChatVisible
