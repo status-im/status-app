@@ -1,0 +1,129 @@
+name: CI cache restore
+description: >-
+  Restores the caches of a CI job and resolves its Nim packages. Paths and keys
+  are set here only; ci-cache-save reads them from the environment.
+  Caches are kept per job (github.job).
+inputs:
+  caches:
+    description: The caches the job keeps besides nimble, among go, ccache and openssl.
+    default: ''
+  in-image:
+    description: Run the Nim package resolution in the container the container action started.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # ccache is saved once a day, and again when a file of the job's
+    # CCACHE_KEY_FILES changes its compiler flags; Go's build cache once per
+    # status-go revision, OpenSSL once per revision of its submodule and
+    # whenever the build scripts change.
+    - name: Cache keys
+      id: keys
+      shell: bash
+      env:
+        OPENSSL_SCRIPTS: ${{ hashFiles('Makefile', 'mobile/Makefile', 'mobile/scripts/**', 'mobile/docker/Dockerfile') }}
+      run: |
+        config=
+        if [ -n "${CCACHE_KEY_FILES:-}" ]; then
+          hashes=$(git hash-object -- $CCACHE_KEY_FILES)
+          config="-$(echo "$hashes" | git hash-object --stdin | cut -c1-12)"
+        fi
+        {
+          echo "go-path=.ci-cache/go-build"
+          echo "go-key=go-$GITHUB_JOB-$(git rev-parse HEAD:vendor/status-go)"
+          echo "ccache-path=.ci-cache/ccache"
+          echo "ccache-key=ccache-$GITHUB_JOB-$(date -u +%F)$config"
+          echo "openssl-path<<PATHS"
+          echo "tmp/openssl"
+          echo "mobile/lib/**/libssl_3.*"
+          echo "mobile/lib/**/libcrypto_3.*"
+          echo "mobile/build/**/openssl-*/include"
+          echo "PATHS"
+          echo "openssl-key=openssl-$GITHUB_JOB-$(git rev-parse HEAD:mobile/vendors/openssl)-$OPENSSL_SCRIPTS"
+        } >> "$GITHUB_OUTPUT"
+    # A pull request restores what master saved, and saves only when there was
+    # nothing to restore, into a cache that no other pull request sees.
+    - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      id: go
+      if: ${{ contains(inputs.caches, 'go') }}
+      with:
+        path: ${{ steps.keys.outputs.go-path }}
+        key: ${{ steps.keys.outputs.go-key }}
+        restore-keys: go-${{ github.job }}-
+    - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      id: ccache
+      if: ${{ contains(inputs.caches, 'ccache') }}
+      with:
+        path: ${{ steps.keys.outputs.ccache-path }}
+        key: ${{ steps.keys.outputs.ccache-key }}
+        restore-keys: ccache-${{ github.job }}-
+    - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      id: openssl
+      if: ${{ contains(inputs.caches, 'openssl') }}
+      with:
+        path: ${{ steps.keys.outputs.openssl-path }}
+        key: ${{ steps.keys.outputs.openssl-key }}
+    # The libraries are touched after the restore: make compares them with the sources.
+    - name: OpenSSL is up to date
+      if: ${{ contains(inputs.caches, 'openssl') }}
+      shell: bash
+      run: touch -c mobile/lib/*/*/libssl_3.* mobile/lib/*/*/libcrypto_3.*
+    # Before the Nim packages: a job whose resolution fails still saves its caches.
+    - name: Caches for ci-cache-save
+      shell: bash
+      env:
+        CACHES: ${{ inputs.caches }}
+        GO_PATH: ${{ steps.keys.outputs.go-path }}
+        GO_KEY: ${{ steps.keys.outputs.go-key }}
+        GO_HIT: ${{ steps.go.outputs.cache-hit }}
+        GO_MATCHED: ${{ steps.go.outputs.cache-matched-key }}
+        CCACHE_PATH: ${{ steps.keys.outputs.ccache-path }}
+        CCACHE_KEY: ${{ steps.keys.outputs.ccache-key }}
+        CCACHE_HIT: ${{ steps.ccache.outputs.cache-hit }}
+        CCACHE_MATCHED: ${{ steps.ccache.outputs.cache-matched-key }}
+        OPENSSL_PATH: ${{ steps.keys.outputs.openssl-path }}
+        OPENSSL_KEY: ${{ steps.keys.outputs.openssl-key }}
+        OPENSSL_HIT: ${{ steps.openssl.outputs.cache-hit }}
+      run: |
+        cat >> "$GITHUB_ENV" <<EOF
+        CI_CACHES=$CACHES
+        CI_CACHE_GO_PATH=$GO_PATH
+        CI_CACHE_GO_KEY=$GO_KEY
+        CI_CACHE_GO_HIT=$GO_HIT
+        CI_CACHE_GO_MATCHED=$GO_MATCHED
+        CI_CACHE_CCACHE_PATH=$CCACHE_PATH
+        CI_CACHE_CCACHE_KEY=$CCACHE_KEY
+        CI_CACHE_CCACHE_HIT=$CCACHE_HIT
+        CI_CACHE_CCACHE_MATCHED=$CCACHE_MATCHED
+        CI_CACHE_OPENSSL_KEY=$OPENSSL_KEY
+        CI_CACHE_OPENSSL_HIT=$OPENSSL_HIT
+        CI_CACHE_OPENSSL_PATH<<PATHS
+        $OPENSSL_PATH
+        PATHS
+        EOF
+    # The compiler and packages nimble.lock pins, kept per lock (and image: a
+    # compiler nimble built in one may not run in another). nimble.paths is not
+    # kept: it holds absolute paths, and the resolution writes it again.
+    - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      id: nimble
+      with:
+        path: nimbledeps
+        key: nimbledeps-${{ runner.os }}-${{ runner.arch }}-${{ env.IMAGE }}-${{ hashFiles('nimble.lock', 'nim_status_client.nimble') }}
+    - name: Nim packages
+      shell: bash
+      env:
+        IN_IMAGE_RUN: ${{ inputs.in-image }}
+      run: |
+        if [ "$IN_IMAGE_RUN" = true ]; then
+          $IN_IMAGE make nimble-deps
+        else
+          make nimble-deps
+        fi
+    # Only a complete resolution is saved: the key has no fallback, so a
+    # partial one would be restored for as long as the lock stays.
+    - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      if: ${{ steps.nimble.outputs.cache-hit != 'true' }}
+      with:
+        path: nimbledeps
+        key: ${{ steps.nimble.outputs.cache-primary-key }}

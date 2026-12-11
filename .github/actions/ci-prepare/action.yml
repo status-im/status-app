@@ -1,0 +1,49 @@
+name: CI prepare
+description: >-
+  Exports the settings every CI workflow shares, so that a version or a
+  feature flag is changed in one place, and fetches the submodules.
+  Run it right after the checkout.
+inputs:
+  mobile:
+    description: Also fetch the submodules of the mobile builds, OpenSSL among them.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: CI settings
+      shell: bash
+      env:
+        # The merge commit is built; scripts/version.sh names the build after the pull request's head.
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        # IN_IMAGE runs a command in the container the container action starts. A step
+        # that sets these keys passes them on: the Nim compiler and Gradle read them.
+        # QT_MODULES is the desktop Qt of macOS and Windows. WebEngine is an extension
+        # for Qt 6.12+; pin 6.140.0 until 6.140.1 is on the mirrors (unversioned
+        # qtwebengine breaks aqt).
+        cat >> "$GITHUB_ENV" <<EOF
+        GO_VERSION=1.26.5
+        QT_VERSION=6.12.1
+        QT_MODULES=qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine@6.140.0 qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver
+        STATUS_APP_VERSION_COMMIT=$HEAD_SHA
+        NIMFLAGS=--colors:off
+        FLAG_SWAP_ENABLED=1
+        FLAG_RELAY_ENABLED=1
+        FLAG_LIFI_ENABLED=0
+        FLAG_PARASWAP_ENABLED=0
+        GOCACHE=$GITHUB_WORKSPACE/.ci-cache/go-build
+        CCACHE_DIR=$GITHUB_WORKSPACE/.ci-cache/ccache
+        CCACHE_MAXSIZE=2G
+        IN_IMAGE=docker exec --env STATUS_BUILD_LIFI_API_KEY --env STATUS_BUILD_RELAY_API_KEY --env STATUS_BUILD_KLIPY_API_KEY --env STATUS_APP_KEYSTORE_PASSWORD --env STATUS_APP_KEY_ALIAS --env STATUS_APP_KEY_PASSWORD build
+        EOF
+    - name: Fetch submodules
+      shell: bash
+      env:
+        MOBILE: ${{ inputs.mobile }}
+      run: |
+        if [ "$MOBILE" = true ]; then
+          scripts/ci-fetch-submodules.sh --mobile
+        else
+          scripts/ci-fetch-submodules.sh
+        fi

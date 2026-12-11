@@ -1,0 +1,111 @@
+name: CI macos
+
+# CI is split into one workflow per platform: GitHub re-runs a job only once
+# its whole workflow run has finished.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  # Runs on master save the caches that pull requests restore.
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/ci-changes.yml
+
+  macos:
+    name: macos
+    needs: changes
+    # Skipped for a pull request that changes only documentation; a failed filter does not skip it.
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.code != 'false' }}
+    # GitHub's macOS runners are Apple Silicon.
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: 3.5
+      # The Makefile's default builds the disk image through Nix.
+      DMGBUILD: dmgbuild
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # scripts/version.sh, run by every make call, needs the tags and the history.
+          fetch-depth: 0
+          filter: blob:none
+      # With OpenSSL: the macOS build compiles it from mobile/vendors/openssl.
+      - uses: ./.github/actions/ci-prepare
+        with:
+          mobile: true
+      - uses: ./.github/actions/macos-toolchain
+        with:
+          qt-modules: ${{ env.QT_MODULES }}
+      - uses: ./.github/actions/ci-cache-restore
+        with:
+          caches: go ccache openssl
+      - name: Dependencies
+        run: |
+          pipx install dmgbuild==1.6.7
+          make update
+          make deps
+      - name: status-go
+        run: make status-go
+      # MACOS_CODESIGN_IDENT is not set: the bundle is signed ad hoc.
+      - name: Package
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+        run: make pkg-macos
+      - uses: ./.github/actions/ci-cache-save
+        if: ${{ !cancelled() }}
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: macos-aarch64
+          file: pkg/Status.dmg
+          suffix: .dmg
+
+  # The desktop suite (test/e2e) against the build of this run, only if it succeeded.
+  # It runs for pull requests and manual runs, not for a push to master.
+  e2e-macos:
+    needs: macos
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.macos.result == 'success' }}
+    permissions: &e2e-permissions
+      contents: read
+      actions: read
+      packages: read
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: macos
+      run-id: ${{ github.run_id }}
+
+  # The same suite with the app on the logos-delivery messaging backend.
+  e2e-macos-logos-delivery:
+    needs: macos
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.macos.result == 'success' }}
+    permissions: *e2e-permissions
+    uses: ./.github/workflows/e2e.yml
+    secrets:
+      WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
+    with:
+      os: macos
+      run-id: ${{ github.run_id }}
+      backend: logos-delivery
+      results-name: e2e-macos-logos-delivery-results
