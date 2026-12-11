@@ -43,7 +43,14 @@ Dialog {
                                         && d.windowWidth <= ThemeUtils.portraitBreakpoint.width // The max width of a phone in portrait mode
 
     readonly property real desiredY: root.bottomSheet ? d.windowHeight - root.height
-                                                      : (root.Overlay.overlay.height - root.height) / 2
+                                                      : d.safeTop + (d.safeHeight - root.height) / 2
+
+    /*!
+       \qmlproperty real footerSafeArea
+        The bottom safe area margin the footer has to keep clear of: the window's
+        bottom inset when the dialog is a bottom sheet, 0 when it is centered.
+    */
+    readonly property real footerSafeArea: root.bottomSheet ? root.parent.SafeArea.margins.bottom : 0
 
     /*!
        \qmlproperty bool fillHeightOnBottomSheet
@@ -75,6 +82,10 @@ Dialog {
         property int windowHeight
 
         readonly property real bottomSheetHeightRatio: 0.90
+
+        // The overlay's safe area: system bars and the keyboard
+        readonly property real safeTop: root.parent.SafeArea.margins.top
+        readonly property real safeHeight: windowHeight - safeTop - root.parent.SafeArea.margins.bottom
     }
 
     onAboutToShow: {
@@ -123,7 +134,7 @@ Dialog {
     // Binding positioning the content when there's no footer
     Binding on bottomPadding {
         when: root.bottomSheet && !enterTransition.running && (!footer || footer.height === 0 || !footer.visible)
-        value: padding + root.parent.SafeArea.margins.bottom
+        value: padding + root.footerSafeArea
     }
     Binding on width {
         when: root.bottomSheet
@@ -148,7 +159,7 @@ Dialog {
     Binding on height {
         delayed: true
         when: !root.bottomSheet
-        value: Math.min(implicitHeight, d.windowHeight * 0.8)
+        value: Math.min(implicitHeight, d.windowHeight * 0.8, d.safeHeight)
     }
 
     Binding on y {
@@ -158,7 +169,7 @@ Dialog {
 
     Binding on y {
         when: !root.bottomSheet && !enterTransition.running
-        value: (d.windowHeight - root.height) / 2
+        value: root.desiredY
     }
 
     Binding on x {
@@ -226,7 +237,7 @@ Dialog {
         readonly property int yesRoleFlags: Dialog.Yes | Dialog.YesToAll
 
         padding: root.padding
-        bottomPadding: root.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: root.padding + root.footerSafeArea
         visible: rightButtons
                  && root.standardButtons & (rejectRoleFlags | noRoleFlags | acceptRoleFlags
                                             | yesRoleFlags | Dialog.ApplyRole)
