@@ -2,8 +2,10 @@
 Chat helper functions for common chat operations.
 """
 import allure
+import pyperclip
 
 import configs
+import driver
 from driver.objects_access import find_descendant_by_object_name
 from gui.components.community.enable_message_backup_popup import EnableMessageBackupPopup
 from scripts.utils.parsers import remove_tags
@@ -11,11 +13,18 @@ from scripts.utils.parsers import remove_tags
 _MESSAGE_TEXT_PARSE_DEPTH = 48
 
 
-def plain_text_from_message_object(obj) -> str:
+def _message_chat_text(obj):
     try:
-        chat_text = find_descendant_by_object_name(
+        return find_descendant_by_object_name(
             obj, 'StatusTextMessage_chatText', _MESSAGE_TEXT_PARSE_DEPTH,
         )
+    except (LookupError, RuntimeError, AttributeError):
+        return None
+
+
+def plain_text_from_message_object(obj) -> str:
+    try:
+        chat_text = _message_chat_text(obj)
         if chat_text is not None:
             text = getattr(chat_text, 'text', None)
             if text not in (None, ''):
@@ -38,13 +47,52 @@ def plain_text_from_message_object(obj) -> str:
 
 def inline_link_hrefs(obj) -> list[str]:
     try:
-        chat_text = find_descendant_by_object_name(
-            obj, 'StatusTextMessage_chatText', _MESSAGE_TEXT_PARSE_DEPTH,
-        )
+        chat_text = _message_chat_text(obj)
+        if chat_text is None:
+            return []
         rects = chat_text.inlineLinkRects or []
         return [str(href) for rect in rects if (href := getattr(rect, 'href', None))]
     except (LookupError, RuntimeError, AttributeError, TypeError):
         return []
+
+
+def message_unparsed_text(obj) -> str:
+    try:
+        return str(getattr(obj, 'unparsedText', '') or '')
+    except (LookupError, RuntimeError, AttributeError):
+        return ''
+
+
+def activate_message_link(obj, href: str) -> None:
+    chat_text = _message_chat_text(obj)
+    if chat_text is None:
+        raise LookupError(f'Message text bubble was not found for link {href!r}')
+    chat_text.messageLinkActivated(href)
+
+
+@allure.step('Activate inline link {href!r}')
+def activate_inline_link(obj, href: str) -> None:
+    assert driver.wait_until(
+        lambda: href in inline_link_hrefs(obj),
+        configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+    ), f'Inline chip for {href!r} did not appear'
+    activate_message_link(obj, href)
+
+
+@allure.step('Copy the message text, including inline link URLs')
+def copy_message_text_selection(obj) -> str:
+    chat_text = _message_chat_text(obj)
+    if chat_text is None:
+        raise LookupError('Message text bubble was not found')
+    chat_text.selectAll()
+    selected = str(chat_text.selectedText)
+    result = chat_text.copySelection()
+    pasted = str(pyperclip.paste())
+    assert result in (True, "true", 1) and pasted == selected, (
+        f'Clipboard {pasted!r} did not match the selection {selected!r} '
+        f'(copySelection returned {result!r})'
+    )
+    return pasted
 
 
 def message_plain_text(msg) -> str:

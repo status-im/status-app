@@ -40,6 +40,16 @@ def open_link(aut: AUT, link: str, timeout_sec: int = 60) -> None:
     )
 
 
+def assert_share_links(*links: str) -> None:
+    for link in links:
+        assert link.startswith('https://status.app/'), f'not a share link: {link!r}'
+
+
+@allure.step('Turn on copying links to messages in Advanced settings')
+def enable_message_link_sharing(main_screen) -> None:
+    main_screen.left_panel.open_settings().left_panel.open_advanced_settings().enable_copy_message_links()
+
+
 @allure.step('Leave via the wallet, then open {link}')
 def open_from_wallet(aut: AUT, link: str) -> None:
     """Leaves the place a link leads to before opening it, so staying there cannot pass."""

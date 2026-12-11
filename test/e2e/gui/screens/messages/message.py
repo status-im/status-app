@@ -15,7 +15,15 @@ from gui.components.messaging.message_context_menu_popup import MessageContextMe
 from gui.elements.button import Button
 from gui.elements.object import QObject
 from gui.screens.community import BannedCommunityScreen, CommunityScreen
-from helpers.chat_helper import inline_link_hrefs, message_plain_text, plain_text_from_message_object
+from helpers.chat_helper import (
+    activate_inline_link as _activate_message_inline_link,
+    activate_message_link,
+    copy_message_text_selection,
+    inline_link_hrefs,
+    message_plain_text,
+    message_unparsed_text,
+    plain_text_from_message_object,
+)
 from scripts.tools.image import Image
 
 SENT_OUTGOING_ENUM = 2
@@ -251,11 +259,30 @@ class Message:
         match = re.search(r'https?://status\.app/c/[^\s<]+', text)
         return match.group(0).rstrip('.,;:!?)]}') if match else None
 
+    def unparsed_text(self) -> str:
+        return message_unparsed_text(self.object)
+
+    @allure.step('Wait until inline chips show names instead of raw URLs')
+    def wait_for_inline_chip_names(self, *fragments: str) -> None:
+        def ready() -> bool:
+            visible = self.text or ''
+            return (
+                all(fragment in visible for fragment in fragments)
+                and 'https://status.app' not in visible
+            )
+
+        assert driver.wait_until(ready, configs.timeouts.UI_LOAD_TIMEOUT_MSEC), (
+            f'Inline names did not replace the URLs; text={self.text!r}'
+        )
+
     def activate_link(self, href: str) -> None:
-        text_bubble = _find_named_descendant(self.object, 'StatusTextMessage_chatText')
-        if text_bubble is None:
-            raise LookupError(f'Message text bubble was not found for link {href!r}')
-        text_bubble.messageLinkActivated(href)
+        activate_message_link(self.object, href)
+
+    def activate_inline_link(self, href: str) -> None:
+        _activate_message_inline_link(self.object, href)
+
+    def copy_inline_selection(self) -> str:
+        return copy_message_text_selection(self.object)
 
     def _find_go_to_community_button(self) -> typing.Optional[Button]:
         self._ensure_ui_parsed()

@@ -49,6 +49,7 @@ statusChatInfoButton = {"container": mainWindow_statusToolBar_StatusToolBar, "ob
 threadHeaderTitle = {"container": mainWindow_statusToolBar_StatusToolBar, "objectName": "threadHeaderTitle", "type": "StatusBaseText", "visible": True}
 threadHeaderMenuButton = {"container": statusDesktop_mainWindow, "objectName": "threadHeaderMenuButton", "type": "StatusToolBarButton", "visible": True}
 threadContextMenuFollow = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_follow", "type": "StatusMenuItem", "visible": True, "enabled": True}
+threadContextMenuCopyLink = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_copyShare", "type": "StatusMenuItem", "visible": True, "enabled": True}
 threadContextMenuEditName = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_editName", "type": "StatusMenuItem", "visible": True, "enabled": True}
 threadContextMenuMute = {
     "container": statusDesktop_mainWindow_overlay,
