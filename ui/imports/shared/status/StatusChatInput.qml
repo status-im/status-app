@@ -730,7 +730,9 @@ Control {
 
         listView.onCountChanged: {
             Qt.callLater(function () {
-                listView.currentIndex = 0
+                // the input may be destroyed before the deferred call runs
+                if (suggestionsBox)
+                    suggestionsBox.listView.currentIndex = 0
             })
         }
 
