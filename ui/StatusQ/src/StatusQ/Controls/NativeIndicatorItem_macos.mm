@@ -5,6 +5,7 @@
 #import <AppKit/AppKit.h>
 
 #include <QBuffer>
+#include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
 #include <QPointer>
@@ -66,6 +67,10 @@ NativeIndicatorItem_macOS::~NativeIndicatorItem_macOS()
 NSView *NativeIndicatorItem_macOS::getNSView() const
 {
     if (!window())
+        return nullptr;
+    // winId() is an NSView* only on the cocoa platform; elsewhere (e.g. offscreen
+    // in QML tests) it is an opaque id that must not be messaged.
+    if (QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return nullptr;
     return reinterpret_cast<NSView *>(window()->winId());
 }
