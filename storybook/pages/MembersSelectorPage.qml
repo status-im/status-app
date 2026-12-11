@@ -123,7 +123,7 @@ SplitView {
     QtObject {
         id: d
 
-        function createMemberDict(seed: int) {
+        function createMemberDict(seed: int): Object {
             var member = usersModelEditor.getNewUser(seed)
             member["isAdmin"] = seed === 0
             return member
@@ -164,6 +164,12 @@ SplitView {
 
                             function isCompressedPubKey(publicKey) {
                                 return true
+                            }
+
+                            function getDecompressedPk(publicKey) {
+                                if (publicKey === "")
+                                    return ""
+                                return publicKey
                             }
                         }
 
@@ -243,3 +249,4 @@ SplitView {
 }
 
 // category: Components
+// status: good
