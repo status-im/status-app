@@ -3098,8 +3098,8 @@ Item {
             sessionReady: appMain.mainReady
             freshProfile: localAccountSettings.freshProfile
             currentMinorVersion: Utils.minorVersion(appMain.aboutStore.getCurrentVersion())
-            sectionType: d.activeSectionType
-            chatCount: appMain.rootChatStore?.communityItemsModel?.ModelCount.count ?? 0
+            chatViewOpen: d.activeSectionType === Constants.appSection.chat &&
+                          personalChatLayoutLoader.messengerChatVisible
             onPromptRequested: d.schedulePushNotificationsPrompt()
         }
     }
