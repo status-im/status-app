@@ -1304,7 +1304,6 @@ Item {
         id: appMainLocalSettings
         category: "AppMainLocalSettings_%1".arg(d.myPublicKey)
         property bool enableMessageBackupPopupSeen: false
-        property int messageBackupVisitCount: 0
         property bool enablePushNotificationsFreshInstallSeen
         property bool enablePushNotificationsDontAskAgain
         property string enablePushNotificationsLastShownVersion
@@ -3080,10 +3079,7 @@ Item {
 
         sourceComponent: MessageBackupPromptTrigger {
             id: backupPromptTrigger
-            settings: appMainLocalSettings
             sessionReady: appMain.mainReady
-            sectionId: appMain.rootStore.activeSectionId
-            sectionType: d.activeSectionType
             freshProfile: localAccountSettings.freshProfile
             messengerChatVisible: d.messengerChatVisible
             onPromptRequested: Qt.callLater(d.scheduleMessageBackupPrompt, backupPromptTrigger, d.myPublicKey)
