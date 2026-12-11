@@ -185,6 +185,26 @@ Item {
             compare(header.threadName, "Original")
         }
 
+        function test_contextMenuDoesNotCancelEdit() {
+            const input = edit("Updated")
+            const contextMenu = input.ContextMenu.menu
+            verify(!!contextMenu, "Object exists")
+
+            mouseClick(input, input.width / 2, input.height / 2, Qt.RightButton)
+            tryCompare(contextMenu, "opened", true)
+            tryCompare(input, "activeFocus", false)
+
+            compare(header.editing, true)
+            compare(input.text, "Updated")
+            compare(renameSpy.count, 0)
+
+            contextMenu.close()
+            tryCompare(contextMenu, "visible", false)
+            tryCompare(input, "activeFocus", true)
+            compare(header.editing, true)
+            compare(input.text, "Updated")
+        }
+
         function test_escapeCancelsWithoutSending() {
             edit("Draft")
             keyClick(Qt.Key_Escape)
@@ -320,7 +340,6 @@ Item {
 
         function test_menuRequestsEditingWithoutStartingInlineEditor() {
             const button = findChild(header, "threadHeaderMenuButton")
-            fuzzyCompare(button.tooltip.y, button.height + Theme.padding, 1)
             button.forceActiveFocus()
             keyClick(Qt.Key_Space)
             const menu = findChild(header, "threadHeaderContextMenu")

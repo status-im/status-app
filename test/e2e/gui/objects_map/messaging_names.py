@@ -71,7 +71,7 @@ muteChatMenuUntilTurnedOn = {
     "visible": True,
     "enabled": True,
 }
-threadNameInput = {"container": statusDesktop_mainWindow, "objectName": "threadNameInput", "type": "StatusTextArea", "visible": True}
+threadNameInput = {"container": statusDesktop_mainWindow, "objectName": "threadNameInput", "type": "StatusTextField", "visible": True}
 threadContextMenuDelete = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_delete", "type": "StatusMenuItem", "visible": True, "enabled": True}
 threadContextMenuUnmute = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_unmuteThread", "type": "StatusMenuItem", "visible": True, "enabled": True}
 threadDeleteConfirmPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_confirmDeletePopup", "visible": True}
