@@ -77,6 +77,7 @@ Control {
             width: ListView.view.width
             threadId: model.threadId ?? ""
             parentChatName: model.parentChatName ?? ""
+            communityThumbnail: model.communityThumbnail ?? ""
             checked: !!root.selection && root.selection.contains(destinationId)
             selectable: !root.selection || !root.selection.isFull
             onToggled: root.toggleRequested(destinationId)

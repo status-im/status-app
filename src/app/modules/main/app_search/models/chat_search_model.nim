@@ -25,6 +25,7 @@ type
     ThreadId
     Archived
     ParentChatName
+    CommunityThumbnail
 
 QtObject:
   type Model* = ref object of QAbstractListModel
@@ -128,6 +129,7 @@ QtObject:
       ModelRole.ThreadId.int:"threadId",
       ModelRole.Archived.int:"archived",
       ModelRole.ParentChatName.int:"parentChatName",
+      ModelRole.CommunityThumbnail.int:"communityThumbnail",
     }.toTable
 
   method data*(self: Model, index: QModelIndex, role: int): QVariant =
@@ -174,6 +176,8 @@ QtObject:
         result = newQVariant(item.archived)
       of ModelRole.ParentChatName:
         result = newQVariant(item.parentChatName)
+      of ModelRole.CommunityThumbnail:
+        result = newQVariant(item.communityThumbnail)
 
   proc updateChatItem*(self:Model, chatId, name, color, icon, emoji: string) =
     updateItemRolesAndNotify self.getItemIndexById(chatId):
@@ -182,9 +186,10 @@ QtObject:
       updateRole(icon)
       updateRole(emoji)
 
-  proc updateSectionNameOnChatItem*(self:Model, chatId, sectionName: string) =
+  proc updateCommunityOnChatItem(self: Model, chatId, sectionName, communityThumbnail: string) =
     updateItemRolesAndNotify self.getItemIndexById(chatId):
       updateRole(sectionName)
+      updateRole(communityThumbnail)
 
   proc updateLastMessageUnparsedTextOnChatItem*(self:Model, chatId, lastMessageUnparsedText: string) =
     updateItemRolesAndNotify self.getItemIndexById(chatId):
@@ -210,10 +215,10 @@ QtObject:
     updateItemRolesAndNotify self.getItemIndexById(chatId):
       updateRole(onlineStatus)
 
-  proc updateSectionNameOnChats*(self:Model, sectionId, sectionName: string) =
+  proc updateCommunityOnChats*(self: Model, sectionId, sectionName, communityThumbnail: string) =
     for item in self.items:
       if item.sectionId == sectionId:
-        self.updateSectionNameOnChatItem(item.chatId, sectionName)
+        self.updateCommunityOnChatItem(item.chatId, sectionName, communityThumbnail)
 
   proc setup(self: Model) =
     self.QAbstractListModel.setup

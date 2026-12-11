@@ -30,6 +30,7 @@ StatusListItem {
     required property string sectionName
 
     property string threadId
+    property string communityThumbnail
     property string parentChatName
 
     property bool checked: false
@@ -97,6 +98,23 @@ StatusListItem {
         badge.color: root.onlineStatus === Constants.onlineStatus.online ? Theme.palette.successColor1 : Theme.palette.baseColor1
         badge.border.color: root.bgColor
     }
+    Loader {
+        parent: root.statusListItemIcon
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        z: 1
+        active: d.isChannel && root.communityThumbnail !== ""
+        sourceComponent: StatusRoundedImage {
+            objectName: "shareDestinationCommunityBadge"
+            width: 14
+            height: 14
+            border.width: 1
+            border.color: root.bgColor
+            image.source: root.communityThumbnail
+            image.fillMode: Image.PreserveAspectCrop
+        }
+    }
+
     asset.width: 36
     asset.height: 36
     asset.color: root.color ? root.color : Utils.colorForColorId(Theme.palette, root.colorId)
