@@ -32,7 +32,7 @@ StatusDialog {
 
     footer: StatusDialogFooter {
         id: footer
-        bottomPadding: Theme.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: Theme.padding + root.footerSafeArea
         rightButtons: ObjectModel {}
     }
 

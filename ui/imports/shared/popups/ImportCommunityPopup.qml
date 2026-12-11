@@ -113,7 +113,7 @@ StatusDialog {
     }
 
     footer: StatusDialogFooter {
-        bottomPadding: Theme.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: Theme.padding + root.footerSafeArea
         rightButtons: ObjectModel {
             StatusButton {
                 objectName: "joinStatusDialogFooterButton"
