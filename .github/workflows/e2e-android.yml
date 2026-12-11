@@ -392,13 +392,10 @@ jobs:
             echo "::error::Expected one APK in artifact ${APK_ARTIFACT}, found ${#apks[@]}."
             exit 1
           fi
-          # Credentials go to curl on stdin so they never appear in the process list.
-          if ! response=$(printf 'user = "%s:%s"\n' "$BS_USER" "$BS_KEY" | curl --config - \
-            --silent --show-error --fail-with-body \
-            --form "file=@${apks[0]}" \
-            --form "custom_id=${E2E_RUN_ID}" \
-            https://api-cloud.browserstack.com/app-automate/upload); then
-            echo "::error::BrowserStack upload failed: ${response}"
+          # The script retries, and writes each failed attempt to this log.
+          if ! response=$(BROWSERSTACK_USERNAME="$BS_USER" BROWSERSTACK_ACCESS_KEY="$BS_KEY" \
+            BROWSERSTACK_CUSTOM_ID="$E2E_RUN_ID" scripts/upload_browserstack_apk.sh "${apks[0]}"); then
+            echo "::error::BrowserStack upload failed. The log above has the reason for each attempt."
             exit 1
           fi
           app_id=$(jq -r '.app_url // empty' <<< "$response")
