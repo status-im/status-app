@@ -82,13 +82,14 @@ QtObject:
     var draft: ImageSendDraft
     if not self.imageSendDrafts.pop(requestId, draft):
       return
-    if imagePathsJson == "[]" and not draft.startNewThread:
+    if imagePathsJson == "[]":
       if draft.text.strip().len > 0:
         self.delegate.sendChatMessage(draft.text, draft.replyTo, ContentType.Message.int,
-          draft.linkPreviews, draft.paymentRequests, false, "")
-      else:
+          draft.linkPreviews, draft.paymentRequests, draft.startNewThread, draft.threadName)
+        return
+      if not draft.startNewThread:
         self.setSendingInProgress(false)
-      return
+        return
     self.delegate.sendImages(imagePathsJson, draft.text.strip(), draft.replyTo, draft.linkPreviews,
       draft.paymentRequests, startNewThread = draft.startNewThread, newThreadName = draft.threadName)
 
