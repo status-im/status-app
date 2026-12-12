@@ -314,6 +314,13 @@ proc mainProc() =
     else:
       putEnv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "0")
 
+  # The QtQuick Controls style is left to the platform on purpose (pinning one blocks the
+  # native context menu on iOS), so on macOS/Windows/iOS a native style is active. StatusQ
+  # controls customize background/contentItem and set their own paddings, which native
+  # styles warn about on every instance even though the customization is applied.
+  if not existsEnv("QT_QUICK_CONTROLS_IGNORE_CUSTOMIZATION_WARNINGS"):
+    putEnv("QT_QUICK_CONTROLS_IGNORE_CUSTOMIZATION_WARNINGS", "1")
+
   # Required by the WalletConnectSDK view right after creating the QGuiApplication instance
   statusq_initializeWebEngine()
 

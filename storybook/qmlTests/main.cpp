@@ -35,6 +35,9 @@ public slots:
     void applicationAvailable() {
         // Same as the desktop app (src/nim_status_client.nim); read when a window is created.
         qputenv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "0"_ba);
+        // Same as the desktop app: native styles (macOS, Windows) warn on every customized
+        // StatusQ control even though the customization is applied.
+        qputenv("QT_QUICK_CONTROLS_IGNORE_CUSTOMIZATION_WARNINGS", "1"_ba);
     }
 
     void qmlEngineAvailable(QQmlEngine *engine) {
