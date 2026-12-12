@@ -31,7 +31,7 @@ QObject {
     onUrlsChanged: d.scheduleRefresh()
     onProfileUrlResolverChanged: d.scheduleRefresh()
     Component.onCompleted: Qt.callLater(d.refresh)
-    Component.onDestruction: d.releasePending()
+    Component.onDestruction: { d.alive = false; d.releasePending() }
 
     QtObject {
         id: d
@@ -46,6 +46,9 @@ QObject {
             name: profiles[url].displayName || ""
         }))
         property int revision: 0
+        // False once the context is torn down: a deferred refresh can still run
+        // then, but none of the QML functions here can be called.
+        property bool alive: true
 
         function releasePending() {
             if (d.requestResolver && d.pendingUrls.length)
@@ -61,7 +64,7 @@ QObject {
         }
 
         function refresh() {
-            if (!root.profileUrlResolver)
+            if (!d.alive || !root.profileUrlResolver)
                 return
 
             d.candidateUrls = root.urls.filter(url => /\/u(?:\/|#)/.test(url))

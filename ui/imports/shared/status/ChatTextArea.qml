@@ -581,6 +581,10 @@ StatusTextArea {
         property var loadedLinks: ({})
         // Document range inserted by the last paste, cleared on the next text edit.
         property var lastPaste: null
+        // False once the input tears down: a queued convertLinks() can still run
+        // then, but no QML function here can be looked up any more.
+        property bool alive: true
+        Component.onDestruction: d.alive = false
 
         // Takes root.inlineLinks into resolvedDefinitions and keptDefinitions.
         // An unchanged label keeps its object, and an unchanged set its map,
@@ -678,7 +682,7 @@ StatusTextArea {
         }
 
         function convertLinks() {
-            if (!root.inlineLinksEnabled || root.readOnly || root.preeditText.length > 0)
+            if (!d.alive || !root.inlineLinksEnabled || root.readOnly || root.preeditText.length > 0)
                 return
             const links = highlighter.currentLinks().filter(d.shouldConvert)
             if (!links.length)

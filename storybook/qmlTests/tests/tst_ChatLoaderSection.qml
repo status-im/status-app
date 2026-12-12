@@ -342,6 +342,9 @@ Item {
         when: windowShown
 
         function init() {
+            // Code queued with Qt.callLater must not run on a view torn down
+            // in the meantime (a chat or section switch).
+            failOnWarning(/QQmlVMEMetaObject: Internal error|exception occurred during delayed function evaluation/)
             ChatStores.ChatStoresConfig.chatSectionModule = sectionModuleMock
             d.buildChats(300)
             d.buildMessages(150)
