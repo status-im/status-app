@@ -53,6 +53,7 @@ Item {
     }
     Component { id: integrationPageComponent; InlineLinkIntegrationPage {} }
     Component { id: spyComponent; SignalSpy {} }
+    Component { id: loaderComponent; Loader {} }
     Component { id: changesComponent; QtObject { signal inlineLinkDataChanged(var changes) } }
     Component {
         id: profileUrlResolverComponent
@@ -577,6 +578,41 @@ Item {
             ++resolver.revision
             wait(0)
             compare(root.resolveCalls, calls)
+        }
+
+        // Deferred refreshes queued right before the resolver goes away (a message
+        // delegate destroyed on scroll or chat switch) must not run on it.
+        function test_destroyWithPendingRefreshes_data() {
+            return [{tag: "access-change"}, {tag: "profile-urls"}, {tag: "urls"}, {tag: "revision"}]
+        }
+
+        function test_destroyWithPendingRefreshes(row) {
+            failOnWarning(/TypeError|ReferenceError|invalid context/)
+            const chats = createTemporaryObject(rowsComponent, root)
+            const communities = createTemporaryObject(rowsComponent, root)
+            chats.append({itemId: "chat", name: "general", icon: "", canView: true, active: true})
+            communities.append({id: "community", name: "Status", image: "", joined: true})
+            root.destinations = ({[root.channelUrl]: {kind: "channel", chatId: "chat", communityId: "community"}})
+            // A Loader tears the context down at once and deletes the item later,
+            // as delegates of the message list do.
+            const loader = createTemporaryObject(loaderComponent, root, {sourceComponent: resolverComponent})
+            const resolver = loader.item
+            resolver.chatModelForLink = communityId => chats
+            resolver.communitiesModel = communities
+            resolver.profileUrlResolver = createTemporaryObject(profileUrlResolverComponent, root)
+            resolver.text = "Before " + root.channelUrl + " after"
+            tryVerify(() => resolver.links[root.channelUrl]?.title === "Status")
+            wait(0)
+            if (row.tag === "access-change")
+                chats.setProperty(0, "canView", false)
+            else if (row.tag === "profile-urls")
+                resolver.text = "See https://status.app/u#profile"
+            else if (row.tag === "urls")
+                resolver.text = root.channelUrl + " " + root.communityUrl
+            else
+                ++resolver.revision
+            loader.active = false
+            wait(50)
         }
 
         function test_storybookIntegration() {

@@ -70,6 +70,7 @@ QObject {
     onResolveLinkChanged: Qt.callLater(d.refresh)
     onRevisionChanged: Qt.callLater(d.reset)
     Component.onCompleted: Qt.callLater(d.refresh)
+    Component.onDestruction: d.alive = false
 
     Component {
         id: errorDialog
@@ -84,6 +85,9 @@ QObject {
     QtObject {
         id: d
         property int revision: 0
+        // False once the context is torn down: a deferred call can still reach
+        // a child object then, but none of its QML functions can be called.
+        property bool alive: true
         function invalidate() { ++d.revision }
 
         function fromPreview(preview, url) {
@@ -114,10 +118,14 @@ QObject {
         }
 
         function refresh(changes = null) {
+            if (!d.alive)
+                return
             for (let i = 0; i < entries.count; ++i)
                 entries.objectAt(i)?.refresh?.(changes)
         }
         function reset() {
+            if (!d.alive)
+                return
             for (let i = 0; i < entries.count; ++i) {
                 const entry = entries.objectAt(i)
                 if (entry?.refresh) {
@@ -233,9 +241,11 @@ QObject {
             ])
             onAccessStateChanged: if (parsedUrl) Qt.callLater(entry.refreshAccess)
 
-            function refreshAccess() { refresh(null, true) }
+            function refreshAccess() { if (d.alive) refresh(null, true) }
 
             function refresh(changes = null, accessChanged = false) {
+                if (!d.alive)
+                    return
                 if (parsedUrl !== modelData || (!target && changes)) {
                     target = root.parseLink ? root.parseLink(modelData) : null
                     parsedUrl = modelData

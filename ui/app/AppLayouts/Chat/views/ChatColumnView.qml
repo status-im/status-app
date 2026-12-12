@@ -307,7 +307,7 @@ Item {
             d.loadInputText(unparsedText, d.messageMentionNames(unparsedText, msg.mentionedNames))
             d.preservedProperties.editOriginalText = chatInput.getTextWithPublicKeys()
             chatInput.forceInputActiveFocus()
-            Qt.callLater(() => d.activeMessagesStore.jumpToMessage(messageId))
+            Qt.callLater(() => { if (d?.alive) d.activeMessagesStore.jumpToMessage(messageId) })
         }
 
         // Back into the edit that was in progress when the chat was left.
@@ -457,7 +457,7 @@ Item {
             // scheduled via Qt.callLater — it can fire while this view is
             // tearing down (chat/section switch), when the dying context has
             // already dropped its functions
-            if (typeof d.draftMentionNames !== "function")
+            if (!d.alive)
                 return
 
             // Not before the view is complete: created asynchronously with
@@ -517,6 +517,12 @@ Item {
         }
 
         property bool completed: false
+
+        // False once the view tears down. Calls queued with Qt.callLater can
+        // still run then, but no QML function of this view can be looked up:
+        // even checking for one logs "QQmlVMEMetaObject: Internal error".
+        property bool alive: true
+        Component.onDestruction: d.alive = false
 
         // A chat already active when the view is created gets no change to
         // react to, and one that became active while it was being created
