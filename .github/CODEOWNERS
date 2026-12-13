@@ -12,6 +12,7 @@ Makefile    @status-im/devops @status-im/status-devs
 /fdroid/    @status-im/devops
 /flatpak/   @status-im/devops
 
-# Default squish/appium tests owners
+# Default test owners: squish, appium and manual tests
 /test/e2e/         @status-im/desktop-qa
 /test/e2e_appium/  @status-im/desktop-qa
+/test/manual/      @status-im/desktop-qa
