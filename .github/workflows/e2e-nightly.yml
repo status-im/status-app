@@ -1,7 +1,8 @@
 name: e2e nightly
 
-# The whole desktop suite and the keycard suite, each against a build made
-# here, on Linux, Windows and macOS. A system that fails does not stop the others.
+# The whole desktop suite on both messaging backends and the keycard suite,
+# each against a build made here, on Linux, Windows and macOS. A system that
+# fails does not stop the others.
 on:
   schedule:
     - cron: '0 1 * * *'
@@ -159,6 +160,11 @@ jobs:
             pytest-args: not (keycard or benchmark)
             artefact: '*-linux-x86_64.tar.gz'
             results-name: e2e-linux
+          - suite: tests logos-delivery
+            pytest-args: not (keycard or benchmark)
+            artefact: '*-linux-x86_64.tar.gz'
+            results-name: e2e-linux-logos-delivery
+            backend: logos-delivery
           - suite: keycard
             pytest-args: keycard
             artefact: '*-linux-x86_64-keycard.tar.gz'
@@ -176,6 +182,7 @@ jobs:
       pytest-args: ${{ matrix.pytest-args }}
       artefact: ${{ matrix.artefact }}
       results-name: ${{ matrix.results-name }}
+      backend: ${{ matrix.backend || 'go-waku' }}
       timeout-minutes: 120
       allow-failure: false
       # The keycard simulator is a Java program. Linux has Java in the test image.
@@ -285,6 +292,11 @@ jobs:
             pytest-args: not (keycard or benchmark)
             artefact: '*-windows-x86_64.7z'
             results-name: e2e-windows
+          - suite: tests logos-delivery
+            pytest-args: not (keycard or benchmark)
+            artefact: '*-windows-x86_64.7z'
+            results-name: e2e-windows-logos-delivery
+            backend: logos-delivery
           - suite: keycard
             pytest-args: keycard
             artefact: '*-windows-x86_64-keycard.7z'
@@ -302,6 +314,7 @@ jobs:
       pytest-args: ${{ matrix.pytest-args }}
       artefact: ${{ matrix.artefact }}
       results-name: ${{ matrix.results-name }}
+      backend: ${{ matrix.backend || 'go-waku' }}
       timeout-minutes: 120
       allow-failure: false
       # The keycard simulator is a Java program: e2e.yml installs a JRE when the runner has none of version 11 or newer.
@@ -420,6 +433,11 @@ jobs:
             pytest-args: not (keycard or benchmark)
             artefact: '*-macos-aarch64.dmg'
             results-name: e2e-macos
+          - suite: tests logos-delivery
+            pytest-args: not (keycard or benchmark)
+            artefact: '*-macos-aarch64.dmg'
+            results-name: e2e-macos-logos-delivery
+            backend: logos-delivery
           - suite: keycard
             pytest-args: keycard
             artefact: '*-macos-aarch64-keycard.dmg'
@@ -437,6 +455,7 @@ jobs:
       pytest-args: ${{ matrix.pytest-args }}
       artefact: ${{ matrix.artefact }}
       results-name: ${{ matrix.results-name }}
+      backend: ${{ matrix.backend || 'go-waku' }}
       timeout-minutes: 120
       allow-failure: false
       # The keycard simulator is a Java program: e2e.yml installs a JRE when the runner has none of version 11 or newer.
