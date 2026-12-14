@@ -12,6 +12,8 @@ import AppLayouts.Chat.stores as ChatStores
 import AppLayouts.Wallet.stores as WalletStores
 import AppLayouts.Profile.stores as ProfileStores
 
+import utils
+
 Loader {
     id: root
 
@@ -181,6 +183,16 @@ Loader {
     }
     function requireProfilePassword(title, onSuccess, onCancel) {
         invoke(() => root.item.requireProfilePassword(title, onSuccess, onCancel))
+    }
+
+    Connections {
+        target: Global
+
+        // The scanner emits this and closes. sendToRecipient queues the call
+        // when HandlersManager is not loaded yet.
+        function onSendToRecipientRequested(recipientAddress) {
+            root.sendToRecipient(recipientAddress)
+        }
     }
 
     onLoaded: d.flushPending()
