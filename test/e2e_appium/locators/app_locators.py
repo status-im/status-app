@@ -1,7 +1,13 @@
-from .base_locators import BaseLocators
+from .base_locators import BaseLocators, object_name_pred
 
 
 class AppLocators(BaseLocators):
+    # Any main-app section, in portrait or landscape; Welcome and login have none of these.
+    MAIN_APP_ANY = BaseLocators.xpath(
+        f"//*[{object_name_pred('StatusSectionLayout')} or {object_name_pred('-navbar')}"
+        f" or {object_name_pred('homeContainer')}]"
+    )
+
     # Left primary navigation (visible when not on Home)
     LEFT_NAV_ANY = BaseLocators.object_name_contains("-navbar")
 
@@ -28,6 +34,8 @@ class AppLocators(BaseLocators):
     COPY_PROFILE_LINK_ACTION = BaseLocators.object_name_contains("userStatusCopyLinkAction")
     SHARE_PROFILE_ACTION = BaseLocators.object_name_contains("userStatusShareProfileAction")
     SETTINGS_ACTION = BaseLocators.object_name_contains("userStatusSettingsAction")
+    # Only a profile the app created silently (zero onboarding) has this.
+    CREATE_OR_LOGIN_ACTION = BaseLocators.object_name_contains("userStatusCreateOrLoginAction")
     # The profile sheet's QML type name; there is no 'ProfileMenu' objectName.
     PROFILE_MENU_CONTAINER = BaseLocators.object_name_contains("UserStatusContextMenu")
 

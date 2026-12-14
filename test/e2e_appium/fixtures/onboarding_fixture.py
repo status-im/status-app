@@ -6,7 +6,6 @@ used across multiple test suites. It follows the Page Object Model pattern and
 provides flexible configuration options.
 """
 
-import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -33,6 +32,7 @@ from pages.onboarding import (
     SplashScreen,
     WelcomePage,
 )
+from pages.onboarding.welcome_page import FIRST_SCREEN_WELCOME
 from services.app_initialization_manager import AppInitializationManager
 from support.generators import generate_seed_phrase
 from support.platform import ios_bundle_id, is_ios
@@ -232,6 +232,9 @@ class OnboardingFlow:
             from support.screen_identity import SCREEN_ANCHORS
             home_landmarks = (WalletAccountsLocators.FOOTER_SEND, *SCREEN_ANCHORS.values())
             if any(self.app.is_on_screen(l, timeout=1) for l in home_landmarks):
+                if self.welcome_page.is_silent_profile_banner_shown():
+                    self.logger.info("Step 1: the app's silent profile is open; leaving it for Welcome")
+                    return False
                 self.logger.info("Step 1: app already on the home screen; profile is logged in")
                 self.step_results["existing_profile_login"] = {
                     "success": True,
@@ -267,34 +270,18 @@ class OnboardingFlow:
         except Exception as exc:
             self.logger.debug("Session readiness check skipped: %s", exc)
 
-        # Best-effort wait for the UI tree to populate before interacting
-        self.app.wait_for_condition(
-            lambda: len(self.app.driver.find_elements("xpath", "//*")) > 5,
-            timeout=10,
-            poll_interval=1.0,
-        )
-
-        try:
-            from support.gestures import Gestures
-            Gestures(self.app.driver).activation_tap()
-        except Exception:
-            self.logger.debug("Initial tap attempt skipped", exc_info=True)
-
-        if self.config.validate_each_step:
-            welcome_visible = False
-            for attempt in range(3):
-                if self.welcome_page.is_screen_displayed(timeout=15):
-                    welcome_visible = True
-                    break
-                if attempt < 2:
-                    self.logger.debug(
-                        f"Welcome screen not visible yet (attempt {attempt + 1}/3), waiting..."
-                    )
-                    time.sleep(5)
-
-            assert welcome_visible, (
-                "Welcome screen should be displayed"
+        start_screen = self.welcome_page.reach()
+        assert start_screen, f"Welcome screen should be displayed: {self.welcome_page.reach_failure}"
+        if start_screen == FIRST_SCREEN_WELCOME:
+            self.logger.warning(
+                "Welcome was the first screen: the app created no silent profile "
+                "(no secure storage on this device, or zero onboarding failed)"
             )
+        self.step_results["start_screen"] = {
+            "success": True,
+            "screen": start_screen,
+            "timestamp": datetime.now(),
+        }
 
         assert self.welcome_page.click_create_profile(), (
             "Failed to tap Create profile on the welcome screen"

@@ -19,7 +19,6 @@ from pages.base_page import BasePage
 from pages.settings.settings_page import SettingsPage
 from pages.wallet.wallet_left_panel import WalletLeftPanel
 from support.generators import get_wallet_address_from_mnemonic
-from support.gestures import Gestures
 from support.multi_device_helpers import StepMixin
 
 SEED_ENV_VAR = "WALLET_TEST_USER_SEED"
@@ -40,16 +39,8 @@ class TestWalletSendSmoke(StepMixin):
     ) -> None:
         """Onboard via seed-phrase import (same flow as the import-seed test)."""
         async with self.step(self.device, "Complete welcome screen"):
-            try:
-                Gestures(driver).activation_tap()
-                time.sleep(1)
-            except Exception:
-                pass
-
             welcome = WelcomePage(driver)
-            assert welcome.is_screen_displayed(timeout=30), (
-                "Welcome screen should be visible"
-            )
+            assert welcome.reach(), f"Welcome screen should be visible: {welcome.reach_failure}"
             assert welcome.click_create_profile(), "Failed to click Create profile"
 
         async with self.step(self.device, "Select recovery phrase import"):

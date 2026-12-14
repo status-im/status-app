@@ -1,5 +1,3 @@
-import time
-
 import pytest
 
 from support.timeouts import ONBOARDING_SCREEN_TRANSITION_TIMEOUT_SECONDS
@@ -33,17 +31,8 @@ class TestOnboardingImportSeed(StepMixin):
         Returns the BasePage instance so callers can chain further actions.
         """
         async with self.step(self.device, "Complete welcome screen"):
-            # Initial tap to dismiss any overlay
-            try:
-                Gestures(driver).activation_tap()
-                time.sleep(1)
-            except Exception:
-                pass
-
             welcome = WelcomePage(driver)
-            assert welcome.is_screen_displayed(timeout=30), (
-                "Welcome screen should be visible"
-            )
+            assert welcome.reach(), f"Welcome screen should be visible: {welcome.reach_failure}"
             assert welcome.click_create_profile(), "Failed to click Create profile"
 
         async with self.step(self.device, "Select recovery phrase import"):
