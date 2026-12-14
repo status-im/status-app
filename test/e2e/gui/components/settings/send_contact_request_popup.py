@@ -11,7 +11,6 @@ from gui.elements.text_edit import TextEdit
 from gui.objects_map import names
 from helpers.chat_helper import skip_message_backup_popup_if_visible
 
-_MESSAGING_TIMEOUT_MSEC = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000
 
 
 class SendContactRequest(QObject):
@@ -44,7 +43,7 @@ class SendContactRequest(QObject):
         self._chat_key_paste_button.click()
         assert driver.wait_until(
             lambda: self._object_exists(names.sendContactRequestModal_ChatKey_ValidationIcon),
-            _MESSAGING_TIMEOUT_MSEC,
+            configs.timeouts.MESSAGING_TIMEOUT_MSEC,
         ), 'Chat key validation did not complete after paste'
 
     def _fill_form(self, chat_key: str, message: str):
@@ -67,7 +66,7 @@ class SendContactRequest(QObject):
         self._fill_form(chat_key, message)
         assert driver.wait_until(
             self._send_button_enabled,
-            _MESSAGING_TIMEOUT_MSEC,
+            configs.timeouts.MESSAGING_TIMEOUT_MSEC,
         ), 'Send Contact Request button stayed disabled after filling fields'
         self._send_button.click()
         self.wait_until_hidden()
@@ -86,7 +85,7 @@ class SendContactRequest(QObject):
 
         assert driver.wait_until(
             resend_is_blocked,
-            _MESSAGING_TIMEOUT_MSEC,
+            configs.timeouts.MESSAGING_TIMEOUT_MSEC,
         ), f'Send Contact Request should stay disabled with {error_message!r} shown'
 
     @allure.step('Close contact request modal')

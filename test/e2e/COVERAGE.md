@@ -38,9 +38,13 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 Threads are checked in a 1:1 chat, a group, and a community channel.
 
 - **1:1 thread.** Reply in the side panel, thread appears in the list, an image stays inside the thread and does not leak into the main chat. *Critical and smoke.*
+- **Start a new thread from the main chat input with images.** Captioned multi-image album, named image-only root (“N images”), single image with caption, and text-only root; parent chat shows the thread card (not the album inline); the other person can open the thread and see the full album. *Critical and smoke* (`test_messaging_1x1_thread_side_panel_list_and_image`).
+- **Payment request that starts a thread.** Text plus a payment request, with the new-thread toggle on in the main chat input, is delivered as a thread. The message shows a thread card. The other person sees the same amount and can open Send. The test stops before signing. *Nightly threads.*
 - **Follow, unfollow, and delete** a 1:1 thread. The other person sees “this thread was deleted.” The original message stays.
 - **Group thread.** Create, reply, rename. Mute hides badges and Activity Center for normal replies; a mention still notifies. Unfollow removes the thread from the list.
 - **Community thread.** Reply and edit stay out of the main channel. Opening the thread from the card, the list, or Activity Center works. The other member gets a thread badge that clears when they open it. Pin is not offered inside a thread.
+
+Not covered by desktop e2e (lower layers instead): new thread from the main chat input with images in **group/community** chats; **payment request plus images** in one send from the main input; partial album send toasts. Rely on **status-im/status-go** protocol tests, functional wakuext (`test_start_thread_from_new_message_with_image_album`), and Nim/QML unit tests unless product asks for nightly UI coverage.
 
 ## Communities
 
