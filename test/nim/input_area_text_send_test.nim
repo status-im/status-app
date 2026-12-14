@@ -217,6 +217,29 @@ suite "isolated text sends":
     check completions[0].sendToken == "request"
     check completions[0].error == "Persistence failed"
 
+  test "partial thread album sends report the warning and retain the created thread":
+    let events = createEventEmitter()
+    let service = chat_service.newService(events, nil, nil)
+    var warnings: seq[string]
+    var completions: seq[chat_service.SendingFinishedArgs]
+    events.on(chat_service.SIGNAL_SENDING_FAILED) do(args: Args):
+      warnings.add(chat_service.MessageSendingFailure(args).error)
+    events.on(chat_service.SIGNAL_SENDING_FINISHED) do(args: Args):
+      completions.add(chat_service.SendingFinishedArgs(args))
+    service.onAsyncSendImagesDone($(%* {
+      "chatId": "chat", "sendToken": "request", "startNewThread": true,
+      "response": {"result": {
+        "chats": [{"id": "chat"}],
+        "messages": [{"id": "root", "chatId": "chat", "contentType": 7}],
+        "threads": [{"threadId": "root", "parentMessageId": "root", "chatId": "chat"}],
+        "threadAlbumFailedImages": 1
+      }}
+    }))
+    check warnings == @["Thread created, but some images could not be sent"]
+    require completions.len == 1
+    check completions[0].createdThreadId == "root"
+    check completions[0].error == ""
+
   test "overlapping channel and thread sends only release their own composer":
     let events = createEventEmitter()
     let service = chat_service.newService(events, nil, nil)

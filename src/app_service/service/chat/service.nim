@@ -716,6 +716,11 @@ QtObject:
           createdThreadId = threads[0]{"threadId"}.getStr()
         if createdThreadId.len == 0:
           raise newException(ValueError, "No thread returned for the root album")
+        if rpcResponse.result{"threadAlbumFailedImages"}.getInt() > 0:
+          self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(
+            chatId: rpcResponseObj{"chatId"}.getStr(), threadId: rpcResponseObj{"failureThreadId"}.getStr(),
+            error: "Thread created, but some images could not be sent"))
+
     except Exception as e:
       error "Error sending images", msg = e.msg
       sendError = e.msg
