@@ -882,6 +882,12 @@ QtObject {
         return "%1/%2/%3".arg(link).arg(type).arg(addressOrTx)
     }
 
+    // Explorer base URLs from the backend may end with a slash
+    function getTxUrlFromExplorer(explorerUrl, tx) {
+        return "%1/%2/%3".arg(explorerUrl.replace(/\/+$/, ""))
+                         .arg(Constants.networkExplorerLinks.txPath).arg(tx)
+    }
+
     // Etherscan URL for an address
     function getUrlForAddressOnNetwork(networkShortName, testnetMode, address)  {
         return getEtherscanUrl(networkShortName, testnetMode, address, true /* is address */)

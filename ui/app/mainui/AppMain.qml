@@ -582,7 +582,7 @@ Item {
             }
 
             if (!!txHash) {
-                toastLink = "%1/tx/%2".arg(blockExplorerUrl).arg(txHash)
+                toastLink = Utils.getTxUrlFromExplorer(blockExplorerUrl, txHash)
                 toastSubtitle = qsTr("View on %1").arg(senderChainName)
             }
 
