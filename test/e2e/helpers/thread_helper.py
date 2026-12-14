@@ -212,12 +212,17 @@ def rename_open_thread(new_name: str):
     )
 
 
+@allure.step('Start a thread from a message and reply in the side panel')
+def start_thread_with_reply(
+        messages_screen, parent_message: str, reply_message: str, thread_panel: ThreadPanel):
+    messages_screen.chat.find_message_by_text(parent_message, 0).open_context_menu().create_thread()
+    assert thread_panel.is_open, 'New thread panel did not open'
+    thread_panel.send_message(reply_message)
+
+
 @allure.step('Start thread from parent message with reply in side panel')
 def start_thread_from_message(messages_screen, parent_message: str, reply_message: str, thread_panel: ThreadPanel):
-    parent = messages_screen.chat.find_message_by_text(parent_message, 0)
-    parent.open_context_menu().create_thread()
-    assert thread_panel.is_open
-    thread_panel.send_message(reply_message)
+    start_thread_with_reply(messages_screen, parent_message, reply_message, thread_panel)
     thread_panel.find_message(reply_message)
     thread_panel.close()
 

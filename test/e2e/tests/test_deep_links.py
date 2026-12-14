@@ -3,7 +3,6 @@ import allure
 import pytest
 
 import configs
-import driver
 from constants.community import RandomCommunity
 from constants.deep_links import (
     COMMUNITY_REQUESTS_PREFIX,
@@ -20,10 +19,21 @@ from gui.components.profile_popup import ProfilePopup
 from gui.elements.object import QObject
 from gui.objects_map import activity_center_names, names
 from gui.screens.community_settings import MembersView
+from gui.components.messaging.thread_header_context_menu import ThreadHeaderMenu
 from gui.screens.messages import MessagesScreen
 from gui.screens.settings_notifications import NotificationsSettingsView
 from gui.screens.wallet import WalletScreen
-from helpers.deep_link_helper import open_from_wallet, open_link
+from helpers.deep_link_helper import (
+    copy_community_channel_message_links,
+    open_from_wallet,
+    open_link,
+)
+from helpers.thread_helper import (
+    ThreadPanel,
+    start_thread_with_reply,
+    thread_title_from_parent_message,
+    wait_for_chat_header,
+)
 from helpers.onboarding_helper import (
     login_with_password_on_macos,
     sign_out,
@@ -35,6 +45,18 @@ pytestmark = [
     pytest.mark.deep_links,
     allure.feature('Deep links'),
 ]
+
+_SHARE_LINK_PREFIX = 'https://status.app/'
+
+
+def _assert_share_urls(*links: str) -> None:
+    for link in links:
+        assert link.startswith(_SHARE_LINK_PREFIX), f'not a share link: {link!r}'
+
+
+def _assert_urls_in_text(text: str, *links: str) -> None:
+    for link in links:
+        assert link in text, f'{link!r} was not in: {text!r}'
 
 
 @allure.title('Navigation links open their destinations')
@@ -71,22 +93,15 @@ def test_share_links_open_their_destinations(aut, main_screen):
         community_screen.wait_for_content_loaded()
         community_id = community_screen.community_id
         community_screen.create_channel(channel_name, 'Channel for links')
-        community_screen.left_panel.select_channel(channel_name)
-        assert driver.wait_until(
-            lambda: community_screen.tool_bar.channel_name == channel_name,
-            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
-        )
+        community_screen.open_channel(channel_name)
         MessagesScreen().group_chat.send_message_to_group_chat(message_text)
 
     with allure.step('Copy the links the app shares'):
-        invite = community_screen.left_panel.open_add_members_popup()
-        community_link = invite.copy_community_link()
-        invite.close()
-        channel_link = community_screen.tool_bar.open_more_options_dropdown().copy_channel_link()
-        message_link = MessagesScreen().chat.find_message_by_text(message_text, 0).copy_link()
+        community_link, channel_link, message_link = copy_community_channel_message_links(
+            community_screen, MessagesScreen(), message_text,
+        )
         profile_link = main_screen.left_panel.open_online_identifier().copy_link_to_profile()
-        for link in (community_link, channel_link, message_link, profile_link):
-            assert link.startswith('https://status.app/'), f'not a share link: {link!r}'
+        _assert_share_urls(community_link, channel_link, message_link, profile_link)
 
     with allure.step('The community link opens the community'):
         open_from_wallet(aut, community_link)
@@ -95,18 +110,13 @@ def test_share_links_open_their_destinations(aut, main_screen):
 
     with allure.step('The channel link opens the channel'):
         open_from_wallet(aut, channel_link)
-        assert driver.wait_until(
-            lambda: community_screen.tool_bar.channel_name == channel_name,
-            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
-        )
+        community_screen.wait_for_channel(channel_name)
 
     with allure.step('The message link opens the channel of the message'):
+        # Leave the message channel before opening its link; no toolbar wait — UI can lag after a deep link.
         community_screen.left_panel.select_channel('general')
         open_from_wallet(aut, message_link)
-        assert driver.wait_until(
-            lambda: community_screen.tool_bar.channel_name == channel_name,
-            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
-        )
+        community_screen.wait_for_channel(channel_name)
         MessagesScreen().chat.find_message_by_text(message_text, 0)
 
     with allure.step('The join request link opens the membership requests of an owner'):
@@ -120,6 +130,83 @@ def test_share_links_open_their_destinations(aut, main_screen):
     with allure.step('The chat link opens a chat with that user'):
         open_from_wallet(aut, f'{ONE_TO_ONE_PREFIX}{STRANGER_KEY}')
         MessagesScreen().chat.wait_until_appears()
+
+
+@allure.title('Inline community, channel, message and thread links open from a chat message')
+@allure.description(
+    'A chat message shows community, channel, message and thread links by name. '
+    'Copying that message yields the URLs, and each chip opens its place.'
+)
+@pytest.mark.threads
+@pytest.mark.spec('SC-DLNK-03')
+@pytest.mark.spec('SC-DLNK-04')
+@pytest.mark.spec('SC-DLNK-06')
+@pytest.mark.spec('SC-DLNK-12')
+@pytest.mark.spec('SC-THRD-21')
+def test_inline_channel_message_and_thread_links_open_from_chat(main_screen):
+    community = RandomCommunity()
+    channel_name = 'links'
+    message_text = 'A message to link to'
+    reply_message = 'A reply in the thread'
+    prefix = 'See these places'
+    thread_title = thread_title_from_parent_message(message_text)
+    chip_labels = (community.name, f'# {channel_name}', thread_title)
+    messages_screen = MessagesScreen()
+    thread_panel = ThreadPanel()
+
+    def message_with_inline_chips():
+        community_screen.open_channel('general')
+        message = messages_screen.chat.find_message_by_text(prefix, 0)
+        message.wait_for_inline_chip_names(*chip_labels)
+        return message
+
+    with allure.step('Create a community, a channel, a message and a thread'):
+        community_screen = main_screen.left_panel.create_community(community)
+        community_screen.wait_for_content_loaded()
+        community_screen.create_channel(channel_name, 'Channel for links')
+        community_screen.open_channel(channel_name)
+        messages_screen.group_chat.send_message_to_group_chat(message_text)
+        community_link, channel_link, message_link = copy_community_channel_message_links(
+            community_screen, messages_screen, message_text,
+        )
+        start_thread_with_reply(messages_screen, message_text, reply_message, thread_panel)
+        thread_link = ThreadHeaderMenu().copy_link()
+        thread_panel.close()
+        share_links = (community_link, channel_link, message_link, thread_link)
+        _assert_share_urls(*share_links)
+
+    with allure.step('Send the four links in another channel'):
+        community_screen.open_channel('general')
+        messages_screen.group_chat.send_message_to_group_chat(
+            f'{prefix} {" ".join(share_links)}'
+        )
+        message = message_with_inline_chips()
+        _assert_urls_in_text(message.unparsed_text(), *share_links)
+
+    with allure.step('Copying the message yields the URLs, not only the names'):
+        _assert_urls_in_text(message.copy_inline_selection(), *share_links)
+
+    with allure.step('The community chip opens the community'):
+        message.activate_inline_link(community_link)
+        community_screen.left_panel.wait_for_name(community.name)
+        community_screen.wait_until_appears()
+
+    with allure.step('The channel chip opens the channel'):
+        message = message_with_inline_chips()
+        message.activate_inline_link(channel_link)
+        community_screen.wait_for_channel(channel_name)
+
+    with allure.step('The message chip opens that message'):
+        message = message_with_inline_chips()
+        message.activate_inline_link(message_link)
+        community_screen.wait_for_channel(channel_name)
+        messages_screen.chat.find_message_by_text(message_text, 0)
+
+    with allure.step('The thread chip opens the thread'):
+        message = message_with_inline_chips()
+        message.activate_inline_link(thread_link)
+        wait_for_chat_header(thread_title)
+        messages_screen.chat.find_message_by_text(reply_message, 0)
 
 
 @allure.title('Join request link opens requests of a community not shown yet')
