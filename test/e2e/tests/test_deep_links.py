@@ -3,7 +3,9 @@ import allure
 import pytest
 
 import configs
+import driver
 from constants.community import RandomCommunity
+from constants.user import RandomUser
 from constants.deep_links import (
     COMMUNITY_REQUESTS_PREFIX,
     LINK_FAILED,
@@ -15,7 +17,9 @@ from constants.deep_links import (
 )
 from gui.components.profile_popup import ProfilePopup
 from gui.elements.object import QObject
+from gui.main_window import MainWindow
 from gui.objects_map import names
+from gui.screens.community import CommunityScreen
 from gui.screens.community_settings import MembersView
 from gui.components.messaging.thread_header_context_menu import ThreadHeaderMenu
 from gui.screens.messages import MessagesScreen
@@ -26,6 +30,7 @@ from helpers.deep_link_helper import (
     open_from_wallet,
     open_link,
 )
+from helpers.multiple_instances_helper import authorize_user_in_aut, switch_to_aut
 from helpers.thread_helper import (
     ThreadPanel,
     start_thread_with_reply,
@@ -186,6 +191,41 @@ def test_inline_channel_message_and_thread_links_open_from_chat(main_screen):
         message.activate_inline_link(thread_link)
         wait_for_chat_header(thread_title)
         messages_screen.chat.find_message_by_text(reply_message, 0)
+
+
+@allure.title('Message link opens a channel in an unknown community')
+def test_message_link_opens_channel_in_unknown_community(multiple_instances):
+    main_window = MainWindow()
+    community = RandomCommunity()
+    channel_name = 'linked-channel'
+    message_text = 'A message in an unknown community'
+
+    with multiple_instances() as owner, multiple_instances() as viewer:
+        authorize_user_in_aut(viewer, main_window, RandomUser())
+        authorize_user_in_aut(owner, main_window, RandomUser())
+        switch_to_aut(owner, main_window)
+        main_window.left_panel.open_settings().left_panel.open_advanced_settings().enable_copy_message_links()
+        community_screen = main_window.left_panel.create_community(community)
+        community_screen.wait_for_content_loaded()
+        community_screen.create_channel(channel_name, 'Channel for message links')
+        community_screen.left_panel.select_channel(channel_name)
+        assert driver.wait_until(
+            lambda: community_screen.tool_bar.channel_name == channel_name,
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        )
+        MessagesScreen().group_chat.send_message_to_group_chat(message_text)
+        message_link = MessagesScreen().chat.find_message_by_text(message_text, 0).copy_link()
+        main_window.minimize()
+
+        switch_to_aut(viewer, main_window)
+        assert community.name not in main_window.left_panel.communities()
+        open_from_wallet(viewer, message_link)
+        community_screen = CommunityScreen()
+        community_screen.left_panel.wait_for_name(community.name)
+        assert driver.wait_until(
+            lambda: community_screen.tool_bar.channel_name == channel_name,
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        )
 
 
 @allure.title('Join request link opens requests of a community not shown yet')

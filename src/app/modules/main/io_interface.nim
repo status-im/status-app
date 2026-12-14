@@ -352,6 +352,9 @@ method onMyRequestAdded*(self: AccessInterface) {.base.} =
 method activateStatusDeepLink*(self: AccessInterface, statusDeepLink: string, activatedInApp = false) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method activateMessageDeepLink*(self: AccessInterface, statusDeepLink: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method onLinkHandlersReady*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
