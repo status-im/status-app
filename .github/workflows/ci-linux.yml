@@ -144,8 +144,8 @@ jobs:
       backend: logos-delivery
       results-name: e2e-linux-logos-delivery-results
 
-  # The check a branch rule can require. A skipped e2e-linux reports nothing
-  # under the name of its tests, so a rule requiring that name waits forever.
+  # Checks a branch rule can require. A skipped job calling e2e.yml reports no
+  # "<job> / tests" check, so a rule requiring that name waits forever.
   e2e:
     name: e2e
     needs: [linux, e2e-linux]
@@ -153,18 +153,23 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts/ci-e2e-result.sh
+          sparse-checkout-cone-mode: false
       - name: Result
-        env:
-          BUILD: ${{ needs.linux.result }}
-          TESTS: ${{ needs.e2e-linux.result }}
-        run: |
-          echo "linux build: $BUILD, e2e-linux: $TESTS, event: $GITHUB_EVENT_NAME"
-          case "$BUILD/$TESTS" in
-            success/success) exit 0 ;;
-            # Nothing was built: a change in documentation only.
-            skipped/skipped) exit 0 ;;
-            # A push to master builds and does not run the suite.
-            success/skipped) [ "$GITHUB_EVENT_NAME" = push ] && exit 0 ;;
-          esac
-          echo "::error::The Linux e2e suite did not pass (build: $BUILD, tests: $TESTS)."
-          exit 1
+        run: scripts/ci-e2e-result.sh "linux e2e" "${{ needs.linux.result }}" "${{ needs.e2e-linux.result }}"
+
+  e2e-linux-logos-delivery-result:
+    name: e2e-logos-delivery (linux)
+    needs: [linux, e2e-linux-logos-delivery]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts/ci-e2e-result.sh
+          sparse-checkout-cone-mode: false
+      - name: Result
+        run: scripts/ci-e2e-result.sh "linux logos-delivery e2e" "${{ needs.linux.result }}" "${{ needs.e2e-linux-logos-delivery.result }}"
