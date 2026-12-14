@@ -616,7 +616,7 @@ suite "thread navigation":
     defer: module.delete()
     service.chatThreadsByParentIdByChat["chat"] = {
       "root": ThreadDto(chatId: "chat", threadId: "root", parentMessageId: "root")
-    }.toTable
+    }.toOrderedTable
 
     let late = MessageDto(id: "late", albumId: "album", contentType: ContentType.Image, image: "late.png")
     module.messagesAdded(@[late, late, MessageDto(id: "other", albumId: "other-album", image: "other.png")])
@@ -678,7 +678,7 @@ suite "thread navigation":
     defer: module.delete()
     let thread = ThreadDto(chatId: "chat", threadId: "root", parentMessageId: "root",
       name: "Photos", messagesCount: 1)
-    service.chatThreadsByParentIdByChat["chat"] = {"root": thread}.toTable
+    service.chatThreadsByParentIdByChat["chat"] = {"root": thread}.toOrderedTable
     let sibling = MessageDto(id: "sibling", albumId: "album", contentType: ContentType.Image,
       image: "sibling.png", clock: 2)
     let root = MessageDto(id: "root", albumId: "album", contentType: ContentType.Image,
