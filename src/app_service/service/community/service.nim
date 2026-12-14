@@ -809,7 +809,7 @@ QtObject:
             else:
 
               let prevTc = prevTokenPermission.tokenCriteria[index]
-              if tc.amount != prevTc.amount or tc.ensPattern != prevTc.ensPattern or tc.symbol != prevTc.symbol or tc.name != prevTc.name or tc.decimals != prevTc.decimals:
+              if tc.amount != prevTc.amount or tc.amountInWei != prevTc.amountInWei or tc.ensPattern != prevTc.ensPattern or tc.symbol != prevTc.symbol or tc.name != prevTc.name or tc.decimals != prevTc.decimals:
                 permissionUpdated = true
                 break
 

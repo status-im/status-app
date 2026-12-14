@@ -125,12 +125,10 @@ QtObject {
             if (index === -1)
                 return
 
-            const permissionItem = d.channelPermissionsModel.get(index)
-
             d.channelPermissionsModel.set(index, {
                 "permissionType": permissionType,
-                "channelsListModel": d.newEditedChannelsModel(channels, permissionItem.channelsListModel),
-                "holdingsListModel": d.newEditedHoldingsModel(holdings, permissionItem.holdingsListModel),
+                "channelsListModel": d.newChannelsModel(channels),
+                "holdingsListModel": d.newHoldingsModel(holdings),
                 "isPrivate": isPrivate
             })
         }
@@ -147,53 +145,21 @@ QtObject {
             return channelsModel;
         }
 
-        // Creates a new writable channel model on top of base model to be used in the permissions model
-        function newEditedChannelsModel(channelsArray, baseModel) {
-            var channelsModel = selfDestroyingWritableModel.createObject(d.channelPermissionsModel, {sourceModel: baseModel});
-
-            const count = channelsModel.rowCount()
-            for (var i = 0; i < count; i++) {
-                const ok = channelsModel.remove(0)
-
-                console.assert(ok
-                    , "Failed to remove channel")
-            }
-
-            for (var i = 0; i < channelsArray.length; i++) {
-                const ok = channelsModel.append({
-                    key: channelsArray[i].key,
-                })
-
-                console.assert(ok, "Failed to append channel");
-            }
-
-            return channelsModel;
-        }
-
         // Creates a new holdings model to be used in the permissions model
-        function newHoldingsModel(holdingsArray, sourceModel) {
+        function newHoldingsModel(holdingsArray) {
             var holdingsModel = selfDestroyingModel.createObject(d.channelPermissionsModel);
             for (var i = 0; i < holdingsArray.length; i++) {
-                holdingsModel.append(holdingsArray[i]);
-            }
-            
-            return holdingsModel;
-        }
-
-        function newEditedHoldingsModel(holdingsArray, baseModel) {
-            var holdingsModel = selfDestroyingWritableModel.createObject(d.channelPermissionsModel, {sourceModel: baseModel});
-
-            const count = holdingsModel.rowCount()
-            for (var i = 0; i < count; i++) {
-                const ok = holdingsModel.remove(0)
-                console.assert(ok, "Failed to remove holding")
+                const h = holdingsArray[i];
+                holdingsModel.append({
+                    key: h.key ?? "",
+                    type: h.type,
+                    amount: String(h.amount ?? ""),
+                    symbol: h.symbol ?? "",
+                    name: h.name ?? "",
+                    decimals: h.decimals ?? 0
+                });
             }
 
-            for (var i = 0; i < holdingsArray.length; i++) {
-                const ok = holdingsModel.append(holdingsArray[i])
-                console.assert(ok, "Failed to append holding");
-            }
-            
             return holdingsModel;
         }
 
@@ -311,15 +277,6 @@ QtObject {
         // Used for dynamic model creation using Component.createObject
         property Component selfDestroyingModel: Component {
             ListModel {
-                id: model
-
-                Component.onCompleted: d.resetDone.connect(model.destroy)
-                Component.onDestruction: d.resetDone.disconnect(model.destroy)
-            }
-        }
-
-        property Component selfDestroyingWritableModel: Component {
-            WritableProxyModel {
                 id: model
 
                 Component.onCompleted: d.resetDone.connect(model.destroy)
