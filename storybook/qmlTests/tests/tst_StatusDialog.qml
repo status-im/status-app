@@ -37,6 +37,18 @@ Item {
         }
     }
 
+    Component {
+        id: fractionalContentComponent
+        StatusDialog {
+            width: 401
+            standardButtons: Dialog.Ok
+            contentItem: Item {
+                implicitWidth: 200.3
+                implicitHeight: 100.3
+            }
+        }
+    }
+
     QtObject {
         id: d
         readonly property int desktopWindowWidth: ThemeUtils.portraitBreakpoint.width + 100
@@ -91,6 +103,29 @@ Item {
             tryVerify(() => nested.x > 0)
             tryVerify(() => nested.y > 0)
             compare(nested.parent, nested.Overlay.overlay)
+        }
+
+        function test_geometry_on_whole_pixels_data() {
+            return [
+                { tag: "desktop", width: d.desktopWindowWidth, height: d.desktopWindowHeight, bottomSheet: false },
+                { tag: "desktop odd", width: d.desktopWindowWidth + 1, height: d.desktopWindowHeight + 1, bottomSheet: false },
+                { tag: "bottom sheet", width: d.mobileWindowWidth, height: d.mobileWindowHeight, bottomSheet: true },
+            ]
+        }
+
+        function test_geometry_on_whole_pixels(data) {
+            root.width = data.width
+            root.height = data.height
+
+            const dialog = createTemporaryObject(fractionalContentComponent, root)
+            dialog.open()
+            tryCompare(dialog, "opened", true)
+            compare(dialog.bottomSheet, data.bottomSheet)
+            verify(dialog.implicitHeight % 1 !== 0)
+
+            tryVerify(() => Number.isInteger(dialog.x), 1000, `x: ${dialog.x}`)
+            tryVerify(() => Number.isInteger(dialog.y), 1000, `y: ${dialog.y}`)
+            tryVerify(() => Number.isInteger(dialog.height), 1000, `height: ${dialog.height}`)
         }
 
         function test_bottomSheet_on_mobile() {
