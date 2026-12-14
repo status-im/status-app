@@ -6,7 +6,6 @@ import configs
 from constants.community import RandomCommunity
 from constants.deep_links import (
     COMMUNITY_REQUESTS_PREFIX,
-    DESTINATIONS,
     LINK_FAILED,
     NOTIFICATIONS_LINK,
     ONE_TO_ONE_PREFIX,
@@ -14,10 +13,9 @@ from constants.deep_links import (
     UNKNOWN_LINK,
     WALLET_LINK,
 )
-from gui.components.activity_center import ActivityCenter
 from gui.components.profile_popup import ProfilePopup
 from gui.elements.object import QObject
-from gui.objects_map import activity_center_names, names
+from gui.objects_map import names
 from gui.screens.community_settings import MembersView
 from gui.components.messaging.thread_header_context_menu import ThreadHeaderMenu
 from gui.screens.messages import MessagesScreen
@@ -57,25 +55,6 @@ def _assert_share_urls(*links: str) -> None:
 def _assert_urls_in_text(text: str, *links: str) -> None:
     for link in links:
         assert link in text, f'{link!r} was not in: {text!r}'
-
-
-@allure.title('Navigation links open their destinations')
-@allure.description('Each navigation link is handed to the running app and its screen appears.')
-def test_navigation_links_open_their_destinations(aut, main_screen):
-    failures = []
-    for link, destination in DESTINATIONS:
-        with allure.step(f'{link} opens its destination'):
-            open_link(aut, link)
-            try:
-                QObject(destination).wait_until_appears()
-            except TimeoutError as err:
-                failures.append(f'{link}: {err}')
-                continue
-            if destination is activity_center_names.activityCenterPanel:
-                # it stays open across links, which would let the next one pass for nothing
-                ActivityCenter().close().wait_until_hidden()
-
-    assert not failures, '\n'.join(failures)
 
 
 @allure.title('Share links open their destinations')

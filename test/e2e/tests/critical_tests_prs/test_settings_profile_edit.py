@@ -10,6 +10,7 @@ from gui.components.changes_detected_popup import ChangesDetectedToastMessage
 from gui.main_window import MainWindow
 from helpers.onboarding_helper import login_with_password_on_macos, wait_until_auto_logged_in
 
+@pytest.mark.critical
 @pytest.mark.parametrize('bio, links', [pytest.param('This is my bio', constants.social_links)])
 @pytest.mark.smoke
 @pytest.mark.settings_all

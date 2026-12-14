@@ -8,6 +8,7 @@ from gui.components.wallet.send_popup import SendPopup
 from scripts.utils.system_path import SystemPath
 
 
+@pytest.mark.critical
 @pytest.mark.wallet
 def test_scan_wallet_address_from_image(main_screen):
     address = WalletAddress.RECEIVER_ADDRESS.value

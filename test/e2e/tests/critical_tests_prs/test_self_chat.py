@@ -7,6 +7,7 @@ from helpers.chat_helper import skip_message_backup_popup_if_visible
 from scripts.utils.generators import random_text_message
 
 
+@pytest.mark.critical
 @pytest.mark.messaging
 def test_self_chat_round_trip(main_screen, user_account):
     you = f'{user_account.name} (You)'

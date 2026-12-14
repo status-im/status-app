@@ -1,14 +1,12 @@
+import pytest
 from allure_commons._allure import step
 
 from gui.main_window import MainWindow
-from . import marks
 
 from configs.system import get_platform
 from driver.aut import AUT
 from gui.screens.onboarding import ReturningLoginView
 from helpers.onboarding_helper import open_welcome_screen, sign_out, wait_until_zero_profile_main_window
-
-pytestmark = marks
 
 
 def _assert_welcome_screen():
@@ -17,6 +15,8 @@ def _assert_welcome_screen():
     assert not ReturningLoginView().is_visible
 
 
+@pytest.mark.critical
+@pytest.mark.onboarding
 def test_remove_last_profile_shows_welcome(aut: AUT, main_screen: MainWindow, user_account):
     with step('Sign out to the login screen'):
         sign_out(main_screen)

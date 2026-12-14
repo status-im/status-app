@@ -9,6 +9,7 @@ from gui.main_window import MainWindow
 from helpers.onboarding_helper import login_with_password_on_macos, wait_until_auto_logged_in
 
 
+@pytest.mark.critical
 @pytest.mark.settings_language
 @pytest.mark.settings_all
 def test_language_kept_after_settings_restart(aut: AUT, main_screen: MainWindow, user_account):

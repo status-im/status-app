@@ -9,6 +9,7 @@ from gui.main_window import MainWindow
 
 pytestmark = marks
 
+@pytest.mark.critical
 @pytest.mark.smoke
 # TODO: to add a step of account removal
 @pytest.mark.parametrize('address', [
