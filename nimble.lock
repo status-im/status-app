@@ -863,8 +863,8 @@
       }
     },
     "logos_delivery": {
-      "version": "#cbed6963e9f6e9eba73c0b43ff3bbe90291f7786",
-      "vcsRevision": "cbed6963e9f6e9eba73c0b43ff3bbe90291f7786",
+      "version": "#9b55b3c30a364cb6ba7791fa9de6614d9add9217",
+      "vcsRevision": "9b55b3c30a364cb6ba7791fa9de6614d9add9217",
       "url": "https://github.com/logos-messaging/logos-delivery",
       "downloadMethod": "git",
       "dependencies": [
@@ -912,7 +912,7 @@
         "mix_rln_spam_protection"
       ],
       "checksums": {
-        "sha1": "7aead38079a207202fcfa3c8aaa2808b07ff647a"
+        "sha1": "80ac7cc1ed1ed561486ddb401cd8424535b6f775"
       }
     },
     "nimqml": {
