@@ -400,5 +400,29 @@ Item {
         function test_isAtLeastMinorVersion(data) {
             compare(Utils.isAtLeastMinorVersion(data.version, data.minimum), data.expected)
         }
+
+        function test_pushNotificationsPromptDue_data() {
+            return [
+                { tag: "first ask", seen: false, version: "2.40", expected: true },
+                { tag: "first ask, unknown version", seen: false, version: "", expected: true },
+                { tag: "first ask, enabled and granted", seen: false, enabled: true, granted: true, expected: false },
+                { tag: "new minor", seen: true, lastShown: "2.39", version: "2.40", expected: true },
+                { tag: "same minor", seen: true, lastShown: "2.40", version: "2.40", expected: false },
+                { tag: "new minor, in-app on", seen: true, lastShown: "2.39", version: "2.40", enabled: true, expected: false },
+                { tag: "new minor, don't ask again", seen: true, lastShown: "2.39", version: "2.40", dontAsk: true, expected: false },
+                { tag: "below 2.38", seen: true, lastShown: "2.36", version: "2.37", expected: false },
+                { tag: "unknown version", seen: true, lastShown: "2.39", version: "", expected: false },
+            ]
+        }
+
+        function test_pushNotificationsPromptDue(data) {
+            const settings = {
+                enablePushNotificationsFreshInstallSeen: data.seen,
+                enablePushNotificationsDontAskAgain: !!data.dontAsk,
+                enablePushNotificationsLastShownVersion: data.lastShown ?? ""
+            }
+            compare(Utils.pushNotificationsPromptDue(settings, data.version ?? "2.40",
+                                                     !!data.enabled, !!data.granted), data.expected)
+        }
     }
 }

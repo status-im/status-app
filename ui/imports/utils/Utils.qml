@@ -1667,4 +1667,18 @@ QtObject {
         return versionParts[0] > minimumParts[0] ||
                 (versionParts[0] === minimumParts[0] && versionParts[1] >= minimumParts[1])
     }
+
+    // Whether the push notifications prompt may show: on first ask, or once
+    // per minor version (from 2.38) while in-app notifications are off.
+    function pushNotificationsPromptDue(settings, currentMinorVersion: string,
+                                        notificationsEnabled: bool, permissionGranted: bool): bool {
+        if (notificationsEnabled && permissionGranted)
+            return false
+        if (!settings.enablePushNotificationsFreshInstallSeen)
+            return true
+        return !notificationsEnabled &&
+                !settings.enablePushNotificationsDontAskAgain &&
+                isAtLeastMinorVersion(currentMinorVersion, "2.38") &&
+                settings.enablePushNotificationsLastShownVersion !== currentMinorVersion
+    }
 }

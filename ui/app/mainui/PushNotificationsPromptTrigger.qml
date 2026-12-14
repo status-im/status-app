@@ -1,5 +1,7 @@
 import QtQml
 
+import utils
+
 /**
   * Decides when to offer the push notifications prompt.
   * A Fresh Profile is first asked after its first community join request or
@@ -7,7 +9,8 @@ import QtQml
   * login. After the first answer, any profile is asked again once per minor
   * version, once a Messenger chat view is open. A prompt that is due is also
   * requested right away when another prompt is about to show, so it goes
-  * first. Requests at most once per session.
+  * first. Requests only while the prompt may show (same rule as the popup)
+  * and at most once per session.
   */
 QtObject {
     id: root
@@ -17,11 +20,13 @@ QtObject {
     required property bool freshProfile
     required property string currentMinorVersion
     required property bool chatViewOpen
+    required property bool notificationsEnabled
+    required property bool permissionGranted
 
     signal promptRequested()
 
     function recordCommunityJoinRequest() {
-        if (root.sessionReady && d.firstAskPending && root.freshProfile)
+        if (root.sessionReady && d.due && d.firstAskPending && root.freshProfile)
             d.request()
     }
 
@@ -39,17 +44,17 @@ QtObject {
 
         property bool requested
 
-        readonly property bool firstAskPending: !root.settings.enablePushNotificationsFreshInstallSeen
-        readonly property bool reAskDue: !firstAskPending && !root.settings.enablePushNotificationsDontAskAgain &&
-                                         root.currentMinorVersion !== "" &&
-                                         root.settings.enablePushNotificationsLastShownVersion !== root.currentMinorVersion
+        readonly property bool firstAskPending: !!root.settings && !root.settings.enablePushNotificationsFreshInstallSeen
+        readonly property bool due: !!root.settings && Utils.pushNotificationsPromptDue(
+                                                    root.settings, root.currentMinorVersion,
+                                                    root.notificationsEnabled, root.permissionGranted)
+
+        onDueChanged: Qt.callLater(d.evaluate)
 
         function evaluate() {
-            if (!root.sessionReady)
+            if (!root.sessionReady || !due)
                 return
-            if (firstAskPending && !root.freshProfile)
-                request()
-            else if (root.chatViewOpen && (firstAskPending || reAskDue))
+            if ((firstAskPending && !root.freshProfile) || root.chatViewOpen)
                 request()
         }
 

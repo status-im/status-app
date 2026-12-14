@@ -8,9 +8,9 @@ import StatusQ.Core.Utils as SQUtils
   * other actions are held.
   * Once unblocked, held actions run one at a time in scheduling order, each
   * waiting until `busy` is false (rechecked on the next event loop turn after
-  * `busy` changes). Scheduling a key that is already held replaces its action
-  * and keeps its place, unless scheduled `ahead`, which moves it before every
-  * held action.
+  * `blocked` or `busy` changes); one that fails doesn't hold back the rest.
+  * Scheduling a key that is already held replaces its action and keeps its
+  * place, unless scheduled `ahead`, which moves it before every held action.
   */
 SQUtils.QObject {
     id: root
@@ -34,9 +34,9 @@ SQUtils.QObject {
             Qt.callLater(d.drain)
     }
 
-    onBlockedChanged: d.drain()
     // Deferred: an action that opens a popup flips a bound `busy` back while
     // its change is still being notified, which Qt drops as a binding loop.
+    onBlockedChanged: Qt.callLater(d.drain)
     onBusyChanged: Qt.callLater(d.drain)
 
     QtObject {
@@ -51,7 +51,11 @@ SQUtils.QObject {
                 const action = d.actions[key]
                 delete d.actions[key]
                 d.keys = d.keys.slice(1)
-                action()
+                try {
+                    action()
+                } catch (e) {
+                    console.warn("DeferredActionQueue: action", key, "failed:", e)
+                }
             }
         }
     }

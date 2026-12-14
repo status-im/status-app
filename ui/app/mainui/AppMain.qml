@@ -1160,6 +1160,8 @@ Item {
         }
 
         readonly property int activeSectionType: appMain.rootStore.activeSectionType
+        readonly property bool messengerChatVisible: activeSectionType === Constants.appSection.chat &&
+                                                     personalChatLayoutLoader.messengerChatVisible
         // Deferred backend work (first-time section model builds) waits for
         // the section-switch transition: notify once the navbar slide settles,
         // or right away when the switch runs without one
@@ -3083,17 +3085,8 @@ Item {
             sectionId: appMain.rootStore.activeSectionId
             sectionType: d.activeSectionType
             freshProfile: localAccountSettings.freshProfile
-            messengerChatVisible: d.activeSectionType === Constants.appSection.chat &&
-                                  personalChatLayoutLoader.messengerChatVisible
+            messengerChatVisible: d.messengerChatVisible
             onPromptRequested: Qt.callLater(d.scheduleMessageBackupPrompt, backupPromptTrigger, d.myPublicKey)
-        }
-    }
-
-    Connections {
-        target: messageBackupPromptTriggerLoader.item ? appMain.communitiesStore : null
-
-        function onCommunityJoinRequestSubmitted(communityId: string) {
-            messageBackupPromptTriggerLoader.item?.recordSuccessfulCommunityRequest()
         }
     }
 
@@ -3106,18 +3099,26 @@ Item {
             settings: appMainLocalSettings
             sessionReady: appMain.mainReady
             freshProfile: localAccountSettings.freshProfile
-            currentMinorVersion: Utils.minorVersion(appMain.aboutStore.getCurrentVersion())
-            chatViewOpen: d.activeSectionType === Constants.appSection.chat &&
-                          personalChatLayoutLoader.messengerChatVisible
+            currentMinorVersion: Utils.minorVersion(appMain.aboutStore?.getCurrentVersion() ?? "")
+            chatViewOpen: d.messengerChatVisible
+            notificationsEnabled: {
+                const settings = appMain.notificationsStore?.notificationsSettings
+                if (!settings)
+                    return false
+                return SQUtils.Utils.isIOS ? settings.remotePushNotificationsEnabled
+                                           : settings.notifSettingAllowNotifications
+            }
+            permissionGranted: PushNotifications.status === PushNotifications.Granted
             onPromptRequested: d.schedulePushNotificationsPrompt()
         }
     }
 
     Connections {
-        target: pushNotificationsPromptTriggerLoader.item ? appMain.communitiesStore : null
+        target: appMain.communitiesStore
 
-        function onCommunityAccessRequested() {
+        function onCommunityJoinRequestSubmitted(communityId: string) {
             pushNotificationsPromptTriggerLoader.item?.recordCommunityJoinRequest()
+            messageBackupPromptTriggerLoader.item?.recordSuccessfulCommunityRequest()
         }
     }
 

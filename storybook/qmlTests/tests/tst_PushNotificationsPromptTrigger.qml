@@ -24,6 +24,8 @@ Item {
             freshProfile: true
             currentMinorVersion: "2.40"
             chatViewOpen: false
+            notificationsEnabled: false
+            permissionGranted: false
         }
     }
 
@@ -218,6 +220,47 @@ Item {
             const trigger = createTrigger(settings, { currentMinorVersion: "" })
             openChatView(trigger)
             compare(requests.count, 0)
+        }
+
+        function test_notDueIsNotRequested_data() {
+            return [
+                { tag: "first ask, notifications on and granted", seen: false, lastShown: "",
+                  notificationsEnabled: true, permissionGranted: true, version: "2.40" },
+                { tag: "re-ask, in-app notifications on", seen: true, lastShown: "2.39",
+                  notificationsEnabled: true, permissionGranted: false, version: "2.40" },
+                { tag: "re-ask, below 2.38", seen: true, lastShown: "2.36",
+                  notificationsEnabled: false, permissionGranted: false, version: "2.37" }
+            ]
+        }
+
+        function test_notDueIsNotRequested(data) {
+            const settings = createSettings({
+                enablePushNotificationsFreshInstallSeen: data.seen,
+                enablePushNotificationsLastShownVersion: data.lastShown
+            })
+            const trigger = createTrigger(settings, {
+                freshProfile: false,
+                currentMinorVersion: data.version,
+                notificationsEnabled: data.notificationsEnabled,
+                permissionGranted: data.permissionGranted
+            })
+            trigger.freshProfile = true
+            trigger.recordCommunityJoinRequest()
+            openChatView(trigger)
+            trigger.recordCompetingPrompt()
+            compare(requests.count, 0)
+        }
+
+        function test_becomingDueIsReevaluated() {
+            const trigger = createTrigger(createSettings(), {
+                freshProfile: false,
+                notificationsEnabled: true,
+                permissionGranted: true
+            })
+            compare(requests.count, 0)
+
+            trigger.permissionGranted = false
+            tryCompare(requests, "count", 1)
         }
     }
 }

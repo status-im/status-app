@@ -251,21 +251,10 @@ QtObject {
         const inAppNotificationsEnabled = SQUtils.Utils.isIOS ? root.notificationsStore.notificationsSettings.remotePushNotificationsEnabled :
                 root.notificationsStore.notificationsSettings.notifSettingAllowNotifications
 
-        if (inAppNotificationsEnabled &&
-                PushNotifications.status === PushNotifications.Granted) {
-            return
-        }
-
-        const settings = root.pushNotificationsSettings
-        const version = Utils.minorVersion(root.aboutStore.getCurrentVersion())
-        const shouldDisplayAfterFreshInstall = !settings.enablePushNotificationsFreshInstallSeen
-        const shouldDisplayAfterMinorUpdate = !inAppNotificationsEnabled &&
-                !settings.enablePushNotificationsDontAskAgain &&
-                version !== "" &&
-                Utils.isAtLeastMinorVersion(version, "2.38") &&
-                settings.enablePushNotificationsLastShownVersion !== version
-
-        if (!shouldDisplayAfterFreshInstall && !shouldDisplayAfterMinorUpdate) {
+        if (!Utils.pushNotificationsPromptDue(root.pushNotificationsSettings,
+                                              Utils.minorVersion(root.aboutStore.getCurrentVersion()),
+                                              inAppNotificationsEnabled,
+                                              PushNotifications.status === PushNotifications.Granted)) {
             return
         }
 

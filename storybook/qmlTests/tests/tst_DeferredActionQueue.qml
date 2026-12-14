@@ -37,6 +37,11 @@ Item {
             return createTemporaryObject(queueComponent, root, { blocked })
         }
 
+        function unblock(queue) {
+            queue.blocked = false
+            wait(0) // Process the deferred drain.
+        }
+
         function test_runsImmediatelyWhenUnblocked() {
             const queue = createQueue(false)
             const calls = []
@@ -74,7 +79,7 @@ Item {
             queue.busy = false
             tryVerify(() => JSON.stringify(calls) === JSON.stringify([]), 1000, JSON.stringify(calls))
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["second"])
             compare(queue.pendingCount, 0)
         }
@@ -87,7 +92,7 @@ Item {
             compare(calls, [])
             compare(queue.pendingCount, 2)
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["a", "b"])
             compare(queue.pendingCount, 0)
         }
@@ -100,7 +105,7 @@ Item {
             queue.schedule("a", () => calls.push("a2"))
             compare(queue.pendingCount, 2)
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["a2", "b"])
         }
 
@@ -110,11 +115,11 @@ Item {
             queue.schedule("a", () => { calls.push("a"); queue.blocked = true })
             queue.schedule("b", () => calls.push("b"))
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["a"])
             compare(queue.pendingCount, 1)
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["a", "b"])
         }
 
@@ -125,7 +130,7 @@ Item {
             queue.schedule("b", () => { calls.push("b"); queue.busy = true })
             queue.schedule("c", () => calls.push("c"))
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["a"])
             compare(queue.pendingCount, 2)
 
@@ -145,7 +150,7 @@ Item {
             const calls = []
             queue.schedule("a", () => calls.push("a"))
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, [])
 
             queue.busy = false
@@ -178,7 +183,7 @@ Item {
             queue.schedule("push", () => calls.push("push2"), false, true)
             compare(queue.pendingCount, 2)
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["push2", "backup"])
         }
 
@@ -219,6 +224,28 @@ Item {
             tryVerify(() => JSON.stringify(calls) === JSON.stringify(["push", "backup"]), 1000, JSON.stringify(calls))
         }
 
+        function test_unblockDrainsOnNextEventLoopTurn() {
+            const queue = createQueue(true)
+            const calls = []
+            queue.schedule("a", () => calls.push("a"))
+
+            queue.blocked = false
+            compare(calls, [])
+            tryVerify(() => JSON.stringify(calls) === JSON.stringify(["a"]), 1000, JSON.stringify(calls))
+        }
+
+        function test_failingActionDoesNotStallTheRest() {
+            const queue = createQueue(true)
+            const calls = []
+            queue.schedule("a", () => { throw new Error("boom") })
+            queue.schedule("b", () => calls.push("b"))
+
+            ignoreWarning(/DeferredActionQueue: action a failed:.*boom/)
+            unblock(queue)
+            compare(calls, ["b"])
+            compare(queue.pendingCount, 0)
+        }
+
         function test_actionSchedulingDuringDrainRunsNested() {
             const queue = createQueue(true)
             const calls = []
@@ -228,7 +255,7 @@ Item {
             })
             queue.schedule("b", () => calls.push("b"))
 
-            queue.blocked = false
+            unblock(queue)
             compare(calls, ["a", "c", "b"])
         }
     }
