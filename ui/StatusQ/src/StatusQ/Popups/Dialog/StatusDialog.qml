@@ -43,7 +43,7 @@ Dialog {
                                         && d.windowWidth <= ThemeUtils.portraitBreakpoint.width // The max width of a phone in portrait mode
 
     readonly property real desiredY: root.bottomSheet ? d.windowHeight - root.height
-                                                      : d.safeTop + (d.safeHeight - root.height) / 2
+                                                      : Math.round(d.safeTop + (d.safeHeight - root.height) / 2)
 
     /*!
        \qmlproperty real footerSafeArea
@@ -144,8 +144,8 @@ Dialog {
     Binding on height {
         when: root.bottomSheet && !enterTransition.running && !root.fullScreenSheet
         delayed: true
-        value: root.fillHeightOnBottomSheet ? d.windowHeight * d.bottomSheetHeightRatio
-                                            : Math.min(implicitHeight, d.windowHeight * d.bottomSheetHeightRatio)
+        value: Math.ceil(root.fillHeightOnBottomSheet ? d.windowHeight * d.bottomSheetHeightRatio
+                                                      : Math.min(implicitHeight, d.windowHeight * d.bottomSheetHeightRatio))
     }
 
     Binding on height {
@@ -159,7 +159,7 @@ Dialog {
     Binding on height {
         delayed: true
         when: !root.bottomSheet
-        value: Math.min(implicitHeight, d.windowHeight * 0.8, d.safeHeight)
+        value: Math.min(Math.ceil(Math.min(implicitHeight, d.windowHeight * 0.8)), Math.floor(d.safeHeight))
     }
 
     Binding on y {
@@ -174,7 +174,7 @@ Dialog {
 
     Binding on x {
         when: !root.bottomSheet
-        value: (d.windowWidth - root.width) / 2
+        value: Math.round((d.windowWidth - root.width) / 2)
     }
 
     Binding on x {
