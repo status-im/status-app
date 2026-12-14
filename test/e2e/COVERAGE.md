@@ -6,7 +6,7 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 
 ## When it runs
 
-- **Every pull request:** 15 critical checks, on Linux, Windows, and macOS. **Only Linux must pass.** Windows and macOS run the same checks, but a failure there does not fail the pull request yet. A push to master builds the app and does not run this suite.
+- **Every pull request:** 23 critical checks, on Linux, Windows, and macOS. **Only Linux must pass.** Windows and macOS run the same checks, but a failure there does not fail the pull request yet. A push to master builds the app and does not run this suite.
 - **Every night:** the full desktop suite on Linux, Windows, and macOS, plus a separate Keycard run on a special build. A failure on any system is a real failure.
 - **Windows only, nightly:** performance (how long screens and sends take). They do not decide whether a feature works.
 - **Release smoke** is a smaller label inside the suite (15 checks). It is not a separate scheduled job.
@@ -16,8 +16,8 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 - **Import a recovery phrase.** The wallet address matches that phrase. Importing the same phrase again is refused. *Critical and smoke.*
 - **Back up the recovery phrase**, then sign out. The backup reminder disappears. Profile and share QR are visible. *Critical and smoke.*
 - **Change password**, restart, log in with the new password. *Critical.*
-- **Wrong password** shows an error and does not log in.
-- **Delete the last profile.** Welcome screen comes back, including after restart.
+- **Wrong password** shows an error and does not log in. *Critical.*
+- **Delete the last profile.** Welcome screen comes back, including after restart. *Critical.*
 - **Language on the welcome screen** switches to Korean or Czech and back to English.
 - **Stay logged in.** With “save password” on, restart opens the app without asking. With it off, restart asks for the password. Signing out always asks again. *Skipped on macOS* (those builds cannot use the system keychain).
 - **Sync a second device during setup** with a code. A messaging setting stays in sync while paired, and stops syncing after unpair. *Critical and smoke.*
@@ -27,7 +27,7 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 
 - **1:1 chat.** Contact request from Settings, accept, then text, emoji, image, edit, reply, reaction, delete own message, clear history (only on this device), close the chat. A wallet address in chat opens Send. *Critical and smoke.*
 - **Group chat** (three people). Create, rename, mentions show real names, send text, image, and GIF, remove a member, link preview on and off, clear history, leave. The removed person no longer sees the chat as a member. *Critical and smoke.*
-- **Chat with yourself.** The note stays in the chat after reopening it.
+- **Chat with yourself.** The note stays in the chat after reopening it. *Critical.*
 - **Mention someone the other person does not know.** Both sides see the real display name, not a raw address.
 - **Payment request in chat.** The other person sees the same amount and can open Send already filled in. The test stops before signing. *Critical.*
 - **Block and unblock** from contacts. The blocked person disappears from the contact list and comes back after unblock. *Smoke.*
@@ -59,10 +59,10 @@ Threads are checked in a 1:1 chat, a group, and a community channel.
 
 - **Generated accounts.** Add, rename, restart, add another, delete. The default account cannot be deleted. Receive shows a QR and an address. *Critical.*
 - **Account from Settings.** Short names are accepted, an empty name is not, and the new account shows in the wallet. Details show origin, derivation path, and “stored on this device.” Deleting it removes it from the wallet and from Home. *Critical.*
-- **Other ways to add an account.** Seed phrase, private key, a new generated seed, a custom derivation path, and a watch-only address. Re-importing the same seed is refused. *Watch-only add is smoke.*
+- **Other ways to add an account.** Seed phrase, private key, a new generated seed, a custom derivation path, and a watch-only address. Re-importing the same seed is refused. *Watch-only add is critical and smoke.*
 - **Edit the default account** from the right-click menu. Watch-only accounts can be renamed and deleted from the empty-area menu.
 - **Saved addresses.** Add, rename, and delete, from the wallet and from Wallet settings. *Settings path is critical and smoke.*
-- **Scan a QR image.** Send opens with that address filled in.
+- **Scan a QR image.** Send opens with that address filled in. *Critical.*
 - **Asset details.** Balance is shown and the yearly chart loads, for a common token (ETH, USDC, DAI, and similar).
 - **Market.** The token list is not empty, and Swap can be opened from Market.
 - **Send 0 ETH** on Sepolia. History shows the send. *Smoke.*
@@ -77,9 +77,9 @@ Threads are checked in a 1:1 chat, a group, and a community channel.
 - **In-app browser signature.** A local test page asks for a signature. Reject is shown as rejected. Approve with the password is shown as signed. *Critical.*
 - **WalletConnect personal sign.** A small test app connects, the user approves, and the signature matches the Status account.
 - **Open a file in the in-app browser.** On macOS this is “Open With.” On Windows and Linux a second launch hands the file to the app that is already open.
-- **Deep links** open the right place: market, wallet, home, browser, communities, chats, profile, activity center, contact requests, send, swap, buy, receive, and settings pages (profile, password, keycard, notifications). `https://status.app/wallet` opens the wallet. Share links open a community, channel, message, profile, or 1:1 chat. A bad link shows “could not be opened.” A link received while logged out opens after login.
-- **Profile.** Name, bio, and social links survive a restart. *Smoke.*
-- **Language in Settings** (Korean or Czech) survives re-login and a full restart.
+- **Deep links** open the right place: market, wallet, home, browser, communities, chats, profile, activity center, contact requests, send, swap, buy, receive, and settings pages (profile, password, keycard, notifications). `https://status.app/wallet` opens the wallet. *Those navigation links are critical.* Share links open a community, channel, message, profile, or 1:1 chat. A bad link shows “could not be opened.” A link received while logged out opens after login.
+- **Profile.** Name, bio, and social links survive a restart. *Critical and smoke.*
+- **Language in Settings** (Korean or Czech) survives re-login and a full restart. *Critical.*
 - **Spell check.** A suggestion can be applied. Turning spell check off stops suggestions, including after restart.
 - **Quit shortcut** closes the app even when “minimize to tray on close” is on. Skipped only if the machine has no system tray.
 - **Close button.** With “minimize to tray on close” on, the window close button hides the app in the tray on Windows and Linux and minimizes it to the Dock on macOS. The app keeps running and comes back. With the option off, the same button quits the app. Skipped only if the machine has no system tray.

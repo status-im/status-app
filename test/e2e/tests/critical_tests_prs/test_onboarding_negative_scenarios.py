@@ -2,7 +2,6 @@ import pytest
 from allure_commons._allure import step
 
 from gui.main_window import MainWindow
-from . import marks
 
 from constants import UserAccount
 from scripts.utils.generators import random_password_string
@@ -10,8 +9,9 @@ from constants.onboarding import OnboardingMessages
 from gui.screens.onboarding import ReturningLoginView
 from helpers.onboarding_helper import sign_out
 
-pytestmark = marks
 
+@pytest.mark.critical
+@pytest.mark.onboarding
 @pytest.mark.parametrize('error', [OnboardingMessages.PASSWORD_INCORRECT.value
                                    ])
 def test_login_with_wrong_password(main_screen: MainWindow, user_account, error: str):

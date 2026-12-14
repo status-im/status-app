@@ -110,7 +110,7 @@ claims its path:
    subsection, give its entry a `linkKey`.
 3. Add the path to the Android manifest.
 4. Add the name to the pinned list in `test/nim/navigation_links_test.nim`
-   and a row to `test/e2e/tests/test_deep_links.py`.
+   and a row to `test/e2e/tests/critical_tests_prs/test_navigation_links.py`.
 5. Add a row to the table above.
 
 When an internal id changes, change `target` in the table and keep `name`.
@@ -125,7 +125,8 @@ When an internal id changes, change `target` in the table and keep `name`.
 | `storybook/qmlTests/tests/tst_NavigationActionHandler.qml` | Actions and their availability |
 | `storybook/qmlTests/tests/tst_SettingsEntriesModel.qml` | Settings link keys |
 | `storybook/qmlTests/tests/tst_NavigationLinksAdaptor.qml` | The list of places for pickers |
-| `test/e2e/tests/test_deep_links.py` | In the running app: every navigation link; the community, channel, message, join request, profile and 1:1 chat links; an unknown link; a link received while logged out |
+| `test/e2e/tests/critical_tests_prs/test_navigation_links.py` | In the running app: every navigation link |
+| `test/e2e/tests/test_deep_links.py` | In the running app: the community, channel, message, join request, profile and 1:1 chat links; an unknown link; a link received while logged out |
 
 To try a link by hand while the app runs:
 
