@@ -95,6 +95,18 @@ class CommunityScreen(QObject):
     def create_channel(self, name: str, description: str, emoji: str = None):
         self.left_panel.open_create_channel_popup().create(name, description, emoji).save_create_button.click()
 
+    @allure.step('Wait until the open channel is {name!r}')
+    def wait_for_channel(self, name: str):
+        assert driver.wait_until(
+            lambda: self.tool_bar.channel_name == name,
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        ), f'Channel did not become {name!r}'
+
+    @allure.step('Open community channel {name!r}')
+    def open_channel(self, name: str):
+        self.left_panel.select_channel(name)
+        self.wait_for_channel(name)
+
     @allure.step('Edit channel')
     def edit_channel(self, channel, name: str, description: str, emoji: str = None):
         self.left_panel.select_channel(channel)

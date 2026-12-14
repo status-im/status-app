@@ -40,6 +40,16 @@ def open_link(aut: AUT, link: str, timeout_sec: int = 60) -> None:
     )
 
 
+@allure.step('Copy community, channel and message share links from a community')
+def copy_community_channel_message_links(community_screen, messages_screen, message_text: str) -> tuple[str, str, str]:
+    invite = community_screen.left_panel.open_add_members_popup()
+    community_link = invite.copy_community_link()
+    invite.close()
+    channel_link = community_screen.tool_bar.open_more_options_dropdown().copy_channel_link()
+    message_link = messages_screen.chat.find_message_by_text(message_text, 0).copy_link()
+    return community_link, channel_link, message_link
+
+
 @allure.step('Leave via the wallet, then open {link}')
 def open_from_wallet(aut: AUT, link: str) -> None:
     """Leaves the place a link leads to before opening it, so staying there cannot pass."""
