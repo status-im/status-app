@@ -25,9 +25,9 @@ Run it when the draft release notes and the store listing text exist. If they do
 
 | # | Task | What to notice |
 | --- | --- | --- |
-| 1 | Read the draft release notes together. For each claim about an existing feature, find it in the app. | Does the app do what the text says? Is the name in the text the name on the screen? |
-| 2 | Read the store listing text the same way. | As above. |
-| 3 | The tester takes the screenshots needed for launch. | Does any screen look unfinished or out of place for a public screenshot? |
+| 1 <!-- id:fyxx --> | Read the draft release notes together. For each claim about an existing feature, find it in the app. | Does the app do what the text says? Is the name in the text the name on the screen? |
+| 2 <!-- id:au7p --> | Read the store listing text the same way. | As above. |
+| 3 <!-- id:cd5v --> | The tester takes the screenshots needed for launch. | Does any screen look unfinished or out of place for a public screenshot? |
 
 Whether a mismatch between the release notes and the app changes the notes or holds the release is for the release owner to decide ([question 8](README.md#open-questions)).
 

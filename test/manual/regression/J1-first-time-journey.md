@@ -28,13 +28,13 @@ Do the tasks in order. You can stop at any time.
 
 | # | Task | What to notice |
 | --- | --- | --- |
-| 1 | Open the app and create a profile. When the app offers to show the recovery phrase, go through it once. | Is it clear what the app is? Is any word unexplained? Did you understand what the password and the recovery phrase are for, and what happens if you lose them? |
-| 2 | Find your own profile and give yourself a name and a picture. | Could you find it without help? |
-| 3 | Add the other person as a contact, using the code or link they send you. | Was it clear what to do with the code? Did you know when it had worked? |
-| 4 | Send the other person a message, an emoji and a photo. Reply to their answer. | Does it feel like other messengers you use? Was anything slow? |
-| 5 | Find and join the community the other person names. Post one message there. | Could you find it? Was it clear you had joined? |
-| 6 | Open the wallet. Say in your own words what you see. The other person sends you a small test amount: find where it arrived. | Do you understand what the numbers mean? Is anything alarming? Did the app tell you money arrived? |
-| 7 | Send the amount the other person names back to them. Read the last screen aloud before you confirm. | Did you know exactly what you were about to send, to whom, and what it would cost? |
+| 1 <!-- id:43a5 --> | Open the app and create a profile. When the app offers to show the recovery phrase, go through it once. | Is it clear what the app is? Is any word unexplained? Did you understand what the password and the recovery phrase are for, and what happens if you lose them? |
+| 2 <!-- id:m654 --> | Find your own profile and give yourself a name and a picture. | Could you find it without help? |
+| 3 <!-- id:vnj3 --> | Add the other person as a contact, using the code or link they send you. | Was it clear what to do with the code? Did you know when it had worked? |
+| 4 <!-- id:yb3s --> | Send the other person a message, an emoji and a photo. Reply to their answer. | Does it feel like other messengers you use? Was anything slow? |
+| 5 <!-- id:9rn7 --> | Find and join the community the other person names. Post one message there. | Could you find it? Was it clear you had joined? |
+| 6 <!-- id:acq8 --> | Open the wallet. Say in your own words what you see. The other person sends you a small test amount: find where it arrived. | Do you understand what the numbers mean? Is anything alarming? Did the app tell you money arrived? |
+| 7 <!-- id:477a --> | Send the amount the other person names back to them. Read the last screen aloud before you confirm. | Did you know exactly what you were about to send, to whom, and what it would cost? |
 
 ## At the end
 

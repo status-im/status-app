@@ -19,19 +19,19 @@
 
 | # | Do | Expect | If not |
 | --- | --- | --- | --- |
-| 1 | NEW sends `G4-01` to OLD in the 1:1 chat. | OLD shows it. NEW shows it as delivered. Record the delivery marks you see. | **NO-SHIP** if it never arrives |
-| 2 | OLD sends `G4-02` to NEW. | NEW shows it. | **NO-SHIP** if it never arrives |
-| 3 | NEW posts `G4-03` in the community. OLD posts `G4-04`. | Each side shows both. | **NO-SHIP** if either direction fails |
-| 4 | In the group chat, NEW posts `G4-05` and OLD posts `G4-06`. | Each side shows both. | **NO-SHIP** if either direction fails |
-| 5 | In the 1:1 chat, NEW sends `G4-RICH` with an emoji, a mention of OLD and a link. NEW sends one image. | OLD shows all of them readably. A 2.40-only feature may look plainer on OLD, but nothing is missing or broken. | File a bug |
-| 6 | In the 1:1 chat, NEW replies to `G4-02` with the text `G4-REPLY`, edits `G4-01` to read `G4-01 edited`, sends `G4-DEL` and then deletes it. | OLD shows the reply attached to `G4-02`, the text `G4-01 edited`, and no `G4-DEL`. | File a bug |
-| 7 | OLD reacts to `G4-01 edited`. NEW reacts to `G4-02`. | Both sides show both reactions. | File a bug |
-| 8 | Turn off the network on NEW for 5 minutes. OLD sends `G4-07` in the 1:1 chat and `G4-08` in the community. Turn the network on. | NEW receives both without a restart. | File a bug above the limit. **NO-SHIP** if they never arrive after a restart either |
-| 9 | The other way round: OLD offline for 5 minutes, NEW sends `G4-09` in the 1:1 chat and `G4-10` in the community. | OLD receives both. | As step 8 |
-| 10 | Mobile: put NEW in the background for 10 minutes with the screen off. Desktop: minimise the window for 10 minutes. OLD sends `G4-11` in the 1:1 chat. | NEW shows a notification. Opening it lands in the 1:1 chat. | File a bug |
-| 11 | Quit NEW. OLD sends `G4-12` in the 1:1 chat. Open NEW and log in. | `G4-12` is there. | File a bug |
-| 12 | The third profile sends a contact request to NEW. NEW accepts. The third profile sends `G4-13`. NEW answers `G4-14`. | The request arrives and both messages are delivered. | File a bug |
-| 13 | Count the messages on **both** devices, chat by chat, against the table below. | Each chat holds exactly the listed messages, once each, in this order. | File a bug for a duplicate or a wrong order. **NO-SHIP** for a missing message |
+| 1 <!-- id:wg49 --> | NEW sends `G4-01` to OLD in the 1:1 chat. | OLD shows it. NEW shows it as delivered. Record the delivery marks you see. | **NO-SHIP** if it never arrives |
+| 2 <!-- id:ab23 --> | OLD sends `G4-02` to NEW. | NEW shows it. | **NO-SHIP** if it never arrives |
+| 3 <!-- id:chxm --> | NEW posts `G4-03` in the community. OLD posts `G4-04`. | Each side shows both. | **NO-SHIP** if either direction fails |
+| 4 <!-- id:5a3a --> | In the group chat, NEW posts `G4-05` and OLD posts `G4-06`. | Each side shows both. | **NO-SHIP** if either direction fails |
+| 5 <!-- id:asmu --> | In the 1:1 chat, NEW sends `G4-RICH` with an emoji, a mention of OLD and a link. NEW sends one image. | OLD shows all of them readably. A 2.40-only feature may look plainer on OLD, but nothing is missing or broken. | File a bug |
+| 6 <!-- id:mpta --> | In the 1:1 chat, NEW replies to `G4-02` with the text `G4-REPLY`, edits `G4-01` to read `G4-01 edited`, sends `G4-DEL` and then deletes it. | OLD shows the reply attached to `G4-02`, the text `G4-01 edited`, and no `G4-DEL`. | File a bug |
+| 7 <!-- id:tmrb --> | OLD reacts to `G4-01 edited`. NEW reacts to `G4-02`. | Both sides show both reactions. | File a bug |
+| 8 <!-- id:u7pc --> | Turn off the network on NEW for 5 minutes. OLD sends `G4-07` in the 1:1 chat and `G4-08` in the community. Turn the network on. | NEW receives both without a restart. | File a bug above the limit. **NO-SHIP** if they never arrive after a restart either |
+| 9 <!-- id:bekp --> | The other way round: OLD offline for 5 minutes, NEW sends `G4-09` in the 1:1 chat and `G4-10` in the community. | OLD receives both. | As step 8 |
+| 10 <!-- id:9gsj --> | Mobile: put NEW in the background for 10 minutes with the screen off. Desktop: minimise the window for 10 minutes. OLD sends `G4-11` in the 1:1 chat. | NEW shows a notification. Opening it lands in the 1:1 chat. | File a bug |
+| 11 <!-- id:4x7u --> | Quit NEW. OLD sends `G4-12` in the 1:1 chat. Open NEW and log in. | `G4-12` is there. | File a bug |
+| 12 <!-- id:vj8r --> | The third profile sends a contact request to NEW. NEW accepts. The third profile sends `G4-13`. NEW answers `G4-14`. | The request arrives and both messages are delivered. | File a bug |
+| 13 <!-- id:7ham --> | Count the messages on **both** devices, chat by chat, against the table below. | Each chat holds exactly the listed messages, once each, in this order. | File a bug for a duplicate or a wrong order. **NO-SHIP** for a missing message |
 
 | Chat | Expected at step 13, in order |
 | --- | --- |

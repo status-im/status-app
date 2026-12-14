@@ -12,7 +12,7 @@ Status: DRAFT, written for 2.40 in December 2026 by QA with an AI assistant. Not
 | The development lead | [F](F-release-line-fixes.md) | Name a developer for the two checks in F |
 | QA | This page, then G1 to G4 | Complete the [preparation list](#needed-before-the-gate) |
 | From marketing, social or design | [J1](J1-first-time-journey.md) only | Your partner arranges the rest |
-| Writing or changing a test | [WRITING-TESTS.md](WRITING-TESTS.md) | Keep every step number; see [Changing these files](#changing-these-files) |
+| Writing or changing a test | [WRITING-TESTS.md](WRITING-TESTS.md) | Never edit a step's hidden ID; see [Changing these files](#changing-these-files) |
 
 ## Words used in these files
 
@@ -48,7 +48,7 @@ The pack uses the standard test words ([ISTQB Foundation syllabus 4.0.1](https:/
 | Requirement | One rule in a feature's spec | `SC-LOGIN-16` |
 | Regression test suite | This folder | |
 | Test case | A test with numbered steps, such as G1; the files below | `TC-G1` |
-| Test step | One step of a test case; it keeps its number for life | `TC-G1.14` |
+| Test step | One step of a test case; its number is its place in the table, and a hidden ID that never changes follows it ([rule 7](WRITING-TESTS.md)) | `TC-G1.14` |
 | Test charter | A mission for a timed exploratory session | `CH-W1` |
 | Test cycle | One round of testing on QA's test day site, such as the 2.40 regression | its short name |
 | Test run | One person, one test case or charter, one platform, one build | `RUN-128` |
@@ -235,7 +235,7 @@ Spec IDs such as `SC-LOGIN-16` name one requirement in the product specs that QA
 
 This folder is where the test cases live. QA's test day site reads them from here, so a change merged here is what testers see.
 
-- Follow [WRITING-TESTS.md](WRITING-TESTS.md). A step keeps its number for life: results and bugs refer to it, for example `TC-S1.7`.
-- Keep the step tables in the form `| # | Do | Expect | If not |`, and the words "Report privately" and "NO-SHIP" exactly as written: the site reads them.
+- Follow [WRITING-TESTS.md](WRITING-TESTS.md). Number the steps 1, 2, 3 in table order; each step also has a hidden ID, such as `<!-- id:k7qa -->` after its number, that never changes. After adding or copying rows, delete any copied ID and run `python3 add-step-ids.py`; `python3 add-step-ids.py --check` fails if a row has no ID or an ID is used twice. Bugs cite the step as `TC-S1.7` and quote it, because the number can change.
+- Keep the step tables in the form `| # | Do | Expect | If not |`, with each ID comment right after the step number, and the words "Report privately" and "NO-SHIP" exactly as written: the site reads them.
 - Never put a real recovery phrase, password, private key, funded address, or a description of an unfixed security problem in these files.
 - Each release starts from the last one. Change the version numbers, the "Checked against" sections and the open questions for the new release in one pull request.

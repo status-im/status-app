@@ -30,25 +30,25 @@ Needs an iPhone on the candidate and any second device.
 
 | # | Do | Expect | If not |
 | --- | --- | --- | --- |
-| 1 | The second device posts 20 numbered messages in a community channel within one minute. Paste them from a prepared list; typing 20 by hand in a minute is not reliable. | The iPhone shows all 20, in order. | **NO-SHIP**: before the fix, iOS dropped most community messages |
-| 2 | The community owner posts one message. | The iPhone shows it. | **NO-SHIP** |
-| 3 | Repeat step 1 with the iPhone app in the background, then open it. | All 20 appear. | File a bug |
+| 1 <!-- id:hacq --> | The second device posts 20 numbered messages in a community channel within one minute. Paste them from a prepared list; typing 20 by hand in a minute is not reliable. | The iPhone shows all 20, in order. | **NO-SHIP**: before the fix, iOS dropped most community messages |
+| 2 <!-- id:224u --> | The community owner posts one message. | The iPhone shows it. | **NO-SHIP** |
+| 3 <!-- id:d2us --> | Repeat step 1 with the iPhone app in the background, then open it. | All 20 appear. | File a bug |
 
 ## F2: Swap on iOS is in the state product intends (5 min)
 
 | # | Do | Expect | If not |
 | --- | --- | --- | --- |
-| 1 | On an iPhone on the candidate, look for swap in the wallet. | **Product must say which is intended, and why it was turned off on 23 October** ([question 7](README.md#open-questions)). 2.39.4 shipped with swap turned off on iOS. Master has it turned on. | Report the state found to the release owner the same day |
-| 2 | If swap is offered: open it and get a quote. Do not sign. | A quote appears. | File a bug |
+| 1 <!-- id:c585 --> | On an iPhone on the candidate, look for swap in the wallet. | **Product must say which is intended, and why it was turned off on 23 October** ([question 7](README.md#open-questions)). 2.39.4 shipped with swap turned off on iOS. Master has it turned on. | Report the state found to the release owner the same day |
+| 2 <!-- id:s9pd --> | If swap is offered: open it and get a quote. Do not sign. | A quote appears. | File a bug |
 
 ## F3: iOS resume, and browser zoom (10 min)
 
 | # | Do | Expect | If not |
 | --- | --- | --- | --- |
-| 1 | On an iPhone, put the app in the background for 10 minutes. Open it and tap at once. | The app responds within 2 seconds. No frozen screen. | File a bug and name #22919 |
-| 2 | Repeat after turning the network off and on while in the background. | As step 1. | File a bug |
-| 3 | In the browser on iOS, open a page and pinch to zoom the page. Then check the address bar and toolbar. | The page zooms. The app's own bars keep their size. | File a bug |
-| 4 | Open the news popup on any platform with a news item that has an image. | The whole image shows. | File a bug |
+| 1 <!-- id:bdxu --> | On an iPhone, put the app in the background for 10 minutes. Open it and tap at once. | The app responds within 2 seconds. No frozen screen. | File a bug and name #22919 |
+| 2 <!-- id:mtrk --> | Repeat after turning the network off and on while in the background. | As step 1. | File a bug |
+| 3 <!-- id:r48b --> | In the browser on iOS, open a page and pinch to zoom the page. Then check the address bar and toolbar. | The page zooms. The app's own bars keep their size. | File a bug |
+| 4 <!-- id:e93x --> | Open the news popup on any platform with a news item that has an image. | The whole image shows. | File a bug |
 
 ## Checked against
 
