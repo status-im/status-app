@@ -306,7 +306,7 @@ method isConnected*(self: AccessInterface): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onStatusUrlRequested*(self: AccessInterface, action: StatusUrlAction, communityId: string, chatId: string,
-  url: string, userId: string) {.base.} =
+  url: string, userId: string, communityName: string = "") {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method prepareAuthenticationModule*(self: AccessInterface) {.base.} =

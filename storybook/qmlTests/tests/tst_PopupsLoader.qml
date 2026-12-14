@@ -6,6 +6,7 @@ import utils
 import shared.stores as SharedStores
 
 import AppLayouts.stores as AppStores
+import AppLayouts.Communities.stores
 import AppLayouts.Profile.stores as ProfileStores
 
 import mainui.sectionLoaders
@@ -44,6 +45,16 @@ Item {
     SharedStores.NetworksStore { id: networksStoreMock }
 
     Component {
+        id: communitiesStoreComponent
+
+        CommunitiesStore {
+            property int communityFetchState: Constants.CommunityFetchState.Idle
+            property string communityFetchName: "Dream Comms"
+            property int communityFetchTimeoutSeconds: 60
+        }
+    }
+
+    Component {
         id: loaderComponent
 
         PopupsLoader {
@@ -60,6 +71,33 @@ Item {
     TestCase {
         name: "PopupsLoader"
         when: windowShown
+
+        function test_communityFetchLoadsPopupsOnFirstUse_data() {
+            return [
+                { tag: "startsAfterLoader", alreadyFetching: false },
+                { tag: "startsBeforeLoader", alreadyFetching: true }
+            ]
+        }
+
+        function test_communityFetchLoadsPopupsOnFirstUse(data) {
+            const store = createTemporaryObject(communitiesStoreComponent, root, {
+                communityFetchState: data.alreadyFetching
+                    ? Constants.CommunityFetchState.Fetching : Constants.CommunityFetchState.Idle
+            })
+            const loader = createTemporaryObject(loaderComponent, root, { communitiesStore: store })
+            if (!data.alreadyFetching) {
+                compare(loader.active, false)
+                store.communityFetchState = Constants.CommunityFetchState.Fetching
+            }
+
+            compare(loader.active, true)
+            tryVerify(() => loader.item?.communityFetchPopupComponent.instance?.opened ?? false)
+            compare(loader.item.communityFetchPopupComponent.instance.title, "Community - Dream Comms")
+
+            store.communityFetchState = Constants.CommunityFetchState.Idle
+            tryCompare(loader.item.communityFetchPopupComponent.instance, "visible", false)
+            loader.active = false
+        }
 
         // The share dialog reads the contacts and profile stores, which come with the session
         function test_shareProfileWaitsForTheStoresItReads() {

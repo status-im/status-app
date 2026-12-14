@@ -3965,6 +3965,14 @@ file format</source>
 <context>
     <name>CommunityFetchPopup</name>
     <message>
+        <source>Community - %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Community</source>
+        <translation type="unfinished">커뮤니티</translation>
+    </message>
+    <message>
         <source>Unable to fetch the community</source>
         <translation>커뮤니티를 가져올 수 없습니다</translation>
     </message>

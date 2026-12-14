@@ -44,6 +44,7 @@ QtObject {
     readonly property bool communityFetchInProgress: d.communityFetchInProgress
     readonly property bool communityFetchFailed: d.communityFetchFailed
     readonly property string communityFetchId: d.communityFetchId
+    readonly property string communityFetchName: d.communityFetchName
     readonly property string communityFetchChannelUuid: d.communityFetchChannelUuid
     // Guards against stale backend signals from previous fetch attempts.
     readonly property int communityFetchRequestId: d.communityFetchRequestId
@@ -58,6 +59,7 @@ QtObject {
         readonly property bool communityFetchInProgress: communityFetchState === Constants.CommunityFetchState.Fetching
         readonly property bool communityFetchFailed: communityFetchState === Constants.CommunityFetchState.Failed
         property string communityFetchId: ""
+        property string communityFetchName: ""
         property string communityFetchChannelUuid: ""
         property int communityFetchRequestId: -1
         property int communityFetchTimeoutSeconds: 0
@@ -150,12 +152,13 @@ QtObject {
     function retryCommunityFetch() {
         if(!root.communitiesModuleInst || !d.communityFetchId)
             return
-        root.communitiesModuleInst.retryCommunityFetch(d.communityFetchId, d.communityFetchChannelUuid)
+        root.communitiesModuleInst.retryCommunityFetch(d.communityFetchId, d.communityFetchChannelUuid, d.communityFetchName)
     }
 
     function clearCommunityFetchState() {
         d.communityFetchState = Constants.CommunityFetchState.Idle
         d.communityFetchId = ""
+        d.communityFetchName = ""
         d.communityFetchChannelUuid = ""
         d.communityFetchRequestId = -1
         d.communityFetchTimeoutSeconds = 0
@@ -336,12 +339,13 @@ QtObject {
     readonly property Connections communityFetchConnections: Connections {
         target: root.communitiesModuleInst
 
-        function onCommunityFetchStarted(communityId, channelUuid, requestId, timeoutSeconds) {
-            d.communityFetchState = Constants.CommunityFetchState.Fetching
+        function onCommunityFetchStarted(communityId, channelUuid, requestId, timeoutSeconds, communityName) {
             d.communityFetchId = communityId
+            d.communityFetchName = communityName
             d.communityFetchChannelUuid = channelUuid
             d.communityFetchRequestId = requestId
             d.communityFetchTimeoutSeconds = timeoutSeconds
+            d.communityFetchState = Constants.CommunityFetchState.Fetching
         }
 
         function onCommunityFetchCompleted(communityId, requestId) {

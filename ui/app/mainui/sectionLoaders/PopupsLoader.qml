@@ -68,6 +68,16 @@ Loader {
 
         property var pending: []
         property bool sourceSet: false
+        readonly property bool communityFetchNeedsPopup: (root.communitiesStore?.communityFetchState
+            ?? Constants.CommunityFetchState.Idle) !== Constants.CommunityFetchState.Idle
+
+        onCommunityFetchNeedsPopupChanged: {
+            if (!communityFetchNeedsPopup)
+                return
+
+            root.active = true
+            root.loadSection()
+        }
 
         // The share dialog reads both stores, which come with the session
         readonly property bool canShareProfile: !!root.contactsStore && !!root.profileStore
