@@ -159,7 +159,21 @@ Loader {
 
     onLoaded: d.flushPending()
 
+    readonly property bool communityFetchPending:
+        (root.communitiesStore?.communityFetchState ?? Constants.CommunityFetchState.Idle)
+        !== Constants.CommunityFetchState.Idle
+
+    onCommunityFetchPendingChanged: root.loadForCommunityFetch()
+
+    function loadForCommunityFetch() {
+        if (!root.communityFetchPending || root.active)
+            return
+        root.active = true
+        root.loadSection()
+    }
+
     Component.onCompleted: {
+        root.loadForCommunityFetch()
         Qt.callLater(() => QmlCompiler.precompile(QmlCompiler.popupsUrl))
     }
 

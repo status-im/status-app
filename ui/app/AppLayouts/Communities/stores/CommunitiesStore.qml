@@ -150,9 +150,9 @@ QtObject {
     }
 
     function retryCommunityFetch() {
-        if(!root.communitiesModuleInst || !d.communityFetchId)
+        if(!root.communitiesModuleInst || !d.communityFetchFailed)
             return
-        root.communitiesModuleInst.retryCommunityFetch(d.communityFetchId, d.communityFetchChannelUuid, d.communityFetchName)
+        root.communitiesModuleInst.retryCommunityFetch()
     }
 
     function clearCommunityFetchState() {
@@ -162,10 +162,6 @@ QtObject {
         d.communityFetchChannelUuid = ""
         d.communityFetchRequestId = -1
         d.communityFetchTimeoutSeconds = 0
-    }
-
-    function clearCommunityFetchFailure() {
-        root.clearCommunityFetchState()
     }
 
     property var communitiesList: communitiesModuleInst.model

@@ -10,6 +10,7 @@ import AppLayouts.Communities.popups
 import AppLayouts.Communities.stores
 import AppLayouts.Profile.stores as ProfileStores
 import mainui
+import mainui.sectionLoaders
 import shared.stores
 import Storybook.Testing
 import utils
@@ -90,7 +91,11 @@ Item {
     Component {
         id: popupsWithFetchComponent
 
-        Popups {
+        PopupsLoader {
+            id: loader
+
+            property int initialFetchState: Constants.CommunityFetchState.Fetching
+
             popupParent: root
             keychain: Keychain {}
             secureStorage: SecureStorage {}
@@ -99,7 +104,7 @@ Item {
             communityTokensStore: CommunityTokensStore {}
             networksStore: NetworksStore {}
             communitiesStore: CommunitiesStore {
-                property int communityFetchState: Constants.CommunityFetchState.Fetching
+                property int communityFetchState: loader.initialFetchState
                 property string communityFetchName: "Example Community"
                 property int communityFetchTimeoutSeconds: 30
 
@@ -148,10 +153,11 @@ Item {
                 signal communityFetchFailed(string communityId, int requestId)
                 signal communityFetchCompleted(string communityId, int requestId)
                 signal communityFetchCancelled(string communityId, int requestId)
-                signal retryCommunityFetch(string communityId, string channelUuid, string communityName)
+                signal retryCommunityFetch()
 
-                onRetryCommunityFetch: (communityId, channelUuid, communityName) =>
-                    retryPopup.backend.communityFetchStarted(communityId, channelUuid, 2, 60, communityName)
+                onRetryCommunityFetch:
+                    retryPopup.backend.communityFetchStarted(store.communityFetchId, store.communityFetchChannelUuid,
+                                                             2, 60, store.communityFetchName)
             }
 
             QtObject {
@@ -214,7 +220,7 @@ Item {
         name: "CommunityFetchRetry"
         when: windowShown
 
-        function test_forwardsCommunityDetails() {
+        function test_retryKeepsCommunityDetails() {
             const popup = createTemporaryObject(retryPopupComponent, root)
             verify(popup)
             const retrySpy = createTemporaryObject(signalSpyComponent, root,
@@ -233,7 +239,7 @@ Item {
             mouseClick(retryButton)
 
             compare(retrySpy.count, 1)
-            compare(Array.from(retrySpy.signalArguments[0]), [communityId, channelUuid, communityName])
+            compare(retrySpy.signalArguments[0].length, 0)
             compare(popup.state, Constants.CommunityFetchState.Fetching)
             compare(popup.title, "Community - " + communityName)
             popup.close()
@@ -267,10 +273,26 @@ Item {
             tryVerify(() => watched === null)
         }
 
-        function test_communityFetchInProgressBeforeLoadShowsTheDialog() {
-            const popups = createTemporaryObject(popupsWithFetchComponent, root)
+        function test_communityFetchLoadsPopupsAndShowsTheDialog_data() {
+            return [
+                { tag: "fetch starts while inactive", fetchingAtCreation: false },
+                { tag: "fetch already in progress", fetchingAtCreation: true }
+            ]
+        }
 
-            tryVerify(() => popups.communityFetchPopupComponent.instance?.opened ?? false)
+        function test_communityFetchLoadsPopupsAndShowsTheDialog(data) {
+            const loader = createTemporaryObject(popupsWithFetchComponent, root, {
+                initialFetchState: data.fetchingAtCreation
+                    ? Constants.CommunityFetchState.Fetching : Constants.CommunityFetchState.Idle
+            })
+
+            if (!data.fetchingAtCreation) {
+                compare(loader.status, Loader.Null)
+                loader.communitiesStore.communityFetchState = Constants.CommunityFetchState.Fetching
+            }
+            tryVerify(() => loader.item?.communityFetchPopupComponent.instance?.opened ?? false)
+
+            const popups = loader.item
             const popup = popups.communityFetchPopupComponent.instance
             compare(popup.title, "Community - Example Community")
             verifyCommunityFetchTitleElision(popups.communitiesStore, popup)
@@ -305,9 +327,10 @@ Item {
             const window = createTemporaryObject(portraitWindowComponent, root)
             window.show()
             window.contentItem.Overlay.overlay.SafeArea.additionalMargins.bottom = 24
-            const popups = createTemporaryObject(popupsWithFetchComponent, window.contentItem,
+            const loader = createTemporaryObject(popupsWithFetchComponent, window.contentItem,
                                                  { popupParent: window.contentItem })
-            tryVerify(() => popups.communityFetchPopupComponent.instance?.opened ?? false)
+            tryVerify(() => loader.item?.communityFetchPopupComponent.instance?.opened ?? false)
+            const popups = loader.item
             const popup = popups.communityFetchPopupComponent.instance
             verifyCommunityFetchTitleElision(popups.communitiesStore, popup)
             verifyCommunityFetchContentSpacing(popup, 360, 340, 132)

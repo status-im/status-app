@@ -12,6 +12,6 @@ CommunityFetchPopup {
 
     onCancelRequested: root.communitiesStore.cancelPendingCommunityFetch()
     onTimeoutRequested: root.communitiesStore.timeoutPendingCommunityFetch()
-    onDismissFailedRequested: root.communitiesStore.clearCommunityFetchFailure()
+    onDismissFailedRequested: root.communitiesStore.cancelPendingCommunityFetch()
     onRetryRequested: root.communitiesStore.retryCommunityFetch()
 }

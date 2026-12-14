@@ -1974,7 +1974,7 @@ proc activateThreadDeepLink[T](self: Module[T], statusDeepLink: string) =
     warn "Unable to resolve thread deep link"
     self.view.showToastThreadLinkFailed()
 
-proc activateMessageDeepLink[T](self: Module[T], statusDeepLink: string) =
+method activateMessageDeepLink*[T](self: Module[T], statusDeepLink: string) =
   let data = self.sharedUrlsModule.parseMessageUrl(statusDeepLink)
   if data.chatId.len == 0 or data.messageId.len == 0:
     self.view.showToastLinkFailed()
@@ -1983,6 +1983,9 @@ proc activateMessageDeepLink[T](self: Module[T], statusDeepLink: string) =
   var sectionId = singletonInstance.userProfile.getPubKey()
   if data.communityId.len > 0:
     sectionId = data.communityId
+    if sectionId notin self.chatSectionModules and self.controller.getCommunityById(sectionId).id == "":
+      self.communitiesModule.startPendingCommunityFetch(sectionId, channelUuid = "", messageLink = statusDeepLink)
+      return
 
   if self.getActiveSectionId() != sectionId:
     self.setActiveSectionById(sectionId)
