@@ -69,7 +69,8 @@ Threads are checked in a 1:1 chat, a group, and a community channel.
 - **Send 1 STT** (a test token) on Sepolia. History shows it.
 - **Send an NFT** on Arbitrum Sepolia or Optimism Sepolia. History shows it.
 - **Buy an ENS name** in Settings. The name registers and History shows the purchase on Sepolia.
-- **Swap and bridge are written but not running.** Both are skipped until a Relay API key for the newer endpoints is in place. Intended flows: a tiny ETH to WETH swap on Base Sepolia, and a tiny bridge from Base Sepolia to Sepolia.
+- **Swap ETH to WETH** on Base Sepolia, a tiny amount. History shows the swap.
+- **Bridge ETH** from Base Sepolia to Sepolia, a tiny amount. History shows the bridge on Base Sepolia.
 
 ## Browser, links, and settings
 
