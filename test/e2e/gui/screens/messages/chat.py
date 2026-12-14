@@ -470,6 +470,7 @@ class ChatMessagesView(QObject):
         self._message_field = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
         self._emoji_button = Button(messaging_names.mainWindow_statusChatInputEmojiButton_StatusFlatRoundButton)
         self._token_button = Button(messaging_names.mainWindow_statusChatInputTokenButton)
+        self._thread_button = Button(messaging_names.mainWindow_statusChatInputThreadButton)
         self._payment_request_preview = QObject(messaging_names.paymentRequestMiniCard)
         self._image_button = Button(messaging_names.mainWindow_imageBtn_StatusFlatRoundButton)
         self._link_preview_title = QObject(messaging_names.mainWindow_linkPreviewTitleText_StatusBaseText)
@@ -546,6 +547,14 @@ class ChatMessagesView(QObject):
     def open_payment_request_modal(self) -> PaymentRequestPopup:
         self._token_button.click()
         return PaymentRequestPopup().wait_until_appears()
+
+    @allure.step('Start a new thread from the composer')
+    def start_new_thread_from_composer(self):
+        self._thread_button.wait_until_appears().click()
+        assert driver.wait_until(
+            lambda: self._thread_button.is_checked,
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        ), 'Thread toggle did not turn on'
 
     @allure.step('Wait for payment request preview in composer')
     def wait_for_payment_request_preview(self) -> QObject:

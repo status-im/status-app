@@ -88,6 +88,7 @@ add_remove_from_group_StatusMenuItem = {"container": mainWindow_Overlay, "enable
 inputScrollView_messageInputField_TextArea = {"container": mainWindow_inputScrollView_StatusScrollView, "objectName": "messageInputField", "type": "TextArea", "visible": True}
 mainWindow_statusChatInputEmojiButton_StatusFlatRoundButton = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputEmojiButton", "type": "ChatIcon", "visible": True}
 mainWindow_statusChatInputTokenButton = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputTokenButton", "type": "ChatIcon", "visible": True}
+mainWindow_statusChatInputThreadButton = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputThreadButton", "type": "ChatIcon", "visible": True}
 paymentRequestMiniCard = {"container": statusDesktop_mainWindow, "objectName": "paymentRequestMiniCard", "type": "PaymentRequestMiniCardDelegate", "visible": True}
 paymentRequestCard = {"container": statusDesktop_mainWindow, "objectName": "PaymentRequestDelegate_0", "type": "PaymentRequestCardDelegate", "visible": True}
 paymentRequestAmountField = {"container": statusDesktop_mainWindow_overlay, "objectName": "amountToSend_textField", "type": "StatusTextField", "visible": True}
