@@ -127,3 +127,20 @@ suite "utils tests":
 
     # Test invalid characters (using 'I', 'O', 'l' which are not in the charset)
     check utils.isCompressedPubKey("zQ3sh123456789ABCDEFGHjkmnpqrstuvwxyzabcdeIO") == false
+
+  test "generateQRCodeSVG - sets explicit width and height scaled from viewBox":
+    let svg = utils.generateQRCodeSVG("https://status.app/u/test", 2)
+    check svg.contains("viewBox=\"0 0 ")
+    let vbStart = svg.find("viewBox=\"0 0 ") + len("viewBox=\"0 0 ")
+    let vbEnd = svg.find(' ', vbStart)
+    let viewBoxSize = parseInt(svg[vbStart ..< vbEnd])
+    check viewBoxSize > 0
+    let expectedPx = viewBoxSize * 12
+    check svg.contains("width=\"" & $expectedPx & "\" height=\"" & $expectedPx & "\"")
+    check expectedPx mod 4 == 0
+
+  test "qrCode - returns UTF-8 SVG data URI with explicit dimensions":
+    let uri = utils.qrCode("https://status.app/u/test")
+    check uri.startsWith("data:image/svg+xml;utf8,")
+    check uri.contains("width=\"")
+    check uri.contains("height=\"")
