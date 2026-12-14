@@ -141,7 +141,6 @@ class Message:
         self.link_preview_title_object: typing.Optional[QObject] = None
         self._image_message: typing.Optional[QObject] = None
         self.banner_image: typing.Optional[QObject] = None
-        self._go_to_community_button: typing.Optional[Button] = None
         self._community_invitation: dict = {}
 
     @property
@@ -213,10 +212,6 @@ class Message:
                                 self._image_message = child
                             case 'bannerImage':
                                 self.banner_image = QObject(real_name=child)
-                            case 'joinBtn':
-                                self._go_to_community_button = Button(
-                                    real_name=child
-                                )
                 except (AttributeError, RuntimeError, LookupError):
                     # Skip children that can't be accessed safely
                     continue
@@ -257,41 +252,6 @@ class Message:
             raise LookupError(f'Message text bubble was not found for link {href!r}')
         text_bubble.messageLinkActivated(href)
 
-    def _find_go_to_community_button(self) -> typing.Optional[Button]:
-        self._ensure_ui_parsed()
-        if self._go_to_community_button is not None:
-            return self._go_to_community_button
-        try:
-            for child in walk_children(self.object, self._UI_PARSE_DEPTH):
-                if str(getattr(child, 'text', '')) == 'Go to Community':
-                    return Button(real_name=child)
-        except (RuntimeError, AttributeError, LookupError):
-            pass
-        return None
-
-    def _go_to_community_button_ready(self, button: Button) -> bool:
-        try:
-            obj = button.object
-            if not bool(getattr(obj, 'visible', False)):
-                return False
-            if bool(getattr(obj, 'loading', False)):
-                return False
-            return True
-        except (RuntimeError, AttributeError, LookupError):
-            return False
-
-    def _click_go_to_community_button(self) -> bool:
-        button = self._find_go_to_community_button()
-        if button is None:
-            return False
-        if not driver.wait_until(
-            lambda: self._go_to_community_button_ready(button),
-            configs.timeouts.COMMUNITY_LOAD_TIMEOUT_MSEC,
-        ):
-            return False
-        button.click()
-        return True
-
     @allure.step('Open community invitation')
     def open_community_invitation(
             self,
@@ -304,9 +264,6 @@ class Message:
                 f'expected={expected_link.strip()!r}, actual={community_link!r}'
             )
 
-        if self._click_go_to_community_button():
-            return CommunityScreen().wait_for_content_loaded()
-
         href = expected_link.strip() if expected_link else community_link
         if href is not None:
             self.activate_link(href)
@@ -314,14 +271,17 @@ class Message:
             self.delegate_button.click()
         else:
             raise LookupError(
-                'Community invitation has neither a card button, a link, nor a clickable delegate'
+                'Community invitation has neither a link nor a clickable delegate'
             )
 
         return CommunityScreen().wait_for_content_loaded()
 
+    @allure.step('Open banned community invitation')
     def open_banned_community_invitation(self):
-        driver.wait_until(lambda: self.delegate_button.is_visible, configs.timeouts.UI_LOAD_TIMEOUT_MSEC)
-        self.delegate_button.click()
+        href = self.community_link
+        if href is None:
+            raise LookupError('Banned community invitation has no link')
+        self.activate_link(href)
         return BannedCommunityScreen().wait_until_appears()
 
     @allure.step('Thread card is shown under message')
