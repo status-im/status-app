@@ -8,7 +8,9 @@ import StatusQ.Core.Utils as StatusQUtils
 
 import Storybook
 import Models
+import Mocks
 
+import AppLayouts.Communities.controls
 import AppLayouts.Communities.popups
 import AppLayouts.Communities.stores as CommunitiesStores
 
@@ -76,6 +78,7 @@ SplitView {
                 isEdit: ctrlIsEdit.checked
                 isDeleteable: isDeleteableCheckBox.checked
                 isDiscordImport: isDiscordCheckBox.checked
+                ensCommunityPermissionsEnabled: true
                 chatId: isEdit ? "_general" : ""
                 channelName: isEdit ? "general" : ""
                 channelDescription: isEdit ? "general discussion" : ""
@@ -84,11 +87,16 @@ SplitView {
                     readonly property string name: "test-1"
                     readonly property string image: ModelsData.icons.superRare
                     readonly property string color: dialog.isEdit ? "#4360DF" : "green"
-                    readonly property int memberRole: 0
+                    readonly property int memberRole: Constants.memberRole.owner
                 }
                 assetsModel: AssetsModel {}
                 channelsModel: ChannelsModel {}
                 collectiblesModel: CollectiblesModel {}
+                tokensStore: TokensStoreMock {
+                    function getTokenByKeyOrGroupKeyFromAllTokens(key) {
+                        return {}
+                    }
+                }
                 
                 permissionsModel: ListModel {
                     function belongsToChat(permissionId, chatId) {
@@ -96,8 +104,72 @@ SplitView {
                     }
 
                     Component.onCompleted: {
-                        if (dialog.isEdit)
-                            append(PermissionsModel.channelsOnlyPermissionsModelData)
+                        if (dialog.isEdit) {
+                            append({
+                                id: "read-snt",
+                                key: "read-snt",
+                                holdingsListModel: [{
+                                    key: "1-0x744d70fdbe2ba4cf95131626614a1763df805b9e",
+                                    type: Constants.TokenType.ERC20,
+                                    symbol: "SNT",
+                                    shortName: "SNT",
+                                    name: "Status",
+                                    amount: "10000000000000000000",
+                                    decimals: 18,
+                                    available: true
+                                },
+                                {
+                                    key: "Kitty6",
+                                    type: Constants.TokenType.ERC721,
+                                    amount: "50.25",
+                                    symbol: "KTT",
+                                    shortName: "KTT",
+                                    name: "Kitty 6",
+                                    decimals: 0,
+                                    available: true
+                                }],
+                                channelsListModel: [{
+                                    key: "_general",
+                                    channelName: "general"
+                                }],
+                                permissionType: PermissionTypes.Type.Read,
+                                permissionState: PermissionTypes.State.Approved,
+                                isPrivate: false,
+                                tokenCriteriaMet: true
+                            })
+                            append({
+                                id: "view-and-post-ens-dai",
+                                key: "view-and-post-ens-dai",
+                                holdingsListModel: [{
+                                    key: "*.eth",
+                                    type: Constants.TokenType.ENS,
+                                    symbol: "",
+                                    shortName: "",
+                                    name: "",
+                                    amount: "1",
+                                    decimals: 0,
+                                    available: true
+                                },
+                                {
+                                    key: "1-0x6b175474e89094c44da98b954eedeac495271d0f",
+                                    type: Constants.TokenType.ERC20,
+                                    symbol: "DAI",
+                                    shortName: "DAI",
+                                    name: "Dai Stablecoin",
+                                    amount: "25000000000000000000",
+                                    decimals: 18,
+                                    available: true
+                                }],
+                                channelsListModel: [{
+                                    key: "_general",
+                                    channelName: "general"
+                                }],
+                                permissionType: PermissionTypes.Type.ViewAndPost,
+                                permissionState: PermissionTypes.State.Approved,
+                                isPrivate: false,
+                                tokenCriteriaMet: false
+                            })
+                        }
                     }
                 }
 
@@ -180,6 +252,18 @@ SplitView {
                 }
 
                 onDeleteCommunityChannel: logs.logEvent("onDeleteCommunityChannel")
+
+                onAddPermissions: (permissions) => {
+                    logs.logEvent("onAddPermissions", ["permissions"], [JSON.stringify(permissions)])
+                }
+
+                onEditPermissions: (permissions) => {
+                    logs.logEvent("onEditPermissions", ["permissions"], [JSON.stringify(permissions)])
+                }
+
+                onRemovePermissions: (permissions) => {
+                    logs.logEvent("onRemovePermissions", ["permissions"], [JSON.stringify(permissions)])
+                }
             }
         }
     }

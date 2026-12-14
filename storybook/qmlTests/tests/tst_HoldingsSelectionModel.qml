@@ -224,5 +224,23 @@ Item {
             compare(holdings.get(0).text, "10,000,000,000,000,000,000 " + root.sntTokenKey)
             compare(holdings.get(0).imageSource, Assets.png(Constants.defaultTokenIcon))
         }
+
+        function test_unmatchedErc721WithEmptyAllTokensLookupFallsBackToCriterionAndDefaultIcon() {
+            const collectibleCriteria = Qt.createQmlObject(
+                "import QtQuick; ListModel {}", root)
+            collectibleCriteria.append({
+                type: Constants.TokenType.ERC721, key: "1-0xdeadbeef",
+                amount: "2", symbol: "KTT", shortName: "KTT", name: "Kitty 6", decimals: 0
+            })
+            const holdings = createTemporaryObject(holdingsComponent, root, {
+                sourceModel: collectibleCriteria, assetsModel: walletGroupRows,
+                getTokenByKeyOrGroupKeyFromAllTokens: key => ({})
+            })
+            verify(holdings)
+
+            compare(holdings.get(0).text, "2 KTT")
+            compare(holdings.get(0).imageSource, Assets.png(Constants.defaultTokenIcon))
+            collectibleCriteria.destroy()
+        }
     }
 }
