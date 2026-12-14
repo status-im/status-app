@@ -174,9 +174,8 @@ QtObject {
         }
 
         Component.onCompleted: {
-            // It's requested from many nested places, so as a workaround we use
-            // Global to shorten the path via global signal.
-            Global.sendToRecipientRequested.connect(sendToRecipient)
+            // sendToRecipientRequested is connected on HandlersManagerLoader,
+            // which queues the call when this handler is not loaded yet.
             root.rootStore.ensNameResolved.connect(ensNameResolved)
         }
     }
