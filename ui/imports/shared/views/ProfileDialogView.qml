@@ -532,11 +532,4 @@ Pane {
             }
         }
     }
-
-    // clip to the background's corners: computed by the shader on the
-    // view's layer, with no second layer for a mask
-    layer.enabled: !root.readOnly // profile preview has its own layer.effect
-    layer.effect: StatusRoundedCornersEffect {
-        radius: background.radius
-    }
 }
