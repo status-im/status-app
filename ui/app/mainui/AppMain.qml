@@ -1160,6 +1160,8 @@ Item {
         }
 
         readonly property int activeSectionType: appMain.rootStore.activeSectionType
+        readonly property bool messengerChatVisible: activeSectionType === Constants.appSection.chat &&
+                                                     personalChatLayoutLoader.messengerChatVisible
         // Deferred backend work (first-time section model builds) waits for
         // the section-switch transition: notify once the navbar slide settles,
         // or right away when the switch runs without one
@@ -1259,15 +1261,19 @@ Item {
             Qt.callLater(() => browserLayoutContainer.openUrlInNewTab(link))
         }
 
-        function maybeDisplayEnablePushNotificationsPopup() {
-            loginPopupsQueue.schedule("enablePushNotifications",
-                                      () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup())
+        function schedulePushNotificationsPrompt() {
+            popupRequestsHandler.invoke(() => {
+                loginPopupsQueue.schedule("enablePushNotifications",
+                                          () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup(),
+                                          true, true)
+            })
         }
 
         function scheduleMessageBackupPrompt(trigger, profileKey) {
             if (!trigger || messageBackupPromptTriggerLoader.item !== trigger || d.myPublicKey !== profileKey)
                 return
 
+            pushNotificationsPromptTriggerLoader.item?.recordCompetingPrompt()
             popupRequestsHandler.invoke(() => {
                 if (messageBackupPromptTriggerLoader.item !== trigger || d.myPublicKey !== profileKey)
                     return
@@ -1299,6 +1305,9 @@ Item {
         category: "AppMainLocalSettings_%1".arg(d.myPublicKey)
         property bool enableMessageBackupPopupSeen: false
         property int messageBackupVisitCount: 0
+        property bool enablePushNotificationsFreshInstallSeen
+        property bool enablePushNotificationsDontAskAgain
+        property string enablePushNotificationsLastShownVersion
         property var whitelistedUnfurledDomains: []
         property string skinColor  // a name, not a `#rrggbb` value
         property int theme: ThemeUtils.Style.System
@@ -1414,6 +1423,7 @@ Item {
 
         popupParent: appMain
         messageBackupSettings: appMainLocalSettings
+        pushNotificationsSettings: appMainLocalSettings
 
         // Stores:
         rootStore: appMain.rootStore
@@ -1437,11 +1447,6 @@ Item {
         secureStorage: appMain.secureStorage
         notificationsStore: appMain.notificationsStore
         devicesStore: appMain.devicesStore
-
-        Component.onCompleted: {
-            if (appMain.mainReady)
-                Qt.callLater(d.maybeDisplayEnablePushNotificationsPopup)
-        }
     }
 
     NavigationActionHandler {
@@ -1480,8 +1485,6 @@ Item {
 
         function onMainReadyChanged() {
             if (appMain.mainReady) {
-                d.maybeDisplayEnablePushNotificationsPopup()
-
                 Backpressure.debounce(appMain, 50, function() {
                     d.screen = appMain.Window.window.screen.name
                     d.nativeWindowDpr = SystemUtils.nativeDpr(appMain.Window.window)
@@ -3082,16 +3085,39 @@ Item {
             sectionId: appMain.rootStore.activeSectionId
             sectionType: d.activeSectionType
             freshProfile: localAccountSettings.freshProfile
-            messengerChatVisible: d.activeSectionType === Constants.appSection.chat &&
-                                  personalChatLayoutLoader.messengerChatVisible
+            messengerChatVisible: d.messengerChatVisible
             onPromptRequested: Qt.callLater(d.scheduleMessageBackupPrompt, backupPromptTrigger, d.myPublicKey)
         }
     }
 
+    Loader {
+        id: pushNotificationsPromptTriggerLoader
+
+        active: SQUtils.Utils.isMobile && appMain.mainReady && !!d.myPublicKey
+
+        sourceComponent: PushNotificationsPromptTrigger {
+            settings: appMainLocalSettings
+            sessionReady: appMain.mainReady
+            freshProfile: localAccountSettings.freshProfile
+            currentMinorVersion: Utils.minorVersion(appMain.aboutStore?.getCurrentVersion() ?? "")
+            chatViewOpen: d.messengerChatVisible
+            notificationsEnabled: {
+                const settings = appMain.notificationsStore?.notificationsSettings
+                if (!settings)
+                    return false
+                return SQUtils.Utils.isIOS ? settings.remotePushNotificationsEnabled
+                                           : settings.notifSettingAllowNotifications
+            }
+            permissionGranted: PushNotifications.status === PushNotifications.Granted
+            onPromptRequested: d.schedulePushNotificationsPrompt()
+        }
+    }
+
     Connections {
-        target: messageBackupPromptTriggerLoader.item ? appMain.communitiesStore : null
+        target: appMain.communitiesStore
 
         function onCommunityJoinRequestSubmitted(communityId: string) {
+            pushNotificationsPromptTriggerLoader.item?.recordCommunityJoinRequest()
             messageBackupPromptTriggerLoader.item?.recordSuccessfulCommunityRequest()
         }
     }

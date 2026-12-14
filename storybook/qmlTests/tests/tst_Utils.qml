@@ -369,4 +369,60 @@ Item {
             compare(Utils.bareStatusUrls(segments("See " + profile + " " + profile)), [profile])
         }
     }
+
+    TestCase {
+        name: "Utils_minorVersion"
+
+        function test_minorVersion_data() {
+            return [
+                { tag: "plain", version: "2.38.1", expected: "2.38" },
+                { tag: "v prefix", version: "v2.40.0", expected: "2.40" },
+                { tag: "suffix", version: "2.41.0-rc.1", expected: "2.41" },
+                { tag: "empty", version: "", expected: "" },
+                { tag: "garbage", version: "dev", expected: "" },
+            ]
+        }
+
+        function test_minorVersion(data) {
+            compare(Utils.minorVersion(data.version), data.expected)
+        }
+
+        function test_isAtLeastMinorVersion_data() {
+            return [
+                { tag: "equal", version: "2.38", minimum: "2.38", expected: true },
+                { tag: "newer minor", version: "2.40", minimum: "2.38", expected: true },
+                { tag: "newer major", version: "3.0", minimum: "2.38", expected: true },
+                { tag: "older minor", version: "2.37", minimum: "2.38", expected: false },
+                { tag: "malformed", version: "", minimum: "2.38", expected: false },
+            ]
+        }
+
+        function test_isAtLeastMinorVersion(data) {
+            compare(Utils.isAtLeastMinorVersion(data.version, data.minimum), data.expected)
+        }
+
+        function test_pushNotificationsPromptDue_data() {
+            return [
+                { tag: "first ask", seen: false, version: "2.40", expected: true },
+                { tag: "first ask, unknown version", seen: false, version: "", expected: true },
+                { tag: "first ask, enabled and granted", seen: false, enabled: true, granted: true, expected: false },
+                { tag: "new minor", seen: true, lastShown: "2.39", version: "2.40", expected: true },
+                { tag: "same minor", seen: true, lastShown: "2.40", version: "2.40", expected: false },
+                { tag: "new minor, in-app on", seen: true, lastShown: "2.39", version: "2.40", enabled: true, expected: false },
+                { tag: "new minor, don't ask again", seen: true, lastShown: "2.39", version: "2.40", dontAsk: true, expected: false },
+                { tag: "below 2.38", seen: true, lastShown: "2.36", version: "2.37", expected: false },
+                { tag: "unknown version", seen: true, lastShown: "2.39", version: "", expected: false },
+            ]
+        }
+
+        function test_pushNotificationsPromptDue(data) {
+            const settings = {
+                enablePushNotificationsFreshInstallSeen: data.seen,
+                enablePushNotificationsDontAskAgain: !!data.dontAsk,
+                enablePushNotificationsLastShownVersion: data.lastShown ?? ""
+            }
+            compare(Utils.pushNotificationsPromptDue(settings, data.version ?? "2.40",
+                                                     !!data.enabled, !!data.granted), data.expected)
+        }
+    }
 }
