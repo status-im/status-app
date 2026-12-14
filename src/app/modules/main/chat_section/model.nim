@@ -544,9 +544,10 @@ QtObject:
     if hidePolicyChanged:
       for ind, item in self.items:
         if item.isThread and item.parentChatId == id:
+          let wasHidden = self.itemShouldBeHiddenBecauseNotPermitted(item)
           updateRolesAndNotify:
             updateRoleWithValue(hideIfPermissionsNotMet, hideIfPermissionsNotMet)
-            if roles.len > 0:
+            if wasHidden != self.itemShouldBeHiddenBecauseNotPermitted(self.items[ind]):
               roles.add(ModelRole.ShouldBeHiddenBecausePermissionsAreNotMet.int)
 
     if rolesChanged:

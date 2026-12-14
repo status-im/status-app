@@ -189,28 +189,41 @@ suite "updating chat items":
     let parent = createTestChatItem("channel")
     let thread = createTestChatItem("thread", isThread = true, parentChatId = parent.id)
     let unrelatedThread = createTestChatItem("other-thread", isThread = true, parentChatId = "other-channel")
-    model.setData(@[parent, thread, unrelatedThread])
+    let viewableThread = createTestChatItem("viewable-thread", isThread = true, parentChatId = parent.id)
+    model.setData(@[parent, thread, viewableThread, unrelatedThread])
     discard model.changeCanPostValues(parent.id, false, false, false, false)
+    viewableThread.canView = true
 
     var visibilityRole: cint
+    var hidePolicyRole: cint
     for role, name in model.roleNames():
       if name == "shouldBeHiddenBecausePermissionsAreNotMet":
         visibilityRole = role.cint
+      if name == "hideIfPermissionsNotMet":
+        hidePolicyRole = role.cint
     require visibilityRole != 0
+    require hidePolicyRole != 0
     let qtModel = gen_qabstractitemmodel_types.QAbstractItemModel(h: model.vptr, owned: false)
-    var visibilityUpdates = 0
+    var visibilityRows, hidePolicyRows: seq[int]
     gen_qabstractitemmodel.onDataChanged(qtModel,
       proc(topLeft, bottomRight: gen_qabstractitemmodel_types.QModelIndex, roles: openArray[cint]) =
         if visibilityRole in roles:
-          inc visibilityUpdates)
+          visibilityRows.add(gen_qabstractitemmodel.row(topLeft).int)
+        if hidePolicyRole in roles:
+          hidePolicyRows.add(gen_qabstractitemmodel.row(topLeft).int))
 
     for hide in [true, false]:
-      visibilityUpdates = 0
+      visibilityRows.setLen(0)
+      hidePolicyRows.setLen(0)
       discard model.updateCommunityItemDetailsById(parent.id, "", "", "", "", hide)
       check model.itemShouldBeHiddenBecauseNotPermitted(parent) == hide
       check model.itemShouldBeHiddenBecauseNotPermitted(thread) == hide
+      check viewableThread.hideIfPermissionsNotMet == hide
+      check not model.itemShouldBeHiddenBecauseNotPermitted(viewableThread)
       check not unrelatedThread.hideIfPermissionsNotMet
-      check visibilityUpdates == 2
+      check visibilityRows == @[model.getItemIdxById(parent.id), model.getItemIdxById(thread.id)]
+      check hidePolicyRows == @[model.getItemIdxById(parent.id), model.getItemIdxById(thread.id),
+        model.getItemIdxById(viewableThread.id)]
 
   test "append a chat to category and change the opened state":
     # Append a chat to a category
