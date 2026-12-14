@@ -593,14 +593,14 @@ QtObject:
   proc timeoutPendingCommunityFetch*(self: View) {.slot.} =
     self.delegate.timeoutPendingCommunityFetch()
 
-  proc retryCommunityFetch*(self: View, communityId: string, channelUuid: string) {.slot.} =
-    self.delegate.retryCommunityFetch(communityId, channelUuid)
+  proc retryCommunityFetch*(self: View, communityId: string, channelUuid: string, communityName: string) {.slot.} =
+    self.delegate.retryCommunityFetch(communityId, channelUuid, communityName)
 
   proc communityFetchStarted*(self: View, communityId: string, channelUuid: string, requestId: int,
-    timeoutSeconds: int) {.signal.}
+    timeoutSeconds: int, communityName: string) {.signal.}
   proc emitCommunityFetchStartedSignal*(self: View, communityId: string, channelUuid: string, requestId: int,
-    timeoutSeconds: int) =
-    self.communityFetchStarted(communityId, channelUuid, requestId, timeoutSeconds)
+    timeoutSeconds: int, communityName: string) =
+    self.communityFetchStarted(communityId, channelUuid, requestId, timeoutSeconds, communityName)
 
   proc communityFetchCompleted*(self: View, communityId: string, requestId: int) {.signal.}
   proc emitCommunityFetchCompletedSignal*(self: View, communityId: string, requestId: int) =

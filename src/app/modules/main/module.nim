@@ -2020,7 +2020,7 @@ proc activateNavigationLink[T](self: Module[T], link: NavigationLink) =
     self.view.navigationActionRequested(link.target)
 
 method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, communityId: string, channelId: string,
-    url: string, userId: string) =
+    url: string, userId: string, communityName: string = "") =
 
   case action:
     of StatusUrlAction.DisplayUserProfile:
@@ -2036,7 +2036,7 @@ method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, commun
         if self.controller.getCommunityById(communityId).id != "":
           self.controller.spectateCommunity(communityId)
           return
-        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = "")
+        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = "", communityName = communityName)
         return
 
       self.controller.switchTo(communityId, "", "")
@@ -2050,7 +2050,7 @@ method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, commun
           self.setCommunityIdToSpectate(communityId, channelId)
           self.controller.spectateCommunity(communityId)
           return
-        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = channelId)
+        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = channelId, communityName = communityName)
         return
 
       self.view.emitNavigateToMessageDetailsSignal()
@@ -2074,10 +2074,10 @@ proc activateSharedDeepLink[T](self: Module[T], url: string) =
   let urlData = self.sharedUrlsModule.parseSharedUrl(url)
   if urlData.channel.uuid != "":
     self.onStatusUrlRequested(StatusUrlAction.OpenCommunityChannel, urlData.community.communityId, urlData.channel.uuid,
-      url="", userId="")
+      url="", userId="", communityName=urlData.community.displayName)
   elif urlData.community.communityId != "":
     self.onStatusUrlRequested(StatusUrlAction.OpenCommunity, urlData.community.communityId, channelId="",
-      url="", userId="")
+      url="", userId="", communityName=urlData.community.displayName)
   elif urlData.contact.publicKey != "":
     self.onStatusUrlRequested(StatusUrlAction.DisplayUserProfile, communityId="", channelId="", url="",
       userId = urlData.contact.publicKey)

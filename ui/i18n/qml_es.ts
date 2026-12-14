@@ -3974,6 +3974,14 @@ no compatible</translation>
 <context>
     <name>CommunityFetchPopup</name>
     <message>
+        <source>Community - %1</source>
+        <translation>Comunidad - %1</translation>
+    </message>
+    <message>
+        <source>Community</source>
+        <translation>Comunidad</translation>
+    </message>
+    <message>
         <source>Unable to fetch the community</source>
         <translation>No se pudo obtener la comunidad</translation>
     </message>

@@ -3990,6 +3990,14 @@ file format</source>
 <context>
     <name>CommunityFetchPopup</name>
     <message>
+        <source>Community - %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Community</source>
+        <translation type="unfinished">Спільнота</translation>
+    </message>
+    <message>
         <source>Unable to fetch the community</source>
         <translation>Не вдалося отримати спільноту</translation>
     </message>

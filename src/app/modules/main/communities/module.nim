@@ -408,7 +408,7 @@ method cancelRequestToJoinCommunity*(self: Module, communityId: string) =
 method requestCommunityInfo*(self: Module, communityId: string, importing: bool) =
   self.controller.requestCommunityInfo(communityId, importing)
 
-method startPendingCommunityFetch*(self: Module, communityId: string, channelUuid: string) =
+method startPendingCommunityFetch*(self: Module, communityId: string, channelUuid: string, communityName: string) =
   # The UI exposes a single global community fetch popup. Starting a new fetch
   # replaces any previous pending one to avoid overlapping popup state.
   if self.pendingCommunityFetch.active:
@@ -425,7 +425,7 @@ method startPendingCommunityFetch*(self: Module, communityId: string, channelUui
 
   self.delegate.setCommunityIdToSpectate(communityId, channelUuid)
   self.view.emitCommunityFetchStartedSignal(communityId, channelUuid, self.pendingCommunityFetch.requestId,
-    COMMUNITY_FETCH_TIMEOUT_SECONDS)
+    COMMUNITY_FETCH_TIMEOUT_SECONDS, communityName)
   self.controller.requestCommunityInfo(communityId, importing = false)
 
 method cancelPendingCommunityFetch*(self: Module) =
@@ -434,11 +434,11 @@ method cancelPendingCommunityFetch*(self: Module) =
 method timeoutPendingCommunityFetch*(self: Module) =
   self.finishPendingCommunityFetch(timedOut = true)
 
-method retryCommunityFetch*(self: Module, communityId: string, channelUuid: string) =
+method retryCommunityFetch*(self: Module, communityId: string, channelUuid: string, communityName: string) =
   if communityId.len == 0:
     return
 
-  self.startPendingCommunityFetch(communityId, channelUuid = channelUuid)
+  self.startPendingCommunityFetch(communityId, channelUuid, communityName)
 
 method isUserMemberOfCommunity*(self: Module, communityId: string): bool =
   self.controller.isUserMemberOfCommunity(communityId)
