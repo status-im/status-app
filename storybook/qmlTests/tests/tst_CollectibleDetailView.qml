@@ -303,7 +303,7 @@ Item {
             verify(labels[0] === "Traits" || labels[0] === "Properties",
                    "First tab was " + labels[0])
             compare(labels[1], "Links")
-            verify(labels.indexOf("Activity") === -1)
+            compare(labels.indexOf("Activity"), -1)
         }
     }
 }

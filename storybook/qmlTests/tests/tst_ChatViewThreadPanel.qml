@@ -104,6 +104,39 @@ Item {
             }
         }
 
+        function communityThreadRowExcluding(chatModel, parentId) {
+            for (let i = 0; i < chatModel.count; ++i) {
+                const row = chatModel.get(i)
+                if (row.type === Constants.chatType.communityChat && row.itemId !== parentId)
+                    return { index: i, threadId: row.itemId }
+            }
+            return null
+        }
+
+        function openCommunityThreadMessagesView(view) {
+            view.sectionLayout.criteria = [false, true]
+            view.threadsFeatureEnabled = true
+            const parentId = view.activeItemId
+            const chatModel = harness.mock.chatsModel
+            const threadRow = communityThreadRowExcluding(chatModel, parentId)
+            verify(!!threadRow)
+            chatModel.setProperty(threadRow.index, "isThread", true)
+            chatModel.setProperty(threadRow.index, "parentChatId", parentId)
+            const threadId = threadRow.threadId
+            harness.mock.setActiveChat(threadId)
+            harness.mock.setActiveChat(parentId)
+            view.rootStore.openThreadPanel(threadId, "Thread", parentId)
+            tryCompare(view.rightPanel, "status", Loader.Ready)
+            let column
+            tryVerify(() => {
+                column = harness.findChildByTypePrefix(view.rightPanel.item, "ChatColumnView")
+                return !!column && column.threadId === threadId
+            })
+            const messagesView = harness.findChildByTypePrefix(column, "ChatMessagesView")
+            verify(!!messagesView, "the open thread has its own messages view")
+            return messagesView
+        }
+
         function verifyThreadMuteMenu(menu, messages) {
             const canEdit = messages.canEditThread
             messages.canEditThread = false
@@ -1354,29 +1387,7 @@ Item {
             const loader = harness.loader.item
             tryVerify(() => loader.status === Loader.Ready, 120000)
             const view = harness.findChildByTypePrefix(loader, "ChatView")
-            view.sectionLayout.criteria = [false, true]
-            view.threadsFeatureEnabled = true
-            const parentId = view.activeItemId
-            let threadId = ""
-            for (let i = 0; i < harness.mock.chatsModel.count; ++i) {
-                const row = harness.mock.chatsModel.get(i)
-                if (row.type === Constants.chatType.communityChat && row.itemId !== parentId) {
-                    threadId = row.itemId
-                    break
-                }
-            }
-            verify(!!threadId)
-            harness.mock.setActiveChat(threadId)
-            harness.mock.setActiveChat(parentId)
-            view.rootStore.openThreadPanel(threadId, "Thread", parentId)
-            tryCompare(view.rightPanel, "status", Loader.Ready)
-            let column
-            tryVerify(() => {
-                column = harness.findChildByTypePrefix(view.rightPanel.item, "ChatColumnView")
-                return !!column && column.threadId === threadId
-            })
-            const messagesView = harness.findChildByTypePrefix(column, "ChatMessagesView")
-            verify(!!messagesView, "the open thread has its own messages view")
+            const messagesView = openCommunityThreadMessagesView(view)
             const spy = createTemporaryObject(paymentSpyComponent, this)
             spy.target = view
             spy.clear()
