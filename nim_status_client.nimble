@@ -14,7 +14,7 @@ requires "nim == 2.2.12"  # 2.2.4-2.2.8 cannot compile wallet_section/all_tokens
 requires "https://github.com/logos-messaging/nim-sds#v0.4.0"  # 2fa533d33f86ff50fcdf515383ca06abce6a1203
 requires "https://github.com/status-im/nim-token-lists#4df3308a32b0f3da18ef0d37d26fa9f1195f8b9e"
 requires "https://github.com/logos-storage/nim-leopard#3a24aa1f4b7ce227e8d30c51357ae241cf6b478d"
-requires "https://github.com/logos-messaging/logos-delivery#cbed6963e9f6e9eba73c0b43ff3bbe90291f7786"
+requires "https://github.com/logos-messaging/logos-delivery#9b55b3c30a364cb6ba7791fa9de6614d9add9217"
 requires "chronos#0de7b335d0ad5557ad5ba71a4b7662f7b201750e"
 
 requires "https://github.com/status-im/nim-chronicles.git#45c823b8af409f82fa35fd5e1f6a7c9a06fe3137"  # chronicles
