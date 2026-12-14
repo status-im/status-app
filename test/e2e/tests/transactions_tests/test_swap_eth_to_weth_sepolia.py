@@ -44,7 +44,7 @@ def test_swap_eth_to_weth_sepolia(main_screen, user_account):
         sent_at = time.time()
         swap_popup.sign('Sign Swap')
         authenticate_with_password(user_account)
-        SwapPopup().wait_until_hidden()
+        SwapPopup().wait_until_hidden(configs.timeouts.WALLET_TRANSACTION_SYNC_TIMEOUT_MSEC)
 
     with step('Swap appears in History'):
         wallet_account.wait_for_new_history_transaction(
