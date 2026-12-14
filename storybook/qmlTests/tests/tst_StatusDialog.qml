@@ -25,6 +25,18 @@ Item {
         }
     }
 
+    Component {
+        id: customFooterComponent
+        StatusDialog {
+            width: 400
+            title: "Custom footer"
+            contentItem: StatusBaseText {
+                text: "Nothing to see here"
+            }
+            footer: StatusDialogFooter {}
+        }
+    }
+
     QtObject {
         id: d
         readonly property int desktopWindowWidth: ThemeUtils.portraitBreakpoint.width + 100
@@ -122,6 +134,31 @@ Item {
 
             compare(controlUnderTest.bottomSheet, true)
             tryCompare(controlUnderTest.footer, "bottomPadding", controlUnderTest.padding + 30)
+
+            overlay.SafeArea.additionalMargins.bottom = 0
+        }
+
+        // A custom footer reads the inset from the dialog, which only overlaps it as a bottom sheet
+        function test_custom_footer_follows_the_dialog_placement_data() {
+            return [
+                { tag: "centered", mobile: false, inset: 0 },
+                { tag: "bottom sheet", mobile: true, inset: 30 }
+            ]
+        }
+
+        function test_custom_footer_follows_the_dialog_placement(data) {
+            if (data.mobile) {
+                root.width = d.mobileWindowWidth
+                root.height = d.mobileWindowHeight
+            }
+            const dialog = createTemporaryObject(customFooterComponent, root)
+            dialog.open()
+            tryCompare(dialog, "opened", true)
+            const overlay = dialog.parent
+            overlay.SafeArea.additionalMargins.bottom = 30
+
+            compare(dialog.bottomSheet, data.mobile)
+            tryCompare(dialog.footer, "bottomPadding", dialog.footer.padding + data.inset)
 
             overlay.SafeArea.additionalMargins.bottom = 0
         }

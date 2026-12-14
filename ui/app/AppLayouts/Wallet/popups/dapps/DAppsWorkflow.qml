@@ -299,7 +299,7 @@ SQUtils.QObject {
 
             title: qsTr("Connect a dApp")
             footer: StatusDialogFooter {
-                bottomPadding: Theme.padding + dappConnectSelect.parent.SafeArea.margins.bottom
+                bottomPadding: Theme.padding + dappConnectSelect.footerSafeArea
                 rightButtons: ObjectModel {
                     StatusButton {
                         text: qsTr("Cancel")

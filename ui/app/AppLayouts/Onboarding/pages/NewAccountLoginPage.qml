@@ -192,7 +192,7 @@ OnboardingPage {
                 }
             }
             footer: StatusDialogFooter {
-                bottomPadding: Theme.padding + loginWithSyncAckPopup.parent.SafeArea.margins.bottom
+                bottomPadding: Theme.padding + loginWithSyncAckPopup.footerSafeArea
                 spacing: Theme.padding
                 rightButtons: ObjectModel {
                     StatusFlatButton {
