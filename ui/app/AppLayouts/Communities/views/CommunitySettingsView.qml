@@ -348,10 +348,7 @@ StatusSectionLayout {
                 onUnbanUserClicked: root.rootStore.unbanUserFromCommunity(id)
                 onAcceptRequestToJoin: root.acceptRequestToJoinCommunityRequested(id, root.community.id)
                 onDeclineRequestToJoin: root.declineRequestToJoinCommunityRequested(id, root.community.id)
-                onViewMemberMessagesClicked: {
-                    root.rootStore.loadCommunityMemberMessages(root.community.id, pubKey)
-                    Global.openCommunityMemberMessagesPopupRequested(root.rootStore, root.chatCommunitySectionModule, pubKey, displayName)
-                }
+                onViewMemberMessagesClicked: (pubKey, displayName) => d.openMemberMessages(pubKey, displayName)
                 onInviteNewPeopleClicked: Global.openInviteFriendsToCommunityPopup(root.community, root.chatCommunitySectionModule, null)
             }
         }
@@ -421,6 +418,8 @@ StatusSectionLayout {
 
             sourceComponent: MintTokensSettingsPanel {
                 id: mintTokensSettingsPanel
+
+                onViewMessagesRequested: (contactId, displayName) => d.openMemberMessages(contactId, displayName)
 
                 // by design
                 preferredContentWidth: d.preferredContentWidth
@@ -691,6 +690,11 @@ StatusSectionLayout {
         readonly property TransactionFeesBroker feesBroker: TransactionFeesBroker {
             communityTokensStore: root.rootStore.communityTokensStore
             active: root.Window.window.active
+        }
+
+        function openMemberMessages(pubKey: string, displayName: string) {
+            root.rootStore.loadCommunityMemberMessages(root.community.id, pubKey)
+            Global.openCommunityMemberMessagesPopupRequested(root.rootStore, root.chatCommunitySectionModule, pubKey, displayName)
         }
 
         function goTo(section: int, subSection: int) {
