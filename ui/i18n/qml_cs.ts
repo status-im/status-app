@@ -5782,21 +5782,6 @@ Pošlete žádost o kontakt osobě, se kterou chcete chatovat, a budete s ní mo
     </message>
 </context>
 <context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Připojit dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Zrušit</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>Jak si přejete připojit se?</translation>
-    </message>
-</context>
-<context>
     <name>DappsComboBox</name>
     <message>
         <source>dApp connections</source>

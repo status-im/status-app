@@ -969,12 +969,6 @@ Item {
             signalName: "signRequestRejected"
         }
 
-        SignalSpy {
-            id: pairWithConnectorRequestedSpy
-            target: dappsWorkflowTest.controlUnderTest
-            signalName: "pairWithConnectorRequested"
-        }
-
         function init() {
             controlUnderTest = createTemporaryObject(componentUnderTest, root)
             verify(!!controlUnderTest)
@@ -1256,52 +1250,6 @@ Item {
 
             popup = findChild(controlUnderTest, "dappsRequestModal")
             verify(!popup)
-        }
-
-        function test_walletConnectEnabledOrDisabled() {
-            controlUnderTest.chooseConnector()
-            waitForRendering(controlUnderTest.visualParent, 200)
-            waitForItemPolished(controlUnderTest.visualParent, 200)
-
-            const dappConnectSelectLoader = findChild(controlUnderTest.visualParent, "dappConnectSelectLoader")
-            verify(!!dappConnectSelectLoader)
-            verify(dappConnectSelectLoader.loaded)
-            const dappConnectSelectPopup = dappConnectSelectLoader.item
-            verify(!!dappConnectSelectPopup)
-            tryVerify(() => dappConnectSelectPopup.opened)
-
-            const wcButton = findChild(controlUnderTest.visualParent, "btnWalletConnect")
-            verify(!!wcButton)
-
-            compare(controlUnderTest.walletConnectEnabled, true)
-
-            controlUnderTest.walletConnectEnabled = false
-            compare(wcButton.enabled, false)
-
-            controlUnderTest.walletConnectEnabled = true
-            compare(wcButton.enabled, true)
-        }
-
-        function test_openPairModal() {
-            controlUnderTest.chooseConnector()
-            waitForRendering(controlUnderTest.visualParent, 200)
-            waitForItemPolished(controlUnderTest.visualParent, 200)
-
-            let dappConnectSelectLoader = findChild(controlUnderTest.visualParent, "dappConnectSelectLoader")
-            verify(!!dappConnectSelectLoader)
-            verify(dappConnectSelectLoader.loaded)
-            let dappConnectSelectPopup = dappConnectSelectLoader.item
-            verify(!!dappConnectSelectPopup)
-            tryVerify(() => dappConnectSelectPopup.opened)
-            tryVerify(() => dappConnectSelectPopup.enter ? !dappConnectSelectPopup.enter.running : true)
-
-
-            const wcButton = findChild(controlUnderTest, "btnWalletConnect")
-            verify(!!wcButton)
-
-            mouseClick(wcButton)
-            compare(pairWithConnectorRequestedSpy.count, 1)
-            compare(pairWithConnectorRequestedSpy.signalArguments[0][0], Constants.DAppConnectors.WalletConnect)
         }
     }
 }

@@ -5760,21 +5760,6 @@ Envía una solicitud de contacto a la persona con la que quieres chatear, podrá
     </message>
 </context>
 <context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Conectar una dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>¿Cómo te gustaría conectar?</translation>
-    </message>
-</context>
-<context>
     <name>DappsComboBox</name>
     <message>
         <source>dApp connections</source>

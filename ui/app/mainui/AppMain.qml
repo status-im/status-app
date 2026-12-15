@@ -3320,7 +3320,6 @@ Item {
                 accountsModel: appMain.walletRootStore.nonWatchAccounts
                 networksModel: appMain.networksStore.activeNetworks
                 sessionRequestsModel: dAppsService.sessionRequestsModel
-                walletConnectEnabled: featureFlagsStore.dappsEnabled
 
                 formatBigNumber: (number, symbol, noSymbolOption) => appMain.currencyStore.formatBigNumber(number, symbol, noSymbolOption)
 
@@ -3336,17 +3335,13 @@ Item {
                 onSignRequestAccepted: (connectionId, requestId) => dAppsService.sign(connectionId, requestId)
                 onSignRequestRejected: (connectionId, requestId) => dAppsService.rejectSign(connectionId, requestId, false /*hasError*/)
                 onSignRequestIsLive: (connectionId, requestId) => dAppsService.signRequestIsLive(connectionId, requestId)
-                onPairWithConnectorRequested: (connectorId) => {
-                    if (connectorId == Constants.DAppConnectors.WalletConnect) {
-                        dappsWorkflow.openPairing()
-                    }
-                }
 
                 Connections {
                     target: dAppsServiceLoader
 
                     function onDappConnectRequested() {
-                        dappsWorkflow.chooseConnector()
+                        if (featureFlagsStore.dappsEnabled)
+                            dappsWorkflow.openPairing()
                     }
 
                     function onDappDisconnectRequested(dappUrl) {

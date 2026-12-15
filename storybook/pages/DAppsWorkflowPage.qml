@@ -68,7 +68,7 @@ Item {
                     spacing: 8
                     enabled: dappsService.isServiceOnline
 
-                    onConnectDapp: dappsWorkflow.chooseConnector()
+                    onConnectDapp: dappsWorkflow.openPairing()
                     onDisconnectDapp: dappsWorkflow.disconnectDapp(dappUrl)
                     model: dappsService.dappsModel
                 }
@@ -86,7 +86,6 @@ Item {
                     accountsModel: dappModule.accountsModel
                     networksModel: dappModule.networksModel
                     sessionRequestsModel: wcService.sessionRequestsModel
-                    walletConnectEnabled: dappsService.walletConnectFeatureEnabled
 
                     formatBigNumber: (number, symbol, noSymbolOption) => {
                         print ("formatBigNumber", number, symbol, noSymbolOption)
@@ -101,11 +100,6 @@ Item {
                     onSignRequestAccepted: (connectionId, requestId) => wcService.sign(connectionId, requestId)
                     onSignRequestRejected: (connectionId, requestId) => wcService.rejectSign(connectionId, requestId, false /*hasError*/)
                     onSignRequestIsLive: (connectionId, requestId) => wcService.signRequestIsLive(connectionId, requestId)
-                    onPairWithConnectorRequested: (connectorId) => {
-                        if (connectorId == Constants.DAppConnectors.WalletConnect) {
-                            dappsWorkflow.openPairing()
-                        }
-                    }
 
                     Connections {
                         target: dappsWorkflow.wcService
