@@ -636,10 +636,7 @@ Window {
         Loader {
             id: splashScreenLoader
             anchors.fill: parent
-            sourceComponent: DidYouKnowSplashScreen {
-                messagesEnabled: true
-                infiniteLoading: true
-            }
+            sourceComponent: StartupLoadingScreen {}
             onLoaded: {
                 applicationWindow.contentLoaded()
             }

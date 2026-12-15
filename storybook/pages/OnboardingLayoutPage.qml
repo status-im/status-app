@@ -173,7 +173,7 @@ SplitView {
             }
 
             console.warn("!!! SIMULATION: SHOWING SPLASH")
-            stack.push(splashScreen, { runningProgressAnimation: true })
+            stack.push(splashScreen, {}, StackView.Immediate)
         }
 
         onLoginRequested: function(keyUid, method, data) {
@@ -191,7 +191,7 @@ SplitView {
                 onboardingStore.accountLoginError("", true)
             } else {
                 ctrlLoginResult.result = "<font color='green'>✔</font>"
-                stack.push(splashScreen, { runningProgressAnimation: true })
+                stack.push(splashScreen, {}, StackView.Immediate)
             }
         }
 
@@ -308,16 +308,13 @@ SplitView {
     Component {
         id: splashScreen
 
-        DidYouKnowSplashScreen {
+        StartupLoadingScreen {
             readonly property bool backAvailableHint: false
-            property bool runningProgressAnimation
 
-            NumberAnimation on progress {
-                from: 0.0
-                to: 1
-                duration: 3000
-                running: runningProgressAnimation
-                onStopped: {
+            Timer {
+                interval: 3000
+                running: true
+                onTriggered: {
                     console.warn("!!! SPLASH SCREEN DONE")
                     console.warn("!!! RESTARTING FLOW")
                     root.restart()
@@ -453,13 +450,13 @@ SplitView {
 
                 Button {
                     text: "Unwind"
-                    visible: ctrlLoginScreen.checked && onboarding.stack.depth > 1 && !onboarding.currentPage.toString().startsWith("DidYouKnowSplashScreen")
+                    visible: ctrlLoginScreen.checked && onboarding.stack.depth > 1 && !onboarding.currentPage.toString().startsWith("StartupLoadingScreen")
                     onClicked: onboarding.unwindToLoginScreen()
                 }
 
                 Button {
                     text: "Simulate login error"
-                    visible: ctrlLoginScreen.checked && onboarding.currentPage.toString().startsWith("DidYouKnowSplashScreen")
+                    visible: ctrlLoginScreen.checked && onboarding.currentPage.toString().startsWith("StartupLoadingScreen")
                     onClicked: onboarding.onboardingStore.accountLoginError("SIMULATION: Something bad happened", false)
                 }
             }

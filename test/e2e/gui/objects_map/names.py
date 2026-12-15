@@ -17,7 +17,7 @@ basePopupHelper = {"container": statusDesktop_mainWindow_overlay, "objectName": 
                    "visible": True}
 scrollView_StatusScrollView = {"container": statusDesktop_mainWindow_overlay, "id": "scrollView",
                                "type": "StatusScrollView", "unnamed": 1, "visible": True}
-splashScreen = {"container": statusDesktop_mainWindow, "objectName": "splashScreenV2", "type": "DidYouKnowSplashScreen",
+splashScreen = {"container": statusDesktop_mainWindow, "objectName": "splashScreenV2", "type": "StartupLoadingScreen",
                 "visible": True}
 mainWindow_LoadingAnimation = {"container": statusDesktop_mainWindow, "objectName": "loadingAnimation",
                                "type": "LoadingAnimation", "visible": True}
