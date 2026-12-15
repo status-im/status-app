@@ -17773,10 +17773,6 @@ avec un retour à la ligne</translation>
         <translation>Dernière connexion : %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Associer</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Dissocier</translation>
     </message>
@@ -18527,22 +18523,6 @@ avec un retour à la ligne</translation>
     <message>
         <source>How to get a sync code</source>
         <translation>Comment obtenir un code de synchronisation</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Associer un appareil</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>Êtes-vous sûr de vouloir associer cet appareil?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Associer</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Erreur lors de l&apos;association de l&apos;appareil : %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

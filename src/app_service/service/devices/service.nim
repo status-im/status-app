@@ -95,13 +95,14 @@ QtObject:
     self.localPairingStatus.update(data)
     self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
 
+  proc emitInstallationUpdate(self: Service, installation: InstallationDto) =
+    self.events.emit(SIGNAL_UPDATE_DEVICE, UpdateInstallationArgs(installation: installation))
+
   proc doConnect(self: Service) =
     self.events.on(SignalType.Message.event) do(e:Args):
       let receivedData = MessageSignal(e)
       for dto in receivedData.installations:
-        let data = UpdateInstallationArgs(
-          installation: dto)
-        self.events.emit(SIGNAL_UPDATE_DEVICE, data)
+        self.emitInstallationUpdate(dto)
 
     self.events.on(SignalType.LocalPairing.event) do(e:Args):
       let signalData = LocalPairingSignal(e)
@@ -196,11 +197,6 @@ QtObject:
     let preferredName = self.settingsService.getPreferredName()
     # Once we get more info from `status-go` we may emit success/failed signal from here.
     discard status_installations.syncDevices(preferredName, "")
-
-  proc advertise*(self: Service) =
-    # Once we get more info from `status-go` we may emit success/failed signal from here.
-    discard status_installations.sendPairInstallation()
-
 
   #
   # Local Pairing
@@ -513,6 +509,8 @@ QtObject:
       let failure = response["error"].getStr
       if failure.len > 0:
         raise newException(CatchableError, failure)
+      for installation in response{"installations"}.getElems():
+        self.emitInstallationUpdate(installation.toInstallationDto())
       checkAndEmitACNotificationsFromResponse(self.events, response{"notifications"})
       self.events.emit(SIGNAL_PAIRING_FALLBACK_COMPLETED, Args())
       resultArgs.success = true
@@ -550,16 +548,6 @@ QtObject:
         raise newException(CatchableError, e.message)
     except Exception as e:
       error "error in deleteDevice: ", desription = e.msg
-      return e.msg
-
-  proc pairDevice*(self: Service, installationId: string): string =
-    try:
-      let response = status_installations.pairDevice(installationId)
-      if response.error != nil:
-        let e = Json.decode($response.error, RpcError)
-        raise newException(CatchableError, e.message)
-    except Exception as e:
-      error "error in pairDevice: ", desription = e.msg
       return e.msg
 
   proc performLocalBackup*(self: Service) =

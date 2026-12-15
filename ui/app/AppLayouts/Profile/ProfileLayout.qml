@@ -91,8 +91,6 @@ StatusSectionLayout {
 
     required property var whitelistedDomainsModel
 
-    required property int syncingBadgeCount
-
     signal addressWasShownRequested(string address)
     signal connectUsernameRequested(string ensName, string ownerAddress)
     signal registerUsernameRequested(string ensName, int chainId)
@@ -179,7 +177,6 @@ StatusSectionLayout {
         showSignOut: root.privacyStore.signOutAvailable
         localBackupEnabled: root.devicesStore.localBackupEnabled
 
-        syncingBadgeCount: root.syncingBadgeCount
         messagingBadgeCount: root.pendingReceivedContactsCount
     }
 

@@ -17862,10 +17862,6 @@ selhalo</translation>
         <translation>Naposledy online: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Spárovat</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Zrušit párování</translation>
     </message>
@@ -18618,22 +18614,6 @@ selhalo</translation>
     <message>
         <source>How to get a sync code</source>
         <translation>Jak získat synchronizační kód</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Spárovat zařízení</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>Opravdu chcete spárovat toto zařízení?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Spárovat</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Chyba při párování zařízení: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

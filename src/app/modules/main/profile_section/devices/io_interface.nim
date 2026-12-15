@@ -43,9 +43,6 @@ method setInstallationName*(self: AccessInterface, installationId: string, name:
 method syncAllDevices*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method advertise*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
 method generateConnectionStringAndRunSetupSyncingPopup*(self: AccessInterface, messageSyncingEnabled: bool) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -59,9 +56,6 @@ method inputConnectionStringForResyncing*(self: AccessInterface, connectionStrin
   raise newException(ValueError, "No implementation available")
 
 method onLocalPairingStatusUpdate*(self: AccessInterface, status: LocalPairingStatus) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
-method pairDevice*(self: AccessInterface, installationId: string): string {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method unpairDevice*(self: AccessInterface, installationId: string): string {.base.} =

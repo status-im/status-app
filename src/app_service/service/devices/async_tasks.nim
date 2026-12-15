@@ -32,6 +32,7 @@ proc asyncLoadDevicesTask(argEncoded: string) {.gcsafe, nimcall.} =
 
 proc asyncEnableInstallationAndSyncTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncEnableInstallationAndSyncArg](argEncoded)
+  var installations: JsonNode
   var notifications: JsonNode
   var failure = ""
   try:
@@ -41,10 +42,11 @@ proc asyncEnableInstallationAndSyncTask(argEncoded: string) {.gcsafe, nimcall.} 
       if failure.len == 0:
         failure = "Pair and Sync RPC failed"
     else:
+      installations = response.result{"installations"}
       notifications = response.result{"activityCenterNotifications"}
   except Exception as e:
     failure = e.msg
-  arg.finish(pairingSyncResult(arg.installationId, notifications, failure))
+  arg.finish(pairingSyncResult(arg.installationId, notifications, failure, installations))
 
 proc asyncInputConnectionStringForBootstrappingTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncInputConnectionStringRequestArg](argEncoded)

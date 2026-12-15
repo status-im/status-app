@@ -17760,10 +17760,6 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18513,22 +18509,6 @@ to load</source>
     </message>
     <message>
         <source>How to get a sync code</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

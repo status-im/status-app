@@ -54,12 +54,6 @@ SettingsContentBase {
                                  })
             }
 
-            function setupPair(installationId) {
-                Global.openPopup(pairDeviceDialogComponent, {
-                                     "installationId": installationId
-                                 })
-            }
-
             function setupUnpair(installationId) {
                 Global.openPopup(unpairDeviceDialogComponent, {
                                      "installationId": installationId
@@ -118,6 +112,7 @@ SettingsContentBase {
         }
 
         StatusListView {
+            objectName: "syncingDevicesList"
             Layout.fillWidth: true
             implicitHeight: contentHeight
 
@@ -129,18 +124,20 @@ SettingsContentBase {
 
             model: SortFilterProxyModel {
                 sourceModel: root.devicesStore.devicesModel
-                sorters: [
-                    RoleSorter {
+                filters: AnyOf {
+                    ValueFilter {
                         roleName: "isCurrentDevice"
-                        sortOrder: Qt.DescendingOrder
-                        priority: 2
-                    },
-                    RoleSorter {
-                        roleName: "enabled"
-                        sortOrder: Qt.DescendingOrder
-                        priority: 1 // Higher number === higher priority
+                        value: true
                     }
-                ]
+                    ValueFilter {
+                        roleName: "enabled"
+                        value: true
+                    }
+                }
+                sorters: RoleSorter {
+                    roleName: "isCurrentDevice"
+                    sortOrder: Qt.DescendingOrder
+                }
             }
 
             delegate: StatusSyncDeviceDelegate {
@@ -150,9 +147,6 @@ SettingsContentBase {
                 deviceEnabled: model.enabled
                 timestamp: model.timestamp
                 isCurrentDevice: model.isCurrentDevice
-                onPairRequested: {
-                    d.setupPair(model.installationId)
-                }
                 onUnpairRequested: {
                     d.setupUnpair(model.installationId)
                 }
@@ -310,29 +304,6 @@ SettingsContentBase {
                 destroyOnClose: true
                 devicesStore: root.devicesStore
                 profileStore: root.profileStore
-            }
-        }
-
-        Component {
-            id: pairDeviceDialogComponent
-            ConfirmationDialog {
-                id: pairDeviceDialog
-
-                property string installationId
-
-                destroyOnClose: true
-                headerSettings.title: qsTr("Pair Device")
-                confirmationText: qsTr("Are you sure you want to pair this device?")
-                confirmButtonLabel: qsTr("Pair")
-                btnType: "normal"
-                onConfirmButtonClicked: {
-                    const error = devicesStore.devicesModule.pairDevice(installationId)
-                    if (error) {
-                        pairDeviceDialog.confirmationText = qsTr("Error pairing device: %1").arg(error)
-                    } else {
-                        pairDeviceDialog.close()
-                    }
-                }
             }
         }
 

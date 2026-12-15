@@ -1186,9 +1186,6 @@ Item {
 
         readonly property bool isBrowserEnabled: appMain.featureFlagsStore.browserEnabled &&
                                                  localAccountSettings.isBrowserEnabled
-        readonly property int syncingBadgeCount: (appMain.devicesStore?.totalDevicesCount ?? 0)
-                              - (appMain.devicesStore?.pairedDevicesCount ?? 0)
-
         function openHomePage() {
             appMain.rootStore.setActiveSectionBySectionType(Constants.appSection.homePage)
             homePageLoader.item.focusSearch()
@@ -2452,7 +2449,6 @@ Item {
                         dappsServiceLoader: dAppsServiceLoader
 
                         browserEnabled: d.isBrowserEnabled
-                        syncingBadgeCount: d.syncingBadgeCount
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
                         onAppSectionRequested: (sectionType, subsection, subSubsection, data) =>
@@ -2611,7 +2607,6 @@ Item {
                         systemTrayIconAvailable: appMain.systemTrayIconAvailable
                         theme: appMainLocalSettings.theme
                         nativeWindowDpr: d.nativeWindowDpr
-                        syncingBadgeCount: d.syncingBadgeCount
                         whitelistedDomainsModel: appMainLocalSettings.whitelistedUnfurledDomains
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
