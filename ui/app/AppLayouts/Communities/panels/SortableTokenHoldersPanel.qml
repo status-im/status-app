@@ -166,7 +166,7 @@ Control {
         StatusAction {
             text: qsTr("View Messages")
             icon.name: "chat"
-            enabled: !menu.rawAddress && menu.contactId !== ""
+            enabled: menu.contactId !== ""
 
             onTriggered: root.viewMessagesRequested(menu.contactId, menu.name)
         }
