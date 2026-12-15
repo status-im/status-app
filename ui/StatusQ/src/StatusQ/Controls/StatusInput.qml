@@ -533,7 +533,13 @@ Control {
                 id: charLimitLabelItem
                 Layout.alignment: Qt.AlignVCenter
                 visible: root.charLimit > 0 || !!root.charLimitLabel
-                text: root.charLimitLabel ? root.charLimitLabel : "%1 / %2".arg(Utils.encodeUtf8(statusBaseInput.text).length).arg(root.charLimit)
+                text: {
+                    if (root.charLimitLabel)
+                        return root.charLimitLabel
+
+                    const textWithPreedit = statusBaseInput.text + statusBaseInput.edit.preeditText
+                    return "%1 / %2".arg(Utils.encodeUtf8(textWithPreedit).length).arg(root.charLimit)
+                }
                 font.pixelSize: Theme.tertiaryTextFontSize
                 color: statusBaseInput.enabled ? Theme.palette.baseColor1 : Theme.palette.directColor6
             }

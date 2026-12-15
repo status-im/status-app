@@ -328,10 +328,12 @@ Item {
             hoverEnabled: enabled
             cursorShape: enabled ? Qt.IBeamCursor : undefined
             onClicked: {
-                if (edit.activeFocus)
-                    return;
-                edit.forceActiveFocus()
-                root.editClicked()
+                if (!edit.activeFocus) {
+                    edit.forceActiveFocus()
+                    root.editClicked()
+                }
+                if (Utils.isMobile && root.multiline && !edit.readOnly)
+                    InputMethod.show()
             }
             RowLayout {
                 id: contentLayout
@@ -374,6 +376,14 @@ Item {
                     }
                     clip: true
                     interactive: multiline && edit.activeFocus
+
+                    TapHandler {
+                        enabled: Utils.isMobile && root.multiline && !edit.readOnly
+                        onTapped: {
+                            edit.forceActiveFocus()
+                            InputMethod.show()
+                        }
+                    }
 
                     TextEdit {
                         id: edit

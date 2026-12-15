@@ -100,7 +100,7 @@ CommonContactAdaptiveDialog {
             Binding {
                 target: d
                 property: "messageValid"
-                value: messageInput.valid
+                value: messageInput.valid || messageInput.input.edit.preeditText.length > 0
             }
         }
     }
@@ -113,9 +113,13 @@ CommonContactAdaptiveDialog {
         StatusButton {
             objectName: "ProfileSendContactRequestModal_sendContactRequestButton"
             enabled: d.messageValid
+            focusPolicy: Qt.TabFocus
             text: root.buttonText
             onClicked: {
-                root.accept()
+                InputMethod.commit()
+                messageInput.validate(true)
+                if (messageInput.valid)
+                    root.accept()
             }
         }
     }
