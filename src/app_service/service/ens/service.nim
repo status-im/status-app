@@ -1,4 +1,4 @@
-import nimqml, tables, json, options, sequtils, strutils, stint, sugar, chronicles
+import nimqml, os, tables, json, options, sequtils, strutils, stint, sugar, chronicles
 import web3/eth_api_types, stew/byteutils, nimcrypto, json_serialization
 
 import app/core/eventemitter
@@ -63,6 +63,8 @@ type
     txHash*: string
     ensUsername*: string
     transactionType*: string
+    ## Another transaction of the same name has not settled yet.
+    stillPending*: bool
 
   EnsTxResultArgs* = ref object of Args
     transactionType*: string
@@ -92,6 +94,9 @@ const SIGNAL_ENS_TRANSACTION_CONFIRMED* = "ensTransactionConfirmed"
 const SIGNAL_ENS_TRANSACTION_REVERTED* = "ensTransactionReverted"
 const SIGNAL_ENS_REGISTERED_ADDRESS_FETCHED* = "ensRegisteredAddressFetched"
 const SIGNAL_ENS_USERNAMES_CONNECTION_CHECKED* = "ensUsernamesConnectionChecked"
+const SIGNAL_ENS_SAVED_NAMES_RETRY* = "ensSavedNamesRetry"
+
+const SAVED_NAMES_RETRY_DELAY_MS = 10_000
 
 QtObject:
   type
@@ -104,6 +109,7 @@ QtObject:
       transactionService: transaction_service.Service
       networkService: network_service.Service
       tokenService: token_service.Service
+      savedNamesRetryScheduled: bool
 
   ## Forward declarations
   proc add*(self: Service, chainId: int, username: string): bool
@@ -142,7 +148,8 @@ QtObject:
   proc updateEnsUsernames(self: Service, chainId: int, transactionHash: string, status: string,
       sendDetails: SendDetailsDto) =
     let update = takeEnsTxUpdate(self.pendingEnsUsernames, chainId, transactionHash, status, sendDetails)
-    let data = EnsTransactionArgs(chainId: update.chainId, txHash: transactionHash, ensUsername: update.username, transactionType: $update.txType)
+    let data = EnsTransactionArgs(chainId: update.chainId, txHash: transactionHash, ensUsername: update.username,
+      transactionType: $update.txType, stillPending: update.stillPending)
     case update.kind:
     of EnsTxConfirmed:
       self.events.emit(SIGNAL_ENS_TRANSACTION_CONFIRMED, data)
@@ -176,7 +183,7 @@ QtObject:
       else: dto.txType = ReleaseENS
 
       if err.len == 0:
-        self.pendingEnsUsernames[makeKey(dto.username, args.sendDetails.fromChain)] = dto
+        self.pendingEnsUsernames.trackEnsTx(dto)
 
       let data = EnsTxResultArgs(
         transactionType: $dto.txType,
@@ -206,8 +213,26 @@ QtObject:
     self.getEnsRegisteredAddressAsync()
 
   proc getMyPendingEnsUsernames*(self: Service): seq[EnsUsernameDto] =
-    for i in self.pendingEnsUsernames.values:
-      result.add(i)
+    return pendingNames(self.pendingEnsUsernames)
+
+  proc isPendingEnsUsername*(self: Service, chainId: int, username: string): bool =
+    return self.getMyPendingEnsUsernames().anyIt(it.chainId == chainId and it.username.addDomain() == username.addDomain())
+
+  ## Emits SIGNAL_ENS_SAVED_NAMES_RETRY after a delay, once however often it is asked for.
+  proc scheduleSavedNamesRetry*(self: Service) =
+    if self.savedNamesRetryScheduled:
+      return
+    self.savedNamesRetryScheduled = true
+    self.threadpool.start(SavedNamesRetryTaskArg(
+      tptr: savedNamesRetryTask,
+      vptr: cast[uint](self.vptr),
+      slot: "onSavedNamesRetry",
+      delayMs: SAVED_NAMES_RETRY_DELAY_MS
+    ))
+
+  proc onSavedNamesRetry*(self: Service, response: string) {.slot.} =
+    self.savedNamesRetryScheduled = false
+    self.events.emit(SIGNAL_ENS_SAVED_NAMES_RETRY, Args())
 
   ## The saved usernames, or none when they could not be read.
   proc lookupMyEnsUsernames*(self: Service): Option[seq[EnsUsernameDto]] =

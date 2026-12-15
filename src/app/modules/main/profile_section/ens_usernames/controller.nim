@@ -58,11 +58,16 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_ENS_TRANSACTION_CONFIRMED) do(e:Args):
     let args = EnsTransactionArgs(e)
-    self.delegate.ensTransactionConfirmed(args.chainId, args.transactionType, args.ensUsername, args.txHash)
+    self.delegate.ensTransactionConfirmed(args.chainId, args.transactionType, args.ensUsername, args.txHash,
+      args.stillPending)
 
   self.events.on(SIGNAL_ENS_TRANSACTION_REVERTED) do(e:Args):
     let args = EnsTransactionArgs(e)
-    self.delegate.ensTransactionReverted(args.chainId, args.transactionType, args.ensUsername, args.txHash)
+    self.delegate.ensTransactionReverted(args.chainId, args.transactionType, args.ensUsername, args.txHash,
+      args.stillPending)
+
+  self.events.on(SIGNAL_ENS_SAVED_NAMES_RETRY) do(e:Args):
+    self.delegate.savedNamesRetryDue()
 
   self.events.on(SIGNAL_ENS_USERNAMES_CONNECTION_CHECKED) do(e:Args):
     let args = EnsUsernamesConnectionArgs(e)
@@ -83,6 +88,12 @@ proc getMyPendingEnsUsernames*(self: Controller): seq[EnsUsernameDto] =
 
 proc lookupMyEnsUsernames*(self: Controller): Option[seq[EnsUsernameDto]] =
   return self.ensService.lookupMyEnsUsernames()
+
+proc isPendingEnsUsername*(self: Controller, chainId: int, ensUsername: string): bool =
+  return self.ensService.isPendingEnsUsername(chainId, ensUsername)
+
+proc scheduleSavedNamesRetry*(self: Controller) =
+  self.ensService.scheduleSavedNamesRetry()
 
 proc getAllMyEnsUsernames*(self: Controller, includePendingEnsUsernames: bool): seq[EnsUsernameDto] =
   return self.ensService.getAllMyEnsUsernames(includePendingEnsUsernames)

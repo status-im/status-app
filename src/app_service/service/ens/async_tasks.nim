@@ -1,4 +1,17 @@
 #################################################
+# Delay before the saved usernames are read again
+#################################################
+
+type
+  SavedNamesRetryTaskArg = ref object of QObjectTaskArg
+    delayMs: int
+
+proc savedNamesRetryTask(argEncoded: string) {.gcsafe, nimcall.} =
+  let arg = decode[SavedNamesRetryTaskArg](argEncoded)
+  os.sleep(arg.delayMs)
+  arg.finish("")
+
+#################################################
 # Async check for ens username availability
 #################################################
 

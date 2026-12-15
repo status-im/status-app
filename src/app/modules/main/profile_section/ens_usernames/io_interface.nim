@@ -26,11 +26,15 @@ method onDetailsForEnsUsername*(self: AccessInterface, chainId: int, ensUsername
 method ensTransactionSent*(self: AccessInterface, trxType: string, chainId: int, ensUsername: string, txHash: string, err: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method ensTransactionConfirmed*(self: AccessInterface, chainId: int, trxType: string, ensUsername: string, transactionHash: string)
-  {.base.} =
+method ensTransactionConfirmed*(self: AccessInterface, chainId: int, trxType: string, ensUsername: string, transactionHash: string,
+    stillPending: bool) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method ensTransactionReverted*(self: AccessInterface, chainId: int, trxType: string, ensUsername: string, transactionHash: string) {.base.} =
+method ensTransactionReverted*(self: AccessInterface, chainId: int, trxType: string, ensUsername: string, transactionHash: string,
+    stillPending: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method savedNamesRetryDue*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method checkEnsUsernamesConnection*(self: AccessInterface) {.base.} =

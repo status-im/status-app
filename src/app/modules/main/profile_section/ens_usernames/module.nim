@@ -32,6 +32,7 @@ type
     moduleLoaded: bool
     events: EventEmitter
     connectionChecks: ConnectionCheckGuard
+    unresolvedReverts: UnresolvedReverts
 
 proc newModule*(
   delegate: delegate_interface.AccessInterface, events: EventEmitter,
@@ -151,6 +152,7 @@ method ensTransactionSent*(self: Module, trxType: string, chainId: int, ensUsern
     return
   let finalEnsUsername = ens_utils.addDomain(ensUsername)
   self.connectionChecks.noteTx(chainId, finalEnsUsername)
+  self.unresolvedReverts.forget(chainId, finalEnsUsername)
   case trxType:
   of $SetPubKey, $RegisterENS:
     self.view.model().addItem(Item(chainId: chainId, ensUsername: finalEnsUsername, isPending: true))
@@ -161,9 +163,11 @@ method ensTransactionSent*(self: Module, trxType: string, chainId: int, ensUsern
     finalError = "unknown ens action"
     error "sending ens tx failed", errMsg=err, methodName="ensTransactionSent"
 
-method ensTransactionConfirmed*(self: Module, chainId: int, trxType: string, ensUsername: string, transactionHash: string) =
+method ensTransactionConfirmed*(self: Module, chainId: int, trxType: string, ensUsername: string, transactionHash: string,
+    stillPending: bool) =
   let finalEnsUsername = ens_utils.addDomain(ensUsername)
   self.connectionChecks.noteTx(chainId, finalEnsUsername)
+  self.unresolvedReverts.forget(chainId, finalEnsUsername)
   let appChainId = self.controller.getAppNetwork().chainId
   if trxType == $ReleaseENS:
     let preferredName = self.controller.getPreferredEnsUsername()
@@ -176,22 +180,48 @@ method ensTransactionConfirmed*(self: Module, chainId: int, trxType: string, ens
     if takesPreferredName(self.controller.getPreferredEnsUsername(), chainId, appChainId):
       self.controller.setPreferredName(finalEnsUsername)
     if self.view.model().containsEnsUsername(chainId, finalEnsUsername):
-      self.view.model().updatePendingStatus(chainId, finalEnsUsername, false)
+      self.view.model().updatePendingStatus(chainId, finalEnsUsername, stillPending)
       self.view.model().updateConnection(chainId, finalEnsUsername, false, "")
     else:
-      self.view.model().addItem(Item(chainId: chainId, ensUsername: finalEnsUsername, isPending: false))
+      self.view.model().addItem(Item(chainId: chainId, ensUsername: finalEnsUsername, isPending: stillPending))
   self.view.emitTransactionCompletedSignal(true, transactionHash, finalEnsUsername, trxType)
 
-method ensTransactionReverted*(self: Module, chainId: int, trxType: string, ensUsername: string, transactionHash: string) =
+proc applyRevertOutcome(self: Module, chainId: int, ensUsername: string, outcome: RevertOutcome) =
+  case outcome:
+  of RevertKeepsRow:
+    self.view.model().updatePendingStatus(chainId, ensUsername, false)
+    self.checkConnection(chainId, @[ensUsername])
+  of RevertRemovesRow:
+    self.view.model().removeItemByEnsUsername(chainId, ensUsername)
+  of RevertUnresolved:
+    discard
+
+method ensTransactionReverted*(self: Module, chainId: int, trxType: string, ensUsername: string, transactionHash: string,
+    stillPending: bool) =
   let finalEnsUsername = ens_utils.addDomain(ensUsername)
   self.connectionChecks.noteTx(chainId, finalEnsUsername)
+  defer:
+    self.view.emitTransactionCompletedSignal(false, transactionHash, finalEnsUsername, trxType)
+  if stillPending:
+    return
   let txType = parseEnum[PendingTransactionTypeDto](trxType, PendingTransactionTypeDto.Unknown)
-  if revertKeepsRow(txType, chainId, finalEnsUsername, self.controller.lookupMyEnsUsernames()):
-    self.view.model().updatePendingStatus(chainId, finalEnsUsername, false)
-    self.checkConnection(chainId, @[finalEnsUsername])
-  else:
-    self.view.model().removeItemByEnsUsername(chainId, finalEnsUsername)
-  self.view.emitTransactionCompletedSignal(false, transactionHash, finalEnsUsername, trxType)
+  let outcome = revertOutcome(txType, chainId, finalEnsUsername, self.controller.lookupMyEnsUsernames())
+  if outcome == RevertUnresolved:
+    self.unresolvedReverts.add(chainId, finalEnsUsername, txType)
+    self.controller.scheduleSavedNamesRetry()
+    return
+  self.applyRevertOutcome(chainId, finalEnsUsername, outcome)
+
+method savedNamesRetryDue*(self: Module) =
+  if self.unresolvedReverts.len == 0:
+    return
+  let decided = self.unresolvedReverts.resolve(self.controller.lookupMyEnsUsernames())
+  if self.unresolvedReverts.len > 0:
+    self.controller.scheduleSavedNamesRetry()
+    return
+  for d in decided:
+    if not self.controller.isPendingEnsUsername(d.chainId, d.ensUsername):
+      self.applyRevertOutcome(d.chainId, d.ensUsername, d.outcome)
 
 method getWalletDefaultAddress*(self: Module): string =
   return self.controller.getWalletDefaultAddress()

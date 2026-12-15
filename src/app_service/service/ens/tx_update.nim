@@ -14,9 +14,34 @@ type
     chainId*: int
     username*: string
     txType*: PendingTransactionTypeDto
+    ## Another transaction of the same name and chain has not settled yet.
+    stillPending*: bool
 
 proc makeKey*(username: string, chainId: int): string =
   return $username & "-" & $chainId
+
+proc makeTxKey*(chainId: int, txHash: string): string =
+  return $chainId & "-" & txHash
+
+proc trackEnsTx*(pending: var Table[string, EnsUsernameDto], dto: EnsUsernameDto) =
+  pending[makeTxKey(dto.chainId, dto.txHash)] = dto
+
+proc isPendingName*(pending: Table[string, EnsUsernameDto], chainId: int, username: string): bool =
+  for dto in pending.values:
+    if dto.chainId == chainId and dto.username == username:
+      return true
+  return false
+
+## One entry per name and chain, however many of its transactions are pending.
+proc pendingNames*(pending: Table[string, EnsUsernameDto]): seq[EnsUsernameDto] =
+  for dto in pending.values:
+    var listed = false
+    for name in result:
+      if name.chainId == dto.chainId and name.username == dto.username:
+        listed = true
+        break
+    if not listed:
+      result.add(dto)
 
 proc ensTxType(sendType: int): PendingTransactionTypeDto =
   if sendType == ord(SendType.ENSRegister):
@@ -44,19 +69,20 @@ proc takeEnsTxUpdate*(pending: var Table[string, EnsUsernameDto], chainId: int, 
   else:
     return
 
-  for key, value in pending.pairs:
-    if value.txHash == txHash:
-      result.chainId = value.chainId
-      result.username = value.username
-      result.txType = value.txType
-      pending.del(key)
-      return
-
-  result.txType = ensTxType(sendDetails)
-  if result.txType == PendingTransactionTypeDto.Unknown or sendDetails.username.len == 0:
-    return EnsTxUpdate(kind: EnsTxNone)
-  result.chainId = chainId
-  result.username = sendDetails.username
+  let key = makeTxKey(chainId, txHash)
+  if pending.hasKey(key):
+    let value = pending[key]
+    result.chainId = value.chainId
+    result.username = value.username
+    result.txType = value.txType
+    pending.del(key)
+  else:
+    result.txType = ensTxType(sendDetails)
+    if result.txType == PendingTransactionTypeDto.Unknown or sendDetails.username.len == 0:
+      return EnsTxUpdate(kind: EnsTxNone)
+    result.chainId = chainId
+    result.username = sendDetails.username
+  result.stillPending = pending.isPendingName(result.chainId, result.username)
 
 ## Builds the pending table from the ENS transactions status-go still tracks.
 proc restorePendingEnsUsernames*(pending: JsonNode): Table[string, EnsUsernameDto] =
@@ -68,9 +94,8 @@ proc restorePendingEnsUsernames*(pending: JsonNode): Table[string, EnsUsernameDt
     let username = tx{"username"}.getStr
     if txType == PendingTransactionTypeDto.Unknown or username.len == 0:
       continue
-    let chainId = tx{"chainId"}.getInt
-    result[makeKey(username, chainId)] = EnsUsernameDto(chainId: chainId, username: username,
-      txHash: tx{"txHash"}.getStr, txType: txType)
+    result.trackEnsTx(EnsUsernameDto(chainId: tx{"chainId"}.getInt, username: username,
+      txHash: tx{"txHash"}.getStr, txType: txType))
 
 ## A confirmed register or connect becomes the preferred name when none is set,
 ## only for a name on the app's chain.
@@ -94,16 +119,61 @@ proc preferredNameAfterRelease*(preferredName, released: string, txChainId, acti
         return dto.username
   return ""
 
-## A reverted tx keeps its row when the name is still saved, when it was a
-## release, or when the saved names could not be read.
-proc revertKeepsRow*(txType: PendingTransactionTypeDto, chainId: int, username: string,
-    saved: Option[seq[EnsUsernameDto]]): bool =
-  if txType == ReleaseENS or saved.isNone:
-    return true
+type RevertOutcome* = enum
+  RevertKeepsRow
+  RevertRemovesRow
+  ## The saved names could not be read, so it is not known yet.
+  RevertUnresolved
+
+## A reverted tx keeps its row when the name is still saved or when it was a
+## release.
+proc revertOutcome*(txType: PendingTransactionTypeDto, chainId: int, username: string,
+    saved: Option[seq[EnsUsernameDto]]): RevertOutcome =
+  if txType == ReleaseENS:
+    return RevertKeepsRow
+  if saved.isNone:
+    return RevertUnresolved
   for dto in saved.get:
     if dto.chainId == chainId and dto.username == username:
-      return true
-  return false
+      return RevertKeepsRow
+  return RevertRemovesRow
+
+type
+  UnresolvedRevert* = object
+    chainId*: int
+    ensUsername*: string
+    txType: PendingTransactionTypeDto
+
+  DecidedRevert* = object
+    chainId*: int
+    ensUsername*: string
+    outcome*: RevertOutcome
+
+  ## Reverts waiting for a saved-names lookup that succeeds.
+  UnresolvedReverts* = object
+    items: seq[UnresolvedRevert]
+
+proc len*(self: UnresolvedReverts): int =
+  return self.items.len
+
+proc forget*(self: var UnresolvedReverts, chainId: int, ensUsername: string) =
+  var kept: seq[UnresolvedRevert]
+  for item in self.items:
+    if item.chainId != chainId or item.ensUsername != ensUsername:
+      kept.add(item)
+  self.items = kept
+
+proc add*(self: var UnresolvedReverts, chainId: int, ensUsername: string, txType: PendingTransactionTypeDto) =
+  self.forget(chainId, ensUsername)
+  self.items.add(UnresolvedRevert(chainId: chainId, ensUsername: ensUsername, txType: txType))
+
+proc resolve*(self: var UnresolvedReverts, saved: Option[seq[EnsUsernameDto]]): seq[DecidedRevert] =
+  if saved.isNone:
+    return
+  for item in self.items:
+    result.add(DecidedRevert(chainId: item.chainId, ensUsername: item.ensUsername,
+      outcome: revertOutcome(item.txType, item.chainId, item.ensUsername, saved)))
+  self.items = @[]
 
 ## Tells apart connection check results that a later transaction of the same
 ## name has made stale.
