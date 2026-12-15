@@ -333,7 +333,9 @@ Control {
             // `text` is the catalogue's character; rebuilding it from the hexcode would drop
             // U+FE0F and insert an unqualified sequence. The trailing space keeps it from
             // fusing with whatever emoji follows it in the document.
-            messageInputField.insert(pos, text + " ")
+            // A keycap emoji starts with a digit.
+            const separator = messageInputField.needsSpaceAfterMention(pos, text) ? " " : ""
+            messageInputField.insert(pos, separator + text + " ")
             messageInputField.forceActiveFocus()
         }
         function onClosed() {

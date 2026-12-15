@@ -211,6 +211,17 @@ public:
     // Replaces `[start, end)` with `text`; the removal and the insertion form a single undo step.
     Q_INVOKABLE void replaceText(int start, int end, const QString& text);
 
+    // A mention directly followed by a letter or a digit is sent as plain text (the raw key),
+    // so the editor keeps the two apart with a space.
+    // True when inserting `text` at `position` would glue it to the mention before it.
+    Q_INVOKABLE bool needsSpaceAfterMention(int position, const QString& text) const;
+    // True when removing `[start, end)` would glue the text after it to the mention before it.
+    Q_INVOKABLE bool removalGluesToMention(int start, int end) const;
+
+    // The other end of what the text control removes from `position`, without a selection, for
+    // `standardKey`: Delete, DeleteStartOfWord or DeleteEndOfWord (QKeySequence::StandardKey).
+    Q_INVOKABLE int deletionTarget(int position, int standardKey) const;
+
     // Copies `[start, end)` to the clipboard in two forms: a custom MIME that rebuilds
     // mentions verbatim when pasted back into the editor, and plain text (each mention as
     // its name) for pasting into other applications.

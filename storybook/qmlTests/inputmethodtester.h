@@ -25,6 +25,17 @@ public:
         QCoreApplication::sendEvent(item, &event);
     }
 
+    // Deliver an IME commit that replaces `length` characters starting `start` characters from the
+    // caret. With an empty `commitString` it only removes them, as Android's keyboards do.
+    Q_INVOKABLE void replace(QQuickItem* item, int start, int length, const QString& commitString)
+    {
+        if (!item)
+            return;
+        QInputMethodEvent event;
+        event.setCommitString(commitString, start, length);
+        QCoreApplication::sendEvent(item, &event);
+    }
+
     // Set `preeditString` as the active IME composition (preedit) on `item`, the way an IME shows
     // in-progress text before it is committed. An empty string clears the composition.
     Q_INVOKABLE void setPreedit(QQuickItem* item, const QString& preeditString)

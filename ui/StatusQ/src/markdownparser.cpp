@@ -255,18 +255,6 @@ constexpr QLatin1StringView kEveryoneTag("0x00001");
 
 constexpr bool isMentionHexChar(QChar c) { return (c >= '0'_L1 && c <= '9'_L1) || (c >= 'a'_L1 && c <= 'f'_L1); }
 
-// Whether a letter or a digit (any script) starts at `pos`; same classes as status-go's
-// unicode.IsLetter / unicode.IsDigit.
-bool isLetterOrDigitAt(QStringView text, qsizetype pos)
-{
-    if (pos >= text.length())
-        return false;
-    char32_t c = text[pos].unicode();
-    if (text[pos].isHighSurrogate() && pos + 1 < text.length() && text[pos + 1].isLowSurrogate())
-        c = QChar::surrogateToUcs4(text[pos], text[pos + 1]);
-    return QChar::isLetter(c) || QChar::isDigit(c);
-}
-
 // Tries to match a mention starting at the '@' at `at`. Returns the exclusive end (> at) and
 // fills `pubKey` on success; returns -1 on no match.
 qsizetype matchMention(QStringView text, qsizetype at, QString& pubKey)
@@ -279,7 +267,7 @@ qsizetype matchMention(QStringView text, qsizetype at, QString& pubKey)
         bool ok = true;
         for (qsizetype i = 5; i <= kPubKeyLen; ++i)
             if (!isMentionHexChar(text[at + i])) { ok = false; break; }
-        if (ok && !isLetterOrDigitAt(text, at + kPubKeyLen + 1)) {
+        if (ok && !Markdown::isLetterOrDigitAt(text, at + kPubKeyLen + 1)) {
             pubKey = text.sliced(at + 1, kPubKeyLen).toString();
             return at + kPubKeyLen + 1;
         }
@@ -287,7 +275,7 @@ qsizetype matchMention(QStringView text, qsizetype at, QString& pubKey)
 
     // The "everyone" system tag.
     if (text.sliced(at + 1).startsWith(kEveryoneTag)
-            && !isLetterOrDigitAt(text, at + 1 + kEveryoneTag.size())) {
+            && !Markdown::isLetterOrDigitAt(text, at + 1 + kEveryoneTag.size())) {
         pubKey = kEveryoneTag;
         return at + 1 + kEveryoneTag.size();
     }
@@ -1059,6 +1047,16 @@ Node makeParagraph(const QString& full, qsizetype s, qsizetype e, bool detectLin
 } // namespace
 
 namespace Markdown {
+
+bool isLetterOrDigitAt(QStringView text, qsizetype pos)
+{
+    if (pos >= text.length())
+        return false;
+    char32_t c = text[pos].unicode();
+    if (text[pos].isHighSurrogate() && pos + 1 < text.length() && text[pos + 1].isLowSurrogate())
+        c = QChar::surrogateToUcs4(text[pos], text[pos + 1]);
+    return QChar::isLetter(c) || QChar::isDigit(c);
+}
 
 qsizetype bareLinkLength(QStringView text)
 {

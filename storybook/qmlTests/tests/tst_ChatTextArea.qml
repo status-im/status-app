@@ -525,6 +525,213 @@ Item {
             compare(mentionsRepeater.count, 0)
         }
 
+        // ── a mention is kept apart from a letter or a digit ───────────────────────
+
+        // Fills the input with `before`, a pill and `after`; the caret goes right after the pill.
+        function setMentionText(before, after) {
+            control.text = before
+            control.insertMention(control.length, "@alice", "0xabc")
+            control.insert(control.length, after)
+            control.forceActiveFocus()
+            control.cursorPosition = before.length + 1
+            tryCompare(mentionsRepeater, "count", 1)
+        }
+
+        function test_typingAfterMention_data() {
+            return [
+                { tag: "lower case letter", key: "a", expected: " a" },
+                { tag: "upper case letter", key: "A", expected: " A" },
+                { tag: "digit", key: "7", expected: " 7" },
+                { tag: "apostrophe", key: "'", expected: "'" },
+                { tag: "closing paren", key: ")", expected: ")" },
+                { tag: "underscore", key: "_", expected: "_" },
+                { tag: "space", key: " ", expected: " " },
+            ]
+        }
+        function test_typingAfterMention(data) {
+            setMentionText("hi ", "")
+            keyClick(data.key)
+            compare(control.sendableText(), "hi @0xabc" + data.expected)
+            compare(control.cursorPosition, control.length)
+            keyClick("b")
+            compare(control.sendableText(), "hi @0xabc" + data.expected + "b")
+        }
+
+        function test_typingAfterMention_replacesSelection() {
+            setMentionText("", " foo bar")
+            control.select(1, 5)
+            keyClick("x")
+            compare(control.sendableText(), "@0xabc x bar")
+            compare(control.cursorPosition, 3)
+        }
+
+        function test_typingAwayFromMention_addsNoSpace() {
+            setMentionText("a", " b")
+            control.cursorPosition = 1 // right before the pill
+            keyClick("x")
+            compare(control.sendableText(), "ax@0xabc b")
+        }
+
+        // The space goes away and comes back together with the typed text.
+        function test_typingAfterMention_undoIsOneStep() {
+            setMentionText("", "")
+            keyClick("a")
+            compare(control.sendableText(), "@0xabc a")
+            keySequence(StandardKey.Undo)
+            compare(control.sendableText(), "@0xabc")
+            keySequence(StandardKey.Redo)
+            compare(control.sendableText(), "@0xabc a")
+        }
+
+        // The space and the letter need two characters.
+        function test_typingAfterMention_characterLimit() {
+            setMentionText("", "")
+            control.characterLimit = 2
+            limitSpy.clear()
+            keyClick("a")
+            compare(control.sendableText(), "@0xabc")
+            compare(limitSpy.count, 1)
+            control.characterLimit = 3
+            keyClick("a")
+            compare(control.sendableText(), "@0xabc a")
+        }
+
+        function test_imeCommitAfterMention_data() {
+            return [
+                { tag: "word", commit: "hello", expected: " hello" },
+                { tag: "cyrillic", commit: "привет", expected: " привет" },
+                { tag: "letter outside the BMP", commit: "\u{1D4B3}", expected: " \u{1D4B3}" },
+                { tag: "punctuation", commit: ")", expected: ")" },
+                { tag: "emoji", commit: "\u{1F600}", expected: "\u{1F600}" },
+            ]
+        }
+        function test_imeCommitAfterMention(data) {
+            setMentionText("", "")
+            imeTester.setPreedit(control, data.commit)
+            imeTester.commit(control, data.commit)
+            compare(control.sendableText(), "@0xabc" + data.expected)
+            compare(control.cursorPosition, control.length)
+        }
+
+        // Removing what stands between a mention and a letter or a digit leaves a space.
+        function test_deletionNextToMention_data() {
+            return [
+                { tag: "backspace on the space", after: " bob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "delete on the space", after: " bob", caret: 1, key: Qt.Key_Delete, expected: " bob" },
+                { tag: "backspace before a digit", after: " 7", caret: 2, key: Qt.Key_Backspace, expected: " 7" },
+                { tag: "backspace on punctuation", after: "-bob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "backspace on an emoji", after: "\u{1F600}bob", caret: 3, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "backspace on a line break", after: "\nbob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "delete before a quote", after: "\n> bob", caret: 1, key: Qt.Key_Delete, expected: " bob" },
+                { tag: "selection", after: " foo bar", select: 6, key: Qt.Key_Backspace, expected: " bar" },
+                { tag: "cut", after: " foo bar", select: 6, key: Qt.Key_X, modifiers: Qt.ControlModifier, expected: " bar" },
+                // not glued: the key works as usual
+                { tag: "backspace before punctuation", after: " )", caret: 2, key: Qt.Key_Backspace, expected: ")" },
+                { tag: "backspace at the end", after: " ", caret: 2, key: Qt.Key_Backspace, expected: "" },
+                { tag: "one of two spaces", after: "  bob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+            ]
+        }
+        function test_deletionNextToMention(data) {
+            setMentionText("", data.after)
+            if (data.select)
+                control.select(1, data.select)
+            else
+                control.cursorPosition = data.caret
+            keyClick(data.key, data.modifiers ?? Qt.NoModifier)
+            compare(control.sendableText(), "@0xabc" + data.expected)
+            compare(control.cursorPosition, 1)
+        }
+
+        function test_wordDeletionNextToMention() {
+            setMentionText("", " bob")
+            keySequence(StandardKey.DeleteEndOfWord)
+            compare(control.sendableText(), "@0xabc bob")
+
+            setMentionText("", "-bob")
+            control.cursorPosition = 2
+            keySequence(StandardKey.DeleteStartOfWord)
+            compare(control.sendableText(), "@0xabc bob")
+        }
+
+        // The kept space doesn't trap the caret: the next Backspace removes the mention.
+        function test_backspaceOverKeptSpace_thenRemovesMention() {
+            setMentionText("", " bob")
+            control.cursorPosition = 2
+            keyClick(Qt.Key_Backspace)
+            keyClick(Qt.Key_Backspace)
+            compare(control.sendableText(), " bob")
+        }
+
+        function test_deletionNextToMention_undoIsOneStep() {
+            setMentionText("", "-bob")
+            control.cursorPosition = 2
+            keyClick(Qt.Key_Backspace)
+            compare(control.sendableText(), "@0xabc bob")
+            keyClick(Qt.Key_Z, Qt.ControlModifier)
+            compare(control.sendableText(), "@0xabc-bob")
+        }
+
+        function test_imeDeletionNextToMention() {
+            setMentionText("", " bob")
+            control.cursorPosition = 2
+            imeTester.replace(control, -1, 1, "")
+            compare(control.sendableText(), "@0xabc bob")
+            control.cursorPosition = control.length
+            imeTester.replace(control, -1, 1, "")
+            compare(control.sendableText(), "@0xabc bo")
+        }
+
+        function test_pasteAfterMention_data() {
+            return [
+                { tag: "text", text: "bob", expected: " bob" },
+                { tag: "digit", text: "1", expected: " 1" },
+                { tag: "punctuation", text: ", bob", expected: ", bob" },
+                { tag: "leading space", text: " bob", expected: " bob" },
+            ]
+        }
+        function test_pasteAfterMention(data) {
+            setMentionText("", "")
+            ClipboardUtils.setText(data.text)
+            control.pasteText()
+            compare(control.sendableText(), "@0xabc" + data.expected)
+            compare(control.cursorPosition, control.length)
+            keyClick(Qt.Key_Z, Qt.ControlModifier)
+            compare(control.sendableText(), "@0xabc")
+        }
+
+        function test_pasteMentionBeforeText() {
+            setMentionText("", "bob")
+            control.select(0, 1)
+            control.copySelection()
+            control.loadText("bob", {})
+            control.cursorPosition = 0
+            control.pasteText()
+            compare(control.sendableText(), "@0xabc bob")
+        }
+
+        function test_typingOverSelectedMention() {
+            setMentionText("", " bob")
+            control.select(0, 1)
+            keyClick("x")
+            compare(control.sendableText(), "x bob")
+        }
+
+        function test_pasteAfterMention_characterLimit() {
+            setMentionText("", "")
+            control.characterLimit = 4
+            limitSpy.clear()
+            ClipboardUtils.setText("bob")
+            control.pasteText()
+            compare(control.sendableText(), "@0xabc")
+            compare(limitSpy.count, 1)
+        }
+
+        function test_removeFormattingNextToMention() {
+            setMentionText("", "**bob**")
+            control.removeFormatting(4, "bold")
+            compare(control.sendableText(), "@0xabc bob")
+        }
+
         // Unknown pub keys fall back to the pub key itself; the system tag to "everyone".
         function test_loadText_fallbackNames() {
             control.loadText("@0x00001", ({}))
