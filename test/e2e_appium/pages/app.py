@@ -313,10 +313,8 @@ class App(BasePage):
         landmark = SCREEN_ANCHORS["settings"]
         if self.is_on_screen(landmark, timeout=1):
             return True
-        height = self.driver.get_window_size()["height"]
         for attempt in range(1, 4):
-            self._ios_clear_sheets()
-            if not self._ios_rail_tap(height - self.IOS_RAIL_AVATAR_FROM_BOTTOM):
+            if not self.open_profile_menu():
                 self.logger.warning("iOS rail tap (avatar) failed on attempt %d", attempt)
                 continue
             if not self.is_on_screen(self.locators.SETTINGS_ACTION, timeout=5):
@@ -580,8 +578,16 @@ class App(BasePage):
 
     def open_profile_menu(self) -> bool:
         self.logger.info("Opening profile menu from main navigation")
+        if is_ios(self.driver):
+            self._ios_clear_sheets()
+            height = self.driver.get_window_size()["height"]
+            return self._ios_rail_tap(height - self.IOS_RAIL_AVATAR_FROM_BOTTOM)
         self._ensure_main_nav_visible()
         return self.try_click(self.locators.PROFILE_NAV_BUTTON, timeout=5)
+
+    def wait_for_profile_menu(self, timeout: int = 5) -> bool:
+        """True once the profile sheet is open and has finished sliding in."""
+        return self._wait_for_profile_menu(timeout=timeout) is not None
 
     def copy_profile_link_from_menu(self, timeout: int = 5) -> str | None:
         if not self.open_profile_menu():
