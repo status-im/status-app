@@ -320,6 +320,29 @@ Item {
             compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
         }
 
+        // Shown without a transition, and gone with its animation wherever the loader got to
+        function test_loadingScreenComesAndGoesAtOnce() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            tryVerify(() => !!layout.stack.currentItem)
+
+            layout.finished(Onboarding.OnboardingFlow.CreateProfileWithPassword, {})
+            compare(layout.stack.currentItem.objectName, "splashScreenV2")
+            verify(!layout.stack.busy)
+
+            const animator = findChild(layout.stack.currentItem, "startupLoadingAnimator")
+            compare(animator.running, true)
+            animatorDestroyedSpy.target = animator.Component
+            wrapper.destroy()
+            tryCompare(animatorDestroyedSpy, "count", 1, 1000)
+        }
+
+        SignalSpy {
+            id: animatorDestroyedSpy
+            signalName: "destruction"
+        }
+
         // A failed MANUAL login must keep showing the error on the login screen
         // (red border + "Password incorrect") — the wrapper's splash cleanup must not
         // recreate the screen and lose the error state the layout just set (#23055).

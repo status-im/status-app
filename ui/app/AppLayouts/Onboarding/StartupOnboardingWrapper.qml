@@ -32,7 +32,7 @@ Item {
 
     // Heading to the app without user input: the silent attempt's loading screen is up
     readonly property bool silentStartupPending: onboardingLayout.silentStartupPending
-                                                 && onboardingLayout.currentPageName === "DidYouKnowSplashScreen"
+                                                 && onboardingLayout.currentPageName === "StartupLoadingScreen"
 
     // Injectable for tests; the default instance is backed by the onboarding module
     // context property, exactly as before.
@@ -90,12 +90,9 @@ Item {
 
     Component {
         id: splashScreenV2
-        DidYouKnowSplashScreen {
+        StartupLoadingScreen {
             objectName: "splashScreenV2"
             readonly property bool backAvailableHint: false
-            property bool runningProgressAnimation: true
-            messagesEnabled: true
-            infiniteLoading: runningProgressAnimation
         }
     }
 
@@ -213,7 +210,7 @@ Item {
                 // Show the splash screen if it's not already on top (on mobile it's pushed as soon as the login is requested)
                 const currentItem = onboardingLayout.stack.currentItem
                 if (!currentItem || currentItem.objectName !== "splashScreenV2")
-                    onboardingLayout.stack.push(splashScreenV2, { runningProgressAnimation: true }, StackView.Immediate)
+                    onboardingLayout.stack.push(splashScreenV2, {}, StackView.Immediate)
             } else if (root.onboardingStore.keycardState === Onboarding.KeycardState.Cancelled) {
                 d.abandonToLoginScreen()
             }
@@ -253,7 +250,7 @@ Item {
             if (flow === Onboarding.OnboardingFlow.LoginWithLostKeycardSeedphrase) {
                 convertingKeycardAccountPage.adopt(onboardingLayout.stack.push(convertingKeycardAccountPage.component(), convertingKeycardAccountPage.properties))
             } else {
-                onboardingLayout.stack.push(splashScreenV2, {runningProgressAnimation: true})
+                onboardingLayout.stack.push(splashScreenV2, {}, StackView.Immediate)
             }
         }
 
@@ -279,7 +276,7 @@ Item {
             // Keycard login on desktop blocks until a card is inserted. The splash screen is pushed from onKeycardStateChanged
             // once the card is read. On mobile the OS NFC prompts for the card, so the splash is pushed right away.
             if (method !== Onboarding.LoginMethod.Keycard || SQUtils.Utils.isMobile)
-                onboardingLayout.stack.push(splashScreenV2, { runningProgressAnimation: true }, StackView.Immediate)
+                onboardingLayout.stack.push(splashScreenV2, {}, StackView.Immediate)
 
             d.loginRequestSent = true
             root.onboardingStore.loginRequested(keyUid, method, data)
