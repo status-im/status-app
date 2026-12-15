@@ -13,11 +13,11 @@ Control {
     id: root
 
     property alias model: addressesInputList.model
-    property alias text: addressesInputList.text
+    readonly property alias hasPendingInput: addressesInputList.hasPendingInput
 
     property bool loading: false
 
-    signal addAddressesRequested(string addresses)
+    signal addAddressesRequested(var addresses)
     signal removeAddressRequested(int index)
 
     readonly property alias count: addressesInputList.count
@@ -27,14 +27,6 @@ Control {
 
     function forceInputFocus() {
         addressesInputList.forceInputFocus()
-    }
-
-    function clearInput() {
-        addressesInputList.clearInput()
-    }
-
-    function positionListAtEnd() {
-        addressesInputList.positionListAtEnd()
     }
 
     contentItem: Column {

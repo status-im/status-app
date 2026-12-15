@@ -21,22 +21,7 @@ SplitView {
             color: "lightgray"
         }
 
-        Timer {
-            id: timer
-
-            interval: 1000
-
-            onTriggered: {
-                addressesModel.addAddressesFromString(
-                            addressesSelectorPanel.text)
-                addressesSelectorPanel.clearInput()
-                addressesSelectorPanel.positionListAtEnd()
-            }
-        }
-
         AddressesSelectorPanel {
-            id: addressesSelectorPanel
-
             anchors.centerIn: parent
             width: 500
 
@@ -44,10 +29,9 @@ SplitView {
                 id: addressesModel
             }
 
-            Binding on loading { value: isLoadingCheckBox.checked }
-            Binding on loading { value: timer.running }
+            loading: isLoadingCheckBox.checked
 
-            onAddAddressesRequested: timer.start()
+            onAddAddressesRequested: (addresses) => addressesModel.addAddresses(addresses)
             onRemoveAddressRequested: addressesModel.remove(index)
         }
     }

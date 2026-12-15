@@ -983,8 +983,16 @@
 <context>
     <name>AddressesInputList</name>
     <message>
+        <source>Enter another ETH address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Example: 0x39cf...fbd2</source>
         <translation>Příklad: 0x39cf...fbd2</translation>
+    </message>
+    <message>
+        <source>Correct or remove invalid ETH addresses.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
