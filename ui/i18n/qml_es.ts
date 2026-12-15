@@ -19047,11 +19047,6 @@ Esta acción no se puede deshacer.</translation>
         <translation type="unfinished">Cancelar</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <extracomment>Thread header: %1 is the parent channel or chat name.</extracomment>
-        <translation>en %1</translation>
-    </message>
-    <message>
         <source>Renaming...</source>
         <translation>Cambiando el nombre...</translation>
     </message>

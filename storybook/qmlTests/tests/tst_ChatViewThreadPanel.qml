@@ -172,7 +172,10 @@ Item {
             return [
                 {tag: "landscape", portrait: false, fromList: true},
                 {tag: "portrait from parent chat", portrait: true, fromList: false},
-                {tag: "portrait from channel list", portrait: true, fromList: true}
+                {tag: "portrait from channel list", portrait: true, fromList: true},
+                {tag: "landscape parent link", portrait: false, fromList: true, parentLink: true},
+                {tag: "portrait parent link from channel list", portrait: true, fromList: true, parentLink: true},
+                {tag: "portrait parent link from parent chat", portrait: true, fromList: false, parentLink: true}
             ]
         }
 
@@ -225,6 +228,14 @@ Item {
             compare(header.parentChatName, "# " + parentName)
             tryCompare(layout, "geometryTransitionOngoing", false)
             verify(waitForPolish(backButton.parent))
+            if (data.parentLink) {
+                const link = findChild(header, "threadParentLink")
+                verify(link.enabled)
+                mouseClick(link)
+                tryCompare(view, "activeItemId", parentId)
+                compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+                return
+            }
             mouseClick(backButton)
             if (data.portrait && data.fromList) {
                 tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
@@ -461,7 +472,26 @@ Item {
             compare(Array.from(spy.signalArguments[0]), [parentChatId, threadId])
         }
 
-        function test_reviewPortraitToolbarBackReturnsToInfo() {
+        function test_landscapeSideThreadParentLink() {
+            harness.loader.active = true
+            const loader = harness.loader.item
+            tryVerify(() => loader.status === Loader.Ready, 120000)
+            const view = harness.findChildByTypePrefix(loader, "ChatView")
+            const parentId = view.activeItemId
+            openCommunityThreadMessagesView(view)
+            const link = findChild(view.rightPanel.item, "threadParentLink")
+            tryVerify(() => link && link.visible && link.width > 0)
+            mouseClick(link)
+            tryCompare(view.rootStore, "openThreadId", "")
+            compare(view.activeItemId, parentId)
+            compare(view.showUsersList, false)
+        }
+
+        function test_reviewPortraitToolbarBackReturnsToInfo_data() {
+            return [{tag: "Back", parentLink: false}, {tag: "parent link", parentLink: true}]
+        }
+
+        function test_reviewPortraitToolbarBackReturnsToInfo(data) {
             harness.loader.active = true
             const loader = harness.loader.item
             tryVerify(() => loader.status === Loader.Ready, 120000)
@@ -477,11 +507,31 @@ Item {
             let toolbar = header.parent
             while (toolbar && toolbar.objectName !== "statusToolBar") toolbar = toolbar.parent
             verify(!!toolbar)
-            view.rightPanel.active = false
             const state = findChild(view, "chatViewInternal")
-            view.rootStore.openThreadPanel("review-thread", "Review", view.activeItemId)
+            const parentId = view.activeItemId
+            if (data.parentLink) {
+                const parentMessages = view.chatContentModule.messagesModule
+                const threadId = SQUtils.ModelUtils.get(parentMessages.model, 0, "id")
+                parentMessages.prepareThreadCreation(threadId)
+                view.rootStore.openThreadPanel(threadId, "Review", parentId)
+            } else {
+                view.rightPanel.active = false
+                view.rootStore.openThreadPanel("review-thread", "Review", parentId)
+            }
             state.threadOpenedFromInfo = true
             compare(view.sectionLayout.currentIndex, StatusSectionLayout.RightPanel)
+            if (data.parentLink) {
+                const link = findChild(view.threadToolbarHeader, "threadParentLink")
+                tryVerify(() => link && link.visible && link.enabled && link.width > 0)
+                tryVerify(() => Math.abs(toolbar.mapToItem(view.sectionLayout, 0, 0).x) < 1)
+                verify(waitForPolish(toolbar))
+                mouseClick(link)
+                tryCompare(state, "openThreadId", "")
+                compare(view.activeItemId, parentId)
+                compare(view.showUsersList, false)
+                compare(view.sectionLayout.currentIndex, StatusSectionLayout.CentralPanel)
+                return
+            }
             findChild(toolbar, "toolBarBackButton").click()
             tryCompare(state, "openThreadId", "", 2000)
             compare(view.showUsersList, true, "Back must restore Info")

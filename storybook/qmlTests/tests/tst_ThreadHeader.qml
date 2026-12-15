@@ -97,6 +97,60 @@ Item {
             return input
         }
 
+        function test_parentLink_data() {
+            return [
+                {tag: "community channel", parentName: "# general"},
+                {tag: "direct chat", parentName: "Alice"},
+                {tag: "group chat", parentName: "Project group"}
+            ]
+        }
+
+        function test_parentLink(data) {
+            header.parentChatName = data.parentName
+            const link = findChild(header, "threadParentLink")
+            const separator = findChild(header, "threadParentSeparator")
+            const spy = createTemporaryObject(parentSpyComponent, this, { target: header })
+            compare(separator.text, "/")
+            compare(link.text, data.parentName)
+            compare(link.enabled, false)
+            compare(link.activeFocusOnTab, false)
+
+            header.canOpenParentChat = true
+            verify(waitForPolish(header))
+            mouseClick(link)
+            compare(spy.count, 1)
+            verify(link.activeFocusOnTab)
+            link.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            compare(spy.count, 2)
+
+            header.parentChatName = ""
+            compare(link.visible, false)
+            compare(separator.visible, false)
+        }
+
+        Component {
+            id: parentSpyComponent
+            SignalSpy { signalName: "parentChatRequested" }
+        }
+
+        function test_parentLinkElidesOnlyWhenItRunsOutOfRoom() {
+            header.canOpenParentChat = true
+            header.parentChatName = "self-chatter2 (You)"
+            header.width = 180
+            const link = findChild(header, "threadParentLink")
+            const separator = findChild(header, "threadParentSeparator")
+            verify(waitForPolish(header))
+            compare(link.truncated, false)
+            compare(link.width, link.implicitWidth)
+            compare(link.mapToItem(separator, 0, 0).x - separator.width, Theme.padding / 2)
+
+            header.width = 100
+            verify(waitForPolish(header))
+            compare(link.truncated, true)
+            verify(link.width < link.implicitWidth)
+        }
+
         function test_deletionPendingBlocksRenameAndReportsFailure() {
             header.deletePending = true
             header.beginEditing()

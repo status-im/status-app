@@ -18959,11 +18959,6 @@ This action cannot be undone.</source>
         <translation type="unfinished">취소</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <extracomment>Thread header: %1 is the parent channel or chat name.</extracomment>
-        <translation>%1에서</translation>
-    </message>
-    <message>
         <source>Renaming...</source>
         <translation>이름 변경 중...</translation>
     </message>

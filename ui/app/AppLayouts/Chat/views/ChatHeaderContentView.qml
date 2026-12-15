@@ -34,9 +34,11 @@ RowLayout {
 
     property bool showMembersButtonHighlighted
     property bool threadMuted: false
+    property bool canOpenThreadParentChat: false
 
     signal muteThreadRequested(int interval)
     signal unmuteThreadRequested()
+    signal threadParentChatRequested()
 
     signal groupMembersUpdateRequested(string membersPubKeysList)
 
@@ -266,9 +268,15 @@ RowLayout {
             onMuteRequested: interval => root.muteThreadRequested(interval)
             onUnmuteRequested: root.unmuteThreadRequested()
             parentChatName: {
-                const prefix = messageStore.chatType === Constants.chatType.communityChat ? "# " : ""
+                if (!messageStore.threadParentChatName)
+                    return ""
+                const isChannel = messageStore.chatType === Constants.chatType.communityChat
+                               || messageStore.chatType === Constants.chatType.publicChat
+                const prefix = isChannel ? "# " : ""
                 return prefix + messageStore.threadParentChatName
             }
+            canOpenParentChat: root.canOpenThreadParentChat
+            onParentChatRequested: root.threadParentChatRequested()
             canEdit: messageStore.canEditThread
             pending: messageStore.threadEditPending
             onEditNameRequested: root.beginThreadNameEdit(messageStore.threadId)
