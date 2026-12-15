@@ -34,6 +34,7 @@ Loader {
 
     // Optional chat ID to omit from the destination list
     required property string excludedChatId
+    property string selfChatId
 
     property var appSearchModule: null
     property bool threadsEnabled: false
@@ -166,6 +167,7 @@ Loader {
             implicitHeight: 640 - shareFlowPopup.topPadding - shareFlowPopup.bottomPadding
 
             model: shareDestinationsAdaptor.model
+            selfChatId: root.selfChatId
             text: d.sharedText
             imagePaths: d.sharedImagePaths
             keyboardVisible: SystemUtils.androidKeyboardVisible || SystemUtils.iosKeyboardVisible

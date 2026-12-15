@@ -20,6 +20,7 @@ Control {
     required property var model
     required property ShareSelection selection
 
+    property string selfChatId
     property int chatTypeFilter: -1
     property bool selectedOnly: false
     property string searchPhrase: ""
@@ -75,6 +76,7 @@ Control {
             readonly property string destinationId: root.selection?.idFor(chatId, threadId) ?? chatId
             objectName: "shareDestinationDelegate_" + destinationId
             width: ListView.view.width
+            selfChatId: root.selfChatId
             threadId: model.threadId ?? ""
             parentChatName: model.parentChatName ?? ""
             communityThumbnail: model.communityThumbnail ?? ""
