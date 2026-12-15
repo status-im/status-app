@@ -13,6 +13,8 @@ import mainui.adaptors
 SplitView {
     id: root
 
+    readonly property string selfChatId: "0x04me"
+
     Logs { id: logs }
 
     ListModel {
@@ -21,6 +23,7 @@ SplitView {
         readonly property string statusThumbnail: Assets.png("status-logo-icon")
 
         readonly property var data: [
+            { chatId: root.selfChatId, name: "Me", color: "", colorId: 0, icon: "", emoji: "", sectionId: "personal", sectionName: "Chat", chatType: Constants.chatType.oneToOne, membersCount: 0, onlineStatus: 1, canPost: true, lastMessageTimestamp: 1100, lastOwnMessageTimestamp: 1100 },
             { chatId: "0x04d1", name: "Darrell Steward", color: "", colorId: 3, icon: "", emoji: "", sectionId: "personal", sectionName: "Chat", chatType: Constants.chatType.oneToOne, membersCount: 0, onlineStatus: 1, canPost: true, lastMessageTimestamp: 1000, lastOwnMessageTimestamp: 1000 },
             { chatId: "0x04e2", name: "Eleanor Pena", color: "", colorId: 5, icon: "", emoji: "", sectionId: "personal", sectionName: "Chat", chatType: Constants.chatType.oneToOne, membersCount: 0, onlineStatus: 1, canPost: true, lastMessageTimestamp: 900, lastOwnMessageTimestamp: 900 },
             { chatId: "channel-feedback-mobile", name: "feedback-mobile", color: "#887af9", colorId: 4, icon: "", emoji: "📱", sectionId: "community-status", sectionName: "Status", communityThumbnail: statusThumbnail, chatType: Constants.chatType.communityChat, membersCount: 0, onlineStatus: 0, canPost: true, lastMessageTimestamp: 800, lastOwnMessageTimestamp: 800 },
@@ -119,6 +122,7 @@ SplitView {
                 id: panel
                 anchors.fill: parent
                 model: adaptor.model
+                selfChatId: root.selfChatId
                 text: "https://youtu.be/d3wHC956WLk"
                 keyboardVisible: keyboardCheckBox.checked
                 onSendRequested: (destinations, text, imagePaths) =>

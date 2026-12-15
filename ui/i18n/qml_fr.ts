@@ -16478,6 +16478,10 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
 <context>
     <name>ShareDestinationDelegate</name>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 › #%2</source>
         <translation type="unfinished"></translation>
     </message>

@@ -30,6 +30,7 @@ StatusListItem {
     required property string sectionName
 
     property string threadId
+    property string selfChatId
     property string communityThumbnail
     property string parentChatName
 
@@ -44,6 +45,8 @@ StatusListItem {
 
         readonly property bool isThread: root.threadId !== ""
         readonly property bool isContact: root.chatType === Constants.chatType.oneToOne
+        readonly property bool isSelfChat: isContact && !isThread
+                                           && root.selfChatId !== "" && root.chatId === root.selfChatId
         readonly property bool isGroup: root.chatType === Constants.chatType.privateGroupChat
         readonly property bool isChannel: root.chatType === Constants.chatType.communityChat
     }
@@ -52,7 +55,13 @@ StatusListItem {
     leftPadding: 8
     rightPadding: 12 - checkBox.rightPadding
 
-    title: d.isChannel && !d.isThread ? "#" + root.name : root.name
+    title: {
+        if (d.isSelfChat)
+            return qsTr("%1 (You)").arg(root.name)
+        if (d.isChannel && !d.isThread)
+            return "#" + root.name
+        return root.name
+    }
     statusListItemTitle.font.weight: !d.isThread && (d.isContact || d.isGroup) ? Font.DemiBold : Font.Normal
     statusListItemTitle.leftPadding: d.isThread ? 16 : 0
 
@@ -126,7 +135,7 @@ StatusListItem {
         StatusCheckBox {
             id: checkBox
             objectName: "shareDestinationCheckBox"
-            Accessible.name: root.name
+            Accessible.name: d.isSelfChat ? root.title : root.name
             checkable: false
             checked: root.checked
             leftSide: false

@@ -3133,6 +3133,7 @@ Item {
         appSearchModule: appMain.rootStore.appSearchStore.appSearchModule
         threadsEnabled: appMain.featureFlagsStore.threadsEnabled
         excludedChatId: ""
+        selfChatId: d.myPublicKey
         paymentRequestFeatureEnabled: appMain.featureFlagsStore.paymentRequestEnabled
         areTestNetworksEnabled: appMain.networksStore.areTestNetworksEnabled
     }

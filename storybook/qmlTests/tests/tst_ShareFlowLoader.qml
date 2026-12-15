@@ -8,6 +8,7 @@ import AppLayouts.stores as AppStores
 import AppLayouts.Chat.stores as ChatStores
 
 import mainui.sectionLoaders
+import mainui
 
 import utils
 
@@ -114,6 +115,7 @@ Item {
 
         ShareFlowLoader {
             excludedChatId: ""
+            selfChatId: "0x04me"
         }
     }
 
@@ -169,6 +171,40 @@ Item {
         function test_composerShowsInlineLinks() {
             launchAndOpen("hello", [])
             verify(picker().input.textInput.inlineLinksEnabled)
+        }
+
+        function test_selfChatTitleAcrossTabsAndSend() {
+            launchAndOpen("hi", [])
+            const tabs = findChild(picker(), "shareDestinationPickerTabs")
+            const tabBar = findChild(picker(), "shareDestinationPickerTabBar")
+            let selfRow
+            for (const tab of [ShareDestinationTabBar.Tab.All, ShareDestinationTabBar.Tab.Contacts]) {
+                tabBar.currentIndex = tab
+                tryCompare(tabs, "currentIndex", tab)
+                tryVerify(() => !tabs.contentItem.moving && Math.abs(tabBar.position - tab) < 0.01)
+                const page = tabs.itemAt(tab)
+                tryVerify(() => !!page.item)
+                selfRow = tryVerifyRow(page.item, "0x04me", "Me (You)")
+                const checkbox = findChild(selfRow, "shareDestinationCheckBox")
+                verify(!!checkbox)
+                compare(checkbox.Accessible.name, "Me (You)")
+                tryVerifyRow(page.item, "0x04alice", "Alice")
+            }
+            mouseClick(selfRow)
+            tryCompare(picker(), "selectedCount", 1)
+            mouseClick(findChild(picker(), "statusChatInputSendButton"))
+            const destinations = [{ sectionId: "personal", chatId: "0x04me" }]
+            compare(rootChatStore.sends.length, 1)
+            compare(rootChatStore.sends[0].destinations, destinations)
+            compare(rootStore.activatedChats, destinations)
+            waitForUnload()
+        }
+
+        function tryVerifyRow(page, chatId, title) {
+            let row
+            tryVerify(() => !!(row = findChild(page, "shareDestinationDelegate_" + chatId)))
+            compare(row.title, title)
+            return row
         }
 
         function openPopup() {

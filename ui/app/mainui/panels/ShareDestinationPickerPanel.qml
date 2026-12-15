@@ -25,6 +25,7 @@ Control {
     required property var model
     onModelChanged: shareSelection.retainOnly(root.model)
 
+    property string selfChatId
     property string text
     property var imagePaths: []
     property var paymentRequestModel: null
@@ -113,6 +114,7 @@ Control {
 
     component TabList: ShareDestinationList {
         model: root.model
+        selfChatId: root.selfChatId
         selection: shareSelection
         selectedOnly: d.selectedOnly
         searchPhrase: searchBox.text
