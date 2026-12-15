@@ -136,6 +136,9 @@ Item {
                             validationMessage = Constants.ensState[!isStatus ? 'taken-custom' : 'taken']
                             break;
                         case "already-connected":
+                        case "ensv2":
+                        case "unsupported":
+                        case "pending":
                             validationMessage = Constants.ensState[availabilityStatus]
                             break;
                     }

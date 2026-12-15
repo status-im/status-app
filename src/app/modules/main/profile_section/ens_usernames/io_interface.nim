@@ -1,4 +1,5 @@
 import nimqml
+from app_service/service/ens/service import EnsUsernameConnection
 
 type
   AccessInterface* {.pure inheritable.} = ref object of RootObj
@@ -25,11 +26,18 @@ method onDetailsForEnsUsername*(self: AccessInterface, chainId: int, ensUsername
 method ensTransactionSent*(self: AccessInterface, trxType: string, chainId: int, ensUsername: string, txHash: string, err: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method ensTransactionConfirmed*(self: AccessInterface, trxType: string, ensUsername: string, transactionHash: string)
+method ensTransactionConfirmed*(self: AccessInterface, chainId: int, trxType: string, ensUsername: string, transactionHash: string)
   {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method ensTransactionReverted*(self: AccessInterface, trxType: string, ensUsername: string, transactionHash: string) {.base.} =
+method ensTransactionReverted*(self: AccessInterface, chainId: int, trxType: string, ensUsername: string, transactionHash: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method checkEnsUsernamesConnection*(self: AccessInterface) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method ensUsernamesConnectionChecked*(self: AccessInterface, chainId: int, generation: int,
+    checked: seq[EnsUsernameConnection]) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method viewDidLoad*(self: AccessInterface) {.base.} =

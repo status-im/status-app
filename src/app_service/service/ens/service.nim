@@ -1,4 +1,4 @@
-import nimqml, tables, json, sequtils, strutils, stint, sugar, chronicles
+import nimqml, tables, json, options, sequtils, strutils, stint, sugar, chronicles
 import web3/eth_api_types, stew/byteutils, nimcrypto, json_serialization
 
 import app/core/eventemitter
@@ -9,6 +9,11 @@ import backend/ens as status_ens
 import backend/backend as status_go_backend
 
 import utils as ens_utils
+import tx_update
+import connection
+import names
+export connection
+import app_service/common/account_constants
 import app_service/service/settings/service as settings_service
 import app_service/service/wallet_account/service as wallet_account_service
 import app_service/service/transaction/service as transaction_service
@@ -29,6 +34,9 @@ const ENS_AVAILABILITY_STATUS_OWNED = "owned"
 const ENS_AVAILABILITY_STATUS_CONNECTED = "connected"
 const ENS_AVAILABILITY_STATUS_CONNECTED_DIFFERENT_KEY = "connected-different-key"
 const ENS_AVAILABILITY_STATUS_TAKEN = "taken"
+const ENS_AVAILABILITY_STATUS_ENS_V2 = "ensv2"
+const ENS_AVAILABILITY_STATUS_UNSUPPORTED = "unsupported"
+const ENS_AVAILABILITY_STATUS_PENDING = "pending"
 
 include ../../common/json_utils
 include async_tasks
@@ -51,6 +59,7 @@ type
     gasPrice*: string
 
   EnsTransactionArgs* = ref object of Args
+    chainId*: int
     txHash*: string
     ensUsername*: string
     transactionType*: string
@@ -61,6 +70,15 @@ type
     ensUsername*: string
     txHash*: string
     error*: string
+
+  EnsUsernameConnection* = object
+    ensUsername*: string
+    connection*: EnsConnection
+
+  EnsUsernamesConnectionArgs* = ref object of Args
+    chainId*: int
+    generation*: int
+    checked*: seq[EnsUsernameConnection]
 
   EnsRegisteredAddressArgs* = ref object of Args
     registeredAddress*: string
@@ -73,6 +91,7 @@ const SIGNAL_ENS_TRANSACTION_SENT* = "ensTransactionSent"
 const SIGNAL_ENS_TRANSACTION_CONFIRMED* = "ensTransactionConfirmed"
 const SIGNAL_ENS_TRANSACTION_REVERTED* = "ensTransactionReverted"
 const SIGNAL_ENS_REGISTERED_ADDRESS_FETCHED* = "ensRegisteredAddressFetched"
+const SIGNAL_ENS_USERNAMES_CONNECTION_CHECKED* = "ensUsernamesConnectionChecked"
 
 QtObject:
   type
@@ -115,44 +134,22 @@ QtObject:
   proc getChainId(self: Service): int =
     return self.networkService.getAppNetwork().chainId
 
-  proc makeKey(username: string, chainId: int): string =
-    return $username & "-" & $chainId
-
   proc formatUsername(self: Service, username: string, isStatus: bool): string =
     result = username
     if isStatus:
       result = ens_utils.addDomain(result)
 
-  proc updateEnsUsernames(self: Service, chainId: int, transactionHash: string, status: string) =
-    if status == TxStatusPending:
-      return
-
-    # find ens username by transactionHash
-    var ensDto = EnsUsernameDto()
-    for _, value in self.pendingEnsUsernames.pairs:
-      if value.txHash == transactionHash:
-        ensDto = value
-        break
-
-    if ensDto.username.len == 0:
-      return
-
-    let key = makeKey(ensDto.username, chainId)
-    if not self.pendingEnsUsernames.hasKey(key):
-      error "Error updating ens username status", message = "unknown key: " & key
-      return
-
-    if status == TxStatusSuccess:
-      self.pendingEnsUsernames[key].txStatus = TxStatusSuccess
-      let data = EnsTransactionArgs(txHash: transactionHash, ensUsername: ensDto.username, transactionType: $ensDto.txType)
+  proc updateEnsUsernames(self: Service, chainId: int, transactionHash: string, status: string,
+      sendDetails: SendDetailsDto) =
+    let update = takeEnsTxUpdate(self.pendingEnsUsernames, chainId, transactionHash, status, sendDetails)
+    let data = EnsTransactionArgs(chainId: update.chainId, txHash: transactionHash, ensUsername: update.username, transactionType: $update.txType)
+    case update.kind:
+    of EnsTxConfirmed:
       self.events.emit(SIGNAL_ENS_TRANSACTION_CONFIRMED, data)
-      return
-    if status == TxStatusFailed:
-      self.pendingEnsUsernames[key].txStatus = TxStatusFailed
-      let data = EnsTransactionArgs(txHash: transactionHash, ensUsername: ensDto.username, transactionType: $ensDto.txType)
+    of EnsTxReverted:
       self.events.emit(SIGNAL_ENS_TRANSACTION_REVERTED, data)
-      return
-    error "Error updating ens username status", message = "unknown status: " & status
+    of EnsTxNone:
+      discard
 
   proc doConnect(self: Service) =
     self.events.on(SIGNAL_TRANSACTION_SENT) do(e:Args):
@@ -164,7 +161,7 @@ QtObject:
         # nothing was sent; the send modal fetches a new route
         return
 
-      var err = if not args.sendDetails.errorResponse.isNil: args.sendDetails.errorResponse.details else: ""
+      let err = if not args.sendDetails.errorResponse.isNil: args.sendDetails.errorResponse.details else: ""
       # nil when building or sending failed
       let txHash = if args.sentTransaction.isNil: "" else: args.sentTransaction.hash
       var dto = EnsUsernameDto(
@@ -173,30 +170,13 @@ QtObject:
         txHash: txHash,
         txStatus: args.status
       )
+      case txType:
+      of SendType.ENSRegister: dto.txType = RegisterENS
+      of SendType.ENSSetPubKey: dto.txType = SetPubKey
+      else: dto.txType = ReleaseENS
 
-      if txType == SendType.ENSRegister:
-        dto.txType = RegisterENS
-        if err.len == 0:
-          let ensUsernameFinal = self.formatUsername(args.sendDetails.username, true)
-          if not self.add(args.sendDetails.fromChain, ensUsernameFinal):
-            err = "failed to add ens username"
-            error "error", err
-      elif txType == SendType.ENSSetPubKey:
-        dto.txType = SetPubKey
-        if err.len == 0:
-          let usernameWithDomain = args.sendDetails.username.addDomain()
-          if not self.add(args.sendDetails.fromChain, usernameWithDomain):
-            err = "failed to set ens username"
-            error "error", err
-      elif txType == SendType.ENSRelease:
-        dto.txType = ReleaseENS
-        if err.len == 0:
-          let ensUsernameFinal = self.formatUsername(args.sendDetails.username, true)
-          if not self.remove(args.sendDetails.fromChain, ensUsernameFinal):
-            err = "failed to remove ens username"
-            error "error", err
-
-      self.pendingEnsUsernames[makeKey(dto.username, args.sendDetails.fromChain)] = dto
+      if err.len == 0:
+        self.pendingEnsUsernames[makeKey(dto.username, args.sendDetails.fromChain)] = dto
 
       let data = EnsTxResultArgs(
         transactionType: $dto.txType,
@@ -209,44 +189,45 @@ QtObject:
 
     self.events.on(SIGNAL_TRANSACTION_STATUS_CHANGED) do(e:Args):
       let args = TransactionArgs(e)
-      self.updateEnsUsernames(args.sentTransaction.fromChain, args.sentTransaction.hash, args.status)
+      self.updateEnsUsernames(args.sentTransaction.fromChain, args.sentTransaction.hash, args.status, args.sendDetails)
 
   proc init*(self: Service) =
     self.doConnect()
 
-    self.getEnsRegisteredAddressAsync()
+    try:
+      let response = status_ens.getPendingUsernames()
+      if response.error.isNil:
+        self.pendingEnsUsernames = restorePendingEnsUsernames(response.result)
+      else:
+        error "error restoring pending ens usernames", msg = response.error.message
+    except Exception as e:
+      error "error restoring pending ens usernames", msg = e.msg
 
-    for trx in self.transactionService.getPendingTransactions():
-      if trx.typeValue == $PendingTransactionTypeDto.RegisterENS or
-        trx.typeValue == $PendingTransactionTypeDto.SetPubKey or
-        trx.typeValue == $PendingTransactionTypeDto.ReleaseENS:
-          let dto = EnsUsernameDto(chainId: trx.chainId, username: trx.additionalData)
-          self.pendingEnsUsernames[makeKey(dto.username, dto.chainId)] = dto
+    self.getEnsRegisteredAddressAsync()
 
   proc getMyPendingEnsUsernames*(self: Service): seq[EnsUsernameDto] =
     for i in self.pendingEnsUsernames.values:
       result.add(i)
 
-  proc getAllMyEnsUsernames*(self: Service, includePending: bool): seq[EnsUsernameDto] =
-
-    var response: JsonNode
+  ## The saved usernames, or none when they could not be read.
+  proc lookupMyEnsUsernames*(self: Service): Option[seq[EnsUsernameDto]] =
     try:
       let rpcResponse = status_ens.getEnsUsernames()
       if rpcResponse.error != nil:
-        error "failed to get ens usernames", procName="getAllMyEnsUsernames", error = $rpcResponse.error
+        error "failed to get ens usernames", procName="lookupMyEnsUsernames", error = $rpcResponse.error
         return
-      response = rpcResponse.result
+      if rpcResponse.result.kind != JArray:
+        warn "expected response is not a json array", procName="lookupMyEnsUsernames"
+        return
+      var saved: seq[EnsUsernameDto]
+      for jsonContact in rpcResponse.result:
+        saved.add(jsonContact.toEnsUsernameDto())
+      return some(saved)
     except Exception as e:
-      error "error occurred", procName="getAllMyEnsUsernames", msg = e.msg
-      return
+      error "error occurred", procName="lookupMyEnsUsernames", msg = e.msg
 
-    if (response.kind != JArray):
-      warn "expected response is not a json object", procName="getAllMyEnsUsernames"
-      return
-
-    for jsonContact in response:
-      result.add(jsonContact.toEnsUsernameDto())
-
+  proc getAllMyEnsUsernames*(self: Service, includePending: bool): seq[EnsUsernameDto] =
+    result = self.lookupMyEnsUsernames().get(@[])
     if (includePending):
       for dto in self.getMyPendingEnsUsernames():
         result.add(dto)
@@ -296,25 +277,24 @@ QtObject:
       self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, EnsUsernameAvailabilityArgs())
 
   proc checkEnsUsernameAvailability*(self: Service, ensUsername: string, isStatus: bool) =
-    let registeredEnsUsernames = self.getAllMyEnsUsernames(true)
     let dto = EnsUsernameDto(chainId: self.getChainId(),
                              username: self.formatUsername(ensUsername, isStatus))
-    var availability = ""
-    if registeredEnsUsernames.find(dto) >= 0:
-      let data = EnsUsernameAvailabilityArgs(availabilityStatus: ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED)
+    if self.getMyPendingEnsUsernames().anyIt(it.chainId == dto.chainId and it.username.addDomain() == dto.username):
+      let data = EnsUsernameAvailabilityArgs(availabilityStatus: ENS_AVAILABILITY_STATUS_PENDING)
       self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
-    else:
-      let arg = CheckEnsAvailabilityTaskArg(
-        tptr: checkEnsAvailabilityTask,
-        vptr: cast[uint](self.vptr),
-        slot: "onEnsUsernameAvailabilityChecked",
-        ensUsername: ensUsername,
-        chainId: self.getChainId(),
-        isStatus: isStatus,
-        myPublicKey: self.settingsService.getPublicKey(),
-        myAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address)
-      )
-      self.threadpool.start(arg)
+      return
+    let arg = CheckEnsAvailabilityTaskArg(
+      tptr: checkEnsAvailabilityTask,
+      vptr: cast[uint](self.vptr),
+      slot: "onEnsUsernameAvailabilityChecked",
+      ensUsername: ensUsername,
+      chainId: self.getChainId(),
+      isStatus: isStatus,
+      myPublicKey: self.settingsService.getPublicKey(),
+      myAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address),
+      alreadyAdded: self.getAllMyEnsUsernames(false).find(dto) >= 0
+    )
+    self.threadpool.start(arg)
 
   proc onEnsUsernameDetailsFetched*(self: Service, response: string) {.slot.} =
     try:
@@ -337,6 +317,39 @@ QtObject:
       error "error: ", procName="onEnsUsernameDetailsFetched", msg = e.msg
       # notify view, this is important
       self.events.emit(SIGNAL_ENS_USERNAME_DETAILS_FETCHED, EnsUsernameDetailsArgs())
+
+  proc onEnsUsernamesConnectionChecked*(self: Service, response: string) {.slot.} =
+    try:
+      let responseObj = response.parseJson
+      var data = EnsUsernamesConnectionArgs(chainId: responseObj{"chainId"}.getInt,
+        generation: responseObj{"generation"}.getInt)
+      for item in responseObj{"checked"}.getElems():
+        let state = item{"state"}.getInt
+        if state < ord(EnsConnectionState.low) or state > ord(EnsConnectionState.high):
+          continue
+        data.checked.add(EnsUsernameConnection(
+          ensUsername: item{"ensUsername"}.getStr,
+          connection: EnsConnection(state: EnsConnectionState(state),
+            reconnectAddress: item{"reconnectAddress"}.getStr)
+        ))
+      self.events.emit(SIGNAL_ENS_USERNAMES_CONNECTION_CHECKED, data)
+    except Exception as e:
+      error "error: ", procName="onEnsUsernamesConnectionChecked", msg = e.msg
+
+  proc checkEnsUsernamesConnection*(self: Service, chainId: int, ensUsernames: seq[string], generation: int) =
+    if ensUsernames.len == 0:
+      return
+    let arg = CheckEnsUsernamesConnectionTaskArg(
+      tptr: checkEnsUsernamesConnectionTask,
+      vptr: cast[uint](self.vptr),
+      slot: "onEnsUsernamesConnectionChecked",
+      chainId: chainId,
+      generation: generation,
+      ensUsernames: ensUsernames,
+      myPublicKey: self.settingsService.getPublicKey(),
+      myAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address)
+    )
+    self.threadpool.start(arg)
 
   proc fetchDetailsForEnsUsername*(self: Service, chainId: int, ensUsername: string) =
     var isStatus = false
