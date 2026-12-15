@@ -5758,21 +5758,6 @@ Veuillez envoyer une demande de contact à la personne avec qui vous souhaitez d
     </message>
 </context>
 <context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Connecter une dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>Comment souhaitez-vous vous connecter&#xa0;?</translation>
-    </message>
-</context>
-<context>
     <name>DappsComboBox</name>
     <message>
         <source>dApp connections</source>

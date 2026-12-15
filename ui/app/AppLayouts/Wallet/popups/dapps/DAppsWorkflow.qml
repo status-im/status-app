@@ -1,15 +1,9 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
-import QtQml.Models
 
 import StatusQ
-import StatusQ.Components
-import StatusQ.Controls
 import StatusQ.Core
-import StatusQ.Core.Theme
 import StatusQ.Core.Utils as SQUtils
-import StatusQ.Popups.Dialog
 
 import QtModelsToolkit
 import SortFilterProxyModel
@@ -83,9 +77,6 @@ SQUtils.QObject {
 
     property var formatBigNumber: (number, symbol, noSymbolOption) => console.error("formatBigNumber not set")
 
-    property bool walletConnectEnabled: true
-    property bool connectorEnabled: true
-
     signal pairWCReady()
 
     signal disconnectRequested(string topic, string url, int connectorId, string clientId)
@@ -96,7 +87,6 @@ SQUtils.QObject {
     signal signRequestAccepted(string connectionId, string requestId)
     signal signRequestRejected(string connectionId, string requestId)
     signal signRequestIsLive(string connectionId, string requestId)
-    signal pairWithConnectorRequested(int connectorId)
 
     /// Response to pairingValidationRequested
     function pairingValidated(validationState) {
@@ -127,10 +117,6 @@ SQUtils.QObject {
     function openPairing() {
         pairWC.open(root)
         root.pairWCReady()
-    }
-
-    function chooseConnector() {
-       dappConnectSelectLoader.active = true
     }
 
     function disconnectDapp(topic) {
@@ -278,82 +264,6 @@ SQUtils.QObject {
             modal.signRequestAccepted.connect(root.signRequestAccepted)
             modal.signRequestRejected.connect(root.signRequestRejected)
             modal.signRequestIsLive.connect(root.signRequestIsLive)
-        }
-    }
-
-    Loader {
-        id: dappConnectSelectLoader
-        objectName: "dappConnectSelectLoader"
-        active: false
-        parent: root.visualParent
-        sourceComponent: StatusDialog {
-            id: dappConnectSelect
-            objectName: "dappConnectSelect"
-            width: 480
-            topPadding: Theme.bigPadding
-            leftPadding: Theme.padding
-            rightPadding: Theme.padding
-            bottomPadding: 4
-            destroyOnClose: false
-            visible: true
-
-            title: qsTr("Connect a dApp")
-            footer: StatusDialogFooter {
-                bottomPadding: Theme.padding + dappConnectSelect.footerSafeArea
-                rightButtons: ObjectModel {
-                    StatusButton {
-                        text: qsTr("Cancel")
-                        onClicked: dappConnectSelect.close()
-                    }
-                }
-            }
-
-            contentItem: ColumnLayout {
-                StatusBaseText {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Theme.padding
-                    Layout.topMargin: Theme.padding
-                    color: Theme.palette.baseColor1
-                    text: qsTr("How would you like to connect?")
-                }
-                StatusListItem {
-                    objectName: "btnStatusConnector"
-                    title: "Status Connector"
-                    asset.name: Assets.png("status-logo")
-                    asset.isImage: true
-                    visible: root.connectorEnabled
-                    enabled: root.connectorEnabled
-                    components: [
-                        StatusIcon {
-                            icon: "external-link"
-                            color: Theme.palette.baseColor1
-                        }
-                    ]
-                    onClicked: {
-                        dappConnectSelect.close()
-                        root.pairWithConnectorRequested(Constants.DAppConnectors.StatusConnect)
-                    }
-                }
-                StatusListItem {
-                    objectName: "btnWalletConnect"
-                    title: "Wallet Connect"
-                    asset.name: Assets.svg("walletconnect")
-                    asset.isImage: true
-                    enabled: root.walletConnectEnabled
-                    components: [
-                        StatusIcon {
-                            icon: "next"
-                            color: Theme.palette.baseColor1
-                        }
-                    ]
-                    onClicked: {
-                        dappConnectSelect.close()
-                        root.pairWithConnectorRequested(Constants.DAppConnectors.WalletConnect)
-                    }
-                    Layout.bottomMargin: Theme.padding
-                }
-            }
-            onClosed: dappConnectSelectLoader.active = false
         }
     }
 

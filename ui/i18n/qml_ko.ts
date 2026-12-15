@@ -5737,21 +5737,6 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
 </context>
 <context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>dApp 연결</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>어떤 방식으로 연결할까요?</translation>
-    </message>
-</context>
-<context>
     <name>DappsComboBox</name>
     <message>
         <source>dApp connections</source>
