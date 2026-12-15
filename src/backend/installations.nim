@@ -25,9 +25,6 @@ proc syncDevices*(preferredName: string, photoPath: string): RpcResponse[JsonNod
   let payload = %* [preferredName, photoPath]
   result = callPrivateRPC("syncDevices".prefix, payload)
 
-proc sendPairInstallation*(): RpcResponse[JsonNode] =
-  result = callPrivateRPC("sendPairInstallation".prefix)
-
 proc finishPairingThroughSeedPhraseProcess*(installationId: string): RpcResponse[JsonNode] =
   let payload = %* [{
     "installationId": installationId,
@@ -43,10 +40,6 @@ proc enableInstallationAndSync*(installationId: string): RpcResponse[JsonNode] =
 proc unpairDevice*(installationId: string): RpcResponse[JsonNode] =
   let payload = %* [installationId]
   result = callPrivateRPC("disableInstallation".prefix, payload)
-
-proc pairDevice*(installationId: string): RpcResponse[JsonNode] =
-  let payload = %* [installationId]
-  result = callPrivateRPC("enableInstallation".prefix, payload)
 
 proc deleteDevice*(installationId: string): RpcResponse[JsonNode] =
   let payload = %* [installationId]

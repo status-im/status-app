@@ -56,9 +56,6 @@ SplitView {
                 readonly property bool devicesLoading: ctrlDevicesLoading.checked
                 readonly property bool devicesLoadingError: ctrlDevicesLoadingError.checked
 
-                function pairDevice(installationId) {
-                    logs.logEvent("devicesStore::devicesModule::pairDevice", ["installationId"], arguments)
-                }
                 function unpairDevice(installationId) {
                     logs.logEvent("devicesStore::devicesModule::unpairDevice", ["installationId"], arguments)
                 }

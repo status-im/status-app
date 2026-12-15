@@ -4,7 +4,6 @@ import utils
 
 import StatusQ.Core.Utils 0.1 as StatusQUtils
 import StatusQ.Core.Backpressure
-import QtModelsToolkit
 
 QtObject {
     id: root
@@ -18,8 +17,6 @@ QtObject {
 
     // Devices properties
     readonly property var devicesModel: devicesModule ?  devicesModule.model : null
-    readonly property int totalDevicesCount: devicesModel ? devicesModel.ModelCount.count : 0
-    readonly property int pairedDevicesCount: devicesModel ? devicesModel.pairedCount : 0
 
     readonly property bool resyncInProgress: devicesModule?.resyncInProgress ?? false
     readonly property int localPairingState: devicesModule ? devicesModule.localPairingState : -1
@@ -105,10 +102,6 @@ QtObject {
         root.devicesModule.syncAll()
     }
 
-    function advertise() {
-        root.devicesModule.advertise()
-    }
-
     function generateConnectionStringAndRunSetupSyncingPopup(messageSyncingEnabled) {
         root.devicesModule.generateConnectionStringAndRunSetupSyncingPopup(messageSyncingEnabled)
     }
@@ -137,10 +130,6 @@ QtObject {
 
     function inputConnectionStringForResyncing(connectionString) {
         root.devicesModule.inputConnectionStringForResyncing(connectionString)
-    }
-
-    function pairDevice(installationId) {
-        return root.devicesModule.pairDevice(installationId)
     }
 
     function unpairDevice(installationId) {

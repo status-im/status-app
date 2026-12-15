@@ -17692,10 +17692,6 @@ to load</source>
         <translation>마지막 접속: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>연결</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>연결 해제</translation>
     </message>
@@ -18444,22 +18440,6 @@ to load</source>
     <message>
         <source>How to get a sync code</source>
         <translation>동기화 코드 받는 방법</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>기기 연결</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>이 기기를 페어링하시겠어요?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>페어링</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>기기 페어링 오류: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

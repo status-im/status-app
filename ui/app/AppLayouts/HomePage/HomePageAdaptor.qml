@@ -26,7 +26,6 @@ QObject {
     required property string searchPhrase
 
     // for Settings
-    required property int syncingBadgeCount
     required property int messagingBadgeCount
     required property bool showBackUpSeed
     required property int backUpSeedBadgeCount
@@ -222,7 +221,6 @@ QObject {
             sourceModel: SettingsEntriesModel {
                 showWalletEntries: true
                 showBrowserEntries: root.browserEnabled
-                syncingBadgeCount: root.syncingBadgeCount
                 messagingBadgeCount: root.messagingBadgeCount
                 showBackUpSeed: root.showBackUpSeed
                 backUpSeedBadgeCount: root.backUpSeedBadgeCount
