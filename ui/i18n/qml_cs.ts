@@ -17076,6 +17076,13 @@ selhalo</translation>
     </message>
 </context>
 <context>
+    <name>StartupLoadingScreen</name>
+    <message>
+        <source>End‑to‑end encrypted messaging on a censorship‑resistant network powered by its users</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>StatusAddressOrEnsValidator</name>
     <message>
         <source>Please enter a valid address or ENS name.</source>

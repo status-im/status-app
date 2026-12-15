@@ -18,5 +18,6 @@ SeedPhrase 1.0 SeedPhrase.qml
 Separator 1.0 Separator.qml
 SequenceColumnLayout 1.0 SequenceColumnLayout.qml
 SequenceColumnLayoutSeparator 1.0 SequenceColumnLayoutSeparator.qml
+StartupLoadingScreen 1.0 StartupLoadingScreen.qml
 StyledText 1.0 StyledText.qml
 SuggestionsBar 1.0 SuggestionsBar.qml
