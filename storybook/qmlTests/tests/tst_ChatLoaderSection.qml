@@ -216,11 +216,12 @@ Item {
             property string chatName
             property string parentChatId: chatId
             property bool getChatIdMisreportsParent: false
+            property int chatType: Constants.chatType.oneToOne
 
             readonly property var chatDetails: QtObject {
                 readonly property string id: contentModule.chatId
                 readonly property string name: contentModule.chatName
-                readonly property int type: Constants.chatType.oneToOne
+                readonly property int type: contentModule.chatType
                 readonly property bool active: contentModule.chatId === d.activeChatId
                 readonly property bool muted: false
                 readonly property bool hasUnreadMessages: false
@@ -241,6 +242,7 @@ Item {
                 readonly property string threadId: contentModule.parentChatId !== contentModule.chatId ? contentModule.chatId : ""
                 readonly property string threadName: contentModule.chatName
                 readonly property string threadParentChatName: "Contact 0"
+                readonly property int chatType: contentModule.chatType
                 readonly property bool canEditThread: false
                 readonly property bool threadEditPending: false
 
@@ -748,6 +750,49 @@ Item {
             waitForNextFrame(layout)
             mouseClick(backButton)
             tryCompare(d, "activeChatId", parentId)
+        }
+
+        function test_threadParentLink_data() {
+            return [
+                {tag: "direct landscape", type: Constants.chatType.oneToOne, portrait: false},
+                {tag: "direct portrait", type: Constants.chatType.oneToOne, portrait: true},
+                {tag: "group landscape", type: Constants.chatType.privateGroupChat, portrait: false},
+                {tag: "group portrait", type: Constants.chatType.privateGroupChat, portrait: true}
+            ]
+        }
+
+        function test_threadParentLink(data) {
+            const parentId = "chat-0"
+            const threadId = "chat-2"
+            const thread = d.contentModuleFor(threadId)
+            thread.parentChatId = parentId
+            thread.chatType = data.type
+            d.contentModuleFor(parentId).chatType = data.type
+            chatsModel.setProperty(0, "type", data.type)
+            chatsModel.setProperty(2, "type", data.type)
+            chatsModel.setProperty(2, "isThread", true)
+            chatsModel.setProperty(2, "parentChatId", parentId)
+
+            harness.active = true
+            const loader = harness.item
+            tryVerify(() => loader.status === Loader.Ready, 60000)
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [data.portrait, true]
+            tryCompare(layout, "isPortrait", data.portrait)
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            d.setActiveChat(threadId)
+
+            let link
+            tryVerify(() => {
+                link = findChild(layout, "threadParentLink")
+                return link && link.visible && link.enabled && link.width > 0
+            })
+            compare(link.text, "Contact 0")
+            tryCompare(layout, "geometryTransitionOngoing", false)
+            waitForNextFrame(layout)
+            mouseClick(link)
+            tryCompare(d, "activeChatId", parentId)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
         }
 
         // waitForRendering waits for the next frame; when the view has

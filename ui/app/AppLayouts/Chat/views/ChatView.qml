@@ -60,17 +60,14 @@ Item {
     readonly property bool canGoBack: root.sectionLayout?.canGoBack ?? false
 
     readonly property QtObject contentHistory: QtObject {
-        readonly property bool canGoBackToParentChat: !!infoMessageStore.threadId && !!d.parentChatIdForMainPaneThreadBack()
-                                                       && !root.contentLocked && !root.allChannelsAreHiddenBecauseNotPermitted &&
+        readonly property bool canGoBackToParentChat: d.canOpenMainPaneThreadParent &&
                                                        (!root.sectionLayout?.isPortrait ||
                                                         (root.sectionLayout.currentIndex === StatusSectionLayout.CentralPanel &&
                                                          d.listOpenedChatId !== root.activeItemId))
         readonly property bool canGoBack: canGoBackToParentChat || (!!d.openThreadId && d.threadOpenedFromInfo)
         function tryGoBack() {
             if (canGoBackToParentChat) {
-                const parentChatId = d.parentChatIdForMainPaneThreadBack()
-                root.subsectionHistory.dropLeaf()
-                root.rootStore.chatCommunitySectionModule.setActiveItem(parentChatId)
+                d.activateMainPaneThreadParent()
                 return true
             }
             if (!canGoBack)
@@ -324,7 +321,11 @@ Item {
         property bool threadOpenedFromInfo: false
         property string threadNameEditId
 
-        function parentChatIdForMainPaneThreadBack(): string {
+        readonly property bool canOpenMainPaneThreadParent: !!mainPaneThreadParentChatId
+                                                            && !root.contentLocked
+                                                            && !root.allChannelsAreHiddenBecauseNotPermitted
+
+        readonly property string mainPaneThreadParentChatId: {
             if (!infoMessageStore.threadId)
                 return ""
             const chatId = infoMessageStore.chatId
@@ -337,6 +338,19 @@ Item {
             if (idx < 0)
                 return ""
             return SQUtils.ModelUtils.get(model, idx, "parentChatId") || ""
+        }
+
+        function activateMainPaneThreadParent() {
+            const parentChatId = mainPaneThreadParentChatId
+            root.subsectionHistory.dropLeaf()
+            root.rootStore.chatCommunitySectionModule.setActiveItem(parentChatId)
+        }
+
+        function showThreadParentConversation() {
+            root.showUsersListRequested(false)
+            requestCenterPanel()
+            if (root.sectionLayout?.isPortrait)
+                root.sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
         }
 
         function getThreadMessageModule(threadId) {
@@ -611,6 +625,15 @@ Item {
             onMuteRequested: interval => threadMessageStore.setThreadMuted(interval)
             onUnmuteRequested: threadMessageStore.setThreadMuted(Constants.MutingVariations.Unmuted)
             parentChatName: d.newThreadParentMessageId ? root.activeItemName : d.openThreadParentChatName
+            canOpenParentChat: !!d.openThreadParentChatId && !!d.openThreadId && !d.newThreadParentMessageId
+            onParentChatRequested: {
+                const parentChatId = d.openThreadParentChatId
+                d.showThreadParentConversation()
+                d.closeThreadPanel()
+                d.threadOpenedFromInfo = false
+                if (root.activeItemId !== parentChatId)
+                    root.rootStore.chatCommunitySectionModule.setActiveItem(parentChatId)
+            }
             canEdit: threadMessageStore.canEditThread
             pending: threadMessageStore.threadEditPending
             onEditNameRequested: Qt.callLater(panelThreadHeader.beginEditing)
@@ -1254,6 +1277,11 @@ Item {
             amIChatAdmin: root.amIChatAdmin
             showMembersButtonHighlighted: root.showUsersList && !d.threadPanelOpen
             threadMuted: infoMessageStore.threadMuted
+            canOpenThreadParentChat: d.canOpenMainPaneThreadParent
+            onThreadParentChatRequested: {
+                d.showThreadParentConversation()
+                d.activateMainPaneThreadParent()
+            }
             onMuteThreadRequested: interval => infoMessageStore.setThreadMuted(interval)
             onUnmuteThreadRequested: infoMessageStore.setThreadMuted(Constants.MutingVariations.Unmuted)
 

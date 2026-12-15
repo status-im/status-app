@@ -19124,11 +19124,6 @@ This action cannot be undone.</source>
         <translation type="unfinished">Скасувати</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <extracomment>Thread header: %1 is the parent channel or chat name.</extracomment>
-        <translation>у %1</translation>
-    </message>
-    <message>
         <source>Renaming...</source>
         <translation>Перейменування...</translation>
     </message>

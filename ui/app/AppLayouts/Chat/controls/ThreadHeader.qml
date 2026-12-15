@@ -19,6 +19,7 @@ RowLayout {
     required property string threadId
     required property string threadName
     required property string parentChatName
+    property bool canOpenParentChat: false
     required property bool canEdit
     property string threadLinkToCopyShare: ""
     required property bool pending
@@ -38,6 +39,7 @@ RowLayout {
     signal deleteRequested()
     signal followRequested()
     signal unfollowRequested()
+    signal parentChatRequested()
 
     function deleteFinished(error: string) {
         if (error)
@@ -199,15 +201,42 @@ RowLayout {
             }
         }
 
-        StatusBaseText {
+        RowLayout {
             Layout.fillWidth: true
             visible: !!root.parentChatName
-            //: Thread header: %1 is the parent channel or chat name.
-            text: qsTr("in %1").arg(root.parentChatName)
-            textFormat: Text.PlainText
-            font.pixelSize: Theme.additionalTextSize
-            color: Theme.palette.baseColor1
-            elide: Text.ElideRight
+            spacing: Theme.padding / 2
+
+            StatusBaseText {
+                objectName: "threadParentSeparator"
+                text: "/"
+                font.pixelSize: Theme.additionalTextSize
+                color: Theme.palette.baseColor1
+                Accessible.ignored: true
+            }
+
+            Item {
+                Layout.fillWidth: true
+                implicitWidth: parentLink.implicitWidth
+                implicitHeight: parentLink.implicitHeight
+
+                StatusLinkText {
+                    id: parentLink
+                    objectName: "threadParentLink"
+                    width: Math.min(implicitWidth, parent.width)
+                    text: root.parentChatName
+                    textFormat: Text.PlainText
+                    enabled: root.canOpenParentChat
+                    activeFocusOnTab: enabled
+                    normalColor: enabled ? linkColor : Theme.palette.baseColor1
+                    font.underline: enabled && (containsMouse || activeFocus)
+                    Accessible.role: enabled ? Accessible.Link : Accessible.StaticText
+                    Accessible.name: text
+                    Accessible.onPressAction: if (enabled) root.parentChatRequested()
+                    Keys.onReturnPressed: root.parentChatRequested()
+                    Keys.onEnterPressed: root.parentChatRequested()
+                    onClicked: root.parentChatRequested()
+                }
+            }
         }
 
         StatusBaseText {
