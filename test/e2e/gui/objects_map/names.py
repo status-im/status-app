@@ -19,8 +19,6 @@ scrollView_StatusScrollView = {"container": statusDesktop_mainWindow_overlay, "i
                                "type": "StatusScrollView", "unnamed": 1, "visible": True}
 splashScreen = {"container": statusDesktop_mainWindow, "objectName": "splashScreenV2", "type": "StartupLoadingScreen",
                 "visible": True}
-mainWindow_LoadingAnimation = {"container": statusDesktop_mainWindow, "objectName": "loadingAnimation",
-                               "type": "LoadingAnimation", "visible": True}
 primaryNavSidebar = {"container": statusDesktop_mainWindow, "objectName": "primaryNavSideBarControl", "type": "Control", "visible": True}
 
 # Common names
