@@ -145,6 +145,12 @@ StatusTextArea {
         highlighter.replaceText(match.start, root.cursorPosition, match.emoji)
     }
 
+    // True when `text` inserted at `pos` would be glued to the mention before it. A mention directly
+    // followed by a letter or a digit is sent as the raw key, so a space has to go in between.
+    function needsSpaceAfterMention(pos, text) {
+        return highlighter.needsSpaceAfterMention(pos, text)
+    }
+
     function insertMention(pos, name, pubKey) {
         highlighter.insertMention(pos, name, pubKey)
     }
@@ -232,8 +238,7 @@ StatusTextArea {
         if (root.selectionStart === root.selectionEnd)
             return
         highlighter.copySelectionToClipboard(root.selectionStart, root.selectionEnd)
-        TextDocumentUtils.deleteRange(root.textDocument,
-                                      root.selectionStart, root.selectionEnd)
+        d.deleteRange(root.selectionStart, root.selectionEnd)
     }
 
     // Paste clipboard text at the caret/selection, restoring pills and enforcing
@@ -392,6 +397,19 @@ StatusTextArea {
                     && highlighter.isSingleUrl(imeEvent.commitString)) {
                 root.pasteText()
                 imeEvent.accept()
+                return
+            }
+
+            // The event replaces the selection or, without one, a range given relative to the caret.
+            const hasSelection = root.selectionStart !== root.selectionEnd
+            const from = hasSelection ? root.selectionStart
+                                      : root.cursorPosition + imeEvent.replacementStart
+            if (imeEvent.commitString.length > 0) {
+                d.separateFromMention(from, imeEvent.commitString)
+            } else if (!hasSelection && imeEvent.replacementLength > 0
+                       && d.deleteKeepingMentionApart(from, from + imeEvent.replacementLength)) {
+                // An OSK (e.g. on Android) can deliver its backspace like this.
+                imeEvent.accept()
             }
         }
     }
@@ -415,6 +433,61 @@ StatusTextArea {
 
         function isSelected(position) {
             return root.selectionStart <= position && position < root.selectionEnd
+        }
+
+        // Inserts a space at `pos` when `text`, about to be inserted there, would otherwise be
+        // glued to the mention before it.
+        function separateFromMention(pos, text) {
+            if (!root.readOnly && highlighter.needsSpaceAfterMention(pos, text))
+                root.insert(pos, " ")
+        }
+
+        // Removes [from, to) when that would glue the text after it to a mention, but leaves a
+        // space between them: a lone space stays. The caret ends up right after the mention, so
+        // the next Backspace removes the mention. Returns false, doing nothing, for any other range.
+        function deleteKeepingMentionApart(from, to) {
+            if (root.readOnly || !highlighter.removalGluesToMention(from, to))
+                return false
+            if (root.getText(from, to) !== " ")
+                highlighter.replaceText(from, to, " ")
+            root.cursorPosition = from
+            return true
+        }
+
+        function deleteRange(from, to) {
+            if (!d.deleteKeepingMentionApart(from, to))
+                TextDocumentUtils.deleteRange(root.textDocument, from, to)
+        }
+
+        // {from, to} of the text a deletion key is about to remove, or null for any other key.
+        function deletionRange(event) {
+            const caret = root.cursorPosition
+            const startOfWord = event.matches(StandardKey.DeleteStartOfWord)
+            const endOfWord = event.matches(StandardKey.DeleteEndOfWord)
+            const plain = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            const backspace = plain && event.key === Qt.Key_Backspace
+            const del = plain && event.key === Qt.Key_Delete
+            if (!startOfWord && !endOfWord && !backspace && !del)
+                return null
+
+            if (root.selectionStart !== root.selectionEnd)
+                return { from: root.selectionStart, to: root.selectionEnd }
+            if (startOfWord || backspace) {
+                // Removes only the "> " prefix, see Keys.onPressed.
+                if (caret === 0 || highlighter.isQuoteContentStart(caret))
+                    return null
+                if (startOfWord)
+                    return { from: highlighter.deletionTarget(caret, StandardKey.DeleteStartOfWord), to: caret }
+                const clusterStart = TextDocumentUtils.previousEmojiClusterStart(root.textDocument, caret)
+                if (clusterStart < caret)
+                    return { from: clusterStart, to: caret }
+                const isPair = /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(root.getText(caret - 2, caret))
+                return { from: caret - (isPair ? 2 : 1), to: caret }
+            }
+            if (highlighter.isLineEndBeforeQuoteBlock(caret))
+                return { from: caret, to: caret + (highlighter.isBlockEmpty(caret) ? 1 : 3) }
+            return { from: caret, to: highlighter.deletionTarget(
+                        caret, endOfWord ? StandardKey.DeleteEndOfWord : StandardKey.Delete) }
         }
 
         // Quote-block continuation shared by the desktop key handler (Enter/Shift+Enter) and the
@@ -849,6 +922,18 @@ StatusTextArea {
             }
         }
 
+        // Put a space between a mention and a letter or a digit typed right after it. Not limited
+        // to `inserts`: Alt (macOS) and AltGr (Ctrl+Alt on Windows) type letters too.
+        if ((!(event.modifiers & Qt.ControlModifier) || (event.modifiers & Qt.AltModifier))
+                && highlighter.needsSpaceAfterMention(root.selectionStart, event.text)) {
+            if (root.length - (root.selectionEnd - root.selectionStart) + 2 > root.characterLimit) {
+                event.accepted = true
+                root.attemptToExceedHardLimit()
+                return
+            }
+            d.separateFromMention(root.selectionStart, event.text)
+        }
+
         // Convert the ASCII emoticon completed by this key before its own insertion happens, so
         // the caret still sits right at the end of the word. The key then types as usual.
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
@@ -916,6 +1001,13 @@ StatusTextArea {
             return
         }
 
+        // A deletion never glues the text after it to a mention.
+        const deletion = d.deletionRange(event)
+        if (deletion && d.deleteKeepingMentionApart(deletion.from, deletion.to)) {
+            event.accepted = true
+            return
+        }
+
         // macOS: Cmd+Backspace / Cmd+Delete remove from the caret to the start / end of the
         // visual line (or the selection). Qt binds neither there. At the line edge nothing
         // is removed and the key falls through. Keyed on the platform plugin because that
@@ -937,7 +1029,7 @@ StatusTextArea {
             }
             if (from < to) {
                 event.accepted = true
-                TextDocumentUtils.deleteRange(root.textDocument, from, to)
+                d.deleteRange(from, to)
                 return
             }
         }

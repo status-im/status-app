@@ -24,6 +24,10 @@ Node parse(const QString& text, const Options& options = {});
 // 0 when it doesn't start with one.
 qsizetype bareLinkLength(QStringView text);
 
+// Whether a letter or a digit (any script) starts at `pos`; same classes as status-go's
+// unicode.IsLetter / unicode.IsDigit. Directly after a mention id, it makes the id plain text.
+bool isLetterOrDigitAt(QStringView text, qsizetype pos);
+
 // Returns the start position of the first unclosed ``` triple-backtick run, or
 // -1 if every fence is paired. Independent of Options::formatUnclosedCodeFence.
 qsizetype findUnclosedCodeFence(const QString& text);
