@@ -3321,7 +3321,6 @@ Item {
                 networksModel: appMain.networksStore.activeNetworks
                 sessionRequestsModel: dAppsService.sessionRequestsModel
                 walletConnectEnabled: featureFlagsStore.dappsEnabled
-                connectorEnabled: featureFlagsStore.connectorEnabled
 
                 formatBigNumber: (number, symbol, noSymbolOption) => appMain.currencyStore.formatBigNumber(number, symbol, noSymbolOption)
 
@@ -3340,8 +3339,6 @@ Item {
                 onPairWithConnectorRequested: (connectorId) => {
                     if (connectorId == Constants.DAppConnectors.WalletConnect) {
                         dappsWorkflow.openPairing()
-                    } else if (connectorId == Constants.DAppConnectors.StatusConnect) {
-                        Global.requestOpenLink("https://chromewebstore.google.com/detail/a-wallet-connector-by-sta/kahehnbpamjplefhpkhafinaodkkenpg")
                     }
                 }
 

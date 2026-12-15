@@ -1258,7 +1258,7 @@ Item {
             verify(!popup)
         }
 
-        function test_connectorsEnabledOrDisabled() {
+        function test_walletConnectEnabledOrDisabled() {
             controlUnderTest.chooseConnector()
             waitForRendering(controlUnderTest.visualParent, 200)
             waitForItemPolished(controlUnderTest.visualParent, 200)
@@ -1270,25 +1270,16 @@ Item {
             verify(!!dappConnectSelectPopup)
             tryVerify(() => dappConnectSelectPopup.opened)
 
-            const connectorButton = findChild(controlUnderTest.visualParent, "btnStatusConnector")
             const wcButton = findChild(controlUnderTest.visualParent, "btnWalletConnect")
-            verify(!!connectorButton)
             verify(!!wcButton)
 
             compare(controlUnderTest.walletConnectEnabled, true)
-            compare(controlUnderTest.connectorEnabled, true)
 
             controlUnderTest.walletConnectEnabled = false
             compare(wcButton.enabled, false)
 
             controlUnderTest.walletConnectEnabled = true
             compare(wcButton.enabled, true)
-
-            controlUnderTest.connectorEnabled = false
-            compare(connectorButton.enabled, false)
-
-            controlUnderTest.connectorEnabled = true
-            compare(connectorButton.enabled, true)
         }
 
         function test_openPairModal() {
@@ -1311,25 +1302,6 @@ Item {
             mouseClick(wcButton)
             compare(pairWithConnectorRequestedSpy.count, 1)
             compare(pairWithConnectorRequestedSpy.signalArguments[0][0], Constants.DAppConnectors.WalletConnect)
-
-            tryVerify(() => dappConnectSelectPopup.exit ? !dappConnectSelectPopup.exit.running : true)
-            controlUnderTest.chooseConnector()
-            waitForRendering(controlUnderTest.visualParent, 200)
-            waitForItemPolished(controlUnderTest.visualParent, 200)
-
-            dappConnectSelectLoader = findChild(controlUnderTest.visualParent, "dappConnectSelectLoader")
-            verify(!!dappConnectSelectLoader)
-            verify(dappConnectSelectLoader.loaded)
-            dappConnectSelectPopup = dappConnectSelectLoader.item
-            verify(!!dappConnectSelectPopup)
-            tryVerify(() => dappConnectSelectPopup.opened)
-
-            const connectorButton = findChild(controlUnderTest, "btnStatusConnector")
-            verify(!!connectorButton)
-
-            mouseClick(connectorButton)
-            compare(pairWithConnectorRequestedSpy.count, 2)
-            compare(pairWithConnectorRequestedSpy.signalArguments[1][0], Constants.DAppConnectors.StatusConnect)
         }
     }
 }

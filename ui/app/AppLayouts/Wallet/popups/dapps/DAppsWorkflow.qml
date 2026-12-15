@@ -84,7 +84,6 @@ SQUtils.QObject {
     property var formatBigNumber: (number, symbol, noSymbolOption) => console.error("formatBigNumber not set")
 
     property bool walletConnectEnabled: true
-    property bool connectorEnabled: true
 
     signal pairWCReady()
 
@@ -315,24 +314,6 @@ SQUtils.QObject {
                     Layout.topMargin: Theme.padding
                     color: Theme.palette.baseColor1
                     text: qsTr("How would you like to connect?")
-                }
-                StatusListItem {
-                    objectName: "btnStatusConnector"
-                    title: "Status Connector"
-                    asset.name: Assets.png("status-logo")
-                    asset.isImage: true
-                    visible: root.connectorEnabled
-                    enabled: root.connectorEnabled
-                    components: [
-                        StatusIcon {
-                            icon: "external-link"
-                            color: Theme.palette.baseColor1
-                        }
-                    ]
-                    onClicked: {
-                        dappConnectSelect.close()
-                        root.pairWithConnectorRequested(Constants.DAppConnectors.StatusConnect)
-                    }
                 }
                 StatusListItem {
                     objectName: "btnWalletConnect"
