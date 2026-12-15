@@ -360,6 +360,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2043,6 +2047,18 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
     </message>
     <message>
         <source>%1 was removed from your trusted sites.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -360,6 +360,10 @@
         <translation>%1 프로필을 가진 새로운 기기가 감지되었습니다.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>프로필 동기화</translation>
     </message>
@@ -2024,6 +2028,18 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
     <message>
         <source>Retrying connection to collectibles providers...</source>
         <translation>수집품 제공자에 다시 연결하는 중...</translation>
+    </message>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Where do you want to go?</source>
