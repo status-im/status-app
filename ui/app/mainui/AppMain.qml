@@ -2325,6 +2325,12 @@ Item {
 
                 // Quick actions
                 onAcceptRequested: (requestId, actionId, notificationType) => {
+                                       if (notificationType === ActivityCenterTypes.NotificationType.NewInstallationReceived) {
+                                           acPortraitPopup.close()
+                                           Global.openPopup(pairAndSyncDialog, { installationId: actionId })
+                                           return
+                                       }
+
                                        // This means, Contact Requests
                                        if (notificationType === ActivityCenterTypes.NotificationType.ContactRequest) {
                                            appMain.contactsStore.acceptContactRequest(requestId, actionId)
@@ -2935,6 +2941,28 @@ Item {
             }
         }
     } // ColumnLayout
+
+    Component {
+        id: pairAndSyncDialog
+
+        ConfirmationDialog {
+            required property string installationId
+
+            destroyOnClose: true
+            headerSettings.title: qsTr("Pair new device and sync profile")
+            confirmationText: qsTr("Only confirm this request if the installation ID on your other device matches %1.")
+                              .arg(installationId)
+            confirmButtonLabel: qsTr("Pair and Sync")
+            btnType: "normal"
+            cancelBtnType: "normal"
+            showCancelButton: true
+            onCancelButtonClicked: close()
+            onConfirmButtonClicked: {
+                appMain.activityCenterStore.enableInstallationAndSync(installationId)
+                close()
+            }
+        }
+    }
 
     Component {
         id: communityContextMenuComponent

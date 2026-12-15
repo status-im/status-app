@@ -207,8 +207,12 @@ QtObject:
         currentError = self.localPairingStatus.error
 
       let response = responseJson.parseJson
+      let installationId = response{"installationId"}.getStr
 
       if response["error"].kind != JNull:
+        if installationId.len > 0:
+          # Recovery-phrase pairing needs the sender's ID even if the connection failed.
+          self.localPairingStatus.installation.id = installationId
         var errorDescription = response["error"].getStr
         if len(errorDescription) == 0:
           # Error is not a string
@@ -217,7 +221,7 @@ QtObject:
         raise newException(CatchableError, errorDescription)
 
       var installation = InstallationDto()
-      installation.id = response["installationId"].getStr # Set the installation with the ID (only info we have for now)
+      installation.id = installationId
       let data = LocalPairingEventArgs(
         installation: installation, 
         eventType: EventCompletedAndNodeReady,

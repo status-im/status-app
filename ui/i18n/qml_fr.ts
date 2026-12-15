@@ -360,6 +360,10 @@
         <translation>Un nouvel appareil avec le profil %1 a été détecté.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>Synchronisez votre profil</translation>
     </message>
@@ -2045,6 +2049,18 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
     <message>
         <source>%1 was removed from your trusted sites.</source>
         <translation>%1 a été supprimé de vos sites de confiance.</translation>
+    </message>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Where do you want to go?</source>

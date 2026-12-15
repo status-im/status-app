@@ -271,7 +271,7 @@ QtObject {
                 "id", "notificationType", "timestamp", "read", "dismissed", "accepted",
 
                 // Notification context
-                "chatId", "communityId", "sectionId", "threadId", "threadName",
+                "chatId", "communityId", "sectionId", "threadId", "threadName", "installationId",
 
                 // Messenger related information
                 "message", "author", "repliedMessage", "chatType", "name",
@@ -301,7 +301,7 @@ QtObject {
                 "actionText",
 
                 // Content block related
-                "preImageSource", "preImageRadius", "content", "attachments", "showQuickActions", "actionId",
+                "preImageSource", "preImageRadius", "content", "attachments", "showQuickActions", "actionId", "singleActionText",
 
                 // Timestamp related
                 "timestamp",
@@ -489,6 +489,7 @@ QtObject {
                 readonly property var attachments: adaptor?.attachments ?? []
                 readonly property bool showQuickActions: adaptor?.showQuickActions ?? false
                 readonly property string actionId: adaptor?.actionId ?? ""
+                readonly property string singleActionText: adaptor?.singleActionText ?? ""
 
                 readonly property double timestamp: notification.timestamp
 
@@ -983,6 +984,9 @@ QtObject {
                         title: qsTr("Status")
                         actionText: qsTr("New device detected")
                         content: qsTr("New device with %1 profile has been detected.").arg(root.userProfileName)
+                        showQuickActions: !!notification.installationId && !notification.accepted && !notification.dismissed
+                        actionId: notification.installationId
+                        singleActionText: qsTr("Pair and Sync")
                     }
                 }
 

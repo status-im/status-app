@@ -54,6 +54,7 @@ SQUtils.QObject {
     property var attachments: []
     property bool showQuickActions: false
     property string actionId: ""
+    property string singleActionText: ""
 
     // Others (navigation related data)
     property string nestedSubsectionId: ""

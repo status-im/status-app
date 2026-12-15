@@ -265,6 +265,34 @@ Item {
             tryCompare(SQUtils.ModelUtils.getByKey(adaptor.model, "notificationId", "n1"), "unread", false)
         }
 
+        function test_receivedInstallationOffersPairAndSync() {
+            const notifications = createTemporaryObject(notificationsComponent, root, { rowsToGenerate: 3 })
+            notifications.setProperty(1, "timestamp", 1800000000000)
+            const adaptor = createTemporaryObject(adaptorComponent, root, { notifications })
+            const panel = createTemporaryObject(panelComponent, root, { notificationsModel: adaptor.model })
+            const list = findChild(panel, "listView")
+            tryVerify(() => list.itemAtIndex(0) !== null)
+
+            const receivedCard = list.itemAtIndex(0)
+            const pairButton = findChild(receivedCard, "notificationAcceptBtn")
+            tryCompare(pairButton, "visible", true)
+            compare(pairButton.text, "Pair and Sync")
+            compare(findChild(receivedCard, "notificationDeclineBtn").visible, false)
+
+            let action
+            panel.acceptRequested.connect((requestId, actionId, notificationType) => {
+                action = { actionId, notificationType }
+            })
+            mouseClick(pairButton)
+            compare(action, {
+                actionId: "installation-1",
+                notificationType: ActivityCenterTypes.NotificationType.NewInstallationReceived
+            })
+
+            const created = SQUtils.ModelUtils.getByKey(adaptor.model, "notificationId", "n2")
+            compare(created.showQuickActions, false)
+        }
+
         // Building the adaptor must not create a per-notification QObject graph up front
         function test_noPerRowObjectsUntilRequested() {
             const notifications = createTemporaryObject(notificationsComponent, root, { rowsToGenerate: 100 })

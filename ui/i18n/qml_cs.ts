@@ -360,6 +360,10 @@
         <translation>Bylo detekováno nové zařízení s profilem %1.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>Synchronizovat váš profil</translation>
     </message>
@@ -2057,6 +2061,18 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
     <message>
         <source>%1 was removed from your trusted sites.</source>
         <translation>%1 bylo odstraněno z vašich důvěryhodných stránek.</translation>
+    </message>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Where do you want to go?</source>
