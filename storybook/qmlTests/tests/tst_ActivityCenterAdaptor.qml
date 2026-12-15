@@ -9,12 +9,15 @@ import QtModelsToolkit
 
 import AppLayouts.ActivityCenter.adaptors
 import AppLayouts.ActivityCenter.helpers
+import AppLayouts.ActivityCenter.panels
 import AppLayouts.Chat.adaptors
 
 import shared.status
 
 Item {
     id: root
+    width: 500
+    height: 600
 
     // mention wire format: "@0x" + 130 lowercase hex chars
     readonly property string aliceKey: "0x04" + "a".repeat(128)
@@ -100,6 +103,26 @@ Item {
         }
     }
 
+    Component {
+        id: panelComponent
+
+        ActivityCenterPanel {
+            anchors.fill: parent
+            hasAdmin: false
+            hasMentions: false
+            hasReplies: false
+            hasContactRequests: true
+            hasMembership: false
+            hasSystem: false
+            hasNews: false
+            activeGroup: ActivityCenterTypes.ActivityCenterGroup.All
+            readNotificationsStatus: ActivityCenterTypes.ActivityCenterReadType.All
+            hasUnreadNotifications: false
+            newsSettingsStatus: ""
+            newsEnabledViaRSS: true
+        }
+    }
+
     // The app wires one MentionResolver for every surface that renders message text and
     // injects it (see AppMain); the tests do the same, so the naming, the renames and the
     // message's own names are covered the way the adaptor is really used.
@@ -131,17 +154,17 @@ Item {
         id: messageNotificationsComponent
 
         ListModel {
-            function appendNotification(id, notificationType, unparsedText, mentionedNames = "") {
+            function appendNotification(id, notificationType, unparsedText, mentionedNames = "", options = {}) {
                 append({
                     id, notificationType,
-                    timestamp: 1700000000000, read: false, dismissed: false, accepted: false,
-                    chatId: "", communityId: "", sectionId: "",
-                    author: "0x04author", chatType: 0, name: "",
+                    timestamp: 1700000000000, read: options.read ?? false, dismissed: false, accepted: false,
+                    chatId: options.chatId ?? "", communityId: "", sectionId: "", threadId: "", threadName: "",
+                    author: options.author ?? "0x04author", chatType: 0, name: "",
                     membershipStatus: ActivityCenterTypes.ActivityCenterMembershipStatus.None,
                     newsTitle: "", newsDescription: "", newsContent: "", newsImageUrl: "",
                     newsLink: "", newsLinkLabel: "", installationId: "",
                     message: {
-                        id: id + "-message", communityId: "", amISender: false, unparsedText,
+                        id: id + "-message", communityId: "", amISender: options.amISender ?? false, unparsedText,
                         mentionedNames,
                         albumMessageImages: "",
                         contactRequestState: ActivityCenterTypes.ActivityCenterContactRequestState.Pending
@@ -288,6 +311,30 @@ Item {
             verify(content.includes(`>@Alias 0x04bb</a>`), content)
             // the content is styled text: the line break is kept, not collapsed
             verify(content.endsWith("<br/>bye"), content)
+        }
+
+        function test_pendingOutgoingContactRequestOpensProfile() {
+            const notifications = createTemporaryObject(messageNotificationsComponent, root)
+            notifications.appendNotification("sent-request", ActivityCenterTypes.NotificationType.ContactRequest,
+                                             "Hello", "", { chatId: root.aliceKey, author: root.myKey,
+                                                              amISender: true, read: true })
+            const { adaptor } = createMessengerAdaptor(notifications)
+            const panel = createTemporaryObject(panelComponent, root, { notificationsModel: adaptor.model })
+            const list = findChild(panel, "listView")
+            tryVerify(() => list.itemAtIndex(0) !== null)
+            const card = list.itemAtIndex(0)
+
+            compare(card.badgeIconName, "action-sent")
+            compare(card.actionText, "You’ve sent request to contact")
+            compare(card.actionId, "")
+
+            let openedProfile = ""
+            let openedChat = false
+            panel.avatarClicked.connect(contactId => openedProfile = contactId)
+            panel.redirectToDetails.connect(() => openedChat = true)
+            mouseClick(card)
+            compare(openedProfile, root.aliceKey)
+            verify(!openedChat)
         }
 
         function test_mentionFollowsContactRename() {
