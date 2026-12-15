@@ -419,7 +419,12 @@ StatusSectionLayout {
             sourceComponent: MintTokensSettingsPanel {
                 id: mintTokensSettingsPanel
 
-                onViewMessagesRequested: (contactId, displayName) => d.openMemberMessages(contactId, displayName)
+                onViewMessagesRequested: (contactId, holderName) => {
+                    const preferredName = StatusQUtils.ModelUtils.getByKey(
+                        membersModelAdaptor.joinedMembers, "pubKey", contactId, "preferredDisplayName")
+                    const displayName = preferredName || holderName || root.rootStore.generateAlias(contactId)
+                    d.openMemberMessages(contactId, displayName)
+                }
 
                 // by design
                 preferredContentWidth: d.preferredContentWidth
