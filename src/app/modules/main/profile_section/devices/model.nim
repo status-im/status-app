@@ -18,22 +18,12 @@ type
 QtObject:
   type Model* = ref object of QAbstractListModel
     items*: seq[Item]
-    pairedCount: int
-
-  proc updatePairedCount(self: Model)
 
   proc setup(self: Model)
   proc delete(self: Model)
   proc newModel*(): Model =
     new(result, delete)
     result.setup
-
-  proc pairedCountChanged(self: Model) {.signal.}
-  proc getPairedCount(self: Model): int {.slot.} =
-    self.pairedCount
-  QtProperty[int] pairedCount:
-    read = getPairedCount
-    notify = pairedCountChanged
 
   method rowCount(self: Model, index: QModelIndex = nil): int =
     return self.items.len
@@ -82,7 +72,6 @@ QtObject:
     self.beginResetModel()
     self.items = items
     self.endResetModel()
-    self.updatePairedCount()
 
   proc addItem*(self: Model, item: Item) =
     let parentModelIndex = newQModelIndex()
@@ -91,7 +80,6 @@ QtObject:
     self.beginInsertRows(parentModelIndex, self.items.len, self.items.len)
     self.items.add(item)
     self.endInsertRows()
-    self.updatePairedCount()
 
   proc findIndexByInstallationId(self: Model, installationId: string): int =
     for i in 0..<self.items.len:
@@ -110,7 +98,6 @@ QtObject:
     self.beginRemoveRows(parentModelIndex, i, i)
     self.items.delete(i)
     self.endRemoveRows()
-    self.updatePairedCount()
 
   proc isItemWithInstallationIdAdded*(self: Model, installationId: string): bool =
     return self.findIndexByInstallationId(installationId) != -1
@@ -125,8 +112,6 @@ QtObject:
       updateRoleWithValue(deviceType, installation.metadata.deviceType)
       updateRoleWithValue(fcmToken, installation.metadata.fcmToken)
 
-    self.updatePairedCount()
-
   proc updateItemName*(self: Model, installationId: string, name: string) =
     updateItemRolesAndNotify self.findIndexByInstallationId(installationId):
       updateRoleWithValue(name, name)
@@ -138,18 +123,8 @@ QtObject:
   proc getIsDeviceSetup*(self: Model, installationId: string): bool =
     return anyIt(self.items, it.installation.id == installationId and it.name != "")
 
-  proc updatePairedCount(self: Model) =
-    var count = 0
-    for i in 0..<self.items.len:
-      if self.items[i].installation.enabled:
-        count += 1
-    if count != self.pairedCount:
-      self.pairedCount = count
-      self.pairedCountChanged()
-
   proc setup(self: Model) =
     self.QAbstractListModel.setup
-    self.pairedCount = 0
 
   proc delete(self: Model) =
     self.QAbstractListModel.delete

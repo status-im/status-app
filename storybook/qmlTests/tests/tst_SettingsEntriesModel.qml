@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 
 import AppLayouts.Profile.helpers
+import StatusQ.Core.Utils as SQUtils
 import utils
 
 Item {
@@ -20,6 +21,12 @@ Item {
 
     TestCase {
         name: "SettingsEntriesModelLinkKeys"
+
+        function test_syncingEntryHasNoBadge() {
+            const model = createTemporaryObject(modelComponent, root, { messagingBadgeCount: 4 })
+            compare(SQUtils.ModelUtils.getByKey(model, "subsection", Constants.settingsSubsection.syncingSettings, "badgeCount"), 0)
+            compare(SQUtils.ModelUtils.getByKey(model, "subsection", Constants.settingsSubsection.messaging, "badgeCount"), 4)
+        }
 
         function test_linkKeyOpensItsSubsection_data() {
             return [

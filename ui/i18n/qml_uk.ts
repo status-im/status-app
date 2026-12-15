@@ -17863,10 +17863,6 @@ to load</source>
         <translation>Був(ла) онлайн: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Прив’язати</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Відв’язати</translation>
     </message>
@@ -18619,22 +18615,6 @@ to load</source>
     <message>
         <source>How to get a sync code</source>
         <translation>Як отримати код синхронізації</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Прив’язати</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>Справді хочете прив’язати цей пристрій?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Прив’язати</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Помилка прив’язування пристрою: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

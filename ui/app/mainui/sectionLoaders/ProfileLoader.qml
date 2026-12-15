@@ -59,7 +59,6 @@ StatusSectionLoader {
     required property int theme
     required property var whitelistedDomainsModel
     required property real nativeWindowDpr // baseline/native DPR of the respective Screen
-    required property int syncingBadgeCount
 
     property int settingsSubsection: isPortraitMode ? -1 : Constants.settingsSubsection.profile // load and select Profile on desktop; nothing on mobile, just the left panel list
     property int settingsSubSubsection: -1
@@ -140,7 +139,6 @@ StatusSectionLoader {
             minimizeOnCloseOptionVisible:           Qt.binding(() => root.systemTrayIconAvailable),
             theme:                                  Qt.binding(() => root.theme),
             nativeWindowDpr:                        Qt.binding(() => root.nativeWindowDpr),
-            syncingBadgeCount:                      Qt.binding(() => root.syncingBadgeCount),
             whitelistedDomainsModel:                Qt.binding(() => root.whitelistedDomainsModel),
             leftPanelWidthOverride:                 Qt.binding(() => root.leftPanelWidthOverride),
         })

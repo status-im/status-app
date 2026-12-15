@@ -77,9 +77,6 @@ QtObject:
   proc syncAll*(self: View) {.slot.} =
     self.delegate.syncAllDevices()
 
-  proc advertise*(self: View) {.slot.} =
-    self.delegate.advertise()
-
   # LocalPairing status
 
   proc localPairingStatusChanged*(self: View) {.signal.}
@@ -152,12 +149,6 @@ QtObject:
 
   proc inputConnectionStringForResyncing*(self: View, connectionString: string) {.slot.} =
     self.delegate.inputConnectionStringForResyncing(connectionString)
-
-  proc pairDevice*(self: View, installationId: string): string {.slot.} =
-    let error = self.delegate.pairDevice(installationId)
-    if error.len == 0:
-      self.model.updateItemEnabled(installationId, true)
-    return error
 
   proc unpairDevice*(self: View, installationId: string): string {.slot.} =
     let error = self.delegate.unpairDevice(installationId)

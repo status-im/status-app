@@ -51,9 +51,6 @@ SortFilterProxyModel {
     // Determines if local (on-device) backup entries are included
     property bool localBackupEnabled: true
 
-    // Badge count for the syncing entry
-    property int syncingBadgeCount: 0
-
     // Badge count for the messaging section
     property int messagingBadgeCount: 0
 
@@ -254,8 +251,6 @@ SortFilterProxyModel {
                 switch (subsection) {
                     case Constants.settingsSubsection.backUpSeed:
                         return root.backUpSeedBadgeCount
-                    case Constants.settingsSubsection.syncingSettings:
-                        return root.syncingBadgeCount
                     case Constants.settingsSubsection.messaging:
                         return root.messagingBadgeCount
 

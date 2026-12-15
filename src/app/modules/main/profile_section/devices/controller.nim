@@ -67,9 +67,6 @@ proc setInstallationName*(self: Controller, installationId: string, name: string
 proc syncAllDevices*(self: Controller) =
   self.devicesService.syncAllDevices()
 
-proc advertise*(self: Controller) =
-  self.devicesService.advertise()
-
 #
 # Pairing status
 #
@@ -86,9 +83,6 @@ proc getConnectionStringForBootstrappingAnotherDevice*(self: Controller, passwor
 
 proc inputConnectionStringForResyncing*(self: Controller, connectionString: string) =
   self.devicesService.inputConnectionStringForResyncing(connectionString)
-
-proc pairDevice*(self: Controller, installationId: string): string =
-  return self.devicesService.pairDevice(installationId)
 
 proc unpairDevice*(self: Controller, installationId: string): string =
   return self.devicesService.unpairDevice(installationId)

@@ -84,9 +84,6 @@ method setInstallationName*(self: Module, installationId: string, name: string) 
 method syncAllDevices*(self: Module) =
   self.controller.syncAllDevices()
 
-method advertise*(self: Module) =
-  self.controller.advertise()
-
 method updateOrAddDevice*(self: Module, installation: InstallationDto) =
   if(self.view.model().isItemWithInstallationIdAdded(installation.id)):
     self.view.model().updateItem(installation)
@@ -122,9 +119,6 @@ method onLocalPairingStatusUpdate*(self: Module, status: LocalPairingStatus) =
   self.view.onLocalPairingStatusUpdate(status)
   if justFinished:
     self.controller.asyncLoadDevices()
-
-method pairDevice*(self: Module, installationId: string): string =
-  return self.controller.pairDevice(installationId)
 
 method unpairDevice*(self: Module, installationId: string): string =
   return self.controller.unpairDevice(installationId)

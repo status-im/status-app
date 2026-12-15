@@ -17777,10 +17777,6 @@ al cargar</translation>
         <translation>Última vez en línea: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Emparejar</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Desemparejar</translation>
     </message>
@@ -18531,22 +18527,6 @@ al cargar</translation>
     <message>
         <source>How to get a sync code</source>
         <translation>Cómo obtener un código de sincronización</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Emparejar dispositivo</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>¿Estás seguro de que quieres emparejar este dispositivo?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Emparejar</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Error al emparejar dispositivo: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>
