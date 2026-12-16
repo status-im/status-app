@@ -7499,7 +7499,7 @@ key pair. Keycard will be required for signing</source>
         <translation>Tapez le nom d’utilisateur complet, y compris le domaine personnalisé, par exemple&#xa0;: username.domain.eth</translation>
     </message>
     <message>
-        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <source>Lowercase letters, numbers, hyphens and dots only. A hyphen can&apos;t start or end a part.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

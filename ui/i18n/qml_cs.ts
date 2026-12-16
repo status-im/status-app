@@ -7530,7 +7530,7 @@ Keycard bude vyžadována pro podepisování</translation>
         <translation>Zadejte celé uživatelské jméno včetně vlastní domény, např. uzivatel.domena.eth</translation>
     </message>
     <message>
-        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <source>Lowercase letters, numbers, hyphens and dots only. A hyphen can&apos;t start or end a part.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

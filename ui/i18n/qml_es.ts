@@ -7502,7 +7502,7 @@ par de claves. Se requerirá Keycard para firmar</translation>
         <translation>Escribe el nombre de usuario completo, incluido el dominio personalizado como username.domain.eth</translation>
     </message>
     <message>
-        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <source>Lowercase letters, numbers, hyphens and dots only. A hyphen can&apos;t start or end a part.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

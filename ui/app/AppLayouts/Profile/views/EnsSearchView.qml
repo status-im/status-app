@@ -46,8 +46,8 @@ Item {
             validationMessage = qsTr("Letters and numbers only.");
         } else if(!isStatus && !ensUsername.endsWith(".eth")){
             validationMessage = qsTr("Type the entire username including the custom domain like username.domain.eth")
-        } else if(!isStatus && !ensUsername.match(/^[a-z0-9-.]+\.eth$/)){
-            validationMessage = qsTr("Lowercase letters, numbers, hyphens and dots only.")
+        } else if(!isStatus && !ensUsername.match(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.eth$/)){
+            validationMessage = qsTr("Lowercase letters, numbers, hyphens and dots only. A hyphen can't start or end a part.")
         }
         return validationMessage === "";
     }

@@ -7473,7 +7473,7 @@ key pair. Keycard will be required for signing</source>
         <translation>username.domain.eth와 같은 커스텀 도메인 형식의 사용자 이름을 입력해주세요</translation>
     </message>
     <message>
-        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <source>Lowercase letters, numbers, hyphens and dots only. A hyphen can&apos;t start or end a part.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
