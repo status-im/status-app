@@ -3137,12 +3137,20 @@ Do you wish to override the security check and continue?</source>
 <context>
     <name>ChannelIdentifierView</name>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt; group!</source>
         <translation>Ласкаво просимо до початку групи &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;!</translation>
     </message>
     <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt; channel!</source>
         <translation>Ласкаво просимо до початку каналу &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt;!</translation>
+    </message>
+    <message>
+        <source>This is a private chat with yourself. Only you can read the messages you send here.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Any messages you send here are encrypted and can only be read by you and &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;</source>

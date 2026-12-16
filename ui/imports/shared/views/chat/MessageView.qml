@@ -825,9 +825,12 @@ Loader {
     Component {
         id: channelIdentifierComponent
         ChannelIdentifierView {
+            id: channelIdentifier
             chatName: root.senderDisplayName
             chatId: root.messageStore ? root.messageStore.getChatId() : ""
             chatType: root.messageStore ? root.messageStore.chatType : Constants.chatType.unknown
+            isSelfChat: channelIdentifier.chatType === Constants.chatType.oneToOne
+                        && root.myPublicKey !== "" && channelIdentifier.chatId === root.myPublicKey
             chatColor: root.messageStore ? root.messageStore.chatColor : ""
             chatEmoji: root.channelEmoji
             amIChatAdmin: root.amIChatAdmin
