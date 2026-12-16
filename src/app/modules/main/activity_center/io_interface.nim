@@ -125,3 +125,6 @@ method setActivityGroupCounters*(self: AccessInterface, counters: Table[Activity
 
 method enableInstallationAndSync*(self: AccessInterface, installationId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
+
+method onPairingFallbackSyncResult*(self: AccessInterface, installationId: string, success: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")

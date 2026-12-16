@@ -21,6 +21,7 @@ StatusAdaptiveDialog {
     property string cancelButtonLabel: qsTr("Cancel")
     property string confirmationText: qsTr("Are you sure you want to do this?")
     property bool showCancelButton: false
+    property bool confirmButtonLoading: false
     property bool doNotShowAgainOptionVisible: false
     property bool doNotShowAgainChecked: false
 
@@ -68,6 +69,7 @@ StatusAdaptiveDialog {
 
             objectName: "confirmationDialogCancelButton"
             visible: root.showCancelButton
+            enabled: !root.confirmButtonLoading
             text: root.cancelButtonLabel
             type: root.cancelBtnType === "warn" ? StatusBaseButton.Type.Danger : StatusBaseButton.Type.Normal
             onClicked: root.cancelButtonClicked()
@@ -78,6 +80,8 @@ StatusAdaptiveDialog {
             Layout.maximumWidth: root.width / 2
             type: root.btnType === "warn" ? StatusBaseButton.Type.Danger : StatusBaseButton.Type.Normal
             text: root.confirmButtonLabel
+            loadingWithText: root.confirmButtonLoading
+            enabled: !root.confirmButtonLoading
             focus: true
             Keys.onReturnPressed: confirmButton.clicked()
             onClicked: {

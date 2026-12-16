@@ -342,3 +342,6 @@ method setActivityGroupCounters*(self: Module, counters: Table[ActivityCenterGro
 
 method enableInstallationAndSync*(self: Module, installationId: string) =
   self.controller.enableInstallationAndSync(installationId)
+
+method onPairingFallbackSyncResult*(self: Module, installationId: string, success: bool) =
+  self.view.pairingFallbackSyncFinished(installationId, success)

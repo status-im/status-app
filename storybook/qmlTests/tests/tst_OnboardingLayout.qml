@@ -839,6 +839,13 @@ Item {
             compare(resultData.stayLoggedIn, true) // opt-in forwarded through the recovery-phrase flow too
         }
 
+        function test_flow_login_withSeedphrase_data() {
+            return [...init_data(),
+                    { tag: "pairing fallback", biometrics: false, pairingFallback: true },
+                    { tag: "after abandoning pairing fallback", biometrics: false,
+                      pairingFallback: false, abandonFallback: true }]
+        }
+
         // FLOW: Log in -> Log in with recovery phrase
         function test_flow_login_withSeedphrase(data) {
             verify(!!controlUnderTest)
@@ -856,9 +863,26 @@ Item {
 
             // PAGE 2: Log in -> Enter recovery phrase
             page = clickToPage(btnLogin, stack, NewAccountLoginPage)
-            const btnWithSeedphrase = findChild(page, "btnWithSeedphrase")
-            verify(!!btnWithSeedphrase)
-            mouseClick(btnWithSeedphrase)
+            if (data.pairingFallback || data.abandonFallback) {
+                page.loginWithSyncingRequested()
+                page = getCurrentPage(stack, LoginBySyncingPage)
+                page.syncProceedWithConnectionString("1234")
+                page = getCurrentPage(stack, SyncProgressPage)
+                page.syncState = Onboarding.LocalPairingState.Error
+                page.loginWithSeedphraseRequested()
+                getCurrentPage(stack, SeedphrasePage)
+                if (data.abandonFallback) {
+                    // Back out of recovery and then of the QR login.
+                    stack.popTopLevelItem()
+                    page = getCurrentPage(stack, SyncProgressPage)
+                    page.restartSyncRequested()
+                    getCurrentPage(stack, LoginBySyncingPage)
+                    stack.popTopLevelItem()
+                    page = getCurrentPage(stack, NewAccountLoginPage)
+                }
+            }
+            if (!data.pairingFallback)
+                clickToPage(findChild(page, "btnWithSeedphrase"), stack, SeedphrasePage)
 
             // PAGE 3: Sign in with your Status recovery phrase
             page = getCurrentPage(stack, SeedphrasePage)
@@ -930,6 +954,7 @@ Item {
             compare(resultData.keycardPin, "")
             compare(resultData.seedphrase, mockDriver.mnemonic)
             compare(resultData.backupImportFileUrl, "")
+            compare(resultData.pairingFallback, !!data.pairingFallback)
         }
 
         // FLOW: Log in -> Log in by syncing
@@ -1001,6 +1026,7 @@ Item {
             compare(finishedSpy.signalArguments[0][0], Onboarding.OnboardingFlow.LoginWithSyncing)
             const resultData = finishedSpy.signalArguments[0][1]
             verify(!!resultData)
+            compare(resultData.pairingFallback, false)
             compare(resultData.password, "")
             compare(resultData.keycardPin, "")
             compare(resultData.seedphrase, "")

@@ -10,6 +10,7 @@ OnboardingStackView {
 
     required property int type // RecoveryPhraseFlowType.Type
 
+    property bool pairingFallback: false
     property bool isProfileMigratedToDEKEncryption: false
     property bool stayLoggedInAvailable: false
     property bool biometricsAvailable: false
