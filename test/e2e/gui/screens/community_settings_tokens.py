@@ -525,7 +525,7 @@ class EditCommunityTokenView(QObject):
             )
         self._scroll.vertical_scroll_down(self.preview_button)
         assert driver.wait_until(
-            lambda: self.preview_button.is_enabled,
+            lambda: bool(getattr(driver.wait_exists(self.preview_button.real_name, 200), 'enabled', False)),
             configs.timeouts.FEES_TIMEOUT_MSEC,
         ), 'Preview button stayed disabled'
         self.preview_button.click()
@@ -731,7 +731,7 @@ class BurnTokensPopup(QObject):
         ), 'Burn show fees is not enabled'
         _set_switch(self.show_fees_switch, True)
         assert driver.wait_until(
-            lambda: self.confirm_button.is_enabled,
+            lambda: bool(getattr(driver.wait_exists(self.confirm_button.real_name, 200), 'enabled', False)),
             configs.timeouts.ROUTES_TIMEOUT_MSEC,
         ), 'Burn confirm stayed disabled'
         self.confirm_button.click()
