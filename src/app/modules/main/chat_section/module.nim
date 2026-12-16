@@ -433,8 +433,9 @@ proc buildChatSectionUI(
         sectionLastOpenChat = lastThread.parentChatId
   let queuedThreadLink = self.pendingNavigation.threadId.len > 0 and self.pendingNavigation.messageId.len == 0
   let queuedMessageLink = self.pendingNavigation.fromMessageLink
+  let selfChatId = if self.controller.isCommunity(): "" else: self.controller.getMySectionId()
   let navigation = self.pendingNavigation.resolveInitialNavigation(
-    chatIds, sectionLastOpenChat)
+    chatIds, sectionLastOpenChat, selfChatId)
   var items: seq[ChatItem] = @[]
   let community {.cursor.} = self.controller.getCommunityById(communityId)
   for categoryDto in community.categories:
@@ -1404,15 +1405,13 @@ method onCommunityCategoryDeleted*(self: Module, cat: Category, chats: seq[ChatD
   self.view.chatsModel().removeCategory(cat.id, chats)
 
 method setFirstChannelAsActive*(self: Module) =
-  if(self.view.chatsModel().getCount() == 0):
-    self.setActiveItem("")
-    return
-
-  let chat_items = self.view.chatsModel().items()
-  for chat_item in chat_items:
-    if chat_item.`type` != CATEGORY_TYPE:
-      self.setActiveItem(chat_item.id)
-      break
+  let selfChatId = if self.controller.isCommunity(): "" else: self.controller.getMySectionId()
+  for chatItem in self.view.chatsModel().items():
+    if chatItem.`type` != CATEGORY_TYPE and chatItem.id != selfChatId and
+        (selfChatId.len == 0 or not chatItem.isThread or chatItem.parentChatId != selfChatId):
+      self.setActiveItem(chatItem.id)
+      return
+  self.setActiveItem("")
 
 method onReorderChat*(self: Module, updatedChat: ChatDto) =
   self.view.chatsModel().reorderChats(@[updatedChat])

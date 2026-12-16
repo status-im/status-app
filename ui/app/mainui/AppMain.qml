@@ -1178,7 +1178,7 @@ Item {
         })
         // A portrait start that ends on the messenger's landing page, as remembered: the chat loader shows it at once
         readonly property bool startsOnChatLandingPage: appMain.isPortraitMode
-                                                        && appMain.accountSettingsStore.chatListEmpty
+                                                        && appMain.accountSettingsStore.chatLandingPage
                                                         && appMain.rootStore.startsInMessenger
         readonly property bool isMessagingRelatedSectionType: activeSectionType === Constants.appSection.chat ||
                                                               activeSectionType === Constants.appSection.community

@@ -47,8 +47,8 @@ const LSS_KEY_SHOW_DELETE_THREAD_WARNING* = "showDeleteThreadWarning"
 const DEFAULT_SHOW_DELETE_THREAD_WARNING = true
 const LSS_KEY_TERMS_BANNER_DISMISSED* = "termsBannerDismissed"
 const DEFAULT_TERMS_BANNER_DISMISSED = false
-const LSS_KEY_CHAT_LIST_EMPTY* = "chatListEmpty"
-const DEFAULT_CHAT_LIST_EMPTY = false
+const LSS_KEY_CHAT_LANDING_PAGE = "chatLandingPage"
+const LSS_KEY_CHAT_LIST_EMPTY = "chatListEmpty" # Startup cache from earlier versions
 const LSS_KEY_ACTIVE_SECTION* = "activeSection"
 const DEFAULT_ACTIVE_SECTION = ""
 const LAST_SECTION_CHAT = "LastSectionChat"
@@ -584,17 +584,18 @@ QtObject:
     notify = termsBannerDismissedChanged
 
   # As the messenger last saw it: known at a start before the chats are loaded
-  proc chatListEmptyChanged*(self: LocalAccountSettings) {.signal.}
-  proc getChatListEmpty*(self: LocalAccountSettings): bool {.slot.} =
-    getSettingsProp[bool](self, LSS_KEY_CHAT_LIST_EMPTY, newQVariant(DEFAULT_CHAT_LIST_EMPTY))
-  proc setChatListEmpty*(self: LocalAccountSettings, value: bool) {.slot.} =
-    setSettingsProp(self, LSS_KEY_CHAT_LIST_EMPTY, newQVariant(value)):
-      self.chatListEmptyChanged()
+  proc chatLandingPageChanged*(self: LocalAccountSettings) {.signal.}
+  proc getChatLandingPage*(self: LocalAccountSettings): bool {.slot.} =
+    let previous = self.getSettingsPropBool(LSS_KEY_CHAT_LIST_EMPTY, newQVariant(true))
+    getSettingsProp[bool](self, LSS_KEY_CHAT_LANDING_PAGE, newQVariant(previous))
+  proc setChatLandingPage*(self: LocalAccountSettings, value: bool) {.slot.} =
+    setSettingsProp(self, LSS_KEY_CHAT_LANDING_PAGE, newQVariant(value)):
+      self.chatLandingPageChanged()
 
-  QtProperty[bool] chatListEmpty:
-    read = getChatListEmpty
-    write = setChatListEmpty
-    notify = chatListEmptyChanged
+  QtProperty[bool] chatLandingPage:
+    read = getChatLandingPage
+    write = setChatLandingPage
+    notify = chatLandingPageChanged
 
   proc showDeleteThreadWarningChanged*(self: LocalAccountSettings) {.signal.}
   proc getShowDeleteThreadWarning*(self: LocalAccountSettings): bool {.slot.} =
@@ -903,7 +904,7 @@ QtObject:
       of LSS_KEY_SHOW_DELETE_MESSAGE_WARNING: self.showDeleteMessageWarningChanged()
       of LSS_KEY_SHOW_DELETE_THREAD_WARNING: self.showDeleteThreadWarningChanged()
       of LSS_KEY_TERMS_BANNER_DISMISSED: self.termsBannerDismissedChanged()
-      of LSS_KEY_CHAT_LIST_EMPTY: self.chatListEmptyChanged()
+      of LSS_KEY_CHAT_LANDING_PAGE, LSS_KEY_CHAT_LIST_EMPTY: self.chatLandingPageChanged()
       of LSS_KEY_ACTIVE_SECTION: self.activeSectionChanged()
       of LSS_KEY_OPEN_LINKS_IN_STATUS: self.openLinksInStatusChanged()
       of LSS_KEY_SHOULD_SHOW_FAVORITES_BAR: self.shouldShowFavoritesBarChanged()
@@ -939,7 +940,7 @@ QtObject:
     self.quitOnCloseChanged()
     self.showDeleteMessageWarningChanged()
     self.showDeleteThreadWarningChanged()
-    self.chatListEmptyChanged()
+    self.chatLandingPageChanged()
     self.termsBannerDismissedChanged()
     self.activeSectionChanged()
     self.openLinksInStatusChanged()

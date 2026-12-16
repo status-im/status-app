@@ -12,10 +12,10 @@ QObject {
     }
 
     // As the messenger last saw it: known at a start before the chats are loaded
-    readonly property bool chatListEmpty: d.settings.chatListEmpty
+    readonly property bool chatLandingPage: d.settings.chatLandingPage
 
-    function setChatListEmpty(empty: bool) {
-        d.settings.chatListEmpty = empty
+    function setChatLandingPage(showLandingPage: bool) {
+        d.settings.chatLandingPage = showLandingPage
     }
 
     readonly property bool termsBannerDismissed: d.settings.termsBannerDismissed

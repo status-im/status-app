@@ -4,14 +4,37 @@
 
 type
   AsyncGetActiveChatsTaskArg = ref object of QObjectTaskArg
+    selfChatId: string
+
+proc ensureSelfChat(chats: JsonNode, selfChatId: string): JsonNode =
+  if selfChatId.len == 0:
+    return chats
+  if chats.kind == JArray:
+    for chat in chats:
+      if chat{"id"}.getStr == selfChatId:
+        return chats
+
+  let response = status_group_chat.createOneToOneChat("", selfChatId, "")
+  let chat = response.result{"chat"}
+  if chat{"id"}.getStr != selfChatId or not chat{"active"}.getBool:
+    raise newException(ValueError, "missing active self-chat in creation response")
+
+  result = if chats.kind == JNull: newJArray() else: chats
+  result.add(chat)
 
 proc asyncGetActiveChatsTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncGetActiveChatsTaskArg](argEncoded)
   try:
     let response = status_chat.getActiveChats()
+    var chats = response.result
+    try:
+      chats = ensureSelfChat(chats, arg.selfChatId)
+    except CatchableError as e:
+      # The rest of the chat list is still usable if provisioning fails.
+      error "failed to provision self-chat", msg = e.msg
 
     arg.finish(%*{
-      "chats": response.result,
+      "chats": chats,
       "error": response.error,
     })
   except Exception as e:

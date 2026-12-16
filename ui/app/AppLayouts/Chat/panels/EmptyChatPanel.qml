@@ -38,6 +38,7 @@ ColumnLayout {
 
     StatusBaseText {
         id: baseText
+        objectName: "emptyChatInviteLinks"
 
         Layout.fillWidth: true
 

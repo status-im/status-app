@@ -181,6 +181,8 @@ Item {
             popupMenu: ChatContextMenuView {
                 id: chatContextMenuView
                 showDebugOptions: root.store.isDebugEnabled
+                isSelfChat: chatContextMenuView.chatType === Constants.chatType.oneToOne
+                            && chatContextMenuView.chatId === root.store.myPublicKey()
 
                 openHandler: function (id) {
                     let jsonObj = root.chatSectionModule.getItemAsJson(id)
