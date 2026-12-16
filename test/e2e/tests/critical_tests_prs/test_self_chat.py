@@ -33,6 +33,17 @@ def test_self_chat_round_trip(aut, main_window, user_account):
     with step('Open the self-chat from the chat list'):
         messages.left_panel.click_chat_by_name(user_account.name)
         assert messages.group_chat.group_name == you
+        for object_name, expected in (
+            ('channelIdentifierNameText', you),
+            ('channelIdentifierDescriptionText',
+             'This is a private chat with yourself. Only you can read the messages you send here.'),
+        ):
+            label = QObject({
+                'container': messaging_names.mainWindow_ChatColumnView,
+                'objectName': object_name,
+                'visible': True,
+            }).wait_until_appears()
+            assert str(label.object.text) == expected
 
     with step('Send a note to the own profile'):
         messages.group_chat.send_message_to_group_chat(text)
