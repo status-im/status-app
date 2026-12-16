@@ -144,6 +144,8 @@ Item {
                         case "unsupported":
                         case "pending":
                         case "check-failed":
+                        case "not-registered":
+                        case "owned-cannot-sign":
                             validationMessage = Constants.ensState[availabilityStatus]
                             break;
                     }

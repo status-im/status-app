@@ -1,4 +1,4 @@
-import std/unittest
+import std/[unittest, strutils]
 import app_service/service/ens/connection
 
 const
@@ -29,7 +29,9 @@ suite "ENS username availability":
 
   test "names that cannot be linked":
     check availabilityOf(link("notWritable", Other), false) == ENS_AVAILABILITY_STATUS_TAKEN
-    check availabilityOf(link("notFound"), false) == ENS_AVAILABILITY_STATUS_TAKEN
+    check availabilityOf(link("notWritable", Other), false, [Owner]) == ENS_AVAILABILITY_STATUS_TAKEN
+    check availabilityOf(link("notWritable", Owner), false, [Owner.toLowerAscii]) == ENS_AVAILABILITY_STATUS_OWNED_CANNOT_SIGN
+    check availabilityOf(link("notFound"), false) == ENS_AVAILABILITY_STATUS_NOT_REGISTERED
     check availabilityOf(link("noResolver", Owner), false) == ENS_AVAILABILITY_STATUS_NO_RESOLVER
     check availabilityOf(link("unsupportedResolver", Owner), false) == ENS_AVAILABILITY_STATUS_UNSUPPORTED
 

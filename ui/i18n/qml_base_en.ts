@@ -4585,6 +4585,14 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This username isn&apos;t registered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A transaction for this username is still pending.</source>
         <translation type="unfinished"></translation>
     </message>

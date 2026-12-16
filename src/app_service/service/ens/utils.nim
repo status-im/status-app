@@ -58,15 +58,13 @@ proc linkStatusLookup*(chainId: int, username, chatKey: string, accounts: seq[st
   try:
     let res = status_ens.linkStatus(chainId, username, chatKey, accounts)
     if not res.error.isNil:
-      warn "ENS link status lookup failed", username, error = res.error.message
-      return EnsLinkStatus(ok: false)
+      return EnsLinkStatus(ok: false, error: res.error.message)
     return EnsLinkStatus(ok: true,
       state: res.result{"state"}.getStr,
       owner: nonZeroAddress(res.result{"ownerAddress"}.getStr),
       writer: nonZeroAddress(res.result{"writerAddress"}.getStr))
   except CatchableError as e:
-    warn "ENS link status lookup failed", username, error = e.msg
-    return EnsLinkStatus(ok: false)
+    return EnsLinkStatus(ok: false, error: e.msg)
 
 proc addressOf*(chainId: int, username: string): string =
   try:

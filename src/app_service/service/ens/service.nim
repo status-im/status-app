@@ -315,6 +315,7 @@ QtObject:
       isStatus: isStatus,
       myPublicKey: self.settingsService.getPublicKey(),
       myAddresses: self.signingAddresses(),
+      ownAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address),
       alreadyAdded: self.getAllMyEnsUsernames(false).find(dto) >= 0
     )
     self.threadpool.start(arg)

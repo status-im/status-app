@@ -1,3 +1,4 @@
+import std/[sequtils, strutils]
 from app_service/service/wallet_account/dto/account_dto import WalletTypeWatch, AccountFullyOperable,
   AccountPartiallyOperable
 
@@ -7,6 +8,7 @@ type
     state*: string
     owner*: string
     writer*: string
+    error*: string
 
   EnsConnectionState* = enum
     EnsConnectionUnknown
@@ -28,6 +30,8 @@ const
   ENS_LINK_LINKED_OTHER_KEY* = "linkedOtherKey"
   ENS_LINK_NO_RESOLVER* = "noResolver"
   ENS_LINK_UNSUPPORTED_RESOLVER* = "unsupportedResolver"
+  ENS_LINK_NOT_FOUND* = "notFound"
+  ENS_LINK_NOT_WRITABLE* = "notWritable"
 
   ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED* = "already-connected"
   ENS_AVAILABILITY_STATUS_AVAILABLE* = "available"
@@ -40,6 +44,8 @@ const
   ENS_AVAILABILITY_STATUS_UNSUPPORTED* = "unsupported"
   ENS_AVAILABILITY_STATUS_PENDING* = "pending"
   ENS_AVAILABILITY_STATUS_CHECK_FAILED* = "check-failed"
+  ENS_AVAILABILITY_STATUS_NOT_REGISTERED* = "not-registered"
+  ENS_AVAILABILITY_STATUS_OWNED_CANNOT_SIGN* = "owned-cannot-sign"
 
 proc canLinkFrom*(walletType, operable: string): bool =
   walletType != WalletTypeWatch and operable in [AccountFullyOperable, AccountPartiallyOperable]
@@ -47,7 +53,10 @@ proc canLinkFrom*(walletType, operable: string): bool =
 proc writerIsNotOwner(link: EnsLinkStatus): bool =
   link.owner.len > 0 and link.writer.len > 0 and link.owner != link.writer
 
-proc availabilityOf*(link: EnsLinkStatus, alreadyAdded: bool): string =
+proc ownedBy(link: EnsLinkStatus, addresses: openArray[string]): bool =
+  link.owner.len > 0 and addresses.anyIt(cmpIgnoreCase(it, link.owner) == 0)
+
+proc availabilityOf*(link: EnsLinkStatus, alreadyAdded: bool, ownAddresses: openArray[string] = []): string =
   case link.state
   of ENS_LINK_AVAILABLE:
     ENS_AVAILABILITY_STATUS_AVAILABLE
@@ -64,6 +73,10 @@ proc availabilityOf*(link: EnsLinkStatus, alreadyAdded: bool): string =
     ENS_AVAILABILITY_STATUS_NO_RESOLVER
   of ENS_LINK_UNSUPPORTED_RESOLVER:
     ENS_AVAILABILITY_STATUS_UNSUPPORTED
+  of ENS_LINK_NOT_FOUND:
+    ENS_AVAILABILITY_STATUS_NOT_REGISTERED
+  of ENS_LINK_NOT_WRITABLE:
+    if link.ownedBy(ownAddresses): ENS_AVAILABILITY_STATUS_OWNED_CANNOT_SIGN else: ENS_AVAILABILITY_STATUS_TAKEN
   else:
     ENS_AVAILABILITY_STATUS_TAKEN
 

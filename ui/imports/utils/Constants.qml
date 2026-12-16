@@ -1046,6 +1046,8 @@ QtObject {
         "no-resolver": qsTr("This username has no resolver. Set one in the ENS app first."),
         "unsupported": qsTr("This username's resolver can't hold a Status chat key."),
         "check-failed": qsTr("Couldn't check this username. Try again."),
+        "not-registered": qsTr("This username isn't registered."),
+        "owned-cannot-sign": qsTr("This username is owned by one of your accounts that can't sign on this device."),
         "pending": qsTr("A transaction for this username is still pending."),
     }
 

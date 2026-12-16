@@ -22,6 +22,7 @@ type
     isStatus*: bool
     myPublicKey*: string
     myAddresses*: seq[string]
+    ownAddresses*: seq[string]
     alreadyAdded*: bool
 
 proc checkEnsAvailabilityTask(argEncoded: string) {.gcsafe, nimcall.} =
@@ -31,12 +32,12 @@ proc checkEnsAvailabilityTask(argEncoded: string) {.gcsafe, nimcall.} =
   if not link.ok:
     arg.finish(%*{
       "ensUsername": arg.ensUsername,
-      "error": "could not look up the link status of " & desiredEnsUsername
+      "error": "could not look up the link status of " & desiredEnsUsername & ": " & link.error
     })
     return
   arg.finish(%*{
     "ensUsername": arg.ensUsername,
-    "availability": availabilityOf(link, arg.alreadyAdded),
+    "availability": availabilityOf(link, arg.alreadyAdded, arg.ownAddresses),
     "ownerAddress": link.writer
   })
 
@@ -118,9 +119,10 @@ proc checkEnsUsernamesConnectionTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[CheckEnsUsernamesConnectionTaskArg](argEncoded)
   var results = newJArray()
   for name in arg.ensUsernames:
-    let connection = connectionOf(ens_utils.linkStatusLookup(arg.chainId, ens_utils.addDomain(name), arg.myPublicKey, arg.myAddresses))
+    let link = ens_utils.linkStatusLookup(arg.chainId, ens_utils.addDomain(name), arg.myPublicKey, arg.myAddresses)
+    let connection = connectionOf(link)
     if connection.state == EnsConnectionUnknown:
-      warn "could not check ens username connection", ensUsername = name
+      warn "could not check ens username connection", ensUsername = name, error = link.error
     results.add(%*{
       "ensUsername": name,
       "state": ord(connection.state),
