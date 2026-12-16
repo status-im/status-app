@@ -368,6 +368,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Check your other device for a pairing request.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2047,18 +2051,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
     </message>
     <message>
         <source>%1 was removed from your trusted sites.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pair new device and sync profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pair and Sync</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13438,6 +13430,25 @@ to load</source>
     </message>
     <message>
         <source>Next</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

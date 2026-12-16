@@ -368,6 +368,10 @@
         <translation>Синхронізувати профіль</translation>
     </message>
     <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Check your other device for a pairing request.</source>
         <translation>Перевірте запит на прив’язування на іншому пристрої.</translation>
     </message>
@@ -2061,18 +2065,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
     <message>
         <source>%1 was removed from your trusted sites.</source>
         <translation>%1 видалено з ваших довірених сайтів.</translation>
-    </message>
-    <message>
-        <source>Pair new device and sync profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pair and Sync</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Where do you want to go?</source>
@@ -13523,6 +13515,25 @@ to load</source>
     <message>
         <source>Next</source>
         <translation>Далі</translation>
+    </message>
+</context>
+<context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
