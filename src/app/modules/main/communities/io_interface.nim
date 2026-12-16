@@ -119,10 +119,10 @@ method curatedCommunityEdited*(self: AccessInterface, community: CommunityDto) {
 method communityImported*(self: AccessInterface, community: CommunityDto) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method communityDataImported*(self: AccessInterface, community: CommunityDto) {.base.} =
+method communityDataImported*(self: AccessInterface, community: CommunityDto, fetchRequestId: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method communityInfoRequestFailed*(self: AccessInterface, communityId: string, errorMsg: string) {.base.} =
+method communityInfoRequestFailed*(self: AccessInterface, communityId: string, errorMsg: string, fetchRequestId: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onImportCommunityErrorOccured*(self: AccessInterface, communityId: string, error: string) {.base.} =

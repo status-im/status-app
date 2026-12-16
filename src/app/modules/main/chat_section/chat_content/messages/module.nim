@@ -1,4 +1,7 @@
 import nimqml, chronicles, sequtils, uuids, sets, times, tables, system, options, strutils, json
+import std/monotimes
+from seaqt/qtimer import QTimer, create, start, stop
+import app/core/session_timer
 import io_interface
 import ../io_interface as delegate_interface
 import view, controller, reading_positions
@@ -31,6 +34,8 @@ const CHAT_IDENTIFIER_MESSAGE_ID = "chat-identifier-message-id"
 const CHAT_IDENTIFIER_CLOCK = -2
 const FETCH_MORE_MESSAGES_MESSAGE_ID = "fetch-more_messages-message-id"
 const FETCH_MORE_MESSAGES_CLOCK = -1
+const MESSAGE_LINK_WAIT_SECONDS = 30
+const MESSAGE_LINK_RECHECK_INTERVAL_MS = 1000
 const THREAD_DELETE_PERMISSION_DENIED = "thread-delete-permission-denied"
 
 type
@@ -50,6 +55,10 @@ type
     pendingThreadAlbumImages: OrderedTable[string, MessageDto]
     firstUnseenMessageState: FirstUnseenMessageState
     getMessageRequestId: UUID
+    pendingMessageLinkId: string
+    messageLinkDeadline: MonoTime
+    messageLinkTimer: QTimer
+    detachMessageLinkTimer: proc()
     threadEditRequestId: string
     threadDeleteRequestId: string
     threadCanView: Option[bool]
@@ -89,6 +98,11 @@ proc threadSummary(self: Module, thread: ThreadDto): ThreadSummary
 proc updateThreadSummary(self: Module, thread: ThreadDto)
 
 method delete*(self: Module) =
+  if not self.messageLinkTimer.h.isNil:
+    self.messageLinkTimer.stop()
+    self.detachMessageLinkTimer()
+    self.detachMessageLinkTimer = nil
+    self.messageLinkTimer = QTimer()
   self.controller.delete
   self.view.delete
   self.viewVariant.delete
@@ -319,31 +333,38 @@ proc historyEndItems(self: Module): seq[Item] =
     result.add(self.createFetchMoreMessagesItem())
   result.add(self.createChatIdentifierItem())
 
-proc checkIfMessageLoadedAndScroll(self: Module) =
-  let searchedMessageId = self.controller.getSearchedMessageId()
-
-  if searchedMessageId.len == 0:
-    return
-
-  let index = self.view.model().findIndexForMessageId(searchedMessageId)
-  if index == -1:
-    self.controller.increaseLoadingMessagesPerPageFactor()
-    if self.controller.loadMoreMessages():
-      # Wait for more messages to be fetched before checking for the searched message again
-      return
-    else:
-      warn "failed to start loading more messages"
-      # If it failed to `loadMoreMessages`, then the most recent messages are already loaded.
-      # It means the message is not found or was already loaded. We can clear the search
-
+proc clearMessageSearch(self: Module) =
+  self.getMessageRequestId = default(UUID)
   self.controller.clearSearchedMessageId()
   self.controller.resetLoadingMessagesPerPageFactor()
-  if index != -1:
-    # kept until the view takes it: a dropped section's view is built later
-    self.view.readingPositions().setJump(searchedMessageId)
-    self.view.emitScrollToMessageSignal(index)
   self.view.setMessageSearchOngoing(false)
   self.reevaluateViewLoadingState()
+
+proc clearPendingMessageLink(self: Module) =
+  self.pendingMessageLinkId = ""
+  if not self.messageLinkTimer.h.isNil:
+    self.messageLinkTimer.stop()
+
+proc checkIfMessageLoadedAndScroll(self: Module) =
+  let searchedMessageId = self.controller.getSearchedMessageId()
+  let messageId = if searchedMessageId.len > 0: searchedMessageId else: self.pendingMessageLinkId
+  if messageId.len == 0:
+    return
+
+  let index = self.view.model().findIndexForMessageId(messageId)
+  if index == -1:
+    if searchedMessageId.len > 0:
+      self.controller.increaseLoadingMessagesPerPageFactor()
+      if not self.controller.loadMoreMessages():
+        self.clearMessageSearch()
+    return
+
+  if messageId == self.pendingMessageLinkId:
+    self.clearPendingMessageLink()
+  self.clearMessageSearch()
+  # Kept until the view takes it: a dropped section's view is built later.
+  self.view.readingPositions().setJump(messageId)
+  self.view.emitScrollToMessageSignal(index)
 
 proc currentUserWalletContainsAddress(self: Module, address: string): bool =
   if (address.len == 0):
@@ -959,29 +980,63 @@ proc switchToMessage*(self: Module, messageId: string) =
   else:
     self.controller.setSearchedMessageId(messageId)
 
-method scrollToMessage*(self: Module, messageId: string) =
-  if messageId == "":
-    return
-
-  if self.view.getMessageSearchOngoing():
-    return
-
+proc requestMessageSearch(self: Module, messageId: string, showLoading: bool) =
   self.getMessageRequestId = self.controller.asyncGetMessageById(messageId)
-  self.controller.setSearchedMessageId(messageId)
-  self.view.setMessageSearchOngoing(true)
+  if showLoading:
+    self.controller.setSearchedMessageId(messageId)
+  self.view.setMessageSearchOngoing(showLoading)
+
+proc onMessageLinkTimer(self: Module) =
+  if getMonoTime() >= self.messageLinkDeadline:
+    self.clearPendingMessageLink()
+    self.clearMessageSearch()
+    self.controller.notifyMessageLinkTimedOut()
+  elif self.getMessageRequestId == default(UUID) and self.controller.getSearchedMessageId().len == 0:
+    self.requestMessageSearch(self.pendingMessageLinkId, showLoading = false)
+
+method scrollToMessage*(self: Module, messageId: string, fromMessageLink = false) =
+  if messageId.len == 0 or (not fromMessageLink and self.view.getMessageSearchOngoing()):
+    return
+
+  self.clearPendingMessageLink()
+  self.clearMessageSearch()
+  if fromMessageLink:
+    self.pendingMessageLinkId = messageId
+    self.messageLinkDeadline = getMonoTime() + initDuration(seconds = MESSAGE_LINK_WAIT_SECONDS)
+    if self.messageLinkTimer.h.isNil:
+      self.messageLinkTimer = QTimer.create()
+      # The seaqt slot outlives the timer; detach it from this module on delete.
+      var target = self
+      self.detachMessageLinkTimer = proc() = target = nil
+      self.messageLinkTimer.onSessionTimeout("message link timeout", proc() =
+        if not target.isNil:
+          target.onMessageLinkTimer())
+    self.messageLinkTimer.start(MESSAGE_LINK_RECHECK_INTERVAL_MS)
+    self.checkIfMessageLoadedAndScroll()
+    if self.pendingMessageLinkId.len == 0:
+      return
+  self.requestMessageSearch(messageId, showLoading = not fromMessageLink)
 
 method onGetMessageById*(self: Module, requestId: UUID, messageId: string, message: MessageDto, errorMessage: string) =
   if self.getMessageRequestId != requestId:
     return
 
-  if errorMessage != "":
-    error "attempted to scroll to a not fetched message", errorMessage, messageId, chatId = self.controller.getMyChatId()
-    self.view.setMessageSearchOngoing(false)
+  if errorMessage.len > 0:
+    if messageId != self.pendingMessageLinkId:
+      error "attempted to scroll to a not fetched message", errorMessage, messageId, chatId = self.controller.getMyChatId()
+    self.clearMessageSearch()
     return
+
+  if messageId == self.pendingMessageLinkId:
+    if message.localChatId.len > 0 and message.localChatId != self.controller.getMyChatId():
+      self.clearMessageSearch()
+      return
+    self.getMessageRequestId = default(UUID)
+    self.controller.setSearchedMessageId(messageId)
 
   if message.contentType == ContentType.ContactIdentityVerification:
     warn "attempted to scroll to a non-visual message", messageId, contentType = $message.contentType
-    self.view.setMessageSearchOngoing(false)
+    self.clearMessageSearch()
     return
 
   self.checkIfMessageLoadedAndScroll()

@@ -432,6 +432,7 @@ proc buildChatSectionUI(
         self.pendingThreadPresentation = lastThread.presentation
         sectionLastOpenChat = lastThread.parentChatId
   let queuedThreadLink = self.pendingNavigation.threadId.len > 0 and self.pendingNavigation.messageId.len == 0
+  let queuedMessageLink = self.pendingNavigation.fromMessageLink
   let navigation = self.pendingNavigation.resolveInitialNavigation(
     chatIds, sectionLastOpenChat)
   var items: seq[ChatItem] = @[]
@@ -470,6 +471,10 @@ proc buildChatSectionUI(
         self.events.emit(SIGNAL_THREAD_LINK_FAILED, Args())
   elif queuedThreadLink:
     self.events.emit(SIGNAL_THREAD_LINK_FAILED, Args())
+  elif queuedMessageLink:
+    if not navigation.fromMessageLink or not self.openCommunityChatAndScrollToMessage(
+        navigation.chatId, navigation.messageId, fromMessageLink = true):
+      self.events.emit(SIGNAL_MESSAGE_LINK_FAILED, Args())
   elif navigation.messageId.len > 0:
     self.chatContentModules[navigation.chatId].scrollToMessage(navigation.messageId)
   self.controller.loadChatThreadsForChats(chatIds)
@@ -717,6 +722,9 @@ method viewDidLoad*(self: Module) =
 
 method chatContentDidLoad*(self: Module) =
   self.checkIfModuleDidLoad()
+
+method getActiveChatId*(self: Module): string =
+  self.controller.getActiveChatId()
 
 method setActiveItem*(self: Module, itemId: string) =
   # Explicit channel selection supersedes a queued link navigation.
@@ -2289,7 +2297,7 @@ method scrollToMessageInOpenThreadPanel*(self: Module, chatId, threadId, message
   return true
 
 method openCommunityChatAndScrollToMessage*(self: Module, chatId: string, messageId: string,
-    threadId: string = ""): bool =
+    threadId: string = "", fromMessageLink = false): bool =
   if chatId.len == 0 or (threadId.len > 0 and not THREADS_ENABLED):
     return false
 
@@ -2297,7 +2305,8 @@ method openCommunityChatAndScrollToMessage*(self: Module, chatId: string, messag
     self.clearPendingThreadRestore(clearSettings = false)
 
   if not self.chatsLoaded:
-    self.pendingNavigation = ChatNavigation(chatId: chatId, messageId: messageId, threadId: threadId)
+    self.pendingNavigation = ChatNavigation(chatId: chatId, messageId: messageId, threadId: threadId,
+      fromMessageLink: fromMessageLink)
     return true
 
   self.pendingNavigation.clear()
@@ -2339,10 +2348,10 @@ method openCommunityChatAndScrollToMessage*(self: Module, chatId: string, messag
   if THREADS_ENABLED and threadId.len > 0:
     self.closeThreadPanel()
   self.setActiveItem(conversationId)
-  if conversationId notin self.chatContentModules:
+  if conversationId notin self.chatContentModules or (fromMessageLink and not parentItem.canView):
     return false
   if messageId.len > 0:
-    self.chatContentModules[conversationId].scrollToMessage(messageId)
+    self.chatContentModules[conversationId].scrollToMessage(messageId, fromMessageLink)
   return true
 
 method updateRequestToJoinState*(self: Module, state: RequestToJoinState) =

@@ -11,10 +11,11 @@ suite "navigation during the first channel build":
     check pending.chatId == ""
 
   test "message target survives until the channel is selected":
-    var pending = ChatNavigation(chatId: "privacy-news", messageId: "message")
+    var pending = ChatNavigation(chatId: "privacy-news", messageId: "message", fromMessageLink: true)
     let navigation = pending.resolveInitialNavigation(["privacy-news"], "")
     check navigation.chatId == "privacy-news"
     check navigation.messageId == "message"
+    check navigation.fromMessageLink
     check pending.messageId == ""
 
   test "thread and message targets survive until their parent channel is selected":

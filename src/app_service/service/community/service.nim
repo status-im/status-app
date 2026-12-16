@@ -45,6 +45,7 @@ type
     error*: string
     fromUserAction*: bool
     isPendingOwnershipRequest*: bool
+    fetchRequestId*: int
 
   CommunitiesArgs* = ref object of Args
     communities*: seq[CommunityDto]
@@ -298,6 +299,7 @@ QtObject:
       historyArchiveDownloadTaskCommunityIds*: HashSet[string]
       communityMetrics: Table[string, CommunityMetricsDto]
       communityInfoRequests: Table[string, Time]
+      pendingCommunityInfoFetches: Table[string, int]
       # Read-only sentinels returned via `lent` borrow when a lookup misses.
       # Mutation is observable across all callers and will corrupt subsequent
       # miss results — never pass these to procs that take `var T`.
@@ -1748,17 +1750,22 @@ QtObject:
     let rpcResponseObj = communityIdAndRpcResponse.parseJson
 
     let requestedCommunityId = rpcResponseObj{"communityId"}.getStr()
+    let fetchRequestId = rpcResponseObj{"fetchRequestId"}.getInt()
+    if fetchRequestId != 0:
+      if self.pendingCommunityInfoFetches.getOrDefault(requestedCommunityId) != fetchRequestId:
+        return
+      self.pendingCommunityInfoFetches.del(requestedCommunityId)
 
     if rpcResponseObj{"error"}.kind != JNull and rpcResponseObj{"error"}.getStr != "":
       error "Error requesting community info", msg = rpcResponseObj{"error"}
-      self.events.emit(SIGNAL_COMMUNITY_LOAD_DATA_FAILED, CommunityArgs(communityId: requestedCommunityId, error: "Couldn't find community info"))
+      self.events.emit(SIGNAL_COMMUNITY_LOAD_DATA_FAILED, CommunityArgs(communityId: requestedCommunityId, fetchRequestId: fetchRequestId, error: "Couldn't find community info"))
       return
 
     var community = rpcResponseObj{"response"}{"result"}.toCommunityDto()
 
     if community.id == "":
       community.id = requestedCommunityId
-      self.events.emit(SIGNAL_COMMUNITY_LOAD_DATA_FAILED, CommunityArgs(communityId: requestedCommunityId, community: community, error: "Couldn't find community info"))
+      self.events.emit(SIGNAL_COMMUNITY_LOAD_DATA_FAILED, CommunityArgs(communityId: requestedCommunityId, community: community, fetchRequestId: fetchRequestId, error: "Couldn't find community info"))
       return
 
     self.communities[community.id] = community
@@ -1767,7 +1774,7 @@ QtObject:
     if rpcResponseObj{"importing"}.getBool():
       self.events.emit(SIGNAL_COMMUNITY_IMPORTED, CommunityArgs(community: community))
 
-    self.events.emit(SIGNAL_COMMUNITY_DATA_IMPORTED, CommunityArgs(community: community))
+    self.events.emit(SIGNAL_COMMUNITY_DATA_IMPORTED, CommunityArgs(community: community, fetchRequestId: fetchRequestId))
     self.events.emit(SIGNAL_COMMUNITIES_UPDATE, CommunitiesArgs(communities: @[community]))
 
   proc asyncCheckPermissionsToJoin*(self: Service, communityId: string, addresses: seq[string]) =
@@ -2064,7 +2071,7 @@ QtObject:
     self.threadpool.start(arg)
 
   proc requestCommunityInfo*(self: Service, communityId: string, importing = false, tryDatabase = true,
-      requiredTimeSinceLastRequest = initDuration(0, 0)) =
+      requiredTimeSinceLastRequest = initDuration(0, 0), fetchRequestId = 0) =
 
     let now = now().toTime()
     if self.communityInfoRequests.hasKey(communityId):
@@ -2075,6 +2082,8 @@ QtObject:
         return
 
     self.communityInfoRequests[communityId] = now
+    if fetchRequestId != 0:
+      self.pendingCommunityInfoFetches[communityId] = fetchRequestId
 
     let arg = AsyncRequestCommunityInfoTaskArg(
       tptr: asyncRequestCommunityInfoTask,
@@ -2083,6 +2092,7 @@ QtObject:
       communityId: communityId,
       importing: importing,
       tryDatabase: tryDatabase,
+      fetchRequestId: fetchRequestId,
     )
     self.threadpool.start(arg)
 

@@ -101,7 +101,7 @@ method onMediaServerStarted*(self: AccessInterface, port: int) {.base.} =
 method onMessageEdited*(self: AccessInterface, message: MessageDto) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method scrollToMessage*(self: AccessInterface, messageId: string) {.base.} =
+method scrollToMessage*(self: AccessInterface, messageId: string, fromMessageLink = false) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onChatMemberUpdated*(self: AccessInterface, id: string, memberRole: MemberRole, joined: bool) {.base.} =

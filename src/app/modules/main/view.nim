@@ -402,6 +402,7 @@ QtObject:
 
   ## Signals for in app (ephemeral) notifications
   proc showToastAccountAdded*(self: View, name: string) {.signal.}
+  proc showToastMessageLinkFailed*(self: View) {.signal.}
   proc showToastThreadLinkFailed*(self: View) {.signal.}
   proc showToastLinkFailed*(self: View) {.signal.}
   proc navigationActionRequested*(self: View, action: string) {.signal.}

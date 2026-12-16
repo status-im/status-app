@@ -1564,6 +1564,10 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
         <translation>Envoi de %1 %2 depuis %3 vers %4</translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this message. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Couldn&apos;t open this thread. It may be unavailable or you may not have access.</source>
         <translation type="unfinished"></translation>
     </message>

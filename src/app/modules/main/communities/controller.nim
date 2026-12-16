@@ -56,11 +56,11 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_COMMUNITY_DATA_IMPORTED) do(e:Args):
     let args = CommunityArgs(e)
-    self.delegate.communityDataImported(args.community)
+    self.delegate.communityDataImported(args.community, args.fetchRequestId)
 
   self.events.on(SIGNAL_COMMUNITY_LOAD_DATA_FAILED) do(e: Args):
     let args = CommunityArgs(e)
-    self.delegate.communityInfoRequestFailed(args.communityId, args.error)
+    self.delegate.communityInfoRequestFailed(args.communityId, args.error, args.fetchRequestId)
 
   self.events.on(SIGNAL_CURATED_COMMUNITY_FOUND) do(e:Args):
     let args = CommunityArgs(e)
@@ -303,8 +303,8 @@ proc reorderCommunityChat*(
 proc getChatDetailsByIds*(self: Controller, chatIds: seq[string]): seq[ChatDto] =
   return self.chatService.getChatsByIds(chatIds)
 
-proc requestCommunityInfo*(self: Controller, communityId: string, importing: bool) =
-  self.communityService.requestCommunityInfo(communityId, importing)
+proc requestCommunityInfo*(self: Controller, communityId: string, importing: bool, fetchRequestId = 0) =
+  self.communityService.requestCommunityInfo(communityId, importing, fetchRequestId = fetchRequestId)
 
 proc setCommunityMuted*(self: Controller, communityId: string, mutedType: int) =
   self.communityService.setCommunityMuted(communityId, mutedType)

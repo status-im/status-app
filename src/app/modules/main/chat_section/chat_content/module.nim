@@ -438,5 +438,5 @@ method amIChatAdmin*(self: Module): bool =
     let role = self.controller.getCommunityDetails().memberRole
     return role == MemberRole.Owner or role == MemberRole.Admin or role == MemberRole.TokenMaster
 
-method scrollToMessage*(self: Module, messageId: string) =
-  self.messagesModule.scrollToMessage(messageId)
+method scrollToMessage*(self: Module, messageId: string, fromMessageLink = false) =
+  self.messagesModule.scrollToMessage(messageId, fromMessageLink)
