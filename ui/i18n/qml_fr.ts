@@ -7632,6 +7632,14 @@ key pair. Keycard will be required for signing</source>
 Please add it and try again.</source>
         <translation>Le compte associé à ce nom d’utilisateur n’est plus actif. Veuillez l’ajouter et réessayer.</translation>
     </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EnsWelcomeView</name>

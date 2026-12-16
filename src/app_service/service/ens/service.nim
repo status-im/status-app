@@ -354,7 +354,8 @@ QtObject:
         data.checked.add(EnsUsernameConnection(
           ensUsername: item{"ensUsername"}.getStr,
           connection: EnsConnection(state: EnsConnectionState(state),
-            reconnectAddress: item{"reconnectAddress"}.getStr)
+            reconnectAddress: item{"reconnectAddress"}.getStr,
+            reconnectNotOwner: item{"reconnectNotOwner"}.getBool)
         ))
       self.events.emit(SIGNAL_ENS_USERNAMES_CONNECTION_CHECKED, data)
     except Exception as e:

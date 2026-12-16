@@ -7636,6 +7636,14 @@ Please add it and try again.</source>
         <translation>La cuenta con la que se compró este nombre de usuario ya no está entre las cuentas activas.
 Por favor, agrégala e intenta de nuevo.</translation>
     </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EnsWelcomeView</name>

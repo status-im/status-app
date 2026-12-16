@@ -7664,6 +7664,14 @@ Please add it and try again.</source>
         <translation>Рахунок, з якого придбано це ім’я користувача, більше не належить до активних рахунків.
 Додайте його та повторіть спробу.</translation>
     </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EnsWelcomeView</name>

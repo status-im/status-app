@@ -8,6 +8,7 @@ type Item* = object
   chainId*: int
   notConnected*: bool
   reconnectAddress*: string
+  reconnectNotOwner*: bool
 
 type
   ModelRole {.pure.} = enum
@@ -16,6 +17,7 @@ type
     ChainId
     NotConnected
     ReconnectAddress
+    ReconnectNotOwner
 
 QtObject:
   type
@@ -44,7 +46,8 @@ QtObject:
       ModelRole.IsPending.int:"isPending",
       ModelRole.ChainId.int:"chainId",
       ModelRole.NotConnected.int:"notConnected",
-      ModelRole.ReconnectAddress.int:"reconnectAddress"
+      ModelRole.ReconnectAddress.int:"reconnectAddress",
+      ModelRole.ReconnectNotOwner.int:"reconnectNotOwner"
     }.toTable
 
   method data(self: Model, index: QModelIndex, role: int): QVariant =
@@ -65,6 +68,8 @@ QtObject:
       result = newQVariant(item.notConnected)
     of ModelRole.ReconnectAddress:
       result = newQVariant(item.reconnectAddress)
+    of ModelRole.ReconnectNotOwner:
+      result = newQVariant(item.reconnectNotOwner)
 
   proc findIndex(self: Model, chainId: int, ensUsername: string): int =
     for i in 0 ..< self.items.len:
@@ -106,17 +111,19 @@ QtObject:
     updateItemRolesAndNotify self.findIndex(chainId, ensUsername):
       updateRoleWithValue(isPending, pendingStatus)
 
-  proc updateConnection*(self: Model, chainId: int, ensUsername: string, notConnected: bool, reconnectAddress: string) =
+  proc updateConnection*(self: Model, chainId: int, ensUsername: string, row: EnsConnectionRow) =
     updateItemRolesAndNotify self.findIndex(chainId, ensUsername):
-      updateRoleWithValue(notConnected, notConnected)
-      updateRoleWithValue(reconnectAddress, reconnectAddress)
+      updateRoleWithValue(notConnected, row.notConnected)
+      updateRoleWithValue(reconnectAddress, row.reconnectAddress)
+      updateRoleWithValue(reconnectNotOwner, row.reconnectNotOwner)
 
   proc connectionRow*(self: Model, chainId: int, ensUsername: string): EnsConnectionRow =
     let index = self.findIndex(chainId, ensUsername)
     if index == -1:
       return
     return EnsConnectionRow(notConnected: self.items[index].notConnected,
-      reconnectAddress: self.items[index].reconnectAddress)
+      reconnectAddress: self.items[index].reconnectAddress,
+      reconnectNotOwner: self.items[index].reconnectNotOwner)
 
   proc confirmedEnsUsernames*(self: Model, chainId: int): seq[string] =
     for item in self.items:

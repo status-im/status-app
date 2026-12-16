@@ -18,10 +18,12 @@ type
   EnsConnection* = object
     state*: EnsConnectionState
     reconnectAddress*: string
+    reconnectNotOwner*: bool
 
   EnsConnectionRow* = object
     notConnected*: bool
     reconnectAddress*: string
+    reconnectNotOwner*: bool
 
 const
   ENS_LINK_AVAILABLE* = "available"
@@ -85,7 +87,7 @@ proc connectionOf*(link: EnsLinkStatus): EnsConnection =
     return EnsConnection(state: EnsConnectionUnknown)
   if link.state == ENS_LINK_LINKED:
     return EnsConnection(state: EnsConnected)
-  EnsConnection(state: EnsNotConnected, reconnectAddress: link.writer)
+  EnsConnection(state: EnsNotConnected, reconnectAddress: link.writer, reconnectNotOwner: link.writerIsNotOwner)
 
 proc mergeConnection*(old: EnsConnectionRow, checked: EnsConnection): EnsConnectionRow =
   case checked.state
@@ -94,4 +96,5 @@ proc mergeConnection*(old: EnsConnectionRow, checked: EnsConnection): EnsConnect
   of EnsConnected:
     return EnsConnectionRow()
   of EnsNotConnected:
-    return EnsConnectionRow(notConnected: true, reconnectAddress: checked.reconnectAddress)
+    return EnsConnectionRow(notConnected: true, reconnectAddress: checked.reconnectAddress,
+      reconnectNotOwner: checked.reconnectNotOwner)

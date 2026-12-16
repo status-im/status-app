@@ -7607,6 +7607,14 @@ Please add it and try again.</source>
         <translation>이 사용자 이름을 구매한 계정이 더 이상 활성 계정에 없습니다.
 해당 계정을 추가한 뒤 다시 시도하세요.</translation>
     </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EnsWelcomeView</name>

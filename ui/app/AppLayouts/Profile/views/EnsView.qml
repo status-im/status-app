@@ -13,6 +13,7 @@ import QtModelsToolkit
 
 import utils
 import shared
+import shared.popups
 import shared.stores as SharedStores
 
 import AppLayouts.Wallet
@@ -394,8 +395,12 @@ Item {
             }
             onPreferredUsernameSelected: (ensUsername) => ensView.ensUsernamesStore.setPrefferedEnsUsername(ensUsername)
             onReconnectRequested: (username) => {
-                const ownerAddress = ModelUtils.getByKey(ensView.ensUsernamesStore.currentChainEnsUsernamesModel,
-                                                        "ensUsername", username, "reconnectAddress")
+                const model = ensView.ensUsernamesStore.currentChainEnsUsernamesModel
+                const ownerAddress = ModelUtils.getByKey(model, "ensUsername", username, "reconnectAddress")
+                if (ModelUtils.getByKey(model, "ensUsername", username, "reconnectNotOwner")) {
+                    Global.openPopup(reconnectNotOwnerPopupComponent, { username, ownerAddress })
+                    return
+                }
                 ensView.selectedUsername = username
                 ensView.connectUsernameRequested(username, ownerAddress)
             }
@@ -465,6 +470,26 @@ Item {
             }
 
             standardButtons: Dialog.Ok
+        }
+    }
+
+    Component {
+        id: reconnectNotOwnerPopupComponent
+        ConfirmationDialog {
+            required property string username
+            required property string ownerAddress
+
+            objectName: "ensReconnectNotOwnerPopup"
+            destroyOnClose: true
+            title: qsTr("Reconnect username")
+            confirmButtonLabel: qsTr("Reconnect")
+            showCancelButton: true
+            confirmationText: Constants.ensState[Constants.ens_writable_not_owner]
+            onConfirmButtonClicked: {
+                ensView.selectedUsername = username
+                ensView.connectUsernameRequested(username, ownerAddress)
+                close()
+            }
         }
     }
 

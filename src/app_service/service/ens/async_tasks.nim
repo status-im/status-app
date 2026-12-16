@@ -126,7 +126,8 @@ proc checkEnsUsernamesConnectionTask(argEncoded: string) {.gcsafe, nimcall.} =
     results.add(%*{
       "ensUsername": name,
       "state": ord(connection.state),
-      "reconnectAddress": connection.reconnectAddress
+      "reconnectAddress": connection.reconnectAddress,
+      "reconnectNotOwner": connection.reconnectNotOwner
     })
   arg.finish(%*{
     "chainId": arg.chainId,

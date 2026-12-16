@@ -110,7 +110,7 @@ method ensUsernamesConnectionChecked*(self: Module, chainId: int, generation: in
     if c.ensUsername notin confirmed or self.connectionChecks.isStale(generation, chainId, c.ensUsername):
       continue
     let row = mergeConnection(self.view.model().connectionRow(chainId, c.ensUsername), c.connection)
-    self.view.model().updateConnection(chainId, c.ensUsername, row.notConnected, row.reconnectAddress)
+    self.view.model().updateConnection(chainId, c.ensUsername, row)
 
 method numOfPendingEnsUsernames*(self: Module): int =
   return self.controller.getMyPendingEnsUsernames().len
@@ -181,7 +181,7 @@ method ensTransactionConfirmed*(self: Module, chainId: int, trxType: string, ens
       self.controller.setPreferredName(finalEnsUsername)
     if self.view.model().containsEnsUsername(chainId, finalEnsUsername):
       self.view.model().updatePendingStatus(chainId, finalEnsUsername, stillPending)
-      self.view.model().updateConnection(chainId, finalEnsUsername, false, "")
+      self.view.model().updateConnection(chainId, finalEnsUsername, EnsConnectionRow())
     else:
       self.view.model().addItem(Item(chainId: chainId, ensUsername: finalEnsUsername, isPending: stillPending))
   self.view.emitTransactionCompletedSignal(true, transactionHash, finalEnsUsername, trxType)

@@ -7664,6 +7664,14 @@ Please add it and try again.</source>
         <translation>Účet, se kterým bylo toto uživatelské jméno zakoupeno, již není mezi aktivními účty.
 Prosím přidejte jej a zkuste to znovu.</translation>
     </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EnsWelcomeView</name>

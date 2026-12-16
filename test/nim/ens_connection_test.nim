@@ -43,6 +43,10 @@ suite "ENS username connection":
     let connection = connectionOf(link("linkedOtherKey", Owner, Other))
     check connection.state == EnsNotConnected
     check connection.reconnectAddress == Other
+    check connection.reconnectNotOwner
+
+  test "the owner relinking is not warned":
+    check not connectionOf(link("linkedOtherKey", Owner, Owner)).reconnectNotOwner
 
   test "a name none of my accounts can link is not connected, without reconnect":
     let connection = connectionOf(link("notWritable", Other))
@@ -61,9 +65,11 @@ suite "ENS username connection merge":
     check row.reconnectAddress == ""
 
   test "a name not connected takes the new reconnect address":
-    let row = mergeConnection(EnsConnectionRow(), EnsConnection(state: EnsNotConnected, reconnectAddress: Owner))
+    let row = mergeConnection(EnsConnectionRow(), EnsConnection(state: EnsNotConnected, reconnectAddress: Owner,
+      reconnectNotOwner: true))
     check row.notConnected
     check row.reconnectAddress == Owner
+    check row.reconnectNotOwner
 
   test "an unknown name keeps its previous state":
     check mergeConnection(old, EnsConnection(state: EnsConnectionUnknown)) == old
