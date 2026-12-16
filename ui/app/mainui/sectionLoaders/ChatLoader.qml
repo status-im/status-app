@@ -88,6 +88,7 @@ StatusSectionLoader {
                                          : root.accountSettingsStore.showUsersList
 
 
+    readonly property real leftPanelWidth: sectionLayout.leftPanelSlotWidth
     readonly property bool panelSwapGateReady: root.item?.sectionDataReady ?? true
     readonly property bool messengerChatVisible: root.visible && !root.createChatViewOpened
                                                  && !root.activityCenterOpen
