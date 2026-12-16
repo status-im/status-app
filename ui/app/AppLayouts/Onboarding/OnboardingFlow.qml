@@ -88,7 +88,7 @@ OnboardingStackView {
     signal newProfileFlowStarted()
     signal linkActivated(string link)
 
-    signal finished(int flow)
+    signal finished(int flow, bool pairingFallback)
 
     signal onboardingKeycardFlowCompletedWithData(string flow, string dataJson)
 
@@ -150,12 +150,12 @@ OnboardingStackView {
         property var manageProfilesDialog: null
 
 
-        function finishCurrentFlow() : void {
+        function finishCurrentFlow(pairingFallback = false) : void {
             if (d.flow === Onboarding.OnboardingFlow.LoginWithSyncing
                     || d.flow === Onboarding.OnboardingFlow.LoginWithKeycard) {
                 root.skippedBiometricFlow()
             }
-            root.finished(d.flow)
+            root.finished(d.flow, pairingFallback)
         }
 
         function openPrivacyPolicyPopup() : void {
@@ -457,7 +457,7 @@ OnboardingStackView {
             flow.stayLoggedInRequested.connect(root.stayLoggedInRequested)
             flow.enableBiometricsRequested.connect(root.enableBiometricsRequested)
             flow.importLocalBackupRequested.connect(root.importLocalBackupRequested)
-            flow.finished.connect(d.finishCurrentFlow)
+            flow.finished.connect(() => d.finishCurrentFlow(flow.pairingFallback))
         }
     }
 
@@ -477,7 +477,7 @@ OnboardingStackView {
                 d.flow = Onboarding.OnboardingFlow.LoginWithSeedphrase
 
                 d.pushDeferred(useRecoveryPhraseFlow,
-                               { type: RecoveryPhraseFlowType.Type.Login })
+                               { type: RecoveryPhraseFlowType.Type.Login, pairingFallback: true })
             })
             flow.finished.connect(() => {
                 d.flow = Onboarding.OnboardingFlow.LoginWithSyncing
@@ -548,7 +548,7 @@ OnboardingStackView {
                 d.flow = onboardingFlow
                 root.skippedBiometricFlow()
                 root.onboardingKeycardFlowCompletedWithData(flow, dataJson)
-                root.finished(onboardingFlow)
+                root.finished(onboardingFlow, false)
             })
 
             popup.keycardFlowCompleted.connect((flow, kUid, kcUid, success) => {

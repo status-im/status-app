@@ -175,13 +175,14 @@ Page {
             }
         }
 
-        function finishFlow(flow: int) : void {
+        function finishFlow(flow: int, pairingFallback: bool) : void {
             const keyUid = onboardingFlow.loginScreen ? onboardingFlow.loginScreen.selectedProfileKeyId : ""
             const data = {
                 selectedProfileKeyUid: keyUid, // used to determine whether import seed phrase was done for the login or onboarding purpose
                 password: d.password,
                 keycardPin: d.keycardPin,
                 seedphrase: d.seedphrase,
+                pairingFallback,
                 keyUid: d.keyUid,
                 backupImportFileUrl: d.backupImportFileUrl,
                 enableBiometrics: d.enableBiometrics,
@@ -408,7 +409,7 @@ Page {
                                                           d.keycardPayload = null
                                                       }
                                                   }
-        onFinished: (flow) => d.finishFlow(flow)
+        onFinished: (flow, pairingFallback) => d.finishFlow(flow, pairingFallback)
 
         onBiometricsRequested: (profileId) => {
             const isKeycardProfile = SQUtils.ModelUtils.getByKey(

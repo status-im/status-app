@@ -37,6 +37,7 @@ type
     viewVariant: QVariant
     controller: Controller
     localPairingStatus: LocalPairingStatus
+    pendingPairingFallback: PairingFallbackTarget
     loginFlow: LoginMethod
     onboardingFlow: OnboardingFlow
     exportedKeys: KeycardExportedKeysDto
@@ -281,10 +282,14 @@ method validateLocalPairingConnectionString*[T](self: Module[T], connectionStrin
   self.controller.validateLocalPairingConnectionString(connectionString)
 
 method inputConnectionStringForBootstrapping*[T](self: Module[T], connectionString: string) =
+  self.pendingPairingFallback = default(PairingFallbackTarget)
+  self.localPairingStatus = nil
+  self.view.setSyncState(LocalPairingState.Idle)
   self.controller.inputConnectionStringForBootstrapping(connectionString)
 
 method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string): string =
   self.resetFlowTasks()
+  self.pendingPairingFallback = default(PairingFallbackTarget)
 
   try:
     self.onboardingFlow = OnboardingFlow(flowInt)
@@ -319,6 +324,9 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
 
       # LOGIN FLOWS
       of OnboardingFlow.LoginWithSeedphrase:
+        if data{"pairingFallback"}.getBool and self.localPairingStatus != nil and
+            self.localPairingStatus.state == LocalPairingState.Error:
+          self.pendingPairingFallback = self.localPairingStatus.fallbackTarget
         err = self.controller.restoreAccountAndLogin(
           password,
           mnemonic,
@@ -416,8 +424,11 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
     if backupImportFileUrl != "":
       self.postLoginTasks.add(newLocalBackupTask(backupImportFileUrl))
 
+    if err.len > 0:
+      self.pendingPairingFallback = default(PairingFallbackTarget)
     return err
   except Exception as e:
+    self.pendingPairingFallback = default(PairingFallbackTarget)
     error "Error finishing Onboarding Flow", msg = e.msg
     return loginCallError("finishOnboardingFlow", e)
 
@@ -453,6 +464,7 @@ method setSelectedLoginAccount*[T](self: Module[T], keyUid: string) =
   self.controller.selectLoginAccount(keyUid)
 
 method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string) =
+  self.pendingPairingFallback = default(PairingFallbackTarget)
   try:
     self.tmpKeyUid = keyUid
     self.loginFlow = LoginMethod(loginFlow)
@@ -502,6 +514,7 @@ proc finishAppLoading2[T](self: Module[T]) =
   self.delegate.appReady()
 
 method onAccountLoginError*[T](self: Module[T], error: string) =
+  self.pendingPairingFallback = default(PairingFallbackTarget)
   # SQLITE_NOTADB: "file is not a database"
   var wrongPassword = false
   if error.contains("file is not a database") or
@@ -531,10 +544,10 @@ method onMessengerStarted*[T](self: Module[T], err: string) =
     return
 
 
-  if self.localPairingStatus != nil and self.localPairingStatus.installation != nil and
-      self.localPairingStatus.installation.id != "" and self.localPairingStatus.state == LocalPairingState.Error:
-    # We tried to login by pairing, so finalize the process
-    self.controller.finishPairingThroughSeedPhraseProcess(self.localPairingStatus.installation.id)
+  let installationId = self.pendingPairingFallback.takePairingFallbackInstallation(
+    self.controller.getLoggedInAccountKeyUid())
+  if installationId.len > 0:
+    self.controller.finishPairingThroughSeedPhraseProcess(installationId)
 
   # Run any available post-login tasks
   self.runPostLoginTasks()
@@ -551,6 +564,9 @@ method onMessengerStarted*[T](self: Module[T], err: string) =
 
 method onLocalPairingStatusUpdate*[T](self: Module[T], status: LocalPairingStatus) =
   self.localPairingStatus = status
+  # Wait for the bootstrap response before offering recovery. It carries the target profile.
+  if status.bootstrappingInProgress and status.state == LocalPairingState.Error:
+    return
   self.view.setSyncState(status.state)
 
 method onKeycardStateUpdated*[T](self: Module[T], keycardEvent: KeycardEventDto) =

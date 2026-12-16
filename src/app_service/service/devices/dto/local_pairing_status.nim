@@ -2,6 +2,9 @@ import ../../../../app/core/eventemitter
 import ../../accounts/dto/accounts
 import installation
 import local_pairing_event
+import pairing_fallback
+
+export pairing_fallback
 
 type
   PairingType* {.pure.} = enum
@@ -49,6 +52,8 @@ type
     error*: string
     errorCode*: LocalPairingErrorCode
     resyncInProgress*: bool
+    bootstrappingInProgress*: bool
+    fallbackTarget*: PairingFallbackTarget
 
 proc newLocalPairingStatus*(pairingType: PairingType, mode: LocalPairingMode): LocalPairingStatus =
   new(result)

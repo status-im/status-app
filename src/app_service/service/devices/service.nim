@@ -50,6 +50,11 @@ type
   BackupCompletedArg* = ref object of Args
     error*: string
 
+type
+  PairingFallbackSyncResultArgs* = ref object of Args
+    installationId*: string
+    success*: bool
+
 # Signals which may be emitted by this service:
 const SIGNAL_UPDATE_DEVICE* = "updateDevice"
 const SIGNAL_DEVICES_LOADED* = "devicesLoaded"
@@ -58,6 +63,7 @@ const SIGNAL_LOCAL_PAIRING_STATUS_UPDATE* = "localPairingStatusUpdate"
 const SIGNAL_DEVICE_RESYNC_COMPLETED* = "deviceResyncCompleted"
 const SIGNAL_INSTALLATION_NAME_UPDATED* = "installationNameUpdated"
 const SIGNAL_PAIRING_FALLBACK_COMPLETED* = "pairingFallbackCompleted"
+const SIGNAL_PAIRING_FALLBACK_SYNC_RESULT* = "pairingFallbackSyncResult"
 const SIGNAL_BACKUP_COMPLETED* = "backupCompleted"
 
 QtObject:
@@ -200,6 +206,7 @@ QtObject:
   #
 
   proc inputConnectionStringForBootstrappingFinished*(self: Service, responseJson: string) {.slot.} =
+    self.localPairingStatus.bootstrappingInProgress = false
     try:
       var currentError = ""
       if self.localPairingStatus.state == LocalPairingState.Error:
@@ -210,9 +217,7 @@ QtObject:
       let installationId = response{"installationId"}.getStr
 
       if response["error"].kind != JNull:
-        if installationId.len > 0:
-          # Recovery-phrase pairing needs the sender's ID even if the connection failed.
-          self.localPairingStatus.installation.id = installationId
+        self.localPairingStatus.fallbackTarget = pairingFallbackTarget(response)
         var errorDescription = response["error"].getStr
         if len(errorDescription) == 0:
           # Error is not a string
@@ -272,6 +277,7 @@ QtObject:
 
   proc inputConnectionStringForBootstrapping*(self: Service, connectionString: string) =
     self.localPairingStatus = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
+    self.localPairingStatus.bootstrappingInProgress = true
     let arg = AsyncInputConnectionStringRequestArg(
       tptr: asyncInputConnectionStringForBootstrappingTask,
       vptr: cast[uint](self.vptr),
@@ -498,17 +504,32 @@ QtObject:
     except Exception as e:
       error "error: ", desription = e.msg
 
-  proc enableInstallationAndSync*(self: Service, installationId: string) =
+  proc enableInstallationAndSyncFinished(self: Service, responseJson: string) {.slot.} =
+    let resultArgs = PairingFallbackSyncResultArgs()
     try:
-      let response = status_installations.enableInstallationAndSync(installationId)
-      if response.error != nil:
-        let e = Json.decode($response.error, RpcError)
-        raise newException(CatchableError, e.message)
-      # Parse AC notif
-      checkAndEmitACNotificationsFromResponse(self.events, response.result{"activityCenterNotifications"})
+      let response = responseJson.parseJson
+      resultArgs.installationId = response["installationId"].getStr
+      let failure = response["error"].getStr
+      if failure.len > 0:
+        raise newException(CatchableError, failure)
+      checkAndEmitACNotificationsFromResponse(self.events, response{"notifications"})
       self.events.emit(SIGNAL_PAIRING_FALLBACK_COMPLETED, Args())
+      resultArgs.success = true
     except Exception as e:
-      error "error: ", desription = e.msg
+      error "failed to pair and sync", error = e.msg
+    self.events.emit(SIGNAL_PAIRING_FALLBACK_SYNC_RESULT, resultArgs)
+
+  proc enableInstallationAndSync*(self: Service, installationId: string) =
+    if self.threadpool.isClosed():
+      self.events.emit(SIGNAL_PAIRING_FALLBACK_SYNC_RESULT,
+        PairingFallbackSyncResultArgs(installationId: installationId))
+      return
+    self.threadpool.start(AsyncEnableInstallationAndSyncArg(
+      tptr: asyncEnableInstallationAndSyncTask,
+      vptr: cast[uint](self.vptr),
+      slot: "enableInstallationAndSyncFinished",
+      installationId: installationId,
+    ))
 
   proc unpairDevice*(self: Service, installationId: string): string =
     try:

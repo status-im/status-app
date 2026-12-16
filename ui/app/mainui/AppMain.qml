@@ -2945,22 +2945,8 @@ Item {
     Component {
         id: pairAndSyncDialog
 
-        ConfirmationDialog {
-            required property string installationId
-
-            destroyOnClose: true
-            headerSettings.title: qsTr("Pair new device and sync profile")
-            confirmationText: qsTr("Only confirm this request if the installation ID on your other device matches %1.")
-                              .arg(installationId)
-            confirmButtonLabel: qsTr("Pair and Sync")
-            btnType: "normal"
-            cancelBtnType: "normal"
-            showCancelButton: true
-            onCancelButtonClicked: close()
-            onConfirmButtonClicked: {
-                appMain.activityCenterStore.enableInstallationAndSync(installationId)
-                close()
-            }
+        PairAndSyncDialog {
+            activityCenterStore: appMain.activityCenterStore
         }
     }
 
