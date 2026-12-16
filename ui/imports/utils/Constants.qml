@@ -1030,6 +1030,7 @@ QtObject {
     readonly property string ens_already_connected: "already-connected"
     readonly property string ens_connected: "connected"
     readonly property string ens_connected_dkey: "connected-different-key"
+    readonly property string ens_v2: "ensv2"
 
     readonly property string newBookmark: " "
 
@@ -1041,6 +1042,9 @@ QtObject {
         "already-connected": qsTr("Username is already connected with your chat key and can be used inside Status."),
         "connected": qsTr("This user name is owned by you and connected with your chat key. Continue to set `Show my ENS username in chats`."),
         "connected-different-key": qsTr("Continuing will require a transaction to connect the username with your current chat key."),
+        "ensv2": qsTr("ENS v2 usernames are not supported yet."),
+        "unsupported": qsTr("This username is not supported yet."),
+        "pending": qsTr("A transaction for this username is still pending."),
     }
 
     readonly property QtObject startupErrorType: QtObject {

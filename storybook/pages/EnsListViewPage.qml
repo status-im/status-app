@@ -24,9 +24,10 @@ SplitView {
     ListModel {
         id: ensUsernamesModel
 
-        ListElement { ensUsername: "alice.stateofus.eth"; isPending: false; chainId: 1 }
-        ListElement { ensUsername: "bob.eth"; isPending: true; chainId: 1 }
-        ListElement { ensUsername: "carol.stateofus.eth"; isPending: false; chainId: 1 }
+        ListElement { ensUsername: "alice.stateofus.eth"; isPending: false; chainId: 1; notConnected: false; reconnectAddress: "" }
+        ListElement { ensUsername: "carol.stateofus.eth"; isPending: false; chainId: 1; notConnected: true; reconnectAddress: "0x1234567890abcdef1234567890abcdef12345678" }
+        ListElement { ensUsername: "dave.eth"; isPending: false; chainId: 1; notConnected: true; reconnectAddress: "" }
+        ListElement { ensUsername: "bob.eth"; isPending: true; chainId: 1; notConnected: false; reconnectAddress: "" }
     }
 
     Item {
@@ -47,6 +48,7 @@ SplitView {
 
             onAddBtnClicked: logs.logEvent("EnsListView::addBtnClicked")
             onSelectEns: (username, chainId) => logs.logEvent("EnsListView::selectEns: " + username + " (chainId: " + chainId + ")")
+            onReconnectRequested: (username) => logs.logEvent("EnsListView::reconnectRequested: " + username)
             onPreferredUsernameSelected: (ensUsername) => {
                 d.preferredUsername = ensUsername
                 logs.logEvent("EnsListView::preferredUsernameSelected: " + ensUsername)

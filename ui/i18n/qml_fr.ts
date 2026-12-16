@@ -4571,6 +4571,18 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>En continuant, une transaction sera nécessaire pour associer le nom d&apos;utilisateur à votre clé de discussion actuelle.</translation>
     </message>
+    <message>
+        <source>ENS v2 usernames are not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -7361,6 +7373,14 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>(pending)</source>
         <translation>(en attente)</translation>
+    </message>
+    <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Chat settings</source>

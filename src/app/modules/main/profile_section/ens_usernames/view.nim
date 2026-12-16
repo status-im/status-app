@@ -48,6 +48,9 @@ QtObject:
   proc checkEnsUsernameAvailability*(self: View, desiredEnsUsername: string, statusDomain: bool) {.slot.} =
     self.delegate.checkEnsUsernameAvailability(desiredEnsUsername, statusDomain)
 
+  proc checkEnsUsernamesConnection*(self: View) {.slot.} =
+    self.delegate.checkEnsUsernamesConnection()
+
   proc numOfPendingEnsUsernames*(self: View): int {.slot.} =
     return self.delegate.numOfPendingEnsUsernames()
 

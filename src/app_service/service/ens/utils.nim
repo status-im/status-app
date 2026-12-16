@@ -8,6 +8,7 @@ import ../../../backend/ens as status_ens
 import ../../common/account_constants
 import ../../common/utils
 import ../../service/transaction/dto
+import ./connection
 
 logScope:
   topics = "ens-utils"
@@ -49,6 +50,24 @@ proc publicKeyOf*(chainId: int, username: string): string =
     return res.result.getStr
   except:
     return ""
+
+proc lookup(call: proc(): RpcResponse[JsonNode] {.gcsafe.}): EnsLookup {.gcsafe.} =
+  try:
+    let res = call()
+    if not res.error.isNil:
+      return EnsLookup(ok: false)
+    var value = res.result.getStr
+    if value == ZERO_ADDRESS:
+      value = ""
+    return EnsLookup(ok: true, value: value)
+  except CatchableError:
+    return EnsLookup(ok: false)
+
+proc publicKeyLookup*(chainId: int, username: string): EnsLookup {.gcsafe.} =
+  return lookup(proc(): RpcResponse[JsonNode] = status_ens.publicKeyOf(chainId, addDomain(username)))
+
+proc ownerLookup*(chainId: int, username: string): EnsLookup {.gcsafe.} =
+  return lookup(proc(): RpcResponse[JsonNode] = status_ens.ownerOf(chainId, username))
 
 proc addressOf*(chainId: int, username: string): string =
   try:

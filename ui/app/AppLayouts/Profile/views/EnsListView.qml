@@ -35,7 +35,8 @@ Item {
 
     property int profileContentWidth
 
-    // ENS usernames for the current chain; expected roles: ensUsername, isPending, chainId.
+    // ENS usernames for the current chain; expected roles: ensUsername, isPending, chainId,
+    // notConnected, reconnectAddress.
     property var model
 
     // Profile fields used to preview how the preferred username appears in chats.
@@ -48,6 +49,7 @@ Item {
 
     signal addBtnClicked()
     signal selectEns(string username, int chainId)
+    signal reconnectRequested(string username)
 
     // Emitted when the user confirms a different preferred username in the popup.
     signal preferredUsernameSelected(string ensUsername)
@@ -123,6 +125,7 @@ Item {
 
             StatusListView {
                 id: lvEns
+                objectName: "ensListView"
                 anchors.fill: parent
                 model: root.model
 
@@ -130,10 +133,17 @@ Item {
                 delegate: StatusListItem {
                     readonly property int indexOfDomainStart: model.ensUsername.indexOf(".")
 
+                    objectName: "ensListItem_" + model.ensUsername
                     width: ListView.view.width
                     title: model.ensUsername.substr(0, indexOfDomainStart)
                     subTitle: model.ensUsername.substr(indexOfDomainStart)
-                    titleAsideText: model.isPending ? qsTr("(pending)") : ""
+                    titleAsideText: {
+                        if (model.isPending)
+                            return qsTr("(pending)")
+                        if (model.notConnected)
+                            return qsTr("(not connected)")
+                        return ""
+                    }
 
                     statusListItemTitle.font.pixelSize: Theme.secondaryAdditionalTextSize
                     statusListItemTitle.font.bold: true
@@ -145,6 +155,13 @@ Item {
                     asset.height: 40
 
                     components: [
+                        StatusButton {
+                            objectName: "ensReconnectButton"
+                            visible: model.notConnected && !model.isPending && !!model.reconnectAddress
+                            size: StatusBaseButton.Size.Small
+                            text: qsTr("Reconnect")
+                            onClicked: root.reconnectRequested(model.ensUsername)
+                        },
                         StatusIcon {
                             icon: "next"
                             color: Theme.palette.baseColor1

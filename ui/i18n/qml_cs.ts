@@ -4592,6 +4592,18 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>Pokračování bude vyžadovat transakci pro propojení uživatelského jména s vaším aktuálním klíčem pro chat.</translation>
     </message>
+    <message>
+        <source>ENS v2 usernames are not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -7392,6 +7404,14 @@ Keycard bude vyžadována pro podepisování</translation>
     <message>
         <source>(pending)</source>
         <translation>(čekající)</translation>
+    </message>
+    <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Chat settings</source>

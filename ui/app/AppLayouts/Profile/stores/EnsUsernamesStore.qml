@@ -45,6 +45,12 @@ QtObject {
         return ensUsernamesModule.numOfPendingEnsUsernames()
     }
 
+    function checkEnsUsernamesConnection() {
+        if(!root.ensUsernamesModule)
+            return
+        ensUsernamesModule.checkEnsUsernamesConnection()
+    }
+
     function ensDetails(chainId, ensUsername) {
         if(!root.ensUsernamesModule)
             return ""
