@@ -531,6 +531,7 @@ Control {
 
             StatusBaseText {
                 id: charLimitLabelItem
+                objectName: "charLimitLabel"
                 Layout.alignment: Qt.AlignVCenter
                 visible: root.charLimit > 0 || !!root.charLimitLabel
                 text: {

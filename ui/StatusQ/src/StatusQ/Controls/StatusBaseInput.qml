@@ -474,7 +474,8 @@ Item {
                         readonly property bool noSelection: selectionStart === selectionEnd
 
                         onNoSelectionChanged: {
-                            if (noSelection && activeFocus)
+                            // Deselecting here would clear preedit when it replaces the selection.
+                            if (noSelection && activeFocus && preeditText.length === 0)
                                 deselect()
                         }
 
