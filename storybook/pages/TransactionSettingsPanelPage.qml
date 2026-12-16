@@ -81,7 +81,7 @@ SplitView {
                 }
 
                 fnFromLocaleStr: function (value) {
-                    return value.replace(Qt.locale().decimalPoint, ".")
+                    return value.replace(Qt.locale().decimalPoint, ".").replace(",", ".")
                 }
 
                 onConfirmClicked: {

@@ -1199,12 +1199,13 @@ QtObject {
                                        StatusQUtils.AmountsArithmetic.fromNumber(1, rawDecimals - gasDecimals))
     }
 
-    // Convert gas value to raw (e.g. GWei to Wei)
+    // Convert gas value to raw (e.g. GWei to Wei), rounded to whole units
     function nativeTokenGasToRaw(chainID, value) {
         const rawDecimals = getNativeTokenDecimals(chainID)
         const gasDecimals = getNativeTokenGasDecimals(chainID)
-        return StatusQUtils.AmountsArithmetic.times(StatusQUtils.AmountsArithmetic.fromString(value),
+        const raw = StatusQUtils.AmountsArithmetic.times(StatusQUtils.AmountsArithmetic.fromString(value),
                                        StatusQUtils.AmountsArithmetic.fromNumber(1, rawDecimals - gasDecimals))
+        return StatusQUtils.AmountsArithmetic.round(raw)
     }
 
     function calculateGasCost(chainID, gasPriceInGasUnit, gasAmount) {
