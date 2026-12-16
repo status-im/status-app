@@ -81,6 +81,7 @@ QtObject {
     signal switchToCommunityChannelsView(string communityId)
     signal createCommunityPopupRequested(bool isDiscordImport)
     signal importCommunityPopupRequested()
+    signal communityMenuRequested(var community, var button)
     signal communityIntroPopupRequested(string communityId, string name, string introMessage,
                                         string imageSrc, bool isInvitationPending)
     signal communityShareAddressesPopupRequested(string communityId, string name, string imageSrc)

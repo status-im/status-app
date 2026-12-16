@@ -3744,8 +3744,8 @@ formát souboru</translation>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Pozvat kontakty</translation>
+        <source>Community menu</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>

@@ -44,6 +44,7 @@ Item {
     property bool mainReady: true
 
     CommunitySectionMock { id: mock }
+    SignalSpy { id: menuSpy; target: Global; signalName: "communityMenuRequested" }
 
     AppStores.RootStore { id: appRootStoreMock }
     AppStores.ContactsStore { id: contactsStoreMock }
@@ -185,6 +186,34 @@ Item {
             verify(!!loader)
             tryVerify(() => loader.status === Loader.Ready, 10000)
             return loader
+        }
+
+        function test_communityHeaderMenu_data() {
+            return [
+                { tag: "loading", loaded: false },
+                { tag: "loaded", loaded: true }
+            ]
+        }
+
+        function test_communityHeaderMenu(data) {
+            mock.chatsLoaded = data.loaded
+            const loader = loadSection()
+            const panel = data.loaded ? loader.item.leftPanel : findChild(loader, "leftPanelSkeleton")
+            const chrome = findChild(loader, "sectionChrome")
+            tryVerify(() => chrome.leftPanel === panel, 10000)
+            waitForRendering(panel)
+            const button = findChild(panel, "communityMenuButton")
+            verify(!!button)
+            compare(button.icon.name, "more-v")
+            const search = findChild(panel, "searchButton")
+            verify(button.x > search.x)
+            menuSpy.clear()
+            mouseClick(button)
+            compare(menuSpy.count, 1)
+            compare(menuSpy.signalArguments[0][0], loader.sectionItemModel)
+            compare(menuSpy.signalArguments[0][1], button)
+            mouseClick(search)
+            verify(search.checked)
         }
 
         // Joined member: skeleton chrome first, then the real paneled chat

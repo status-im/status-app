@@ -254,7 +254,7 @@ StatusSectionLoader {
             image: root.sectionItemModel?.image ?? ""
             color: root.sectionItemModel?.color ?? "transparent"
 
-            onShareOwnProfileRequested: Global.shareProfileDialogRequested(root.contactsStore.myPublicKey)
+            onCommunityMenuRequested: button => Global.communityMenuRequested(root.sectionItemModel, button)
         }
     }
 

@@ -3713,8 +3713,8 @@ file format</source>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>연락처 초대</translation>
+        <source>Community menu</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>

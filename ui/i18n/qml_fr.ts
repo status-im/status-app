@@ -3727,8 +3727,8 @@ file format</source>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Inviter des contacts</translation>
+        <source>Community menu</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>

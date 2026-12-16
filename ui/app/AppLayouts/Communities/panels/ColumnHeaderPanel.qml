@@ -19,7 +19,7 @@ Control {
     property alias searchActive: searchButton.checked
 
     signal infoButtonClicked
-    signal shareOwnProfileRequested
+    signal communityMenuRequested(Item button)
 
     padding: Theme.halfPadding
     rightPadding: Theme.padding
@@ -40,19 +40,19 @@ Control {
         }
 
         StatusToolBarButton {
-            objectName: "shareProfileButton"
-            icon.name: "add-contact"
-            onClicked: root.shareOwnProfileRequested()
-            tooltip.text: qsTr("Invite contacts")
-        }
-
-        StatusToolBarButton {
             id: searchButton
             objectName: "searchButton"
             icon.name: "search"
             checkable: true
             checked: false
             tooltip.text: qsTr("Search")
+        }
+
+        StatusToolBarButton {
+            objectName: "communityMenuButton"
+            icon.name: "more-v"
+            tooltip.text: qsTr("Community menu")
+            onClicked: root.communityMenuRequested(this)
         }
     }
 }

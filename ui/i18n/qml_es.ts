@@ -3729,8 +3729,8 @@ no compatible</translation>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Invitar contactos</translation>
+        <source>Community menu</source>
+        <translation>Menú de la comunidad</translation>
     </message>
     <message>
         <source>Search</source>
