@@ -7499,6 +7499,10 @@ key pair. Keycard will be required for signing</source>
         <translation>Tapez le nom d’utilisateur complet, y compris le domaine personnalisé, par exemple&#xa0;: username.domain.eth</translation>
     </message>
     <message>
+        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Custom domain</source>
         <translation>Domaine personnalisé</translation>
     </message>

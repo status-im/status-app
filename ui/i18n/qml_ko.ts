@@ -7473,6 +7473,10 @@ key pair. Keycard will be required for signing</source>
         <translation>username.domain.eth와 같은 커스텀 도메인 형식의 사용자 이름을 입력해주세요</translation>
     </message>
     <message>
+        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Custom domain</source>
         <translation>커스텀 도메인</translation>
     </message>

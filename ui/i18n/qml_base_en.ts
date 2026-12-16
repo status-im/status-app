@@ -7493,6 +7493,10 @@ key pair. Keycard will be required for signing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Custom domain</source>
         <translation type="unfinished"></translation>
     </message>

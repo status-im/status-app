@@ -7530,6 +7530,10 @@ key pair. Keycard will be required for signing</source>
         <translation>Введіть повне ім’я користувача з власним доменом, наприклад username.domain.eth</translation>
     </message>
     <message>
+        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Custom domain</source>
         <translation>Власний домен</translation>
     </message>

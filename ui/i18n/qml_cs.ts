@@ -7530,6 +7530,10 @@ Keycard bude vyžadována pro podepisování</translation>
         <translation>Zadejte celé uživatelské jméno včetně vlastní domény, např. uzivatel.domena.eth</translation>
     </message>
     <message>
+        <source>Lowercase letters, numbers, hyphens and dots only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Custom domain</source>
         <translation>Vlastní doména</translation>
     </message>
