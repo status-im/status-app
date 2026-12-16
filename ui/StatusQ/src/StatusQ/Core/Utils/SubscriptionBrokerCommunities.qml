@@ -12,16 +12,13 @@ QtObject {
     signal unsubscribed(string subscriptionId)
 
     function response(subscriptionId, responseObj) {
-        let resolvedTopic = ""
-        Object.keys(d.topics).forEach(function (topic) {
-            d.topics[topic].subscriptions.forEach(function(subscrId) {
-                if(subscriptionId === subscrId) {
-                    resolvedTopic = topic
-                    return
-                }
-            })
-        })
-        d.onResponse(resolvedTopic, responseObj)
+        d.onResponse(d.topicOf(subscriptionId), responseObj)
+    }
+    // ignores "active": a skipped request is never repeated
+    function refresh(subscriptionId) {
+        const topic = d.topicOf(subscriptionId)
+        d.onResponse(topic, null)
+        d.request(subscriptionId, topic)
     }
     function subscribe(subscription) {
         d.subscribe(subscription)
@@ -50,6 +47,10 @@ QtObject {
             
 
 
+
+        function topicOf(subscriptionId) {
+            return Object.keys(d.topics).find(topic => d.topics[topic].subscriptions.includes(subscriptionId)) ?? ""
+        }
 
         function subscribe(subscription) {
             if(!(subscription instanceof Subscription)) 

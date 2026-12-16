@@ -134,7 +134,7 @@ SignTransactionModalBase {
     /** required function which receives base fee and priority fee in wei and returns estimated time in seconds **/
     required property var fnGetEstimatedTime
 
-    /** Signal to updated tx settings **/
+    /** Signal to updated tx settings; customNonce is empty if the user didn't edit it **/
     signal updateTxSettings(int selectedFeeMode, string customNonce, string customGasAmount, string gasPrice, string maxFeesPerGas, string priorityFee)
 
     /** Recalculates all values currently displayed in the transaction settings panel **/
@@ -449,7 +449,7 @@ SignTransactionModalBase {
                 }
             }
 
-            root.updateTxSettings(selectedFeeMode, customNonce, customGasAmount, gasPrice, maxFeesPerGas, priorityFee)
+            root.updateTxSettings(selectedFeeMode, customNonceDirty ? customNonce : "", customGasAmount, gasPrice, maxFeesPerGas, priorityFee)
 
             root.internalPopupActive = false
         }
