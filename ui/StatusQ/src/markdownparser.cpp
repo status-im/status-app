@@ -187,7 +187,7 @@ QVector<LinkSpan> scanLinks(QStringView text, const Ranges& excludeRanges = {})
     }
 
     // Explicit [label](url) links first — they take precedence; their whole span is excluded from
-    // the auto URL / wallet / ENS scans below so the inner url isn't linkified twice.
+    // the auto URL scan below so the inner url isn't linkified twice.
     for (const LinkSpan& l : scanExplicitLinks(text, urls))
         if (!overlapsRange(excluded, l.start, l.end))
             result.append(l);
@@ -203,24 +203,27 @@ QVector<LinkSpan> scanLinks(QStringView text, const Ranges& excludeRanges = {})
             result.append({text.sliced(s, e - s).toString(), s, e, s, e, NodeKind::Link});
     }
 
-    // Wallet addresses / ENS names → send-via-personal-chat links. Excluded from code/quote, from
-    // explicit links, and from the URL ranges collected above, so an address inside a URL or an
-    // explicit link is not linkified twice.
-    used = excluded;
-    used += linkRangesOf(result);
-    used = mergedRanges(std::move(used));
-    const auto scanWalletLinks = [&](const QRegularExpression& re) {
-        auto wit = re.globalMatchView(text);
-        while (wit.hasNext()) {
-            const auto m = wit.next();
+    return result;
+}
+
+// Wallet addresses / ENS names → send-via-personal-chat links. `excludeRanges` should cover
+// code/quote, the links found by scanLinks (an address inside a URL is not linkified twice) and
+// mentions (the key in "@0x04…-fan.eth" is a mention, not the start of an ENS name).
+QVector<LinkSpan> scanWalletLinks(QStringView text, const Ranges& excludeRanges)
+{
+    QVector<LinkSpan> result;
+    const Ranges excluded = mergedRanges(excludeRanges);
+    const auto scan = [&](const QRegularExpression& re) {
+        auto it = re.globalMatchView(text);
+        while (it.hasNext()) {
+            const auto m = it.next();
             const qsizetype s = m.capturedStart(), e = m.capturedEnd();
-            if (!overlapsRange(used, s, e))
+            if (!overlapsRange(excluded, s, e))
                 result.append({m.captured(), s, e, s, e, NodeKind::WalletLink});
         }
     };
-    scanWalletLinks(kAddressRegex());
-    scanWalletLinks(kEnsRegex());
-
+    scan(kAddressRegex());
+    scan(kEnsRegex());
     return result;
 }
 
@@ -231,60 +234,50 @@ struct MentionSpan {
     QString   pubKey;  // e.g. "0x04ab…" (uncompressed) or "0x00001" (everyone)
 };
 
-// Mention grammar, ported verbatim from status-go's markdown parser (status-im/markdown).
+// Mention grammar, based on status-go's markdown parser (status-im/markdown).
 // Two forms are recognised (compressed @z… is intentionally out of scope):
-//  - uncompressed public key: "@0x" + exactly 130 lowercase-hex chars,
-//  - system tag:              "@0x" + exactly 5 digits, last digit != '0' (only 0x00001 =
-//     "everyone" is meaningful).
-// Either must be followed by end-of-text or a terminating char. The "@" itself may appear
-// anywhere (no left-boundary requirement), matching status-go.
+//  - uncompressed public key: "@0x04" + exactly 128 lowercase-hex chars (SEC1 uncompressed
+//    keys always start with 04),
+//  - the "everyone" system tag: exactly "@0x00001" (the only system tag in use).
+// The "@" itself may appear anywhere (no left-boundary requirement), matching status-go.
+//
+// Right boundary: the id must not be directly followed by a letter or a digit (any script), so
+// a longer word or hex run, e.g. the address-like "@0x00001f3a9c", is never cut into a mention.
+// Anything else may follow: the chat input serializes a mention pill as "@" + id immediately
+// followed by whatever the user typed next, e.g. "(@alice)" → "(@0x…)", "@alice's" → "@0x…'s"
+// (#23430, #23380).
+// status-go detects mentions (the recipient's `mentioned` flag / notifications) with the
+// same grammar (status-im/markdown#11, status-im/status-go#8216).
 // TODO:
 //  - improve the grammar to allow compressed mentions (z-base-32) (if needed)
-//  - improve detection (e.g. when no delimiter on the right side)
 constexpr qsizetype kPubKeyLen = 132;        // "0x" + 130 hex
-constexpr qsizetype kSystemTagLen = 7;       // "0x" + 5 digits
+constexpr QLatin1StringView kEveryoneTag("0x00001");
 
 constexpr bool isMentionHexChar(QChar c) { return (c >= '0'_L1 && c <= '9'_L1) || (c >= 'a'_L1 && c <= 'f'_L1); }
-constexpr bool isMentionDigit(QChar c)   { return c >= '0'_L1 && c <= '9'_L1; }
-
-// end-of-text or one of the status-go terminators.
-constexpr bool isTerminatingMentionChar(QStringView text, qsizetype i)
-{
-    if (i >= text.length())
-        return true;
-    const QChar c = text[i];
-    return c.isSpace() || c == QLatin1Char('.') || c == QLatin1Char(',')
-        || c == QLatin1Char(':') || c == QLatin1Char(';') || c == QLatin1Char('!')
-        || c == QLatin1Char('?');
-}
 
 // Tries to match a mention starting at the '@' at `at`. Returns the exclusive end (> at) and
 // fills `pubKey` on success; returns -1 on no match.
-constexpr qsizetype matchMention(QStringView text, qsizetype at, QString& pubKey)
+qsizetype matchMention(QStringView text, qsizetype at, QString& pubKey)
 {
     const qsizetype n = text.length() - at; // chars available from '@' inclusive
 
-    // Uncompressed public key: "@0x" + 130 hex.
-    if (n >= kPubKeyLen + 1 && text[at + 1] == QLatin1Char('0') && text[at + 2] == QLatin1Char('x')) {
+    // Uncompressed public key: "@0x04" + 128 hex.
+    if (n >= kPubKeyLen + 1 && text[at + 1] == QLatin1Char('0') && text[at + 2] == QLatin1Char('x')
+            && text[at + 3] == QLatin1Char('0') && text[at + 4] == QLatin1Char('4')) {
         bool ok = true;
-        for (qsizetype i = 3; i <= kPubKeyLen; ++i)
+        for (qsizetype i = 5; i <= kPubKeyLen; ++i)
             if (!isMentionHexChar(text[at + i])) { ok = false; break; }
-        if (ok && isTerminatingMentionChar(text, at + kPubKeyLen + 1)) {
+        if (ok && !Markdown::isLetterOrDigitAt(text, at + kPubKeyLen + 1)) {
             pubKey = text.sliced(at + 1, kPubKeyLen).toString();
             return at + kPubKeyLen + 1;
         }
     }
 
-    // System tag: "@0x" + 5 digits, last digit != '0'.
-    if (n >= kSystemTagLen + 1 && text[at + 1] == QLatin1Char('0') && text[at + 2] == QLatin1Char('x')
-            && text[at + kSystemTagLen] != QLatin1Char('0')) {
-        bool ok = true;
-        for (qsizetype i = 3; i <= kSystemTagLen; ++i)
-            if (!isMentionDigit(text[at + i])) { ok = false; break; }
-        if (ok && isTerminatingMentionChar(text, at + kSystemTagLen + 1)) {
-            pubKey = text.sliced(at + 1, kSystemTagLen).toString();
-            return at + kSystemTagLen + 1;
-        }
+    // The "everyone" system tag.
+    if (text.sliced(at + 1).startsWith(kEveryoneTag)
+            && !Markdown::isLetterOrDigitAt(text, at + 1 + kEveryoneTag.size())) {
+        pubKey = kEveryoneTag;
+        return at + 1 + kEveryoneTag.size();
     }
 
     return -1;
@@ -991,14 +984,19 @@ QVector<Container> inlineContainers(const QString& full, qsizetype rs, qsizetype
     Ranges exclude = codeRanges;
     exclude += prefixRegion;
     exclude += quoteRanges;
-    const QVector<LinkSpan> links = detectLinks ? scanLinks(region, exclude)
-                                                : QVector<LinkSpan>{};
+    QVector<LinkSpan> links = detectLinks ? scanLinks(region, exclude)
+                                          : QVector<LinkSpan>{};
 
-    // Mentions are detected outside code/quote prefixes and outside links (a URL may contain
-    // '@'). Their ranges then exclude emphasis so "*" inside a pub key isn't paired.
+    // Mentions are detected outside code/quote prefixes and outside URL links (a URL may contain
+    // '@'), but before wallet/ENS links, so a mention glued to ENS-like text ("@0x04…-fan.eth")
+    // stays a mention, as in status-go. Their ranges then exclude emphasis so "*" inside a pub
+    // key isn't paired.
     Ranges mentionExclude = exclude;
     mentionExclude += linkRangesOf(links);
     const QVector<MentionSpan> mentions = scanMentions(region, mentionExclude);
+
+    if (detectLinks)
+        links += scanWalletLinks(region, mentionExclude + mentionRangesOf(mentions));
 
     Ranges emphExclude = exclude;
     emphExclude += linkRangesOf(links);
@@ -1049,6 +1047,16 @@ Node makeParagraph(const QString& full, qsizetype s, qsizetype e, bool detectLin
 } // namespace
 
 namespace Markdown {
+
+bool isLetterOrDigitAt(QStringView text, qsizetype pos)
+{
+    if (pos >= text.length())
+        return false;
+    char32_t c = text[pos].unicode();
+    if (text[pos].isHighSurrogate() && pos + 1 < text.length() && text[pos + 1].isLowSurrogate())
+        c = QChar::surrogateToUcs4(text[pos], text[pos + 1]);
+    return QChar::isLetter(c) || QChar::isDigit(c);
+}
 
 qsizetype bareLinkLength(QStringView text)
 {

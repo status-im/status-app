@@ -10,6 +10,7 @@
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QGuiApplication>
+#include <QKeySequence>
 #include <QMimeData>
 #include <QSet>
 #include <QTextBlock>
@@ -273,6 +274,34 @@ QTextCharFormat objectFormatAt(QTextDocument* doc, int position)
     cursor.setPosition(position + 1, QTextCursor::KeepAnchor);
     return cursor.selectedText() == QString(QChar::ObjectReplacementCharacter)
             ? cursor.charFormat() : QTextCharFormat();
+}
+
+// Whether the character before `position` is a mention and `next`, the text to follow it, starts
+// with a letter or a digit.
+bool gluesToMention(QTextDocument* doc, int position, QStringView next)
+{
+    return Markdown::isLetterOrDigitAt(next, 0)
+            && MentionTextObject::isMention(objectFormatAt(doc, position - 1));
+}
+
+// The text right after `position`, enough for one code point.
+QString codePointAt(QTextDocument* doc, int position)
+{
+    QString text;
+    for (int pos = position; pos < qMin(position + 2, doc->characterCount() - 1); ++pos)
+        text += doc->characterAt(pos);
+    return text;
+}
+
+// Removes the selection of `cursor`, leaving a space where the removal would glue the text
+// after it to a mention.
+void removeKeepingMentionApart(QTextCursor& cursor)
+{
+    const bool glues = gluesToMention(cursor.document(), cursor.selectionStart(),
+                                      codePointAt(cursor.document(), cursor.selectionEnd()));
+    cursor.removeSelectedText();
+    if (glues)
+        cursor.insertText(QStringLiteral(" "), {});
 }
 
 // Re-stamps every quote group's "> " prefixes back to kQuote, so an outer
@@ -1183,6 +1212,17 @@ int ChatInputHighlighter::pasteFromClipboard(int start, int end, int characterLi
         items.append({ClipboardTag::Text, std::move(text), {}});
     }
 
+    // Keep a mention apart from a letter or a digit that would follow it: the pasted text after
+    // the mention before the caret, or the text after the caret when the paste ends in a mention.
+    if (!items.isEmpty()) {
+        if (items.first().tag == ClipboardTag::Text
+                && gluesToMention(doc, start, items.first().text))
+            items.first().text.prepend(QLatin1Char(' '));
+        if (items.last().tag == ClipboardTag::Mention
+                && Markdown::isLetterOrDigitAt(codePointAt(doc, end), 0))
+            items.append({ClipboardTag::Text, QStringLiteral(" "), {}});
+    }
+
     qsizetype insertedLength = 0;
     for (const auto& item : items) {
         if (item.tag == ClipboardTag::Text)
@@ -1577,6 +1617,40 @@ void ChatInputHighlighter::replaceText(int start, int end, const QString& text)
         cursor.removeSelectedText();
     cursor.insertText(text);
     cursor.endEditBlock();
+}
+
+bool ChatInputHighlighter::needsSpaceAfterMention(int position, const QString& text) const
+{
+    return document() && gluesToMention(document(), position, text);
+}
+
+bool ChatInputHighlighter::removalGluesToMention(int start, int end) const
+{
+    return document() && start < end
+            && gluesToMention(document(), start, codePointAt(document(), end));
+}
+
+int ChatInputHighlighter::deletionTarget(int position, int standardKey) const
+{
+    if (!document())
+        return position;
+
+    QTextCursor cursor(document());
+    cursor.setPosition(qBound(0, position, document()->characterCount() - 1));
+    switch (standardKey) {
+    case QKeySequence::Delete:
+        cursor.movePosition(QTextCursor::NextCharacter);
+        break;
+    case QKeySequence::DeleteStartOfWord:
+        cursor.movePosition(QTextCursor::PreviousWord);
+        break;
+    case QKeySequence::DeleteEndOfWord:
+        cursor.movePosition(QTextCursor::NextWord);
+        break;
+    default:
+        break;
+    }
+    return cursor.position();
 }
 
 bool ChatInputHighlighter::inUnclosedCodeFence(int position) const
@@ -2022,7 +2096,7 @@ void ChatInputHighlighter::removeFormatting(int position, const QString& kind)
     for (const auto& r : std::as_const(ranges)) {
         cursor.setPosition(static_cast<int>(r.first));
         cursor.setPosition(static_cast<int>(r.second), QTextCursor::KeepAnchor);
-        cursor.removeSelectedText();
+        removeKeepingMentionApart(cursor);
     }
     cursor.endEditBlock();
 }
@@ -2281,7 +2355,7 @@ void ChatInputHighlighter::removeDelimitersAtSelection(int selectionStart, int s
     for (const auto& r : std::as_const(ranges)) {
         cursor.setPosition(r.first);
         cursor.setPosition(r.second, QTextCursor::KeepAnchor);
-        cursor.removeSelectedText();
+        removeKeepingMentionApart(cursor);
     }
     cursor.endEditBlock();
 }
@@ -2380,9 +2454,9 @@ void ChatInputHighlighter::removeDelimitersAt(int position, const QString& kind)
     // Delete the trailing run first (higher offsets) so the leading range stays valid.
     cursor.setPosition(position);
     cursor.setPosition(position + remove, QTextCursor::KeepAnchor);
-    cursor.removeSelectedText();
+    removeKeepingMentionApart(cursor);
     cursor.setPosition(position - remove);
     cursor.setPosition(position, QTextCursor::KeepAnchor);
-    cursor.removeSelectedText();
+    removeKeepingMentionApart(cursor);
     cursor.endEditBlock();
 }

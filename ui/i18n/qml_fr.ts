@@ -4571,6 +4571,18 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>En continuant, une transaction sera nécessaire pour associer le nom d&apos;utilisateur à votre clé de discussion actuelle.</translation>
     </message>
+    <message>
+        <source>ENS v2 usernames are not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -5755,21 +5767,6 @@ Veuillez envoyer une demande de contact à la personne avec qui vous souhaitez d
     <message>
         <source>Head back to Status and paste the URI</source>
         <translation>Retournez à Status et collez l’URI</translation>
-    </message>
-</context>
-<context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Connecter une dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>Comment souhaitez-vous vous connecter&#xa0;?</translation>
     </message>
 </context>
 <context>
@@ -7376,6 +7373,14 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>(pending)</source>
         <translation>(en attente)</translation>
+    </message>
+    <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Chat settings</source>
@@ -19483,24 +19488,12 @@ Vos droits d’administration et de propriété sur %1 ont été transférés au
         <translation>%1 (actif de communauté) de %2 sur %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 de %2 à %3 sur %4 et %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 à %2 sur %3 et %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 de %2 à %3 sur %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 à %2 sur %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 de %2 sur %3 et %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

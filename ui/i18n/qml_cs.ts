@@ -4592,6 +4592,18 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>Pokračování bude vyžadovat transakci pro propojení uživatelského jména s vaším aktuálním klíčem pro chat.</translation>
     </message>
+    <message>
+        <source>ENS v2 usernames are not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -5779,21 +5791,6 @@ Pošlete žádost o kontakt osobě, se kterou chcete chatovat, a budete s ní mo
     <message>
         <source>Head back to Status and paste the URI</source>
         <translation>Vraťte se do Statusu a vložte URI</translation>
-    </message>
-</context>
-<context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Připojit dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Zrušit</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>Jak si přejete připojit se?</translation>
     </message>
 </context>
 <context>
@@ -7407,6 +7404,14 @@ Keycard bude vyžadována pro podepisování</translation>
     <message>
         <source>(pending)</source>
         <translation>(čekající)</translation>
+    </message>
+    <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Chat settings</source>
@@ -19577,24 +19582,12 @@ Tuto akci nelze vzít zpět.</translation>
         <translation>%1 (komunitní aktivum) od %2 dne %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 od %2 do %3 dne %4 a %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 do %2 dne %3 a %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 od %2 do %3 dne %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 do %2 dne %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 od %2 dne %3 a %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

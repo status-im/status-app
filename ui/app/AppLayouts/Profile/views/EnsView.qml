@@ -393,6 +393,14 @@ Item {
                 ensView.ensUsernamesStore.ensDetails(chainId, username)
             }
             onPreferredUsernameSelected: (ensUsername) => ensView.ensUsernamesStore.setPrefferedEnsUsername(ensUsername)
+            onReconnectRequested: (username) => {
+                const ownerAddress = ModelUtils.getByKey(ensView.ensUsernamesStore.currentChainEnsUsernamesModel,
+                                                        "ensUsername", username, "reconnectAddress")
+                ensView.selectedUsername = username
+                ensView.connectUsernameRequested(username, ownerAddress)
+            }
+
+            Component.onCompleted: ensView.ensUsernamesStore.checkEnsUsernamesConnection()
         }
     }
 

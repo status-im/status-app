@@ -4553,6 +4553,18 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>계속하려면 사용자 이름을 현재 채팅 키와 연결하는 거래가 필요합니다.</translation>
     </message>
+    <message>
+        <source>ENS v2 usernames are not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -5734,21 +5746,6 @@ Send a contact request to the person you would like to chat with, you will be ab
     <message>
         <source>Head back to Status and paste the URI</source>
         <translation>Status로 돌아가서 URI를 붙여넣으세요</translation>
-    </message>
-</context>
-<context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>dApp 연결</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>어떤 방식으로 연결할까요?</translation>
     </message>
 </context>
 <context>
@@ -7350,6 +7347,14 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>(pending)</source>
         <translation>(보류 중)</translation>
+    </message>
+    <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Chat settings</source>
@@ -19399,24 +19404,12 @@ This action cannot be undone.</source>
         <translation>%3에서 %2의 %1 (community asset)</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%4 및 %5에서 %2의 %1을(를) %3로</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%3와 %4에서 %1에서 %2로</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%4에서 %2의 %1을(를) %3로</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%3에서 %1에서 %2로</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%3 및 %4에서 %2의 %1</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

@@ -4592,6 +4592,18 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>Щоб пов’язати ім’я користувача з поточним ключем чату, потрібно буде виконати транзакцію.</translation>
     </message>
+    <message>
+        <source>ENS v2 usernames are not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -5779,21 +5791,6 @@ Send a contact request to the person you would like to chat with, you will be ab
     <message>
         <source>Head back to Status and paste the URI</source>
         <translation>Поверніться до Status і вставте URI</translation>
-    </message>
-</context>
-<context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Підключити dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Скасувати</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>Як ви хочете підключитися?</translation>
     </message>
 </context>
 <context>
@@ -7407,6 +7404,14 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>(pending)</source>
         <translation>(очікується)</translation>
+    </message>
+    <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Chat settings</source>
@@ -19578,24 +19583,12 @@ This action cannot be undone.</source>
         <translation>%1 (актив спільноти) від %2 у мережі %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 від %2 до %3 у мережах %4 і %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 до %2 у мережах %3 і %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 від %2 до %3 у мережі %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 до %2 у %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 від %2 у мережах %3 і %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

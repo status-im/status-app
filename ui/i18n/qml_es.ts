@@ -4573,6 +4573,18 @@ Permanecerás conectado y tu frase de recuperación estará completamente en tus
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>Continuar requerirá una transacción para conectar el nombre de usuario con tu clave de chat actual.</translation>
     </message>
+    <message>
+        <source>ENS v2 usernames are not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is not supported yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -5757,21 +5769,6 @@ Envía una solicitud de contacto a la persona con la que quieres chatear, podrá
     <message>
         <source>Head back to Status and paste the URI</source>
         <translation>Vuelve a Status y pega la URI</translation>
-    </message>
-</context>
-<context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Conectar una dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>¿Cómo te gustaría conectar?</translation>
     </message>
 </context>
 <context>
@@ -7379,6 +7376,14 @@ par de claves. Se requerirá Keycard para firmar</translation>
     <message>
         <source>(pending)</source>
         <translation>(pendiente)</translation>
+    </message>
+    <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Chat settings</source>
@@ -19492,24 +19497,12 @@ Esta acción no se puede deshacer.</translation>
         <translation>%1 (activo de comunidad) de %2 en %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 de %2 a %3 en %4 y %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 a %2 en %3 y %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 de %2 a %3 en %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 a %2 en %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 de %2 en %3 y %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

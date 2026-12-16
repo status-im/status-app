@@ -284,6 +284,7 @@ Control {
 
                         ChatIcon {
                             id: threadButton
+                            objectName: "statusChatInputThreadButton"
                             icon.name: "thread"
                             icon.width: 24
                             icon.height: 24

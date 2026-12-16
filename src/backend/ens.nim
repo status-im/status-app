@@ -6,6 +6,10 @@ proc getEnsUsernames*(): RpcResponse[JsonNode] =
   let payload = %* []
   return core.callPrivateRPC("ens_getEnsUsernames", payload)
 
+proc getPendingUsernames*(): RpcResponse[JsonNode] =
+  let payload = %* []
+  return core.callPrivateRPC("ens_getPendingUsernames", payload)
+
 proc add*(chainId: int, username: string): RpcResponse[JsonNode] =
   let payload = %* [chainId, username]
   return core.callPrivateRPC("ens_add", payload)

@@ -11,12 +11,24 @@ Rectangle {
     implicitWidth: 2
     implicitHeight: 22
     radius: 1
-    visible: cursorVisible
+    visible: cursorVisible && d.blinkOn
 
-    SequentialAnimation on visible {
-        loops: Animation.Infinite
+    QtObject {
+        id: d
+        property bool blinkOn: true
+    }
+
+    Timer {
+        id: blinkTimer
+        interval: Math.max(1, Qt.styleHints.cursorFlashTime / 2)
+        repeat: true
         running: root.cursorVisible
-        PropertyAnimation { to: false; duration: Qt.styleHints.cursorFlashTime / 2 }
-        PropertyAnimation { to: true; duration: Qt.styleHints.cursorFlashTime / 2 }
+                 && Qt.application.state === Qt.ApplicationActive
+                 && Qt.styleHints.cursorFlashTime > 0
+        onTriggered: d.blinkOn = !d.blinkOn
+        onRunningChanged: {
+            if (!running)
+                d.blinkOn = true
+        }
     }
 }

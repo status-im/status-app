@@ -32,7 +32,7 @@ Control {
     readonly property bool empty: countCheckHelper.count === 0
 
     signal viewProfileRequested(string contactId)
-    signal viewMessagesRequested(string contactId)
+    signal viewMessagesRequested(string contactId, string displayName)
     signal airdropRequested(string address)
     signal remoteDestructRequested(string name, string address)
     signal kickRequested(string name, string contactId, string address)
@@ -166,9 +166,9 @@ Control {
         StatusAction {
             text: qsTr("View Messages")
             icon.name: "chat"
-            enabled: !menu.rawAddress
+            enabled: menu.contactId !== ""
 
-            onTriggered: root.viewMessagesRequested(menu.contactId)
+            onTriggered: root.viewMessagesRequested(menu.contactId, menu.name)
         }
 
         StatusAction {
