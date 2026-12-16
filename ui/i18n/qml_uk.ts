@@ -4593,11 +4593,15 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation>Щоб пов’язати ім’я користувача з поточним ключем чату, потрібно буде виконати транзакцію.</translation>
     </message>
     <message>
-        <source>ENS v2 usernames are not supported yet.</source>
+        <source>You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This username is not supported yet.</source>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -127,6 +127,7 @@ Item {
                     switch(availabilityStatus){
                         case "available":
                         case "owned":
+                        case "writable-not-owner":
                         case "connected":
                         case "connected-different-key":
                             valid = true;
@@ -136,7 +137,7 @@ Item {
                             validationMessage = Constants.ensState[!isStatus ? 'taken-custom' : 'taken']
                             break;
                         case "already-connected":
-                        case "ensv2":
+                        case "no-resolver":
                         case "unsupported":
                         case "pending":
                             validationMessage = Constants.ensState[availabilityStatus]
@@ -171,7 +172,8 @@ Item {
                     return;
                 }
 
-                if(ensStatus === Constants.ens_connected_dkey || ensStatus === Constants.ens_owned){
+                if(ensStatus === Constants.ens_connected_dkey || ensStatus === Constants.ens_owned
+                        || ensStatus === Constants.ens_writable_not_owner){
                     root.connectUsername(ensUsername.text, root.ensOwnerAddress)
                 }
             }

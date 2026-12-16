@@ -4572,11 +4572,15 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
         <translation>En continuant, une transaction sera nécessaire pour associer le nom d&apos;utilisateur à votre clé de discussion actuelle.</translation>
     </message>
     <message>
-        <source>ENS v2 usernames are not supported yet.</source>
+        <source>You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This username is not supported yet.</source>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -1,58 +1,57 @@
-import std/[strutils, unittest]
+import std/unittest
 import app_service/service/ens/connection
 
 const
-  MyKey = "0x04aa"
-  MyAddress = "0xAbC0000000000000000000000000000000000001"
+  Owner = "0xAbC0000000000000000000000000000000000001"
+  Other = "0xAbC0000000000000000000000000000000000002"
 
-var ownerLookedUp = false
+proc link(state: string, owner = "", writer = ""): EnsLinkStatus =
+  EnsLinkStatus(ok: true, state: state, owner: owner, writer: writer)
 
-proc answer(value: string): EnsLookupProc =
-  return proc(): EnsLookup = EnsLookup(ok: true, value: value)
+suite "ENS username availability":
+  test "an unregistered Status username is available":
+    check availabilityOf(link("available"), false) == ENS_AVAILABILITY_STATUS_AVAILABLE
 
-proc failure(): EnsLookup {.gcsafe.} = EnsLookup(ok: false)
+  test "a linked name is connected, or already connected once added":
+    check availabilityOf(link("linked", Owner), false) == ENS_AVAILABILITY_STATUS_CONNECTED
+    check availabilityOf(link("linked", Owner), true) == ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED
 
-proc unexpected(): EnsLookup {.gcsafe.} =
-  {.cast(gcsafe).}:
-    ownerLookedUp = true
+  test "a name the owner can link":
+    check availabilityOf(link("linkable", Owner, Owner), false) == ENS_AVAILABILITY_STATUS_OWNED
+    check availabilityOf(link("linkedOtherKey", Owner, Owner), false) == ENS_AVAILABILITY_STATUS_CONNECTED_DIFFERENT_KEY
+
+  test "a name only a non-owner can link warns":
+    check availabilityOf(link("linkable", Owner, Other), false) == ENS_AVAILABILITY_STATUS_NOT_OWNER
+    check availabilityOf(link("linkedOtherKey", Owner, Other), false) == ENS_AVAILABILITY_STATUS_NOT_OWNER
+
+  test "a name without known owner that one of my accounts can link":
+    check availabilityOf(link("linkable", "", Other), false) == ENS_AVAILABILITY_STATUS_OWNED
+
+  test "names that cannot be linked":
+    check availabilityOf(link("notWritable", Other), false) == ENS_AVAILABILITY_STATUS_TAKEN
+    check availabilityOf(link("notFound"), false) == ENS_AVAILABILITY_STATUS_TAKEN
+    check availabilityOf(link("noResolver", Owner), false) == ENS_AVAILABILITY_STATUS_NO_RESOLVER
+    check availabilityOf(link("unsupportedResolver", Owner), false) == ENS_AVAILABILITY_STATUS_UNSUPPORTED
 
 suite "ENS username connection":
-  setup:
-    ownerLookedUp = false
+  test "a linked name is connected":
+    check connectionOf(link("linked", Owner)).state == EnsConnected
 
-  teardown:
-    check not ownerLookedUp
-
-  test "a name with my chat key is connected":
-    let connection = checkEnsConnection(MyKey, @[MyAddress], answer(MyKey), unexpected)
-    check connection.state == EnsConnected
-
-  test "a name with another chat key owned by me can be reconnected":
-    let connection = checkEnsConnection(MyKey, @[MyAddress], answer("0x04bb"), answer(MyAddress.toLowerAscii()))
+  test "a name one of my accounts can relink offers that account":
+    let connection = connectionOf(link("linkedOtherKey", Owner, Other))
     check connection.state == EnsNotConnected
-    check connection.reconnectAddress == MyAddress.toLowerAscii()
+    check connection.reconnectAddress == Other
 
-  test "a name without chat key owned by someone else is not connected, without reconnect":
-    let connection = checkEnsConnection(MyKey, @[MyAddress], answer(""), answer("0x0000000000000000000000000000000000000002"))
+  test "a name none of my accounts can link is not connected, without reconnect":
+    let connection = connectionOf(link("notWritable", Other))
     check connection.state == EnsNotConnected
     check connection.reconnectAddress == ""
 
-  test "a name whose chat key lookup fails and that has no owner is not connected":
-    let connection = checkEnsConnection(MyKey, @[MyAddress], failure, answer(""))
-    check connection.state == EnsNotConnected
-    check connection.reconnectAddress == ""
-
-  test "a name whose chat key lookup fails and that has an owner stays unknown":
-    check checkEnsConnection(MyKey, @[MyAddress], failure, answer(MyAddress)).state == EnsConnectionUnknown
-
-  test "a name whose lookups both fail stays unknown":
-    check checkEnsConnection(MyKey, @[MyAddress], failure, failure).state == EnsConnectionUnknown
-
-  test "a failed owner lookup leaves the name unknown":
-    check checkEnsConnection(MyKey, @[MyAddress], answer("0x04bb"), failure).state == EnsConnectionUnknown
+  test "a failed lookup stays unknown":
+    check connectionOf(EnsLinkStatus(ok: false)).state == EnsConnectionUnknown
 
 suite "ENS username connection merge":
-  let old = EnsConnectionRow(notConnected: true, reconnectAddress: MyAddress)
+  let old = EnsConnectionRow(notConnected: true, reconnectAddress: Owner)
 
   test "a connected name clears its flag":
     let row = mergeConnection(old, EnsConnection(state: EnsConnected))
@@ -60,9 +59,9 @@ suite "ENS username connection merge":
     check row.reconnectAddress == ""
 
   test "a name not connected takes the new reconnect address":
-    let row = mergeConnection(EnsConnectionRow(), EnsConnection(state: EnsNotConnected, reconnectAddress: MyAddress))
+    let row = mergeConnection(EnsConnectionRow(), EnsConnection(state: EnsNotConnected, reconnectAddress: Owner))
     check row.notConnected
-    check row.reconnectAddress == MyAddress
+    check row.reconnectAddress == Owner
 
   test "an unknown name keeps its previous state":
     check mergeConnection(old, EnsConnection(state: EnsConnectionUnknown)) == old

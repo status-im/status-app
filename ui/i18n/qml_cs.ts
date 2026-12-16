@@ -4593,11 +4593,15 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
         <translation>Pokračování bude vyžadovat transakci pro propojení uživatelského jména s vaším aktuálním klíčem pro chat.</translation>
     </message>
     <message>
-        <source>ENS v2 usernames are not supported yet.</source>
+        <source>You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This username is not supported yet.</source>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

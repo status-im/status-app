@@ -51,23 +51,20 @@ proc publicKeyOf*(chainId: int, username: string): string =
   except:
     return ""
 
-proc lookup(call: proc(): RpcResponse[JsonNode] {.gcsafe.}): EnsLookup {.gcsafe.} =
+proc nonZeroAddress(value: string): string =
+  if value == ZERO_ADDRESS: "" else: value
+
+proc linkStatusLookup*(chainId: int, username, chatKey: string, accounts: seq[string]): EnsLinkStatus {.gcsafe.} =
   try:
-    let res = call()
+    let res = status_ens.linkStatus(chainId, username, chatKey, accounts)
     if not res.error.isNil:
-      return EnsLookup(ok: false)
-    var value = res.result.getStr
-    if value == ZERO_ADDRESS:
-      value = ""
-    return EnsLookup(ok: true, value: value)
+      return EnsLinkStatus(ok: false)
+    return EnsLinkStatus(ok: true,
+      state: res.result{"state"}.getStr,
+      owner: nonZeroAddress(res.result{"ownerAddress"}.getStr),
+      writer: nonZeroAddress(res.result{"writerAddress"}.getStr))
   except CatchableError:
-    return EnsLookup(ok: false)
-
-proc publicKeyLookup*(chainId: int, username: string): EnsLookup {.gcsafe.} =
-  return lookup(proc(): RpcResponse[JsonNode] = status_ens.publicKeyOf(chainId, addDomain(username)))
-
-proc ownerLookup*(chainId: int, username: string): EnsLookup {.gcsafe.} =
-  return lookup(proc(): RpcResponse[JsonNode] = status_ens.ownerOf(chainId, username))
+    return EnsLinkStatus(ok: false)
 
 proc addressOf*(chainId: int, username: string): string =
   try:

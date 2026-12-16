@@ -26,44 +26,17 @@ type
 
 proc checkEnsAvailabilityTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[CheckEnsAvailabilityTaskArg](argEncoded)
-  try:
-    var desiredEnsUsername = arg.ensUsername & (if(arg.isStatus): ens_utils.STATUS_DOMAIN else: "")
-
-    var availability = ""
-    let owner = ens_utils.ownerLookup(arg.chainId, desiredEnsUsername)
-    if not owner.ok:
-      raise newException(CatchableError, "could not look up the owner of " & desiredEnsUsername)
-    let ownerAddr = owner.value
-    if ownerAddr == "" and arg.isStatus:
-      availability = ENS_AVAILABILITY_STATUS_AVAILABLE
-    elif ownerAddr == "" and ens_utils.addressOf(arg.chainId, desiredEnsUsername) notin ["", ZERO_ADDRESS]:
-      if isEthSecondLevelName(desiredEnsUsername):
-        availability = ENS_AVAILABILITY_STATUS_ENS_V2
-      else:
-        availability = ENS_AVAILABILITY_STATUS_UNSUPPORTED
-    else:
-      let ensPubkey = ens_utils.publicKeyOf(arg.chainId, arg.ensUsername)
-      let ownerIsAmongMyAddresses = arg.myAddresses.filter(address => cmpIgnoreCase(address, ownerAddr) == 0).len == 1
-      if ownerAddr != "":
-        if ensPubkey == "" and ownerIsAmongMyAddresses:
-          availability = ENS_AVAILABILITY_STATUS_OWNED # "Continuing will connect this username with your chat key."
-        elif ensPubkey == arg.myPublicKey:
-          availability = if arg.alreadyAdded: ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED else: ENS_AVAILABILITY_STATUS_CONNECTED
-        elif ownerIsAmongMyAddresses:
-          availability = ENS_AVAILABILITY_STATUS_CONNECTED_DIFFERENT_KEY #  "Continuing will require a transaction to connect the username with your current chat key.",
-        else:
-          availability = ENS_AVAILABILITY_STATUS_TAKEN
-      else:
-        availability = ENS_AVAILABILITY_STATUS_TAKEN
-
+  let desiredEnsUsername = arg.ensUsername & (if(arg.isStatus): ens_utils.STATUS_DOMAIN else: "")
+  let link = ens_utils.linkStatusLookup(arg.chainId, desiredEnsUsername, arg.myPublicKey, arg.myAddresses)
+  if not link.ok:
     arg.finish(%*{
-      "availability": availability,
-      "ownerAddress": ownerAddr
+      "error": "could not look up the link status of " & desiredEnsUsername
     })
-  except Exception as e:
-    arg.finish(%*{
-      "error": e.msg
-    })
+    return
+  arg.finish(%*{
+    "availability": availabilityOf(link, arg.alreadyAdded),
+    "ownerAddress": link.writer
+  })
 
 
 
@@ -143,15 +116,11 @@ proc checkEnsUsernamesConnectionTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[CheckEnsUsernamesConnectionTaskArg](argEncoded)
   var results = newJArray()
   for name in arg.ensUsernames:
-    let ensUsername = name
-    let chainId = arg.chainId
-    let connection = checkEnsConnection(arg.myPublicKey, arg.myAddresses,
-      proc(): EnsLookup = ens_utils.publicKeyLookup(chainId, ensUsername),
-      proc(): EnsLookup = ens_utils.ownerLookup(chainId, ensUsername))
+    let connection = connectionOf(ens_utils.linkStatusLookup(arg.chainId, ens_utils.addDomain(name), arg.myPublicKey, arg.myAddresses))
     if connection.state == EnsConnectionUnknown:
-      warn "could not check ens username connection", ensUsername
+      warn "could not check ens username connection", ensUsername = name
     results.add(%*{
-      "ensUsername": ensUsername,
+      "ensUsername": name,
       "state": ord(connection.state),
       "reconnectAddress": connection.reconnectAddress
     })

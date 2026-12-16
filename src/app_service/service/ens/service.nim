@@ -11,7 +11,6 @@ import backend/backend as status_go_backend
 import utils as ens_utils
 import tx_update
 import connection
-import names
 export connection
 import app_service/common/account_constants
 import app_service/service/settings/service as settings_service
@@ -28,15 +27,6 @@ logScope:
   topics = "ens-service"
 
 
-const ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED = "already-connected"
-const ENS_AVAILABILITY_STATUS_AVAILABLE = "available"
-const ENS_AVAILABILITY_STATUS_OWNED = "owned"
-const ENS_AVAILABILITY_STATUS_CONNECTED = "connected"
-const ENS_AVAILABILITY_STATUS_CONNECTED_DIFFERENT_KEY = "connected-different-key"
-const ENS_AVAILABILITY_STATUS_TAKEN = "taken"
-const ENS_AVAILABILITY_STATUS_ENS_V2 = "ensv2"
-const ENS_AVAILABILITY_STATUS_UNSUPPORTED = "unsupported"
-const ENS_AVAILABILITY_STATUS_PENDING = "pending"
 
 include ../../common/json_utils
 include async_tasks
@@ -139,6 +129,9 @@ QtObject:
 
   proc getChainId(self: Service): int =
     return self.networkService.getAppNetwork().chainId
+
+  proc signingAddresses(self: Service): seq[string] =
+    self.walletAccountService.getWalletAccounts().filter(a => a.walletType != WalletTypeWatch).map(a => a.address)
 
   proc formatUsername(self: Service, username: string, isStatus: bool): string =
     result = username
@@ -316,7 +309,7 @@ QtObject:
       chainId: self.getChainId(),
       isStatus: isStatus,
       myPublicKey: self.settingsService.getPublicKey(),
-      myAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address),
+      myAddresses: self.signingAddresses(),
       alreadyAdded: self.getAllMyEnsUsernames(false).find(dto) >= 0
     )
     self.threadpool.start(arg)
@@ -372,7 +365,7 @@ QtObject:
       generation: generation,
       ensUsernames: ensUsernames,
       myPublicKey: self.settingsService.getPublicKey(),
-      myAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address)
+      myAddresses: self.signingAddresses()
     )
     self.threadpool.start(arg)
 

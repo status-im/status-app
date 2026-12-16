@@ -1,9 +1,9 @@
-import std/[sequtils, strutils]
-
 type
-  EnsLookup* = object
+  EnsLinkStatus* = object
     ok*: bool
-    value*: string
+    state*: string
+    owner*: string
+    writer*: string
 
   EnsConnectionState* = enum
     EnsConnectionUnknown
@@ -14,28 +14,58 @@ type
     state*: EnsConnectionState
     reconnectAddress*: string
 
-  EnsLookupProc* = proc(): EnsLookup {.gcsafe.}
-
   EnsConnectionRow* = object
     notConnected*: bool
     reconnectAddress*: string
 
-proc checkEnsConnection*(myPublicKey: string, myAddresses: seq[string],
-    publicKeyOf: EnsLookupProc, ownerOf: EnsLookupProc): EnsConnection {.gcsafe.} =
-  let publicKey = publicKeyOf()
-  if not publicKey.ok:
-    let owner = ownerOf()
-    if owner.ok and owner.value.len == 0:
-      result.state = EnsNotConnected
-    return
-  if publicKey.value == myPublicKey:
+const
+  ENS_LINK_AVAILABLE* = "available"
+  ENS_LINK_LINKED* = "linked"
+  ENS_LINK_LINKABLE* = "linkable"
+  ENS_LINK_LINKED_OTHER_KEY* = "linkedOtherKey"
+  ENS_LINK_NO_RESOLVER* = "noResolver"
+  ENS_LINK_UNSUPPORTED_RESOLVER* = "unsupportedResolver"
+
+  ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED* = "already-connected"
+  ENS_AVAILABILITY_STATUS_AVAILABLE* = "available"
+  ENS_AVAILABILITY_STATUS_OWNED* = "owned"
+  ENS_AVAILABILITY_STATUS_NOT_OWNER* = "writable-not-owner"
+  ENS_AVAILABILITY_STATUS_CONNECTED* = "connected"
+  ENS_AVAILABILITY_STATUS_CONNECTED_DIFFERENT_KEY* = "connected-different-key"
+  ENS_AVAILABILITY_STATUS_TAKEN* = "taken"
+  ENS_AVAILABILITY_STATUS_NO_RESOLVER* = "no-resolver"
+  ENS_AVAILABILITY_STATUS_UNSUPPORTED* = "unsupported"
+  ENS_AVAILABILITY_STATUS_PENDING* = "pending"
+
+proc writerIsNotOwner(link: EnsLinkStatus): bool =
+  link.owner.len > 0 and link.writer.len > 0 and link.owner != link.writer
+
+proc availabilityOf*(link: EnsLinkStatus, alreadyAdded: bool): string =
+  case link.state
+  of ENS_LINK_AVAILABLE:
+    ENS_AVAILABILITY_STATUS_AVAILABLE
+  of ENS_LINK_LINKED:
+    if alreadyAdded: ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED else: ENS_AVAILABILITY_STATUS_CONNECTED
+  of ENS_LINK_LINKABLE, ENS_LINK_LINKED_OTHER_KEY:
+    if link.writerIsNotOwner:
+      ENS_AVAILABILITY_STATUS_NOT_OWNER
+    elif link.state == ENS_LINK_LINKABLE:
+      ENS_AVAILABILITY_STATUS_OWNED
+    else:
+      ENS_AVAILABILITY_STATUS_CONNECTED_DIFFERENT_KEY
+  of ENS_LINK_NO_RESOLVER:
+    ENS_AVAILABILITY_STATUS_NO_RESOLVER
+  of ENS_LINK_UNSUPPORTED_RESOLVER:
+    ENS_AVAILABILITY_STATUS_UNSUPPORTED
+  else:
+    ENS_AVAILABILITY_STATUS_TAKEN
+
+proc connectionOf*(link: EnsLinkStatus): EnsConnection =
+  if not link.ok:
+    return EnsConnection(state: EnsConnectionUnknown)
+  if link.state == ENS_LINK_LINKED:
     return EnsConnection(state: EnsConnected)
-  let owner = ownerOf()
-  if not owner.ok:
-    return
-  result.state = EnsNotConnected
-  if owner.value.len > 0 and myAddresses.anyIt(cmpIgnoreCase(it, owner.value) == 0):
-    result.reconnectAddress = owner.value
+  EnsConnection(state: EnsNotConnected, reconnectAddress: link.writer)
 
 proc mergeConnection*(old: EnsConnectionRow, checked: EnsConnection): EnsConnectionRow =
   case checked.state
