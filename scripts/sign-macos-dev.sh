@@ -127,4 +127,9 @@ codesign --force --deep --sign "${IDENTITY}" --entitlements "${ENTITLEMENTS}" "$
 echo "### Verifying..."
 codesign -dv "${APP}" 2>&1 | grep -E "^(Identifier|TeamIdentifier)="
 
+# The bundle id was just restamped: macOS refuses notifications until it is registered under the new one.
+echo "### Registering with LaunchServices..."
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "${APP}" \
+    || echo "Warning: could not register ${APP}, notifications may not work" >&2
+
 echo "### Done. Keychain items will live in access group ${TEAM_ID}.${BUNDLE_ID}."
