@@ -296,7 +296,8 @@ QtObject:
     except Exception as e:
       error "error: ", procName="onEnsUsernameAvailabilityChecked", msg = e.msg
       # notify view, this is important
-      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, EnsUsernameAvailabilityArgs(ensUsername: ensUsername))
+      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, EnsUsernameAvailabilityArgs(ensUsername: ensUsername,
+        availabilityStatus: ENS_AVAILABILITY_STATUS_CHECK_FAILED))
 
   proc checkEnsUsernameAvailability*(self: Service, ensUsername: string, isStatus: bool) =
     let dto = EnsUsernameDto(chainId: self.getChainId(),

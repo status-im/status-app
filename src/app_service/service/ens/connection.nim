@@ -39,6 +39,7 @@ const
   ENS_AVAILABILITY_STATUS_NO_RESOLVER* = "no-resolver"
   ENS_AVAILABILITY_STATUS_UNSUPPORTED* = "unsupported"
   ENS_AVAILABILITY_STATUS_PENDING* = "pending"
+  ENS_AVAILABILITY_STATUS_CHECK_FAILED* = "check-failed"
 
 proc canLinkFrom*(walletType, operable: string): bool =
   walletType != WalletTypeWatch and operable in [AccountFullyOperable, AccountPartiallyOperable]

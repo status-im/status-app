@@ -1045,6 +1045,7 @@ QtObject {
         "writable-not-owner": qsTr("This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that."),
         "no-resolver": qsTr("This username has no resolver. Set one in the ENS app first."),
         "unsupported": qsTr("This username's resolver can't hold a Status chat key."),
+        "check-failed": qsTr("Couldn't check this username. Try again."),
         "pending": qsTr("A transaction for this username is still pending."),
     }
 

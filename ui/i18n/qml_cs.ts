@@ -4605,6 +4605,10 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Couldn&apos;t check this username. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A transaction for this username is still pending.</source>
         <translation type="unfinished"></translation>
     </message>

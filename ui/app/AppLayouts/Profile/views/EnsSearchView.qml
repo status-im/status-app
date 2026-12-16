@@ -141,6 +141,7 @@ Item {
                         case "no-resolver":
                         case "unsupported":
                         case "pending":
+                        case "check-failed":
                             validationMessage = Constants.ensState[availabilityStatus]
                             break;
                     }

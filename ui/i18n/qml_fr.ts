@@ -4584,6 +4584,10 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Couldn&apos;t check this username. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A transaction for this username is still pending.</source>
         <translation type="unfinished"></translation>
     </message>
