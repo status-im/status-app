@@ -1503,7 +1503,6 @@ Item {
             onManageButtonClicked: root.communityManageButtonClicked()
             onFinaliseOwnershipClicked: root.finaliseOwnershipClicked()
             onChatItemClicked: id => d.openChatFromList(id)
-            onShareOwnProfileRequested: Global.shareProfileDialogRequested(root.myPublicKey)
 
             // Permissions Related requests:
             onCreatePermissionRequested: root.createPermissionRequested(holdings, permissionType, isPrivate, channels)

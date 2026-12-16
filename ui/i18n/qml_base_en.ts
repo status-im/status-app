@@ -3718,7 +3718,7 @@ file format</source>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
+        <source>Community menu</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

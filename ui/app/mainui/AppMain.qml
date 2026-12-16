@@ -1498,6 +1498,15 @@ Item {
         id: globalConns
         target: Global
 
+        property var communityMenu: null
+
+        function onCommunityMenuRequested(community, button) {
+            // On mobile the parent menu closes while its submenu is still in use.
+            globalConns.communityMenu?.destroy()
+            globalConns.communityMenu = Global.openMenu(communityContextMenuComponent, button,
+                                                        {model: community}, Qt.point(0, button.height))
+        }
+
         function onOpenCreateChatView() {
             createChatView.opened = true
         }
