@@ -3,5 +3,6 @@ BuyCryptoStore 1.0 BuyCryptoStore.qml
 CollectiblesStore 1.0 CollectiblesStore.qml
 SwapStore 1.0 SwapStore.qml
 TokensStore 1.0 TokensStore.qml
+TransactionStoreNew 1.0 TransactionStoreNew.qml
 WalletAssetsStore 1.0 WalletAssetsStore.qml
 singleton RootStore 1.0 RootStore.qml

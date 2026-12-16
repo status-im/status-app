@@ -13,6 +13,7 @@ QtObject {
     property bool isAccountTokensReloading
     property int lastReloadTimestamp: Date.now() / 1000
     property var followingAddresses: ListModel {}
+    property var tokensStore
 
     // Signals for saved address updates (used by FollowingAddressesDelegate)
     signal savedAddressAddedOrUpdated(bool added, string name, string address, string errorMsg)

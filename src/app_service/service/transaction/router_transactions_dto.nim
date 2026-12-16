@@ -15,6 +15,8 @@ type
     code*: string
 
 const
+  ## Keep in sync with Constants.routerErrorCodes.errInternal.
+  InternalErrorCode* = -1
   ## status-go transfer.ErrRouteGasEstimateExpired
   ErrCodeRouteGasEstimateExpired* = "WT-005"
   ## status-go transfer.ErrGasBelowEstimate

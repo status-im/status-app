@@ -124,6 +124,9 @@ SignTransactionModalBase {
     required property string customGasAmount
     required property int customNonce
 
+    /** Why the route can't be signed, empty if it can **/
+    required property string routeError
+
     /** required function which receives fee in wei and recalculate it to selected currency and format to locale string **/
     required property var fnGetPriceInCurrencyForFee
     /** required function which receives fee in wei and recalculate it to native token and format to locale string **/
@@ -154,6 +157,11 @@ SignTransactionModalBase {
             return custom instanceof Object && min instanceof Object && custom.cmp(min) === -1
         }
 
+        readonly property bool wide: root.width > ThemeUtils.portraitBreakpoint.width / 2
+
+        readonly property string signError: root.routeError
+                                            || (customGasBelowEstimate ? qsTr("Gas amount too low, the transaction would fail") : "")
+
         signal refreshTxSettings()
     }
 
@@ -167,7 +175,7 @@ SignTransactionModalBase {
 
     headerActionsCloseButtonVisible: true
 
-    signButtonEnabled: !d.customGasBelowEstimate
+    signButtonEnabled: !d.signError
 
     // Wallet account background color to be used as gardient in the header
     gradientColor: root.accountColor
@@ -221,14 +229,14 @@ SignTransactionModalBase {
     leftFooterContents: ObjectModel {
         RowLayout {
             Layout.fillWidth: true
-            id: leftFeesContent
             spacing: Theme.padding
-            visible: root.width > ThemeUtils.portraitBreakpoint.width / 2
+            visible: d.wide || !!d.signError
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
                 RowLayout {
                     Layout.fillWidth: true
+                    visible: d.wide
                     StatusBaseText {
                         Layout.fillWidth: true
                         objectName: "footerEstTimeLabel"
@@ -247,16 +255,16 @@ SignTransactionModalBase {
                 StatusTextWithLoadingState {
                     Layout.fillWidth: true
                     objectName: "footerEstTimeText"
-                    visible: !d.customGasBelowEstimate
+                    visible: !d.signError
                     text: loading ? Constants.dummyText : root.estimatedTime
                     loading: root.feesLoading
                     font.pixelSize: Theme.additionalTextSize
                 }
                 StatusBaseText {
                     Layout.fillWidth: true
-                    objectName: "footerGasTooLowText"
-                    visible: d.customGasBelowEstimate
-                    text: qsTr("Gas amount too low, the transaction would fail")
+                    objectName: "footerSignErrorText"
+                    visible: !!d.signError
+                    text: d.signError
                     color: Theme.palette.dangerColor1
                     font.pixelSize: Theme.additionalTextSize
                     wrapMode: Text.Wrap
@@ -264,6 +272,7 @@ SignTransactionModalBase {
             }
             ColumnLayout {
                 Layout.fillWidth: true
+                visible: d.wide
                 spacing: 2
                 StatusBaseText {
                     Layout.fillWidth: true
@@ -286,7 +295,7 @@ SignTransactionModalBase {
             icon.name: "settings-advance"
             textColor: hovered ? Theme.palette.directColor1 : Theme.palette.baseColor1
             size: StatusBaseButton.Size.Small
-            text: leftFeesContent.visible ? "" : qsTr("Edit")
+            text: d.wide ? "" : qsTr("Edit")
             onClicked: {
                 root.internalPopupActive = true
             }
@@ -294,6 +303,8 @@ SignTransactionModalBase {
     }
 
     property Component internalPopup: TransactionSettings {
+        id: transactionSettings
+
         fnGetPriceInCurrencyForFee: root.fnGetPriceInCurrencyForFee
         fnGetPriceInNativeTokenForFee: root.fnGetPriceInNativeTokenForFee
         fnGetEstimatedTime: root.fnGetEstimatedTime
@@ -310,7 +321,7 @@ SignTransactionModalBase {
         }
 
         fnFromLocaleStr: function (value) {
-            return value.replace(Qt.locale().decimalPoint, ".")
+            return value.replace(Qt.locale().decimalPoint, ".").replace(",", ".") // the input accepts both in every locale
         }
 
         selectedFeeMode: root.selectedFeeMode
@@ -396,7 +407,6 @@ SignTransactionModalBase {
         }
 
         Component.onCompleted: {
-            d.refreshTxSettings.connect(updateCustomFields)
             if (root.selectedFeeMode === Constants.FeePriorityModeType.Custom) {
                 updateCustomFields()
                 recalculateCustomPrice()
@@ -405,6 +415,13 @@ SignTransactionModalBase {
 
         onSelectedFeeModeChanged: {
             updateCustomFields()
+        }
+
+        Connections {
+            target: d
+            function onRefreshTxSettings() {
+                transactionSettings.updateCustomFields()
+            }
         }
 
         onCancelClicked: {
@@ -419,7 +436,7 @@ SignTransactionModalBase {
                 if (!root.fromChainEIP1559Compliant) {
                     if (!!customBaseFeeOrGasPrice) {
                         const gp = fnFromLocaleStr(customBaseFeeOrGasPrice)
-                        gasPrice = Utils.nativeTokenGasToRaw(root.networkChainId, gp).toString()
+                        gasPrice = Utils.nativeTokenGasToRaw(root.networkChainId, gp).toFixed()
                     }
                 } else if (!!customPriorityFee && !!customBaseFeeOrGasPrice) {
                     const bf = fnFromLocaleStr(customBaseFeeOrGasPrice)
@@ -427,8 +444,8 @@ SignTransactionModalBase {
                     const rawBaseFee = Utils.nativeTokenGasToRaw(root.networkChainId, bf)
                     const rawPriorityFee = Utils.nativeTokenGasToRaw(root.networkChainId, pf)
 
-                    priorityFee = rawPriorityFee.toString()
-                    maxFeesPerGas = SQUtils.AmountsArithmetic.sum(rawBaseFee, rawPriorityFee).toString()
+                    priorityFee = rawPriorityFee.toFixed()
+                    maxFeesPerGas = SQUtils.AmountsArithmetic.sum(rawBaseFee, rawPriorityFee).toFixed()
                 }
             }
 
