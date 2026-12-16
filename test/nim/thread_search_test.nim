@@ -342,7 +342,7 @@ method onNotificationsUpdated(self: SectionDelegate, sectionId: string,
     sectionHasUnreadMessages: bool, sectionNotificationCount: int) =
   self.notifications.add((sectionId, sectionHasUnreadMessages, sectionNotificationCount))
 
-method scrollToMessage(self: ContentStub, messageId: string) =
+method scrollToMessage(self: ContentStub, messageId: string, fromMessageLink = false) =
   self.scrolledTo.add(messageId)
 
 method isLoaded(self: ContentStub): bool = true

@@ -2,6 +2,7 @@ type
   ChatNavigation* = object
     chatId*: string
     messageId*: string
+    fromMessageLink*: bool
     threadId*: string
 
 proc clear*(navigation: var ChatNavigation) =

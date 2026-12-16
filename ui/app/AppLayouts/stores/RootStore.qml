@@ -524,6 +524,7 @@ QtObject {
     property string currentCurrency: walletSection.currentCurrency
 
     signal showToastAccountAdded(string name)
+    signal showToastMessageLinkFailed()
     signal showToastThreadLinkFailed()
     signal showToastAccountRemoved(string name)
     signal showToastKeypairRenamed(string oldName, string newName)
@@ -574,6 +575,10 @@ QtObject {
 
         function onShowToastAccountAdded(name: string) {
             root.showToastAccountAdded(name)
+        }
+
+        function onShowToastMessageLinkFailed() {
+            root.showToastMessageLinkFailed()
         }
 
         function onShowToastThreadLinkFailed() {

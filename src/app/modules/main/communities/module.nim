@@ -2,7 +2,7 @@ import nimqml, strutils, sequtils, sugar, tables, sets, stint, chronicles, json
 
 import ./io_interface
 import ../io_interface as delegate_interface
-import ./view, ./controller, ./community_token_rows
+import ./view, ./controller, ./community_token_rows, ./pending_community_fetch
 import ./models/curated_community_item
 import ./models/curated_community_model
 import ./models/discord_category_item
@@ -75,15 +75,6 @@ proc allSigned(self: JoiningCommunityDetails): bool =
   return true
 
 type
-  PendingCommunityFetch = object
-    communityId*: string
-    channelUuid*: string
-    communityName: string
-    messageLink: string
-    previousSectionId*: string
-    requestId*: int
-    active*: bool
-
   Module*  = ref object of io_interface.AccessInterface
     delegate: delegate_interface.AccessInterface
     controller: Controller
@@ -106,12 +97,6 @@ proc buildTokensAndCollectiblesFromAllCommunities(self: Module)
 proc buildTokensAndCollectiblesFromCommunities(self: Module, communities: seq[CommunityDto])
 proc setCheckingPermissionToJoinInProgress(self: Module, inProgress: bool)
 
-proc hasPendingCommunityFetch(self: Module, communityId: string): bool =
-  self.pendingCommunityFetch.active and self.pendingCommunityFetch.communityId == communityId
-
-proc clearPendingCommunityFetch(self: Module) =
-  self.pendingCommunityFetch = PendingCommunityFetch()
-
 proc restorePreviousSectionAfterCommunityFetch(self: Module, previousSectionId: string) =
   if previousSectionId.len == 0 or previousSectionId == self.delegate.getActiveSectionId():
     return
@@ -127,10 +112,10 @@ proc finishPendingCommunityFetch(self: Module, failed: bool) =
     self.delegate.setCommunityIdToSpectate("", "")
   if failed:
     # Keep the original target so the popup can retry it.
-    self.pendingCommunityFetch.active = false
+    self.pendingCommunityFetch.markFailed()
     self.view.emitCommunityFetchFailedSignal(request.communityId, request.requestId)
   else:
-    self.clearPendingCommunityFetch()
+    self.pendingCommunityFetch.clear()
     self.view.emitCommunityFetchCancelledSignal(request.communityId, request.requestId)
 
   if request.active:
@@ -410,32 +395,30 @@ method cancelRequestToJoinCommunity*(self: Module, communityId: string) =
 method requestCommunityInfo*(self: Module, communityId: string, importing: bool) =
   self.controller.requestCommunityInfo(communityId, importing)
 
-method startPendingCommunityFetch*(self: Module, communityId: string, channelUuid: string,
-    communityName: string = "", messageLink: string = "") =
-  # The UI exposes a single global community fetch popup. Starting a new fetch
-  # replaces any previous pending one to avoid overlapping popup state.
+proc startCommunityFetch(self: Module, target: PendingCommunityFetch) =
+  # The UI exposes one fetch popup. Cancel any previous active target first.
   if self.pendingCommunityFetch.active:
     self.finishPendingCommunityFetch(failed = false)
 
   inc self.nextCommunityFetchRequestId
-  self.pendingCommunityFetch = PendingCommunityFetch(
-    communityId: communityId,
-    channelUuid: channelUuid,
-    communityName: communityName,
-    messageLink: messageLink,
-    previousSectionId: self.delegate.getActiveSectionId(),
-    requestId: self.nextCommunityFetchRequestId,
-    active: true,
-  )
+  let requestId = self.nextCommunityFetchRequestId
+  self.pendingCommunityFetch = target
+  self.pendingCommunityFetch.beginAttempt(requestId, self.delegate.getActiveSectionId())
 
-  if messageLink.len == 0:
-    self.delegate.setCommunityIdToSpectate(communityId, channelUuid)
+  if target.messageLink.len == 0:
+    self.delegate.setCommunityIdToSpectate(target.communityId, target.channelUuid)
   else:
     # The message link handler will open the community and select the message.
     self.delegate.setCommunityIdToSpectate("", "")
-  self.view.emitCommunityFetchStartedSignal(communityId, channelUuid, self.pendingCommunityFetch.requestId,
-    COMMUNITY_FETCH_TIMEOUT_SECONDS, communityName)
-  self.controller.requestCommunityInfo(communityId, importing = false)
+  self.view.emitCommunityFetchStartedSignal(target.communityId, target.channelUuid, requestId,
+    COMMUNITY_FETCH_TIMEOUT_SECONDS, target.communityName)
+  self.controller.requestCommunityInfo(target.communityId, importing = false,
+    fetchRequestId = requestId)
+
+method startPendingCommunityFetch*(self: Module, communityId: string, channelUuid: string,
+    communityName: string = "", messageLink: string = "") =
+  self.startCommunityFetch(PendingCommunityFetch(communityId: communityId, channelUuid: channelUuid,
+    communityName: communityName, messageLink: messageLink))
 
 method cancelPendingCommunityFetch*(self: Module) =
   self.finishPendingCommunityFetch(failed = false)
@@ -445,10 +428,10 @@ method timeoutPendingCommunityFetch*(self: Module) =
 
 method retryCommunityFetch*(self: Module) =
   let request = self.pendingCommunityFetch
-  if request.communityId.len == 0 or request.active:
+  if not request.canRetry():
     return
 
-  self.startPendingCommunityFetch(request.communityId, request.channelUuid, request.communityName, request.messageLink)
+  self.startCommunityFetch(request)
 
 method isUserMemberOfCommunity*(self: Module, communityId: string): bool =
   self.controller.isUserMemberOfCommunity(communityId)
@@ -456,19 +439,21 @@ method isUserMemberOfCommunity*(self: Module, communityId: string): bool =
 method isMyCommunityRequestPending*(self: Module, communityId: string): bool =
   self.controller.isMyCommunityRequestPending(communityId)
 
-method communityDataImported*(self: Module, community: CommunityDto) =
+method communityDataImported*(self: Module, community: CommunityDto, fetchRequestId: int) =
   self.view.addItem(self.getCommunityItem(community))
   self.buildTokensAndCollectiblesFromCommunities(@[community])
-  if self.hasPendingCommunityFetch(community.id):
+  if self.pendingCommunityFetch.matches(community.id, fetchRequestId):
     let request = self.pendingCommunityFetch
-    self.clearPendingCommunityFetch()
+    self.pendingCommunityFetch.clear()
     self.view.emitCommunityFetchCompletedSignal(community.id, request.requestId)
     if request.messageLink.len > 0:
       self.delegate.activateMessageDeepLink(request.messageLink)
+    else:
+      self.delegate.communityDataImported(community)
   self.view.emitCommunityInfoRequestCompleted(community.id, "")
 
-method communityInfoRequestFailed*(self: Module, communityId: string, errorMsg: string) =
-  if self.hasPendingCommunityFetch(communityId):
+method communityInfoRequestFailed*(self: Module, communityId: string, errorMsg: string, fetchRequestId: int) =
+  if self.pendingCommunityFetch.matches(communityId, fetchRequestId):
     warn "Community info request failed", communityId, errorMsg
     self.finishPendingCommunityFetch(failed = true)
 

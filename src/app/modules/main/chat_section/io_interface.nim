@@ -506,7 +506,8 @@ method communityContainsChat*(self: AccessInterface, chatId: string): bool {.bas
 method scrollToMessageInOpenThreadPanel*(self: AccessInterface, chatId, threadId, messageId: string): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method openCommunityChatAndScrollToMessage*(self: AccessInterface, chatId: string, messageId: string, threadId: string = ""): bool {.base.} =
+method openCommunityChatAndScrollToMessage*(self: AccessInterface, chatId: string, messageId: string,
+    threadId: string = "", fromMessageLink = false): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method updateRequestToJoinState*(self: AccessInterface, state: RequestToJoinState) {.base.} =

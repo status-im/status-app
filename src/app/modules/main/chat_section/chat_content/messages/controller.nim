@@ -1,5 +1,6 @@
 import chronicles, uuids, times, tables, json
 import io_interface
+import app/global/app_signals
 
 import ../../../../../../app/global/global_singleton
 import ../../../../../../app_service/service/contacts/service as contact_service
@@ -482,6 +483,9 @@ proc resendChatMessage*(self: Controller, messageId: string): string =
 
 proc asyncGetMessageById*(self: Controller, messageId: string): UUID =
   return self.messageService.asyncGetMessageById(messageId)
+
+proc notifyMessageLinkTimedOut*(self: Controller) =
+  self.events.emit(SIGNAL_MESSAGE_LINK_FAILED, ActiveSectionChatArgs(sectionId: self.sectionId, chatId: self.chatId))
 
 proc parseSharedUrl*(self: Controller, url: string): UrlDataDto =
   return self.sharedUrlsService.parseSharedUrl(url)

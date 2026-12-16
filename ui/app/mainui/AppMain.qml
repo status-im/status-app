@@ -394,6 +394,11 @@ Item {
             }
         }
 
+        function onShowToastMessageLinkFailed() {
+            Global.displayToastMessage(qsTr("Couldn't open this message. It may be unavailable or you may not have access."),
+                                       "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+        }
+
         function onShowToastThreadLinkFailed() {
             Global.displayToastMessage(qsTr("Couldn't open this thread. It may be unavailable or you may not have access."),
                                        "", "warning", false, Constants.ephemeralNotificationType.danger, "")

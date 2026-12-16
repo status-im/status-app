@@ -628,6 +628,15 @@ proc connectForNotificationsOnly[T](self: Module[T]) =
   self.events.on(SIGNAL_THREAD_LINK_FAILED) do(e: Args):
     self.view.showToastThreadLinkFailed()
 
+  self.events.on(SIGNAL_MESSAGE_LINK_FAILED) do(e: Args):
+    if e of ActiveSectionChatArgs:
+      let target = ActiveSectionChatArgs(e)
+      if self.controller.getActiveSectionId() != target.sectionId or
+          target.sectionId notin self.chatSectionModules or
+          self.chatSectionModules[target.sectionId].getActiveChatId() != target.chatId:
+        return
+    self.view.showToastMessageLinkFailed()
+
   self.events.on(SIGNAL_WALLET_ACCOUNT_DELETED) do(e:Args):
     let args = AccountArgs(e)
     self.view.showToastAccountRemoved(args.account.name)
@@ -1987,14 +1996,19 @@ method activateMessageDeepLink*[T](self: Module[T], statusDeepLink: string) =
       self.communitiesModule.startPendingCommunityFetch(sectionId, channelUuid = "", messageLink = statusDeepLink)
       return
 
-  if self.getActiveSectionId() != sectionId:
-    self.setActiveSectionById(sectionId)
+    if sectionId notin self.chatSectionModules:
+      # Spectating registers the chat section synchronously via SIGNAL_COMMUNITY_SPECTATED.
+      discard self.communitiesModule.spectateCommunity(sectionId)
+
   if sectionId notin self.chatSectionModules:
     self.view.showToastLinkFailed()
     return
 
+  if self.getActiveSectionId() != sectionId:
+    self.setActiveSectionById(sectionId)
   self.view.emitNavigateToMessageDetailsSignal()
-  if not self.openSectionChatAndMessage(sectionId, data.chatId, data.messageId):
+  if not self.chatSectionModules[sectionId].openCommunityChatAndScrollToMessage(
+      data.chatId, data.messageId, fromMessageLink = data.communityId.len > 0):
     self.view.showToastLinkFailed()
 
 proc isSectionAvailable(item: SectionItem): bool =

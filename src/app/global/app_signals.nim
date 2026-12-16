@@ -5,6 +5,7 @@ import ../core/eventemitter
 export SectionType
 
 const SIGNAL_THREAD_LINK_FAILED* = "threadLinkFailed"
+const SIGNAL_MESSAGE_LINK_FAILED* = "messageLinkFailed"
 
 type
   ToggleSectionArgs* = ref object of Args
