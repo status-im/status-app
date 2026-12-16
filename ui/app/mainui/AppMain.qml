@@ -2805,7 +2805,7 @@ Item {
                     id: createChatView
 
                     property bool opened: false
-                    readonly property real defaultWidth: parent.width - Constants.chatSectionLeftColumnWidth -
+                    readonly property real defaultWidth: parent.width - personalChatLayoutLoader.leftPanelWidth -
                              anchors.rightMargin - anchors.leftMargin
                     active: appMain.rootStore.sectionsLoaded && opened
 
