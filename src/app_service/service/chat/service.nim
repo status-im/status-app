@@ -335,6 +335,7 @@ QtObject:
       tptr: asyncGetActiveChatsTask,
       vptr: cast[uint](self.vptr),
       slot: "onAsyncGetActiveChatsResponse",
+      selfChatId: singletonInstance.userProfile.getPubKey(),
     )
     self.threadpool.start(arg)
 
@@ -596,6 +597,8 @@ QtObject:
     self.events.emit(SIGNAL_CHAT_SWITCH_TO_OR_CREATE_1_1_CHAT, ChatExtArgs(chatId: chatId, ensName: ensName))
 
   proc leaveChat*(self: Service, chatId: string) =
+    if chatId == singletonInstance.userProfile.getPubKey():
+      return
     try:
       if self.chats.len == 0:
         return

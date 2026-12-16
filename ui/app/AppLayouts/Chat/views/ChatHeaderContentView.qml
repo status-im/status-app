@@ -170,6 +170,8 @@ RowLayout {
                         id: contextMenu
                         objectName: "moreOptionsContextMenu"
                         showDebugOptions: root.rootStore.isDebugEnabled
+                        isSelfChat: contextMenu.chatType === Constants.chatType.oneToOne
+                                    && contextMenu.chatId === root.rootStore.myPublicKey()
                         openHandler: function () {
                             if(!chatContentModule) {
                                 console.debug("error on open chat context menu handler - chat content module is not set")

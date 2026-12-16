@@ -32,6 +32,7 @@ StatusMenu {
     property alias deleteChatConfirmationDialog: deleteChatConfirmationDialogComponent
     property bool hideIfPermissionsNotMet: false
     property bool isThread: false
+    property bool isSelfChat: false
 
     signal displayProfilePopup(string publicKey)
     signal displayEditChannelPopup(string chatId)
@@ -149,7 +150,7 @@ StatusMenu {
     }
 
     StatusMenuSeparator {
-        visible: clearHistoryGroupMenuItem.enabled || deleteOrLeaveMenuItem.enabled
+        visible: clearHistoryGroupMenuItem.enabled || deleteOrLeaveMenuItem.enabled || clearHistoryMenuItem.enabled
     }
 
     StatusAction {
@@ -190,7 +191,7 @@ StatusMenu {
             }
         }
 
-        enabled: !root.isThread && (!root.isCommunityChat || root.amIChatAdmin)
+        enabled: !root.isThread && !root.isSelfChat && (!root.isCommunityChat || root.amIChatAdmin)
     }
 
     StatusAction {

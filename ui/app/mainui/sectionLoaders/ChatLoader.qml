@@ -1,6 +1,5 @@
 import QtQml
 import QtQuick
-import QtModelsToolkit
 import SortFilterProxyModel
 
 import StatusQ
@@ -200,7 +199,7 @@ StatusSectionLoader {
         visible: active
 
         // No chat to load: the landing page it ends on is there from the start
-        sourceComponent: d.noChats ? landingPage : messagesSkeleton
+        sourceComponent: d.showLandingPage ? landingPage : messagesSkeleton
 
         Component {
             id: messagesSkeleton
@@ -280,39 +279,37 @@ StatusSectionLoader {
         // or the swap frame stutters it.
         property bool panelSwitchOngoing: false
 
-        // Null until the section loads
-        readonly property var chats: d.chatRootStore?.communityItemsModel ?? null
-        // As remembered from the last start until the chats are loaded
-        readonly property bool noChats: d.chats ? d.chats.ModelCount.count === 0
-                                                : root.accountSettingsStore.chatListEmpty
+        readonly property var chatSection: d.chatRootStore?.chatCommunitySectionModule ?? null
+        readonly property bool chatsReady: d.chatSection?.chatsLoaded ?? false
+        readonly property bool showLandingPage: d.chatsReady ? !d.chatSection.activeItem?.id
+                                                            : root.accountSettingsStore.chatLandingPage
         property bool openedOnLandingPage: false
-        // Where the section opens is final once decided from its loaded chats
+        // Decide once the chat section has applied its initial selection.
         property bool openingSettled: false
         // A window still without a size counts as portrait, whatever the device
         readonly property bool chromeSized: sectionLayout.width > 0
 
-        onNoChatsChanged: {
-            d.rememberNoChats()
-            // As remembered: the profile's settings came after the section
-            if (!d.chats)
-                d.openOnLandingPage()
-        }
+        onShowLandingPageChanged: Qt.callLater(d.updateLandingPage)
+        onChatsReadyChanged: Qt.callLater(d.updateLandingPage)
 
         // Later, when the mode has followed the size
-        onChromeSizedChanged: Qt.callLater(d.openOnLandingPage)
+        onChromeSizedChanged: Qt.callLater(d.updateLandingPage)
 
-        function rememberNoChats() : void {
-            if (d.chats && root.accountSettingsStore.chatListEmpty !== d.noChats)
-                root.accountSettingsStore.setChatListEmpty(d.noChats)
-        }
+        function updateLandingPage() : void {
+            if (d.chatsReady && root.accountSettingsStore.chatLandingPage !== d.showLandingPage)
+                root.accountSettingsStore.setChatLandingPage(d.showLandingPage)
 
-        // Portrait with no chat to pick from the list: the section opens on the landing page
-        function openOnLandingPage() : void {
             if (d.openingSettled || !d.chromeSized)
                 return
-            d.openingSettled = !!d.chats
-            if (!root.isPortraitMode || !d.noChats)
+            d.openingSettled = d.chatsReady
+            if (!root.isPortraitMode)
                 return
+            if (!d.showLandingPage) {
+                if (d.chatsReady && d.openedOnLandingPage
+                        && sectionLayout.currentIndex === StatusSectionLayout.CentralPanel)
+                    sectionLayout.jumpToIndex(StatusSectionLayout.LeftPanel)
+                return
+            }
             if (d.openedOnLandingPage || sectionLayout.currentIndex !== StatusSectionLayout.LeftPanel)
                 return
             d.openedOnLandingPage = true
@@ -332,19 +329,12 @@ StatusSectionLoader {
             if (root.contactsStore)
                 root.supportBotChatRequested()
         }
-
-        // Remembered as empty, and chats came since
-        function leaveLandingPage() : void {
-            if (!d.noChats && d.openedOnLandingPage
-                    && sectionLayout.currentIndex === StatusSectionLayout.CentralPanel)
-                sectionLayout.jumpToIndex(StatusSectionLayout.LeftPanel)
-        }
     }
 
     Component.onCompleted: {
         Qt.callLater(() => QmlCompiler.precompile(QmlCompiler.chatUrl))
         // A later start shows the section before its chats are loaded
-        d.openOnLandingPage()
+        d.updateLandingPage()
         loadSection()
     }
 
@@ -355,10 +345,7 @@ StatusSectionLoader {
             return
         if (!d.chatRootStore)
             d.chatRootStore = chatRootStoreComp.createObject(root)
-        d.rememberNoChats()
-        // The loaded chats take over from what was remembered
-        d.leaveLandingPage()
-        d.openOnLandingPage()
+        d.updateLandingPage()
         setSource(QmlCompiler.chatUrl, {
             visible: false,
             isChatView: true,

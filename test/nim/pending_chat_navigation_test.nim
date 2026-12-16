@@ -60,6 +60,23 @@ suite "navigation during the first channel build":
     let navigation = pending.resolveInitialNavigation(["general", "privacy-news"], "also-deleted")
     check navigation.chatId == "general"
 
+  test "a default self-chat alone leaves the invite screen open":
+    var pending: ChatNavigation
+    check pending.resolveInitialNavigation(["self"], "", selfChatId = "self") == ChatNavigation()
+
+  test "fallback skips self-chat when another conversation is available":
+    var pending: ChatNavigation
+    check pending.resolveInitialNavigation(["self", "friend"], "", selfChatId = "self").chatId == "friend"
+
+  test "saved self-chat can be restored":
+    var pending: ChatNavigation
+    check pending.resolveInitialNavigation(["friend", "self"], "self", selfChatId = "self").chatId == "self"
+
+  test "an explicit self-chat link wins over the saved conversation":
+    let request = ChatNavigation(chatId: "self", messageId: "note")
+    var pending = request
+    check pending.resolveInitialNavigation(["friend", "self"], "friend", selfChatId = "self") == request
+
   test "empty community consumes the request without selecting a channel":
     var pending = ChatNavigation(chatId: "deleted", messageId: "message")
     let navigation = pending.resolveInitialNavigation([], "saved")
