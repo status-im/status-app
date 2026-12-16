@@ -120,6 +120,41 @@ Item {
             compare(createButton.enabled, true)
         }
 
+        function test_removingLastPrefilledAddressKeepsInvalidDraftVisible() {
+            const view = createTemporaryObject(componentUnderTest, root)
+            verify(!!view)
+            view.selectToken("socks", "1", Constants.TokenType.ERC721)
+            view.addAddresses([root.firstAddress])
+            waitForRendering(view)
+
+            const input = findChild(view, "airdropAddressesInput")
+            const error = findChild(view, "airdropAddressesError")
+            const removeButton = findChild(view, "airdropRemoveAddressButton")
+            const createButton = findChild(view, "createAirdropButton")
+            verify(!!input && !!error && !!removeButton && !!createButton)
+            verify(input.visible)
+
+            const incompleteAddress = root.secondAddress.slice(0, -1)
+            mouseClick(input)
+            paste(incompleteAddress)
+            verify(error.visible)
+
+            mouseClick(removeButton)
+            waitForRendering(view)
+            compare(view.selectedAddressesToAirdrop, [])
+            verify(input.visible)
+            verify(error.visible)
+            compare(input.text, incompleteAddress)
+            verify(!createButton.enabled)
+
+            mouseClick(input)
+            input.cursorPosition = input.text.length
+            keyClick(root.secondAddress.slice(-1))
+            tryCompare(input, "text", "")
+            compare(view.selectedAddressesToAirdrop, [root.secondAddress])
+            verify(createButton.enabled)
+        }
+
         function test_pastedBatchValidatesImmediatelyAndKeepsInvalidAddressEditable() {
             const view = createTemporaryObject(componentUnderTest, root)
             verify(!!view)
