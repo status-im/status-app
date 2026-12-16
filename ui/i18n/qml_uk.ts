@@ -19611,24 +19611,12 @@ This action cannot be undone.</source>
         <translation>%1 (актив спільноти) від %2 у мережі %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 від %2 до %3 у мережах %4 і %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 до %2 у мережах %3 і %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 від %2 до %3 у мережі %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 до %2 у %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 від %2 у мережах %3 і %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

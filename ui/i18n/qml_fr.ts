@@ -19516,24 +19516,12 @@ Vos droits d’administration et de propriété sur %1 ont été transférés au
         <translation>%1 (actif de communauté) de %2 sur %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 de %2 à %3 sur %4 et %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 à %2 sur %3 et %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 de %2 à %3 sur %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 à %2 sur %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 de %2 sur %3 et %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

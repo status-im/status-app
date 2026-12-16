@@ -19525,24 +19525,12 @@ Esta acción no se puede deshacer.</translation>
         <translation>%1 (activo de comunidad) de %2 en %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 de %2 a %3 en %4 y %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 a %2 en %3 y %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 de %2 a %3 en %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 a %2 en %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 de %2 en %3 y %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

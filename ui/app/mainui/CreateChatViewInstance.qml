@@ -14,7 +14,7 @@ CreateChatView {
     required property real defaultWidth
     required property real maxWidth
 
-    width: Math.min(Math.max(implicitWidth, root.defaultWidth), root.maxWidth)
+    width: Math.min(root.defaultWidth, root.maxWidth)
     allContactsModel: root.chatContactsStore?.contactsModel ?? null
 
     rootStore: ChatStores.RootStore {

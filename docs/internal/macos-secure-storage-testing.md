@@ -87,7 +87,8 @@ make run-macos-signed          # launches WITHOUT rebuilding (ARGS=... works as 
 ```
 
 After any rebuild, repeat the sign + `run-macos-signed` pair (`run-macos-signed`
-refuses to start while the binary is still a symlink, i.e. unsigned).
+refuses to start while the binary is still a symlink, i.e. not signed
+with a team identity).
 
 Dev builds derive their data dir from the executable location (`<repo>/Status/` for
 `make run`); since the signed bundle holds a copy of the binary, `run-macos-signed`

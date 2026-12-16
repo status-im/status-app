@@ -19502,23 +19502,11 @@ This action cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -1133,6 +1133,8 @@ run-linux-gdb: nim_status_client
 	LD_LIBRARY_PATH="$(QT_LIBDIR)":"$(NIMSDS_LIBDIR)":"$(STATUSGO_LIBDIR)":"$(STATUSKEYCARD_QT_LIBDIR)":"$(STATUSQ_LIB_PATH)":"$(EXTRA_LIBS_PATH)":"$(LD_LIBRARY_PATH)" \
 	gdb -ex=r ./bin/nim_status_client $(ARGS)
 
+LSREGISTER := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
 run-macos: nim_status_client
 	mkdir -p bin/StatusDev.app/Contents/{MacOS,Resources}
 	cp Info.dev.plist bin/StatusDev.app/Contents/Info.plist
@@ -1145,6 +1147,11 @@ run-macos: nim_status_client
 	[ "$(MONITORING)" = "false" ] || cp -R monitoring bin/StatusDev.app/Contents/monitoring
 	cd bin/StatusDev.app/Contents/MacOS && \
 		ln -fs ../../../nim_status_client ./
+	# macOS refuses notifications unless the signing identifier matches the bundle id and the bundle is registered.
+	# codesign refuses the custom icon left on the binary by the previous run.
+	xattr -cr bin/nim_status_client
+	codesign --force --sign - --identifier "$$(plutil -extract CFBundleIdentifier raw Info.dev.plist)" bin/nim_status_client
+	$(LSREGISTER) -f bin/StatusDev.app || echo "Warning: could not register bin/StatusDev.app, notifications may not work" >&2
 	fileicon set bin/nim_status_client status-dev.icns
 	echo -e "\033[92mRunning:\033[39m bin/StatusDev.app/Contents/MacOS/nim_status_client"
 	DYLD_LIBRARY_PATH="$(STATUSGO_LIBDIR)":"$(STATUSKEYCARD_QT_LIBDIR)":"$(STATUSQ_LIB_PATH)":"$(EXTRA_LIBS_PATH)":"$(DYLD_LIBRARY_PATH)" \
@@ -1153,7 +1160,7 @@ run-macos: nim_status_client
 # Launches an already built AND signed dev bundle without rebuilding or recreating the bundle symlink (check docs/internal/macos-secure-storage-testing.md).
 run-macos-signed:
 	@[ ! -L bin/StatusDev.app/Contents/MacOS/nim_status_client ] || \
-		{ echo "bin/StatusDev.app is unsigned (binary is still a symlink) — run 'make run' once, quit, then scripts/sign-macos-dev.sh"; exit 1; }
+		{ echo "bin/StatusDev.app is not signed with a team identity (binary is still a symlink) — run 'make run' once, quit, then scripts/sign-macos-dev.sh"; exit 1; }
 	echo -e "\033[92mRunning:\033[39m bin/StatusDev.app/Contents/MacOS/nim_status_client (signed)"
 	# The signed bundle holds a COPY of the binary, and dev builds derive their data dir
 	# from the executable location — pin it to the same repo-root Status/ that a plain
