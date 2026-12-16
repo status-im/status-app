@@ -60,8 +60,17 @@ if ($LASTEXITCODE -ne 0) {
 
 Push-Location $WorkDir
 try {
-    wsl.exe -d $Distro -- bash ./install.sh
-    if ($LASTEXITCODE -ne 0) { Fail 'cannot install the node in WSL' }
+    $installOutput = wsl.exe -d $Distro -- bash ./install.sh 2>&1
+    $installExitCode = $LASTEXITCODE
+    foreach ($line in $installOutput) {
+        $message = $line.ToString() -replace "`0", ''
+        if ($line -is [System.Management.Automation.ErrorRecord]) {
+            [Console]::Error.WriteLine("waku fleet: WSL stderr: $message")
+        } else {
+            Write-Output $message
+        }
+    }
+    if ($installExitCode -ne 0) { Fail "cannot install the node in WSL (wsl.exe exit code $installExitCode)" }
 } finally {
     Pop-Location
 }
