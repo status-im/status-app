@@ -1584,6 +1584,14 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
         <translation>Les frais de réseau ont changé</translation>
     </message>
     <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Nothing was sent. Review the transaction again.</source>
         <translation>Rien n&apos;a été envoyé. Vérifiez à nouveau la transaction.</translation>
     </message>

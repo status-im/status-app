@@ -840,7 +840,7 @@ SimpleSendModal {
                 }
 
                 if (selectedFeeMode === Constants.FeePriorityModeType.Custom) {
-                    sendHandler.transactionStoreNew.setCustomTxDetails(customNonce,
+                    sendHandler.transactionStoreNew.setCustomTxDetails(!!customNonce ? parseInt(customNonce) : -1,
                                                                 customGasAmount,
                                                                 gasPrice,
                                                                 maxFeesPerGas,

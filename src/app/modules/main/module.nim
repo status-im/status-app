@@ -472,8 +472,8 @@ proc sendNotification[T](self: Module[T], status: string, sendDetails: SendDetai
       communityMasterTokenName = ""
       communityDeployedTokenName = ""
 
-    # keep the review marker; the toast says the fees changed
-    error = sendDetails.errorResponse.errorForView()
+    # keep the review marker; the toast says why nothing was sent
+    error = sendDetails.errorResponse.errorForToast()
 
     if not sentTransaction.isNil and sentTransaction.hash.len > 0:
       txTo = sentTransaction.toAddress

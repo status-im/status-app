@@ -28,6 +28,10 @@ QtObject:
   proc onSigningResult*(self: View, signature: string) {.slot.} =
     self.communityTokensModule.onSigningResult(signature)
 
+  proc routeReviewRequired*(self: View, uuid: string) {.signal.}
+  proc emitRouteReviewRequired*(self: View, uuid: string) =
+    self.routeReviewRequired(uuid)
+
   proc transactionError*(self: View, error: string) {.signal.}
   proc emitTransactionError*(self: View, error: string) =
     self.transactionError(error)

@@ -291,6 +291,19 @@ Item {
             verify(!signButton().interactive)
         }
 
+        function test_onlyAnEditedNonceIsSent_data() {
+            return [
+                { tag: "not edited", edits: {}, nonce: -1 },
+                { tag: "only the fee edited", edits: { customBaseFeeOrGasPriceInput: "1" }, nonce: -1 },
+                { tag: "edited", edits: { customNonceInput: "177" }, nonce: 177 },
+            ]
+        }
+
+        function test_onlyAnEditedNonceIsSent(data) {
+            openReview()
+            compare(confirmCustomSettings(data.edits).nonce, data.nonce)
+        }
+
         function test_openReviewFollowsANewRoute() {
             openReview()
             const oldUuid = store.uuid

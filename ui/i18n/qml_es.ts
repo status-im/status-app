@@ -1584,6 +1584,14 @@ de &quot;%1&quot; a &quot;%2&quot;</translation>
         <translation>Las comisiones de red han cambiado</translation>
     </message>
     <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Nothing was sent. Review the transaction again.</source>
         <translation>No se envió nada. Revisa la transacción de nuevo.</translation>
     </message>
