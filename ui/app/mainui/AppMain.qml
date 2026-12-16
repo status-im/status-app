@@ -1241,12 +1241,12 @@ Item {
                     !d.isBrowserEnabled ||
                     !appMain.rootStore.thirdpartyServicesEnabled) {
                 Qt.openUrlExternally(link)
-                Global.linkOpenedExternally(link)
+                Global.linkOpenedExternally(link, false)
                 return
             }
             globalConns.onAppSectionBySectionTypeChanged(Constants.appSection.browser)
             Qt.callLater(() => browserLayoutContainer.openUrlInNewTab(link))
-            Global.linkOpenedExternally(link)
+            Global.linkOpenedExternally(link, true)
         }
 
         // External intake, browser-tab route: the OS handed us this URL explicitly

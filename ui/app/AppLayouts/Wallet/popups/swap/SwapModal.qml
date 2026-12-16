@@ -36,6 +36,9 @@ StatusDialog {
     /** input property to indicate if the user can select the route (best return / fastest / cheapest), Li.Fi supports this **/
     required property bool routeOrderEnabled
 
+    /** ms after which a pending approval counts as slow **/
+    property int approvalSlowInterval: 60 * 1000
+
     /** recipient source models for the "Send to" (receive) account selector **/
     property var savedAddressesModel
     property var recentRecipientsModel
@@ -168,6 +171,16 @@ StatusDialog {
 
         readonly property string nativeTokenSymbol: Utils.getNativeTokenSymbol(root.swapInputParamsForm.selectedNetworkChainId)
 
+        readonly property string pendingApprovalTxHash: root.swapAdaptor.pendingApprovalTxHash
+        property bool approvalSlow: false
+        onPendingApprovalTxHashChanged: {
+            d.approvalSlow = false
+            if (!!d.pendingApprovalTxHash)
+                approvalSlowTimer.restart()
+            else
+                approvalSlowTimer.stop()
+        }
+
         readonly property int effectiveToChainId: root.swapInputParamsForm.toNetworkChainId !== -1
                                                   ? root.swapInputParamsForm.toNetworkChainId
                                                   : root.swapInputParamsForm.selectedNetworkChainId
@@ -238,6 +251,13 @@ StatusDialog {
         }
     }
 
+    Timer {
+        id: approvalSlowTimer
+        objectName: "approvalSlowTimer"
+        interval: root.approvalSlowInterval
+        onTriggered: d.approvalSlow = true
+    }
+
     ModelEntry {
         id: selectedAccountEntry
         sourceModel: d.accountsSelectorAdaptor.processedWalletAccounts
@@ -275,7 +295,10 @@ StatusDialog {
 
     Connections {
         target: Global
-        function onLinkOpenedExternally(link) {
+        function onLinkOpenedExternally(link, inStatus) {
+            // closing would forget the pending approval
+            if (!inStatus && !!d.pendingApprovalTxHash)
+                return
             if (!!d.activeChildPopup)
                 d.activeChildPopup.close()
             root.close()
@@ -290,6 +313,11 @@ StatusDialog {
         // kept open until then, so a refused build can fetch the route again
         function onSwapTxFinished() {
             root.close()
+        }
+        // or the amount gets the focus back later, and the keyboard reopens on mobile
+        function onTxPendingChanged() {
+            if (root.swapAdaptor.txPending)
+                contentLayout.forceActiveFocus()
         }
     }
 
@@ -401,6 +429,8 @@ StatusDialog {
         Keys.onPressed: event => d.handleBackKey(event)
 
         ColumnLayout {
+            id: contentLayout
+
             anchors.left: parent.left
             anchors.right: parent.right
             spacing: Theme.padding
@@ -434,6 +464,8 @@ StatusDialog {
                 Layout.fillWidth: true
                 Layout.margins: d.panelMargin
                 Layout.preferredHeight: payPanel.height + receivePanel.height + Theme.halfPadding
+                // an edit would forget the pending transaction
+                enabled: !root.swapAdaptor.txPending
 
                 SwapInputPanel {
                     id: payPanel
@@ -593,6 +625,21 @@ StatusDialog {
                                 Utils.getNativeTokenGroupKey(root.swapInputParamsForm.selectedNetworkChainId)
                     Global.openBuyCryptoModalRequested(d.buyFormData)
                 }
+            }
+
+            StatusWarningBox {
+                objectName: "slowApprovalWarning"
+                visible: d.approvalSlow
+                Layout.fillWidth: true
+                Layout.leftMargin: d.panelMargin
+                Layout.rightMargin: d.panelMargin
+                padding: Theme.halfPadding
+                icon: "warning"
+                iconColor: Theme.palette.warningColor1
+                iconAlignment: Qt.AlignVCenter
+                borderColor: StatusColors.transparent
+                textSize: Theme.additionalTextSize
+                text: qsTr("Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it's confirmed in History")
             }
 
             Control {
@@ -765,6 +812,7 @@ StatusDialog {
                             text: "%1%".arg(LocaleUtils.numberToLocaleString(root.swapInputParamsForm.selectedSlippage))
                             textColor: Theme.palette.directColor1
                             hoverColor: StatusColors.transparent
+                            enabled: !root.swapAdaptor.txPending
                             onClicked: swapSlippagePopupComponent.createObject(root).open()
                         }
                     }
@@ -813,6 +861,7 @@ StatusDialog {
                                     id: routeOrderMouseArea
                                     objectName: "routeOrderMouseArea"
                                     anchors.fill: parent
+                                    enabled: !root.swapAdaptor.txPending
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: swapRoutePopupComponent.createObject(root).open()
@@ -912,7 +961,7 @@ StatusDialog {
                             id: amountSlider
                             objectName: "amountSlider"
                             Layout.fillWidth: true
-                            enabled: payPanel.maxCryptoBalance > 0
+                            enabled: payPanel.maxCryptoBalance > 0 && !root.swapAdaptor.txPending
                             from: 0
                             to: payPanel.maxSafeCryptoValue
                             stepSize: payPanel.maxSafeCryptoValue > 0
@@ -1005,7 +1054,8 @@ StatusDialog {
                             type: StatusBaseButton.Type.Normal
                             enabled: (swapFooter.hasProposal || root.swapAdaptor.swapOutputData.hasError)
                                      && !swapFooter.loading
-                                     && !root.swapAdaptor.txPending
+                                     // an approval replaced elsewhere never completes
+                                     && (!root.swapAdaptor.txPending || d.approvalSlow)
                             onClicked: swapFooter.refresh()
                         }
                     }

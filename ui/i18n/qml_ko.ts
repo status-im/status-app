@@ -18007,6 +18007,10 @@ to load</source>
         <translation>%1 추가</translation>
     </message>
     <message>
+        <source>Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it&apos;s confirmed in History</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1s</source>
         <comment>short for seconds</comment>
         <translation>%1초</translation>
