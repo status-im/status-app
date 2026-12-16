@@ -95,6 +95,34 @@ Control {
        in-chat usage keeps the default (false) and with it the 200px cap. */
     property bool fillAvailableHeight: false
 
+    /* When true the input has a handle on top that expands it to
+       `maximumInputHeight` or minimizes it to a single line of text, whatever
+       the text is. Until the handle is used the input is as tall as its text,
+       up to `maximumInputHeight`, which replaces the fixed caps of the text
+       area (200px, `editInputMaxLines`). */
+    property bool expandable: false
+    readonly property bool expanded: d.sizeMode === StatusChatInput.SizeMode.Expanded
+    readonly property bool minimized: d.sizeMode === StatusChatInput.SizeMode.Minimized
+
+    enum SizeMode {
+        Minimized,
+        FitText,
+        Expanded
+    }
+
+    /* The height limit of the whole `expandable` input, with the reply, the
+       previews and the toolbar: half of the window's part not covered by the
+       on-screen keyboard, so that the chat behind can still be read. Only when
+       the text area would get too small the input grows beyond it. */
+    property real maximumInputHeight: {
+        const windowHeight = root.Window.height
+        const coveredHeight = root.Overlay.overlay?.SafeArea.margins.bottom ?? 0
+        return Math.max(0, windowHeight - coveredHeight) / 2
+    }
+
+    // How tall the mention and emoji suggestions, shown above the input, may be
+    property real maximumSuggestionsHeight: 400
+
     property alias textInput: messageInputField
     property alias spellCheckEnabled: messageInputField.spellCheckEnabled
     property alias spellCheckLanguages: messageInputField.spellCheckLanguages
@@ -169,6 +197,7 @@ Control {
 
         clear()
         hideExtendedArea()
+        collapse()
     }
 
     function setText(text) {
@@ -180,8 +209,122 @@ Control {
         textInput.clear()
     }
 
+    // Back to the height of the text, at once. For the host to call when the
+    // input gets another content, e.g. after sending or on a chat switch.
+    function collapse() {
+        d.animateExpansion = false
+        d.sizeMode = StatusChatInput.SizeMode.FitText
+        d.dragging = false
+        d.animateExpansion = true
+    }
+
+    onIsEditChanged: root.collapse()
+    onExpandableChanged: root.collapse()
+
     QtObject {
         id: d
+
+        // ---- Expanding and minimizing ----
+
+        property int sizeMode: StatusChatInput.SizeMode.FitText
+        property bool dragging: false
+        property bool animateExpansion: true
+        property real dragStartHeight: 0
+        property real dragHeight: 0
+
+        // -1 - minimized, 0 - as tall as the text, 1 - expanded; in between
+        // while dragging or animating. Not a height, so all three can move
+        // meanwhile, e.g. with the keyboard.
+        property real expansion: {
+            if (d.dragging)
+                return d.expansionAt(d.dragHeight)
+            switch (d.sizeMode) {
+            case StatusChatInput.SizeMode.Minimized: return -1
+            case StatusChatInput.SizeMode.Expanded: return 1
+            default: return 0
+            }
+        }
+        Behavior on expansion {
+            enabled: d.animateExpansion && !d.dragging
+            NumberAnimation {
+                duration: ThemeUtils.AnimationDuration.Fast
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        // With the text area as tall as its text
+        readonly property real fullHeight: root.implicitContentHeight + root.topPadding + root.bottomPadding
+        readonly property real fullTextHeight: inputScrollView.Layout.preferredHeight
+        readonly property real minimumTextHeight: Math.min(d.fullTextHeight,
+                                                           inputScrollView.oneLineHeight)
+        readonly property real otherRowsHeight: d.fullHeight - d.fullTextHeight
+
+        readonly property real minimumHeight: d.otherRowsHeight + d.minimumTextHeight
+        readonly property real heightLimit: Math.max(root.maximumInputHeight,
+                                                     d.otherRowsHeight + Math.min(d.fullTextHeight,
+                                                                                  inputScrollView.twoLinesHeight))
+        readonly property real fitTextHeight: Math.min(d.fullHeight, d.heightLimit)
+
+        readonly property real expandRange: d.heightLimit - d.fitTextHeight
+        readonly property real minimizeRange: d.fitTextHeight - d.minimumHeight
+        readonly property real currentHeight: d.fitTextHeight
+                                              + d.expansion * (d.expansion > 0 ? d.expandRange
+                                                                               : d.minimizeRange)
+
+        // Less than a line is not worth expanding
+        readonly property bool canExpand: d.expandRange >= inputScrollView.lineHeight
+        // Depends on the text only, not on the limit: a keyboard that leaves
+        // little space for a while must not change the mode.
+        readonly property bool canMinimize: d.fullTextHeight > d.minimumTextHeight
+        // Once the text fits in a line, the input grows with it again
+        onCanMinimizeChanged: {
+            if (!d.canMinimize && d.sizeMode === StatusChatInput.SizeMode.Minimized)
+                d.sizeMode = StatusChatInput.SizeMode.FitText
+        }
+
+        readonly property bool atMaximum: root.expanded || (!root.minimized && !d.canExpand)
+
+        function expansionAt(height) {
+            const distance = height - d.fitTextHeight
+            const range = distance > 0 ? d.expandRange : d.minimizeRange
+            return range > 0 ? Math.max(-1, Math.min(1, distance / range)) : 0
+        }
+
+        function toggleExpanded() {
+            if (d.atMaximum)
+                d.sizeMode = d.canMinimize ? StatusChatInput.SizeMode.Minimized
+                                           : StatusChatInput.SizeMode.FitText
+            else
+                d.sizeMode = d.canExpand ? StatusChatInput.SizeMode.Expanded
+                                         : StatusChatInput.SizeMode.FitText
+        }
+
+        function startDrag() {
+            d.dragStartHeight = d.currentHeight
+            d.dragHeight = d.currentHeight
+            d.dragging = true
+        }
+
+        function drag(offset) {
+            if (d.dragging)
+                d.dragHeight = d.dragStartHeight + offset
+        }
+
+        // Snaps to the closest of the three heights
+        function finishDrag() {
+            if (!d.dragging)
+                return
+
+            let mode = StatusChatInput.SizeMode.FitText
+            const distance = d.dragHeight - d.fitTextHeight
+            if (d.canExpand && distance >= d.expandRange / 2)
+                mode = StatusChatInput.SizeMode.Expanded
+            else if (d.canMinimize && distance < 0 && -distance >= d.minimizeRange / 2)
+                mode = StatusChatInput.SizeMode.Minimized
+
+            d.sizeMode = mode
+            d.dragging = false
+        }
 
         // The length the message is sent with, as the send checks it against
         // messageLimit: mentions and inline links go out as their public keys
@@ -634,6 +777,7 @@ Control {
         id: emojiSuggestions
 
         width: root.width
+        maximumHeight: Math.min(400, root.maximumSuggestionsHeight)
 
         onClicked: index => {
             InputMethod.commit()
@@ -694,7 +838,7 @@ Control {
 
         y: -height - root.Theme.smallPadding
         width: root.width
-        height: Math.min(400, implicitHeight)
+        height: Math.min(400, root.maximumSuggestionsHeight, implicitHeight)
         z: parent.z + 100
 
         // Visible while loading (skeleton) or with actual matches, never
@@ -782,7 +926,8 @@ Control {
             anchors.leftMargin: -border.width * 2
             anchors.rightMargin: -border.width * 2
             anchors.bottomMargin: -border.width * 2
-            visible: !root.isEdit
+            // The handle needs the edge it belongs to
+            visible: !root.isEdit || root.expandable
             border.color: Theme.palette.separator
             border.width: 1
             color: StatusColors.transparent
@@ -791,11 +936,36 @@ Control {
         }
     }
 
+    // Less than the content asks for when the text doesn't fit: the text area,
+    // the only one filling the height, takes what the other rows leave.
+    implicitHeight: {
+        if (!root.expandable)
+            return Math.max(root.implicitBackgroundHeight + root.topInset + root.bottomInset,
+                            d.fullHeight)
+        return Math.round(d.currentHeight)
+    }
+
     contentItem: ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: root.fillAvailableHeight
+            Layout.fillHeight: root.fillAvailableHeight || root.expandable
             spacing: 0
+
+            StatusChatInputHandle {
+                id: expandHandle
+                objectName: "statusChatInputHandle"
+
+                Layout.fillWidth: true
+                visible: root.expandable
+                enabled: !messageInputField.readOnly
+                expanded: d.atMaximum
+
+                onToggleRequested: d.toggleExpanded()
+                onDragStarted: d.startDrag()
+                onDragged: offset => d.drag(offset)
+                onDragFinished: d.finishDrag()
+                onDragCanceled: d.dragging = false
+            }
 
             StatusChatInputReplyPanel {
                 id: replyPanel
@@ -803,6 +973,7 @@ Control {
                 Layout.fillWidth: true
 
                 padding: Theme.padding
+                topPadding: root.expandable ? 0 : Theme.padding
                 bottomPadding: 0
 
                 visible: root.isReply
@@ -821,6 +992,8 @@ Control {
             ColumnLayout {
                 id: validators
                 z: 1
+
+                Layout.fillHeight: false
 
                 StatusChatImageExtensionValidator {
                     id: imageExtValidator
@@ -853,16 +1026,17 @@ Control {
             ColumnLayout {
                 id: inputLayout
 
-                Layout.fillHeight: root.fillAvailableHeight
+                Layout.fillHeight: root.fillAvailableHeight || root.expandable
 
                 RowLayout {
                     id: editModeTag
                     objectName: "statusChatInputEditModeTag"
 
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     Layout.leftMargin: Theme.padding
                     Layout.rightMargin: Theme.padding
-                    Layout.topMargin: Theme.halfPadding
+                    Layout.topMargin: root.expandable ? 0 : Theme.halfPadding
 
                     spacing: Theme.halfPadding
                     visible: root.isEdit
@@ -997,12 +1171,48 @@ Control {
                                   + messageInputField.topPadding
                                   + messageInputField.bottomPadding)
 
+                    readonly property real lineHeight: messageInputField.cursorRectangle.height
+                    readonly property real oneLineHeight: Math.ceil(lineHeight
+                                                                    + flickable.topMargin
+                                                                    + flickable.bottomMargin)
+                    readonly property real twoLinesHeight: Math.ceil(oneLineHeight + lineHeight)
+
+                    // Nothing but the handle above the text: it takes a part
+                    // of the text's margin instead of pushing the text down.
+                    readonly property bool belowHandle: root.expandable && !root.isEdit
+                                                        && !root.isReply && !linkPreviewArea.visible
+
+                    // A caret that was visible stays visible when the area
+                    // shrinks. The height of the flickable, as the scroll
+                    // position is computed for it and it is updated last.
+                    Connections {
+                        id: caretKeeper
+
+                        property real previousHeight: 0
+
+                        target: inputScrollView.flickable
+                        enabled: root.expandable
+
+                        function onHeightChanged() {
+                            const flickable = inputScrollView.flickable
+                            const caret = messageInputField.cursorRectangle
+                            const wasVisible = caret.y + caret.height > flickable.contentY
+                                             && caret.y < flickable.contentY + caretKeeper.previousHeight
+                            caretKeeper.previousHeight = flickable.height
+                            if (wasVisible)
+                                messageInputField.ensureCaretVisible()
+                        }
+                    }
+
                     Layout.preferredHeight: messageInputField.implicitHeight
                                             + flickable.topMargin
                                             + flickable.bottomMargin
                     Layout.fillWidth: true
-                    Layout.fillHeight: root.fillAvailableHeight
+                    Layout.fillHeight: root.fillAvailableHeight || root.expandable
+                    Layout.minimumHeight: root.expandable ? d.minimumTextHeight : 0
                     Layout.maximumHeight: {
+                        if (root.expandable)
+                            return Number.POSITIVE_INFINITY
                         if (root.isEdit)
                             return editMaxHeight
                         if (root.fillAvailableHeight)
@@ -1016,7 +1226,9 @@ Control {
                     padding: 0
                     contentWidth: availableWidth
 
-                    flickable.topMargin: threadNameInput.visible ? 0 : messageInputField.effectiveTextMargin
+                    flickable.topMargin: threadNameInput.visible ? 0
+                                                                 : messageInputField.effectiveTextMargin
+                                                                   - (belowHandle ? expandHandle.height : 0)
                     flickable.bottomMargin: messageInputField.effectiveTextMargin - Theme.padding
 
                     ChatTextArea {
@@ -1048,7 +1260,9 @@ Control {
                         topPadding: 0
                         bottomPadding: 0
 
-                        onCursorPositionChanged: {
+                        onCursorPositionChanged: ensureCaretVisible()
+
+                        function ensureCaretVisible() {
                             const topMargin = inputScrollView.flickable.topMargin
                             const bottomMargin = inputScrollView.flickable.bottomMargin
 

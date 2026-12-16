@@ -192,6 +192,17 @@ Item {
             compareSend(spy, "First reply", "Custom title")
         }
 
+        function test_expandedInputStaysExpandedWhilePending() {
+            const panel = makePanel({initialText: "First reply"})
+            const collapsed = panel.chatInput.height
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryVerify(() => panel.chatInput.height > collapsed)
+            panel.pending = true
+            verify(panel.chatInput.expanded)
+            panel.pending = false
+            verify(panel.chatInput.expanded)
+        }
+
         function test_errorKeepsDraftAndAllowsRetry() {
             const panel = makePanel({initialText: "Retained reply", initialThreadName: "Retained title"})
             const spy = createTemporaryObject(spyComponent, root, {target: panel})

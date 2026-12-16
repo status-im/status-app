@@ -27,6 +27,7 @@ Popup {
     property int imageHeight: 22
     property string title
     property bool showSearchBox: false
+    property real maximumHeight: 400
 
     function openPopup(listParam) {
         modelList = listParam
@@ -54,7 +55,7 @@ Popup {
             possibleHeight += searchBox.height + Theme.smallPadding
         }
 
-        return Math.min(400, possibleHeight)
+        return Math.min(popup.maximumHeight, possibleHeight)
     }
     y: -height
     background: StatusBackgroundPanel {

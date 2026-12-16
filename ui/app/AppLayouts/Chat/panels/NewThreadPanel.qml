@@ -126,6 +126,8 @@ ColumnLayout {
         id: input
         objectName: "newThreadChatInput"
         Layout.fillWidth: true
+        expandable: true
+        maximumSuggestionsHeight: root.height - input.height - Theme.padding
         // Laid out like the chat column's input.
         Theme.padding: Theme.defaultPadding
         threadsEnabled: true

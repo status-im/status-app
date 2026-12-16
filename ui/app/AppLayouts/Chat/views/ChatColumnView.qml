@@ -467,6 +467,7 @@ Item {
                 return
 
             d.shownChatContentModule = d.activeChatContentModule
+            chatInput.collapse()
 
             if (!d.activeChatContentModule) {
                 chatInput.isEdit = false
@@ -762,6 +763,9 @@ Item {
                     width: parent.width
                     visible: !!d.activeChatContentModule
 
+                    expandable: true
+                    maximumSuggestionsHeight: root.height - chatInput.height - Theme.padding
+
                     Theme.padding: Theme.defaultPadding
 
                     property string replyMessageId
@@ -893,6 +897,7 @@ Item {
                             Global.playSendMessageSound()
 
                             chatInput.setText("")
+                            chatInput.collapse()
                             d.activeChatContentModule.inputAreaModule.removeAllPaymentRequestPreviewData()
                         }
                     }
