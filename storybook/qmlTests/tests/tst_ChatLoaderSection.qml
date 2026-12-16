@@ -186,6 +186,7 @@ Item {
 
         property var model: chatsModel
         property var activeItem: ({ id: "" })
+        property bool chatsLoaded: false
         property bool amIMember: true
         property bool requiresTokenPermissionToJoin: false
         property bool isWaitingOnNewCommunityOwnerToConfirmRequestToRejoin: false
@@ -352,6 +353,8 @@ Item {
             d.buildChats(300)
             d.buildMessages(150)
             d.setActiveChat("chat-0")
+            sectionModuleMock.chatsLoaded = true
+            accountSettingsStoreMock.chatLandingPage = false
         }
 
         function cleanup() {
@@ -369,7 +372,8 @@ Item {
             root.chromeSized = true
             root.sessionStores = true
             accountSettingsStoreMock.showUsersList = false
-            accountSettingsStoreMock.chatListEmpty = false
+            sectionModuleMock.chatsLoaded = false
+            appRootStoreMock.navToMsgDetails = false
         }
 
         // The chrome is up, as in the app, before the section loads
@@ -386,12 +390,14 @@ Item {
             return layout
         }
 
-        function test_portraitWithoutChatsStartsOnTheLandingPage() {
-            d.buildChats(0)
+        function test_portraitWithOnlyUnselectedSelfChatStartsOnTheLandingPage() {
+            d.buildChats(1)
+            chatsModel.setProperty(0, "itemId", "0xdeadbeef")
             d.setActiveChat("")
             // A new profile's default
+            accountSettingsStoreMock.chatLandingPage = true
             accountSettingsStoreMock.showUsersList = true
-            const layout = makePortraitChrome()
+            const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
             const loader = harness.item
             const view = findChild(layout, "portraitLoader").item.contentItem
             const positions = []
@@ -432,7 +438,7 @@ Item {
             compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
             compare(layout.showRightPanel, false)
             compare(accountSettingsStoreMock.showUsersList, false)
-            compare(accountSettingsStoreMock.chatListEmpty, true)
+            compare(accountSettingsStoreMock.chatLandingPage, true)
             const landingPageX = view.currentItem.x
             verify(landingPageX > 0)
             verify(positions.every(x => x === 0 || x === landingPageX),
@@ -450,14 +456,14 @@ Item {
             tryCompare(loader, "status", Loader.Ready, 60000)
             wait(500)
             compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
-            compare(accountSettingsStoreMock.chatListEmpty, false)
+            compare(accountSettingsStoreMock.chatLandingPage, false)
         }
 
         // A later start shows the section before its chats are loaded
         function test_portraitOpensOnTheLandingPageRememberedFromTheLastStart() {
             d.buildChats(0)
             d.setActiveChat("")
-            accountSettingsStoreMock.chatListEmpty = true
+            accountSettingsStoreMock.chatLandingPage = true
             const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
             const loader = harness.item
             verify(!!findChild(findChild(loader, "centerPanelSkeleton"), "emptyChatPanelImage"))
@@ -466,7 +472,7 @@ Item {
             tryCompare(loader, "status", Loader.Ready, 60000)
             wait(500)
             compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
-            compare(accountSettingsStoreMock.chatListEmpty, true)
+            compare(accountSettingsStoreMock.chatLandingPage, true)
         }
 
         function test_portraitOpensOnTheLandingPageWhenTheProfilesSettingsComeLater() {
@@ -474,18 +480,18 @@ Item {
             d.setActiveChat("")
             const layout = makePortraitChrome()
 
-            accountSettingsStoreMock.chatListEmpty = true
-            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            accountSettingsStoreMock.chatLandingPage = true
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
         }
 
         function test_portraitGoesToTheListWhenChatsCameSinceTheLastStart() {
-            accountSettingsStoreMock.chatListEmpty = true
+            accountSettingsStoreMock.chatLandingPage = true
             const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
             const loader = harness.item
 
             root.sectionActive = true
-            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
-            compare(accountSettingsStoreMock.chatListEmpty, false)
+            tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+            tryCompare(accountSettingsStoreMock, "chatLandingPage", false)
 
             tryCompare(loader, "status", Loader.Ready, 60000)
             wait(500)
@@ -496,7 +502,7 @@ Item {
         function test_portraitLeavesTheListAloneOnceTheUserWentBackToIt() {
             d.buildChats(0)
             d.setActiveChat("")
-            accountSettingsStoreMock.chatListEmpty = true
+            accountSettingsStoreMock.chatLandingPage = true
             const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
             layout.setCurrentIndex(StatusSectionLayout.LeftPanel)
 
@@ -508,7 +514,7 @@ Item {
         function test_portraitOpensOnTheLandingPageOnceTheChromeHasASize() {
             d.buildChats(0)
             d.setActiveChat("")
-            accountSettingsStoreMock.chatListEmpty = true
+            accountSettingsStoreMock.chatLandingPage = true
             root.chromeSized = false
             const layout = makePortraitChrome()
             const view = findChild(layout, "portraitLoader").item.contentItem
@@ -529,7 +535,7 @@ Item {
         function test_landscapeBuiltWithoutASizeKeepsTheMembersListFlag() {
             d.buildChats(0)
             d.setActiveChat("")
-            accountSettingsStoreMock.chatListEmpty = true
+            accountSettingsStoreMock.chatLandingPage = true
             accountSettingsStoreMock.showUsersList = true
             root.chromeSized = false
             root.portraitMode = true
@@ -594,13 +600,33 @@ Item {
             tryCompare(loader, "status", Loader.Ready, 60000)
             wait(500)
             compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
-            compare(accountSettingsStoreMock.chatListEmpty, false)
+            compare(accountSettingsStoreMock.chatLandingPage, false)
+        }
+
+        function test_portraitKeepsExplicitChatWhenChatsBecomeReady() {
+            d.setActiveChat("")
+            sectionModuleMock.chatsLoaded = false
+            accountSettingsStoreMock.chatLandingPage = true
+            const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
+            const loader = harness.item
+
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            d.setActiveChat("chat-1")
+            // The view can consume the request before the backend marks the model ready.
+            tryCompare(appRootStoreMock, "navToMsgDetails", false)
+            sectionModuleMock.chatsLoaded = true
+
+            tryCompare(accountSettingsStoreMock, "chatLandingPage", false)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            tryCompare(loader, "messengerChatVisible", true, 60000)
         }
 
         // The stand-ins are up before the session's stores
         function test_standInsAskToShareTheProfileWithoutTheContactsStore() {
             root.sessionStores = false
-            accountSettingsStoreMock.chatListEmpty = true
+            accountSettingsStoreMock.chatLandingPage = true
             makePortraitChrome(StatusSectionLayout.CentralPanel)
             const loader = harness.item
             shareOwnProfileSpy.target = loader
@@ -613,7 +639,7 @@ Item {
 
         function test_standInHoldsTheSupportBotChatUntilTheContactsStoreIsThere() {
             root.sessionStores = false
-            accountSettingsStoreMock.chatListEmpty = true
+            accountSettingsStoreMock.chatLandingPage = true
             makePortraitChrome(StatusSectionLayout.CentralPanel)
             const loader = harness.item
             supportBotChatSpy.target = loader

@@ -98,19 +98,33 @@ suite "LocalAccountSettings binding":
     reopened.bindAccount(aliceUid)
     check reopened.getTermsBannerDismissed()
 
-  test "an empty chat list is remembered for that profile only":
+  test "the chat landing page is remembered for that profile only":
     let s = newLocalAccountSettings(dir)
     s.bindAccount(aliceUid)
-    check not s.getChatListEmpty()
-    s.setChatListEmpty(true)
+    check s.getChatLandingPage()
+    s.setChatLandingPage(false)
     s.flush()
 
     s.bindAccount(bobUid)
-    check not s.getChatListEmpty()
+    check s.getChatLandingPage()
 
     let reopened = newLocalAccountSettings(dir)
     reopened.bindAccount(aliceUid)
-    check reopened.getChatListEmpty()
+    check not reopened.getChatLandingPage()
+
+  test "the chat landing page falls back to the legacy cache":
+    writeIni(dir / aliceUid, [("chatListEmpty", newQVariant(false))])
+    writeIni(dir / bobUid, [("chatListEmpty", newQVariant(true))])
+    let s = newLocalAccountSettings(dir)
+    s.bindAccount(aliceUid)
+    check not s.getChatLandingPage()
+    s.setChatLandingPage(true)
+    s.flush()
+    s.bindAccount(bobUid)
+    check s.getChatLandingPage()
+    let reopened = newLocalAccountSettings(dir)
+    reopened.bindAccount(aliceUid)
+    check reopened.getChatLandingPage()
 
   test "binding another profile serves that profile's values":
     let s = newLocalAccountSettings(dir)

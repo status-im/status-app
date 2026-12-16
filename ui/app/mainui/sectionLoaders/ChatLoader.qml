@@ -242,6 +242,8 @@ StatusSectionLoader {
     }
 
     onNavToMsgDetailsChanged: {
+        if (root.navToMsgDetails && !d.openingSettled)
+            d.requestedChatOnOpening = true
         if (root.item && root.item.navToMsgDetails !== root.navToMsgDetails) {
             root.item.navToMsgDetails = root.navToMsgDetails
         }
@@ -284,6 +286,8 @@ StatusSectionLoader {
         readonly property bool showLandingPage: d.chatsReady ? !d.chatSection.activeItem?.id
                                                             : root.accountSettingsStore.chatLandingPage
         property bool openedOnLandingPage: false
+        // ChatView can consume the navigation request before the chats are ready.
+        property bool requestedChatOnOpening: false
         // Decide once the chat section has applied its initial selection.
         property bool openingSettled: false
         // A window still without a size counts as portrait, whatever the device
@@ -305,7 +309,7 @@ StatusSectionLoader {
             if (!root.isPortraitMode)
                 return
             if (!d.showLandingPage) {
-                if (d.chatsReady && d.openedOnLandingPage
+                if (d.chatsReady && d.openedOnLandingPage && !d.requestedChatOnOpening
                         && sectionLayout.currentIndex === StatusSectionLayout.CentralPanel)
                     sectionLayout.jumpToIndex(StatusSectionLayout.LeftPanel)
                 return
@@ -332,6 +336,8 @@ StatusSectionLoader {
     }
 
     Component.onCompleted: {
+        if (root.navToMsgDetails)
+            d.requestedChatOnOpening = true
         Qt.callLater(() => QmlCompiler.precompile(QmlCompiler.chatUrl))
         // A later start shows the section before its chats are loaded
         d.updateLandingPage()
@@ -442,6 +448,8 @@ StatusSectionLoader {
             root.contactsStore.acceptContactRequest(chatId, contactRequestId)
         }
         function onNavToMsgDetailsRequested(navigate) {
+            if (!navigate && !d.openingSettled)
+                d.requestedChatOnOpening = true
             root.rootStore.setNavToMsgDetailsFlag(navigate)
         }
         function onNavToMsgListRequested(navigate) {
