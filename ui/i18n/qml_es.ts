@@ -4574,7 +4574,7 @@ Permanecerás conectado y tu frase de recuperación estará completamente en tus
         <translation>Continuar requerirá una transacción para conectar el nombre de usuario con tu clave de chat actual.</translation>
     </message>
     <message>
-        <source>You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that.</source>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

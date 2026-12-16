@@ -1042,7 +1042,7 @@ QtObject {
         "already-connected": qsTr("Username is already connected with your chat key and can be used inside Status."),
         "connected": qsTr("This user name is owned by you and connected with your chat key. Continue to set `Show my ENS username in chats`."),
         "connected-different-key": qsTr("Continuing will require a transaction to connect the username with your current chat key."),
-        "writable-not-owner": qsTr("You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that."),
+        "writable-not-owner": qsTr("This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that."),
         "no-resolver": qsTr("This username has no resolver. Set one in the ENS app first."),
         "unsupported": qsTr("This username's resolver can't hold a Status chat key."),
         "pending": qsTr("A transaction for this username is still pending."),

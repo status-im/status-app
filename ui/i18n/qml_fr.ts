@@ -4572,7 +4572,7 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
         <translation>En continuant, une transaction sera nécessaire pour associer le nom d&apos;utilisateur à votre clé de discussion actuelle.</translation>
     </message>
     <message>
-        <source>You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that.</source>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

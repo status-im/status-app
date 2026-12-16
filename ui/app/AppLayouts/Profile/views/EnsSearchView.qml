@@ -118,7 +118,8 @@ Item {
 
             Connections {
                 target: root.ensUsernamesStore.ensUsernamesModule
-                function onUsernameAvailabilityChecked(availabilityStatus: string, ownerAddress: string) {
+                function onUsernameAvailabilityChecked(checkedUsername: string, availabilityStatus: string, ownerAddress: string) {
+                    if (checkedUsername !== "" && checkedUsername !== ensUsername.text) return;
                     if(!validate(ensUsername.text)) return;
                     valid = false;
                     loading = false;

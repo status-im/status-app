@@ -94,8 +94,8 @@ method getModuleAsVariant*(self: Module): QVariant =
 method checkEnsUsernameAvailability*(self: Module, desiredEnsUsername: string, statusDomain: bool) =
   self.controller.checkEnsUsernameAvailability(desiredEnsUsername, statusDomain)
 
-method ensUsernameAvailabilityChecked*(self: Module, availabilityStatus: string, ownerAddress: string) =
-  self.view.sendUsernameAvailabilityCheckedSignal(availabilityStatus, ownerAddress)
+method ensUsernameAvailabilityChecked*(self: Module, ensUsername: string, availabilityStatus: string, ownerAddress: string) =
+  self.view.sendUsernameAvailabilityCheckedSignal(ensUsername, availabilityStatus, ownerAddress)
 
 proc checkConnection(self: Module, chainId: int, ensUsernames: seq[string]) =
   self.controller.checkEnsUsernamesConnection(chainId, ensUsernames, self.connectionChecks.startCheck())

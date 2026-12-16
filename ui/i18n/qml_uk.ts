@@ -4593,7 +4593,7 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation>Щоб пов’язати ім’я користувача з поточним ключем чату, потрібно буде виконати транзакцію.</translation>
     </message>
     <message>
-        <source>You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that.</source>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

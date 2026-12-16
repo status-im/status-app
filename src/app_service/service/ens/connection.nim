@@ -1,3 +1,6 @@
+from app_service/service/wallet_account/dto/account_dto import WalletTypeWatch, AccountFullyOperable,
+  AccountPartiallyOperable
+
 type
   EnsLinkStatus* = object
     ok*: bool
@@ -36,6 +39,9 @@ const
   ENS_AVAILABILITY_STATUS_NO_RESOLVER* = "no-resolver"
   ENS_AVAILABILITY_STATUS_UNSUPPORTED* = "unsupported"
   ENS_AVAILABILITY_STATUS_PENDING* = "pending"
+
+proc canLinkFrom*(walletType, operable: string): bool =
+  walletType != WalletTypeWatch and operable in [AccountFullyOperable, AccountPartiallyOperable]
 
 proc writerIsNotOwner(link: EnsLinkStatus): bool =
   link.owner.len > 0 and link.writer.len > 0 and link.owner != link.writer

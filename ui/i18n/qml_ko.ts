@@ -4554,7 +4554,7 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation>계속하려면 사용자 이름을 현재 채팅 키와 연결하는 거래가 필요합니다.</translation>
     </message>
     <message>
-        <source>You no longer own this username. Continuing will connect it with your chat key, but its new owner can remove that.</source>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -34,6 +34,7 @@ include async_tasks
 type
   TransactionArgs = transaction_service.TransactionArgs
   EnsUsernameAvailabilityArgs* = ref object of Args
+    ensUsername*: string
     availabilityStatus*: string
     ownerAddress*: string
 
@@ -131,7 +132,7 @@ QtObject:
     return self.networkService.getAppNetwork().chainId
 
   proc signingAddresses(self: Service): seq[string] =
-    self.walletAccountService.getWalletAccounts().filter(a => a.walletType != WalletTypeWatch).map(a => a.address)
+    self.walletAccountService.getWalletAccounts().filter(a => canLinkFrom(a.walletType, a.operable)).map(a => a.address)
 
   proc formatUsername(self: Service, username: string, isStatus: bool): string =
     result = username
@@ -275,11 +276,13 @@ QtObject:
     return true
 
   proc onEnsUsernameAvailabilityChecked*(self: Service, response: string) {.slot.} =
+    var ensUsername: string
     try:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "expected response is not a json object")
 
+      discard responseObj.getProp("ensUsername", ensUsername)
       if responseObj.contains("error"):
         raise newException(CatchableError, responseObj{"error"}.getStr)
 
@@ -287,18 +290,19 @@ QtObject:
       var ownerAddress: string
       discard responseObj.getProp("availability", availablilityStatus)
       discard responseObj.getProp("ownerAddress", ownerAddress)
-      let data = EnsUsernameAvailabilityArgs(availabilityStatus: availablilityStatus, ownerAddress: ownerAddress)
+      let data = EnsUsernameAvailabilityArgs(ensUsername: ensUsername, availabilityStatus: availablilityStatus,
+        ownerAddress: ownerAddress)
       self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
     except Exception as e:
       error "error: ", procName="onEnsUsernameAvailabilityChecked", msg = e.msg
       # notify view, this is important
-      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, EnsUsernameAvailabilityArgs())
+      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, EnsUsernameAvailabilityArgs(ensUsername: ensUsername))
 
   proc checkEnsUsernameAvailability*(self: Service, ensUsername: string, isStatus: bool) =
     let dto = EnsUsernameDto(chainId: self.getChainId(),
                              username: self.formatUsername(ensUsername, isStatus))
     if self.getMyPendingEnsUsernames().anyIt(it.chainId == dto.chainId and it.username.addDomain() == dto.username):
-      let data = EnsUsernameAvailabilityArgs(availabilityStatus: ENS_AVAILABILITY_STATUS_PENDING)
+      let data = EnsUsernameAvailabilityArgs(ensUsername: ensUsername, availabilityStatus: ENS_AVAILABILITY_STATUS_PENDING)
       self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
       return
     let arg = CheckEnsAvailabilityTaskArg(

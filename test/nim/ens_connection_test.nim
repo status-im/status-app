@@ -65,3 +65,13 @@ suite "ENS username connection merge":
 
   test "an unknown name keeps its previous state":
     check mergeConnection(old, EnsConnection(state: EnsConnectionUnknown)) == old
+
+suite "ENS accounts a name can be linked from":
+  test "accounts this device can sign with":
+    check canLinkFrom("generated", "fully")
+    check canLinkFrom("seed", "partially")
+    check canLinkFrom("key", "fully")
+
+  test "watch-only accounts and accounts without keys here":
+    check not canLinkFrom("watch", "fully")
+    check not canLinkFrom("generated", "no")

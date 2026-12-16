@@ -30,10 +30,12 @@ proc checkEnsAvailabilityTask(argEncoded: string) {.gcsafe, nimcall.} =
   let link = ens_utils.linkStatusLookup(arg.chainId, desiredEnsUsername, arg.myPublicKey, arg.myAddresses)
   if not link.ok:
     arg.finish(%*{
+      "ensUsername": arg.ensUsername,
       "error": "could not look up the link status of " & desiredEnsUsername
     })
     return
   arg.finish(%*{
+    "ensUsername": arg.ensUsername,
     "availability": availabilityOf(link, arg.alreadyAdded),
     "ownerAddress": link.writer
   })
