@@ -32,6 +32,13 @@ suite "ENS username availability":
     check availabilityOf(link("notWritable", Other), false, [Owner]) == ENS_AVAILABILITY_STATUS_TAKEN
     check availabilityOf(link("notWritable", Owner), false, [Owner.toLowerAscii]) == ENS_AVAILABILITY_STATUS_OWNED_CANNOT_SIGN
     check availabilityOf(link("notFound"), false) == ENS_AVAILABILITY_STATUS_NOT_REGISTERED
+    check availabilityOf(link("invalidName"), false) == ENS_AVAILABILITY_STATUS_INVALID_NAME
+
+  test "Status usernames the registrar would slash":
+    for (reason, want) in [("tooShort", ENS_AVAILABILITY_STATUS_TOO_SHORT),
+        ("invalidCharacters", ENS_AVAILABILITY_STATUS_INVALID_CHARACTERS),
+        ("addressLike", ENS_AVAILABILITY_STATUS_ADDRESS_LIKE)]:
+      check availabilityOf(EnsLinkStatus(ok: true, state: "notRegistrable", reason: reason), false) == want
     check availabilityOf(link("noResolver", Owner), false) == ENS_AVAILABILITY_STATUS_NO_RESOLVER
     check availabilityOf(link("unsupportedResolver", Owner), false) == ENS_AVAILABILITY_STATUS_UNSUPPORTED
 

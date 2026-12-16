@@ -4578,6 +4578,14 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Status usernames can only use lowercase Latin letters and numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can&apos;t look like an address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7473,16 +7481,14 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EnsSearchView</name>
     <message>
-        <source>At least 4 characters. Latin letters, numbers, and lowercase only.</source>
-        <translation>최소 4자 이상이어야 하며, 알파벳 소문자 및 숫자만 가능합니다.</translation>
-    </message>
-    <message>
-        <source>Letters and numbers only.</source>
-        <translation>문자와 숫자만 가능.</translation>
-    </message>
-    <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>username.domain.eth와 같은 커스텀 도메인 형식의 사용자 이름을 입력해주세요</translation>
+    </message>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Custom domain</source>

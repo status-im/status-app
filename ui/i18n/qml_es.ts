@@ -4598,6 +4598,14 @@ Permanecerás conectado y tu frase de recuperación estará completamente en tus
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Status usernames can only use lowercase Latin letters and numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can&apos;t look like an address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7502,16 +7510,15 @@ par de claves. Se requerirá Keycard para firmar</translation>
 <context>
     <name>EnsSearchView</name>
     <message>
-        <source>At least 4 characters. Latin letters, numbers, and lowercase only.</source>
-        <translation>Al menos 4 caracteres. Letras latinas, números y sólo minúsculas.</translation>
-    </message>
-    <message>
-        <source>Letters and numbers only.</source>
-        <translation>Sólo letras y números.</translation>
-    </message>
-    <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>Escribe el nombre de usuario completo, incluido el dominio personalizado como username.domain.eth</translation>
+    </message>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Custom domain</source>

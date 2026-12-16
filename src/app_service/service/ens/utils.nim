@@ -51,12 +51,6 @@ proc publicKeyOf*(chainId: int, username: string): string =
   except:
     return ""
 
-proc normalizeName*(username: string): string =
-  let res = status_ens.normalizeName(username)
-  if not res.error.isNil:
-    return ""
-  return res.result.getStr
-
 proc nonZeroAddress(value: string): string =
   if value == ZERO_ADDRESS: "" else: value
 
@@ -66,6 +60,9 @@ proc linkStatusLookup*(chainId: int, username, chatKey: string, accounts: seq[st
     if not res.error.isNil:
       return EnsLinkStatus(ok: false, error: res.error.message)
     return EnsLinkStatus(ok: true,
+      name: res.result{"name"}.getStr,
+      reason: res.result{"reason"}.getStr,
+      minLength: res.result{"minLength"}.getInt,
       state: res.result{"state"}.getStr,
       owner: nonZeroAddress(res.result{"ownerAddress"}.getStr),
       writer: nonZeroAddress(res.result{"writerAddress"}.getStr))

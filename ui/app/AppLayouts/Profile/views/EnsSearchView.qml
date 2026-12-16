@@ -42,14 +42,10 @@ Item {
         valid = false;
         ensStatus = "";
         ensNormalizedName = "";
-        if (!isStatus) {
-            if (!ensUsername.endsWith(".eth"))
-                validationMessage = qsTr("Type the entire username including the custom domain like username.domain.eth")
-        } else if (ensUsername.length < 4) {
-            validationMessage = qsTr("At least 4 characters. Latin letters, numbers, and lowercase only.");
-        } else if (!ensUsername.match(/^[a-z0-9]+$/)) {
-            validationMessage = qsTr("Letters and numbers only.");
-        }
+        if (ensUsername.length === 0)
+            return false;
+        if (!isStatus && !ensUsername.endsWith(".eth"))
+            validationMessage = qsTr("Type the entire username including the custom domain like username.domain.eth")
         return validationMessage === "";
     }
 
@@ -122,7 +118,8 @@ Item {
             Connections {
                 target: root.ensUsernamesStore.ensUsernamesModule
                 function onUsernameAvailabilityChecked(checkedUsername: string, normalizedName: string,
-                                                       availabilityStatus: string, ownerAddress: string) {
+                                                       availabilityStatus: string, ownerAddress: string,
+                                                       minLength: int) {
                     if (checkedUsername !== "" && checkedUsername !== ensUsername.text) return;
                     if(!validate(ensUsername.text)) return;
                     valid = false;
@@ -150,7 +147,12 @@ Item {
                         case "not-registered":
                         case "owned-cannot-sign":
                         case "invalid-name":
+                        case "invalid-characters":
+                        case "address-like":
                             validationMessage = Constants.ensState[availabilityStatus]
+                            break;
+                        case "too-short":
+                            validationMessage = qsTr("At least %n character(s).", "", minLength)
                             break;
                     }
                 }

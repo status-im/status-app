@@ -42,10 +42,10 @@ QtObject:
     return ENS_REGISTRY
 
   proc usernameAvailabilityChecked(self: View, ensUsername: string, normalizedName: string, availabilityStatus: string,
-    ownerAddress: string) {.signal.}
+    ownerAddress: string, minLength: int) {.signal.}
   proc sendUsernameAvailabilityCheckedSignal*(self: View, ensUsername: string, normalizedName: string,
-      availabilityStatus: string, ownerAddress: string) =
-    self.usernameAvailabilityChecked(ensUsername, normalizedName, availabilityStatus, ownerAddress)
+      availabilityStatus: string, ownerAddress: string, minLength: int) =
+    self.usernameAvailabilityChecked(ensUsername, normalizedName, availabilityStatus, ownerAddress, minLength)
 
   proc checkEnsUsernameAvailability*(self: View, desiredEnsUsername: string, statusDomain: bool) {.slot.} =
     self.delegate.checkEnsUsernameAvailability(desiredEnsUsername, statusDomain)

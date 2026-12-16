@@ -54,10 +54,6 @@ proc resolver*(chainId: int, username: string): RpcResponse[JsonNode] =
   let payload = %* [chainId, username]
   return core.callPrivateRPC("ens_resolver", payload)
 
-proc normalizeName*(username: string): RpcResponse[JsonNode] =
-  let payload = %* [username]
-  return core.callPrivateRPC("ens_normalizeName", payload)
-
 proc linkStatus*(chainId: int, username: string, chatKey: string, accounts: seq[string]): RpcResponse[JsonNode] =
   let payload = %* [chainId, username, chatKey, accounts]
   return core.callPrivateRPC("ens_linkStatus", payload)

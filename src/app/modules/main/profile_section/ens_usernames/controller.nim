@@ -47,7 +47,7 @@ proc init*(self: Controller) =
   self.events.on(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED) do(e:Args):
     let args = EnsUsernameAvailabilityArgs(e)
     self.delegate.ensUsernameAvailabilityChecked(args.ensUsername, args.normalizedName, args.availabilityStatus,
-      args.ownerAddress)
+      args.ownerAddress, args.minLength)
 
   self.events.on(SIGNAL_ENS_USERNAME_DETAILS_FETCHED) do(e:Args):
     let args = EnsUsernameDetailsArgs(e)

@@ -95,8 +95,9 @@ method checkEnsUsernameAvailability*(self: Module, desiredEnsUsername: string, s
   self.controller.checkEnsUsernameAvailability(desiredEnsUsername, statusDomain)
 
 method ensUsernameAvailabilityChecked*(self: Module, ensUsername: string, normalizedName: string,
-    availabilityStatus: string, ownerAddress: string) =
-  self.view.sendUsernameAvailabilityCheckedSignal(ensUsername, normalizedName, availabilityStatus, ownerAddress)
+    availabilityStatus: string, ownerAddress: string, minLength: int) =
+  self.view.sendUsernameAvailabilityCheckedSignal(ensUsername, normalizedName, availabilityStatus, ownerAddress,
+    minLength)
 
 proc checkConnection(self: Module, chainId: int, ensUsernames: seq[string]) =
   self.controller.checkEnsUsernamesConnection(chainId, ensUsernames, self.connectionChecks.startCheck())

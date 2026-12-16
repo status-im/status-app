@@ -38,6 +38,7 @@ type
     normalizedName*: string
     availabilityStatus*: string
     ownerAddress*: string
+    minLength*: int
 
   EnsUsernameDetailsArgs* = ref object of Args
     chainId*: int
@@ -294,7 +295,7 @@ QtObject:
       discard responseObj.getProp("ownerAddress", ownerAddress)
       discard responseObj.getProp("normalizedName", normalizedName)
       let data = EnsUsernameAvailabilityArgs(ensUsername: ensUsername, normalizedName: normalizedName,
-        availabilityStatus: availablilityStatus, ownerAddress: ownerAddress)
+        availabilityStatus: availablilityStatus, ownerAddress: ownerAddress, minLength: responseObj{"minLength"}.getInt)
       self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
     except Exception as e:
       error "error: ", procName="onEnsUsernameAvailabilityChecked", msg = e.msg

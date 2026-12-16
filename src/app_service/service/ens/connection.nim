@@ -6,6 +6,9 @@ type
   EnsLinkStatus* = object
     ok*: bool
     state*: string
+    name*: string
+    reason*: string
+    minLength*: int
     owner*: string
     writer*: string
     error*: string
@@ -34,6 +37,8 @@ const
   ENS_LINK_UNSUPPORTED_RESOLVER* = "unsupportedResolver"
   ENS_LINK_NOT_FOUND* = "notFound"
   ENS_LINK_NOT_WRITABLE* = "notWritable"
+  ENS_LINK_INVALID_NAME* = "invalidName"
+  ENS_LINK_NOT_REGISTRABLE* = "notRegistrable"
 
   ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED* = "already-connected"
   ENS_AVAILABILITY_STATUS_AVAILABLE* = "available"
@@ -49,6 +54,9 @@ const
   ENS_AVAILABILITY_STATUS_NOT_REGISTERED* = "not-registered"
   ENS_AVAILABILITY_STATUS_OWNED_CANNOT_SIGN* = "owned-cannot-sign"
   ENS_AVAILABILITY_STATUS_INVALID_NAME* = "invalid-name"
+  ENS_AVAILABILITY_STATUS_TOO_SHORT* = "too-short"
+  ENS_AVAILABILITY_STATUS_INVALID_CHARACTERS* = "invalid-characters"
+  ENS_AVAILABILITY_STATUS_ADDRESS_LIKE* = "address-like"
 
 proc canLinkFrom*(walletType, operable: string): bool =
   walletType != WalletTypeWatch and operable in [AccountFullyOperable, AccountPartiallyOperable]
@@ -78,6 +86,13 @@ proc availabilityOf*(link: EnsLinkStatus, alreadyAdded: bool, ownAddresses: open
     ENS_AVAILABILITY_STATUS_UNSUPPORTED
   of ENS_LINK_NOT_FOUND:
     ENS_AVAILABILITY_STATUS_NOT_REGISTERED
+  of ENS_LINK_INVALID_NAME:
+    ENS_AVAILABILITY_STATUS_INVALID_NAME
+  of ENS_LINK_NOT_REGISTRABLE:
+    case link.reason
+    of "tooShort": ENS_AVAILABILITY_STATUS_TOO_SHORT
+    of "addressLike": ENS_AVAILABILITY_STATUS_ADDRESS_LIKE
+    else: ENS_AVAILABILITY_STATUS_INVALID_CHARACTERS
   of ENS_LINK_NOT_WRITABLE:
     if link.ownedBy(ownAddresses): ENS_AVAILABILITY_STATUS_OWNED_CANNOT_SIGN else: ENS_AVAILABILITY_STATUS_TAKEN
   else:
