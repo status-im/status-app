@@ -19404,24 +19404,12 @@ This action cannot be undone.</source>
         <translation>%3에서 %2의 %1 (community asset)</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%4 및 %5에서 %2의 %1을(를) %3로</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%3와 %4에서 %1에서 %2로</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%4에서 %2의 %1을(를) %3로</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%3에서 %1에서 %2로</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%3 및 %4에서 %2의 %1</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>

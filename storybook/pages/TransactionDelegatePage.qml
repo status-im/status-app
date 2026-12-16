@@ -28,7 +28,6 @@ SplitView {
         readonly property string symbol: "SNT"
         readonly property string inSymbol: symbol
         readonly property string outSymbol: symbol
-        readonly property bool isMultiTransaction: ctrlMultiTrans.checked
 
         readonly property int txType: ctrlType.currentValue
         readonly property string sender: "0xfB8131c260749c7835a08ccBdb64728De432858E"
@@ -43,9 +42,9 @@ SplitView {
         readonly property string tokenOutAddress: "0xdeadbeef-out"
         readonly property string nftName: "Happy Meow NFT"
         readonly property string nftImageUrl: Assets.png("collectibles/HappyMeow")
-        readonly property int chainId: 1
-        readonly property int chainIdIn: 1
-        readonly property int chainIdOut: 2
+        readonly property int chainId: txType === Constants.TransactionType.Receive || txType === Constants.TransactionType.Mint ? chainIdIn : chainIdOut
+        readonly property int chainIdIn: txType === Constants.TransactionType.Bridge ? NetworksModel.optChainId : chainIdOut
+        readonly property int chainIdOut: 1
 
         readonly property string interactedContractAddress: "0x6a000f20005980200259b80c5102003040001068"
         readonly property string approvalSpender: "0xDEF171Fe48CF0115B1d80b88dc8eAB59176FEe57"
@@ -177,11 +176,6 @@ SplitView {
                     ListElement { name: "Complete"; status: Constants.TransactionStatus.Complete }
                     ListElement { name: "Finalised"; status: Constants.TransactionStatus.Finalised }
                 }
-            }
-
-            Switch {
-                id: ctrlMultiTrans
-                text: "Multi transaction"
             }
 
             Switch {

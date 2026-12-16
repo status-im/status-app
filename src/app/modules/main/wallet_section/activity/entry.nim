@@ -107,12 +107,6 @@ QtObject:
     self.extraData = buildExtraData(self.metadata, service)
     self.amountCurrency = self.extractCurrencyAmount(service)
 
-  proc isMultiTransaction*(self: ActivityEntry): bool {.slot.} =
-    return self.metadata.getPayloadType() == backend_activity.PayloadType.MultiTransaction
-
-  QtProperty[bool] isMultiTransaction:
-    read = isMultiTransaction
-
   proc isPendingTransaction*(self: ActivityEntry): bool {.slot.} =
     return self.metadata.getPayloadType() == backend_activity.PayloadType.PendingTransaction
 

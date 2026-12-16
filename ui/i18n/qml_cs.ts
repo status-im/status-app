@@ -19582,24 +19582,12 @@ Tuto akci nelze vzít zpět.</translation>
         <translation>%1 (komunitní aktivum) od %2 dne %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 od %2 do %3 dne %4 a %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 do %2 dne %3 a %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 od %2 do %3 dne %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 do %2 dne %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 od %2 dne %3 a %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>
