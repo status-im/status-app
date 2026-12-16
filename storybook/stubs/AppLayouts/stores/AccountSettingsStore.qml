@@ -7,10 +7,10 @@ QtObject {
         showUsersList = show
     }
 
-    property bool chatListEmpty: false
+    property bool chatLandingPage: true
 
-    function setChatListEmpty(empty) {
-        chatListEmpty = empty
+    function setChatLandingPage(showLandingPage) {
+        chatLandingPage = showLandingPage
     }
 
     property bool termsBannerDismissed: false
