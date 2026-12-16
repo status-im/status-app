@@ -1,6 +1,7 @@
 import QtQuick
 
 import StatusQ.Core.Theme
+import StatusQ.Core.Utils as SQUtils
 import StatusQ
 
 import QtModelsToolkit
@@ -998,7 +999,10 @@ QtObject {
                         avatarSource: Assets.png("status-logo-icon")
                         title: qsTr("Status")
                         actionText: qsTr("Sync your profile")
-                        content: qsTr("Check your other device for a pairing request.")
+                        content: notification.installationId
+                                 ? qsTr("This device’s installation ID is %1. Check that it matches the pairing request on your other device.")
+                                       .arg(SQUtils.StringUtils.escapeHtml(notification.installationId))
+                                 : qsTr("Check your other device for a pairing request.")
                     }
                 }
 
