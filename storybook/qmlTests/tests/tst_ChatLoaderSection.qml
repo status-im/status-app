@@ -754,10 +754,12 @@ Item {
 
         function test_threadParentLink_data() {
             return [
-                {tag: "direct landscape", type: Constants.chatType.oneToOne, portrait: false},
-                {tag: "direct portrait", type: Constants.chatType.oneToOne, portrait: true},
-                {tag: "group landscape", type: Constants.chatType.privateGroupChat, portrait: false},
-                {tag: "group portrait", type: Constants.chatType.privateGroupChat, portrait: true}
+                {tag: "direct landscape", type: Constants.chatType.oneToOne, portrait: false, expectedLabel: "Contact 0"},
+                {tag: "direct portrait", type: Constants.chatType.oneToOne, portrait: true, expectedLabel: "Contact 0"},
+                {tag: "group landscape", type: Constants.chatType.privateGroupChat, portrait: false, expectedLabel: "Contact 0"},
+                {tag: "group portrait", type: Constants.chatType.privateGroupChat, portrait: true, expectedLabel: "Contact 0"},
+                {tag: "public channel landscape", type: Constants.chatType.publicChat, portrait: false, expectedLabel: "# Contact 0"},
+                {tag: "public channel portrait", type: Constants.chatType.publicChat, portrait: true, expectedLabel: "# Contact 0"}
             ]
         }
 
@@ -787,7 +789,7 @@ Item {
                 link = findChild(layout, "threadParentLink")
                 return link && link.visible && link.enabled && link.width > 0
             })
-            compare(link.text, "Contact 0")
+            compare(link.text, data.expectedLabel)
             tryCompare(layout, "geometryTransitionOngoing", false)
             waitForNextFrame(layout)
             mouseClick(link)
