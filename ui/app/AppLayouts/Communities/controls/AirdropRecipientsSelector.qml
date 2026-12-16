@@ -70,7 +70,7 @@ StatusFlowSelector {
     AddressesSelectorPanel {
         id: addressesSelectorPanel
 
-        visible: count > 0 || root.showAddressesInputWhenEmpty
+        visible: count > 0 || hasPendingInput || root.showAddressesInputWhenEmpty
         width: root.availableWidth
 
         Component.onCompleted: {

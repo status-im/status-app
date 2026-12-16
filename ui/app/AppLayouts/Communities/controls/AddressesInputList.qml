@@ -152,6 +152,8 @@ Control {
                 color: Theme.palette.directColor1
 
                 StatusMouseArea {
+                    objectName: "airdropRemoveAddressButton"
+
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
 
