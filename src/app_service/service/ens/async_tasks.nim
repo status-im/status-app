@@ -23,11 +23,28 @@ type
     myPublicKey*: string
     myAddresses*: seq[string]
     ownAddresses*: seq[string]
-    alreadyAdded*: bool
+    addedUsernames*: seq[string]
+    pendingUsernames*: seq[string]
 
 proc checkEnsAvailabilityTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[CheckEnsAvailabilityTaskArg](argEncoded)
-  let desiredEnsUsername = arg.ensUsername & (if(arg.isStatus): ens_utils.STATUS_DOMAIN else: "")
+  var desiredEnsUsername = arg.ensUsername & ens_utils.STATUS_DOMAIN
+  var normalizedName = arg.ensUsername
+  if not arg.isStatus:
+    try:
+      let normalized = ens_utils.normalizeName(arg.ensUsername)
+      if normalized.len == 0:
+        arg.finish(%*{"ensUsername": arg.ensUsername, "availability": ENS_AVAILABILITY_STATUS_INVALID_NAME})
+        return
+      desiredEnsUsername = normalized
+      normalizedName = normalized
+    except CatchableError as e:
+      arg.finish(%*{"ensUsername": arg.ensUsername, "error": "could not check " & arg.ensUsername & ": " & e.msg})
+      return
+  if desiredEnsUsername in arg.pendingUsernames:
+    arg.finish(%*{"ensUsername": arg.ensUsername, "normalizedName": normalizedName,
+      "availability": ENS_AVAILABILITY_STATUS_PENDING})
+    return
   let link = ens_utils.linkStatusLookup(arg.chainId, desiredEnsUsername, arg.myPublicKey, arg.myAddresses)
   if not link.ok:
     arg.finish(%*{
@@ -37,7 +54,8 @@ proc checkEnsAvailabilityTask(argEncoded: string) {.gcsafe, nimcall.} =
     return
   arg.finish(%*{
     "ensUsername": arg.ensUsername,
-    "availability": availabilityOf(link, arg.alreadyAdded, arg.ownAddresses),
+    "normalizedName": normalizedName,
+    "availability": availabilityOf(link, desiredEnsUsername in arg.addedUsernames, arg.ownAddresses),
     "ownerAddress": link.writer
   })
 

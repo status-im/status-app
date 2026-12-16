@@ -48,6 +48,7 @@ const
   ENS_AVAILABILITY_STATUS_CHECK_FAILED* = "check-failed"
   ENS_AVAILABILITY_STATUS_NOT_REGISTERED* = "not-registered"
   ENS_AVAILABILITY_STATUS_OWNED_CANNOT_SIGN* = "owned-cannot-sign"
+  ENS_AVAILABILITY_STATUS_INVALID_NAME* = "invalid-name"
 
 proc canLinkFrom*(walletType, operable: string): bool =
   walletType != WalletTypeWatch and operable in [AccountFullyOperable, AccountPartiallyOperable]

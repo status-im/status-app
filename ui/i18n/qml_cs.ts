@@ -4613,6 +4613,10 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7536,10 +7540,6 @@ Keycard bude vyžadována pro podepisování</translation>
     <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>Zadejte celé uživatelské jméno včetně vlastní domény, např. uzivatel.domena.eth</translation>
-    </message>
-    <message>
-        <source>Lowercase letters, numbers, hyphens and dots only. A hyphen can&apos;t start or end a part.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Custom domain</source>

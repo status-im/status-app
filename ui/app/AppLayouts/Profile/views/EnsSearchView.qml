@@ -31,6 +31,7 @@ Item {
     property bool loading: false
     property string ensStatus: ""
     property string ensOwnerAddress: ""
+    property string ensNormalizedName: ""
 
     property var validateENS: Backpressure.debounce(root, 500, function (ensName, isStatus){
         root.ensUsernamesStore.checkEnsUsernameAvailability(ensName, isStatus)
@@ -40,14 +41,14 @@ Item {
         validationMessage = "";
         valid = false;
         ensStatus = "";
-        if (ensUsername.length < 4) {
+        ensNormalizedName = "";
+        if (!isStatus) {
+            if (!ensUsername.endsWith(".eth"))
+                validationMessage = qsTr("Type the entire username including the custom domain like username.domain.eth")
+        } else if (ensUsername.length < 4) {
             validationMessage = qsTr("At least 4 characters. Latin letters, numbers, and lowercase only.");
-        } else if(isStatus && !ensUsername.match(/^[a-z0-9]+$/)){
+        } else if (!ensUsername.match(/^[a-z0-9]+$/)) {
             validationMessage = qsTr("Letters and numbers only.");
-        } else if(!isStatus && !ensUsername.endsWith(".eth")){
-            validationMessage = qsTr("Type the entire username including the custom domain like username.domain.eth")
-        } else if(!isStatus && !ensUsername.match(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.eth$/)){
-            validationMessage = qsTr("Lowercase letters, numbers, hyphens and dots only. A hyphen can't start or end a part.")
         }
         return validationMessage === "";
     }
@@ -120,13 +121,15 @@ Item {
 
             Connections {
                 target: root.ensUsernamesStore.ensUsernamesModule
-                function onUsernameAvailabilityChecked(checkedUsername: string, availabilityStatus: string, ownerAddress: string) {
+                function onUsernameAvailabilityChecked(checkedUsername: string, normalizedName: string,
+                                                       availabilityStatus: string, ownerAddress: string) {
                     if (checkedUsername !== "" && checkedUsername !== ensUsername.text) return;
                     if(!validate(ensUsername.text)) return;
                     valid = false;
                     loading = false;
                     ensStatus = availabilityStatus;
                     ensOwnerAddress = ownerAddress
+                    ensNormalizedName = normalizedName
                     switch(availabilityStatus){
                         case "available":
                         case "owned":
@@ -146,6 +149,7 @@ Item {
                         case "check-failed":
                         case "not-registered":
                         case "owned-cannot-sign":
+                        case "invalid-name":
                             validationMessage = Constants.ensState[availabilityStatus]
                             break;
                     }
@@ -168,19 +172,19 @@ Item {
                 if(!valid) return;
 
                 if(ensStatus === Constants.ens_connected){
-                    root.ensUsernamesStore.ensConnectOwnedUsername(ensUsername.text, isStatus);
-                    continueClicked(ensStatus, ensUsername.text)
+                    root.ensUsernamesStore.ensConnectOwnedUsername(ensNormalizedName, isStatus);
+                    continueClicked(ensStatus, ensNormalizedName)
                     return;
                 }
 
                 if(ensStatus === Constants.ens_available){
-                    continueClicked(ensStatus, ensUsername.text);
+                    continueClicked(ensStatus, ensNormalizedName);
                     return;
                 }
 
                 if(ensStatus === Constants.ens_connected_dkey || ensStatus === Constants.ens_owned
                         || ensStatus === Constants.ens_writable_not_owner){
-                    root.connectUsername(ensUsername.text, root.ensOwnerAddress)
+                    root.connectUsername(ensNormalizedName, root.ensOwnerAddress)
                 }
             }
         }

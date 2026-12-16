@@ -35,6 +35,7 @@ type
   TransactionArgs = transaction_service.TransactionArgs
   EnsUsernameAvailabilityArgs* = ref object of Args
     ensUsername*: string
+    normalizedName*: string
     availabilityStatus*: string
     ownerAddress*: string
 
@@ -288,10 +289,12 @@ QtObject:
 
       var availablilityStatus: string
       var ownerAddress: string
+      var normalizedName: string
       discard responseObj.getProp("availability", availablilityStatus)
       discard responseObj.getProp("ownerAddress", ownerAddress)
-      let data = EnsUsernameAvailabilityArgs(ensUsername: ensUsername, availabilityStatus: availablilityStatus,
-        ownerAddress: ownerAddress)
+      discard responseObj.getProp("normalizedName", normalizedName)
+      let data = EnsUsernameAvailabilityArgs(ensUsername: ensUsername, normalizedName: normalizedName,
+        availabilityStatus: availablilityStatus, ownerAddress: ownerAddress)
       self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
     except Exception as e:
       error "error: ", procName="onEnsUsernameAvailabilityChecked", msg = e.msg
@@ -300,12 +303,7 @@ QtObject:
         availabilityStatus: ENS_AVAILABILITY_STATUS_CHECK_FAILED))
 
   proc checkEnsUsernameAvailability*(self: Service, ensUsername: string, isStatus: bool) =
-    let dto = EnsUsernameDto(chainId: self.getChainId(),
-                             username: self.formatUsername(ensUsername, isStatus))
-    if self.getMyPendingEnsUsernames().anyIt(it.chainId == dto.chainId and it.username.addDomain() == dto.username):
-      let data = EnsUsernameAvailabilityArgs(ensUsername: ensUsername, availabilityStatus: ENS_AVAILABILITY_STATUS_PENDING)
-      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
-      return
+    let chainId = self.getChainId()
     let arg = CheckEnsAvailabilityTaskArg(
       tptr: checkEnsAvailabilityTask,
       vptr: cast[uint](self.vptr),
@@ -316,7 +314,8 @@ QtObject:
       myPublicKey: self.settingsService.getPublicKey(),
       myAddresses: self.signingAddresses(),
       ownAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address),
-      alreadyAdded: self.getAllMyEnsUsernames(false).find(dto) >= 0
+      addedUsernames: self.getAllMyEnsUsernames(false).filterIt(it.chainId == chainId).mapIt(it.username),
+      pendingUsernames: self.getMyPendingEnsUsernames().filterIt(it.chainId == chainId).mapIt(it.username.addDomain())
     )
     self.threadpool.start(arg)
 

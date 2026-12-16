@@ -4574,6 +4574,10 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7479,10 +7483,6 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>username.domain.eth와 같은 커스텀 도메인 형식의 사용자 이름을 입력해주세요</translation>
-    </message>
-    <message>
-        <source>Lowercase letters, numbers, hyphens and dots only. A hyphen can&apos;t start or end a part.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Custom domain</source>

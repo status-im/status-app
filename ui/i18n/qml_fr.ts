@@ -4592,6 +4592,10 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7505,10 +7509,6 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>Tapez le nom d’utilisateur complet, y compris le domaine personnalisé, par exemple&#xa0;: username.domain.eth</translation>
-    </message>
-    <message>
-        <source>Lowercase letters, numbers, hyphens and dots only. A hyphen can&apos;t start or end a part.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Custom domain</source>

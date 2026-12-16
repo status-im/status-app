@@ -51,6 +51,12 @@ proc publicKeyOf*(chainId: int, username: string): string =
   except:
     return ""
 
+proc normalizeName*(username: string): string =
+  let res = status_ens.normalizeName(username)
+  if not res.error.isNil:
+    return ""
+  return res.result.getStr
+
 proc nonZeroAddress(value: string): string =
   if value == ZERO_ADDRESS: "" else: value
 
