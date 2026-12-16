@@ -293,6 +293,17 @@ Item {
             compare(created.showQuickActions, false)
         }
 
+        function test_sentPairingRequestShowsThisDevicesInstallationId() {
+            const installationId = "e313e118-71f9-4b46-a938-1332bcf62456"
+            const notifications = createTemporaryObject(notificationsComponent, root, { rowsToGenerate: 3 })
+            notifications.setProperty(2, "installationId", installationId)
+            const adaptor = createTemporaryObject(adaptorComponent, root, { notifications })
+
+            const created = SQUtils.ModelUtils.getByKey(adaptor.model, "notificationId", "n2")
+            verify(created.content.includes(installationId))
+            verify(!created.content.includes("installation-1"))
+        }
+
         // Building the adaptor must not create a per-notification QObject graph up front
         function test_noPerRowObjectsUntilRequested() {
             const notifications = createTemporaryObject(notificationsComponent, root, { rowsToGenerate: 100 })
