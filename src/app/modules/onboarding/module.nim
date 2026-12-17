@@ -11,6 +11,7 @@ import app_service/common/account_constants
 import app_service/service/general/service as general_service
 import app_service/service/accounts/service as accounts_service
 from app_service/service/accounts/login_error import loginCallError
+from app_service/service/accounts/utils as accounts_utils import nil
 import app_service/service/wallet_account/service as wallet_account_service
 import app_service/service/devices/service as devices_service
 import app_service/service/keycardV2/service as keycard_serviceV2
@@ -175,7 +176,8 @@ proc buildLoginAccountsModel[T](self: Module[T]): Result[void, string] =
         acc.images.large,
         acc.keyUid,
         acc.colorId,
-        acc.keycardPairing
+        acc.keycardPairing,
+        usesDefaultName = accounts_utils.isAlias(acc.name)
       ))
 
     self.view.setLoginAccountsModelItems(items)

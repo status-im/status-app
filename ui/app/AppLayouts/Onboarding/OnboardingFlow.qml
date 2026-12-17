@@ -682,6 +682,7 @@ OnboardingStackView {
                         height: d.delegateHeight
                         label: profileDelegate.model.username
                         image: profileDelegate.model.thumbnailImage
+                        usesDefaultName: profileDelegate.model.usesDefaultName
                         colorId: profileDelegate.model.colorId
                         keycardCreatedAccount: profileDelegate.model.keycardCreatedAccount
                         keycardEnabled: true // We just care to show the icon here

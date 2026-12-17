@@ -317,6 +317,7 @@ Item {
                 keycardCreatedAccount: false,
                 colorId: 1,
                 username: username,
+                usesDefaultName: false,
                 thumbnailImage: "",
                 keyUid: keyUid
             }
