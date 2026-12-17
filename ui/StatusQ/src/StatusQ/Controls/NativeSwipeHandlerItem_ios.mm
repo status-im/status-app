@@ -4,6 +4,8 @@
 
 #import <UIKit/UIKit.h>
 
+#include "NativeSwipeHandlerItem_ios.h"
+
 #include <QMetaObject>
 #include <QPointer>
 #include <QQuickWindow>
@@ -226,6 +228,7 @@ void NativeSwipeHandlerItem_iOS::setupGestureRecognition()
         [m_target setHandler:this];
 
         m_pan = [[UIPanGestureRecognizer alloc] initWithTarget:m_target action:@selector(handlePan:)];
+        m_pan.name = kSidebarSwipeRecognizerName;
         m_pan.maximumNumberOfTouches = 1;
         m_pan.delegate = m_target;
         [view addGestureRecognizer:m_pan];

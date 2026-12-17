@@ -15,6 +15,7 @@
 #include "storybook_nim.h"
 
 #include "appstatedriver.h"
+#include "backkeysender.h"
 #include "fakevideosource.h"
 #include "inputmethodtester.h"
 #include "objectcounter.h"
@@ -83,6 +84,7 @@ public slots:
         qmlRegisterType<InputMethodTester>("Storybook.Testing", 1, 0, "InputMethodTester");
         qmlRegisterType<FakeVideoSource>("Storybook.Testing", 1, 0, "FakeVideoSource");
         qmlRegisterType<AppStateDriver>("Storybook.Testing", 1, 0, "AppStateDriver");
+        qmlRegisterType<BackKeySender>("Storybook.Testing", 1, 0, "BackKeySender");
         qmlRegisterType<ObjectCounter>("Storybook.Testing", 1, 0, "ObjectCounter");
         qmlRegisterType<TextDocumentTester>("Storybook.Testing", 1, 0, "TextDocumentTester");
 

@@ -185,6 +185,7 @@ add_library(StatusQ ${LIB_TYPE}
         include/StatusQ/osnotification.h
         include/StatusQ/urlschemeevent.h
         include/StatusQ/NativeSwipeHandlerItem.h
+        include/StatusQ/backkey.h
         include/StatusQ/NativeIndicatorItem.h
         include/StatusQ/NativePasteButtonItem.h
         include/StatusQ/localnetworkpermission.h
@@ -286,6 +287,7 @@ add_library(StatusQ ${LIB_TYPE}
         src/undefinedfilter.cpp
         src/urlutils.cpp
         src/statuslayoutstate.cpp
+        src/backkey.cpp
         src/ios_utils.h
         include/StatusQ/shareintake.h
         include/StatusQ/openedfileintake.h
@@ -365,6 +367,7 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
         src/StatusQ/Controls/NativePasteButtonItem_ios.mm
         src/localnetworkpermission_ios.mm
         src/scene_key_window_ios.mm
+        src/edge_swipe_back_ios.mm
         src/launch_cover_ios.mm
         src/launch_logo_animation_ios.mm
     )

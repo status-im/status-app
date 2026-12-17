@@ -137,6 +137,7 @@ add_executable(QmlTests
     qmlTests/textdocumenttester.h
     qmlTests/fakevideosource.h
     qmlTests/appstatedriver.h
+    qmlTests/backkeysender.h
     ../vendor/QR-Code-generator/c/qrcodegen.c
     ${TEST_QML_FILES})
 
