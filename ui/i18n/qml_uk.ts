@@ -7642,8 +7642,20 @@ Please add it and try again.</source>
         <translation>Введіть пароль</translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation>Приховати пароль</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>Показати пароль</translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
         <translation>Неправильний пароль</translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
+        <translation>Пароль, збережений для біометрії, застарів. Введіть поточний пароль.</translation>
     </message>
 </context>
 <context>

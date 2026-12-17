@@ -7612,8 +7612,20 @@ Por favor, agrégala e intenta de nuevo.</translation>
         <translation>Escribe tu contraseña</translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation>Ocultar contraseña</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>Mostrar contraseña</translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
         <translation>Contraseña incorrecta</translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
+        <translation>La contraseña guardada para la biometría está desactualizada. Ingresa tu contraseña actual.</translation>
     </message>
 </context>
 <context>

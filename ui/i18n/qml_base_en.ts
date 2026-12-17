@@ -7602,7 +7602,19 @@ Please add it and try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

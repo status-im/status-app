@@ -11,8 +11,9 @@ import utils
 Item {
     id: root
 
-    width: 480
-    height: 520
+    // Has to fit the whole popup, some tests click by position
+    width: 800
+    height: 700
 
     Component {
         id: componentUnderTest
@@ -187,6 +188,99 @@ Item {
             tryVerify(() => !!findChild(popup, "authenticationPasswordInput"))
             const passwordInput = findChild(popup, "authenticationPasswordInput")
             tryCompare(passwordInput, "activeFocus", true)
+        }
+
+        function test_showHidePassword() {
+            createSoftwareWalletPopup("key-without-biometrics", password => true)
+
+            tryVerify(() => !!findChild(popup, "authenticationPasswordInput"))
+            const passwordInput = findChild(popup, "authenticationPasswordInput")
+            const showHideButton = findChild(popup, "authenticationShowHidePasswordButton")
+            verify(!!showHideButton)
+            tryCompare(passwordInput, "activeFocus", true)
+            compare(showHideButton.visible, false)
+            compare(passwordInput.echoMode, TextInput.Password)
+
+            keyClick(Qt.Key_A)
+            tryCompare(showHideButton, "visible", true)
+            compare(passwordInput.echoMode, TextInput.Password)
+
+            mouseClick(showHideButton)
+            compare(passwordInput.echoMode, TextInput.Normal)
+            compare(passwordInput.text, "a")
+            compare(passwordInput.activeFocus, true)
+
+            mouseClick(showHideButton)
+            compare(passwordInput.echoMode, TextInput.Password)
+        }
+
+        function test_clearingPasswordHidesItAgain() {
+            createSoftwareWalletPopup("key-without-biometrics", password => true)
+
+            tryVerify(() => !!findChild(popup, "authenticationPasswordInput"))
+            const passwordInput = findChild(popup, "authenticationPasswordInput")
+            const showHideButton = findChild(popup, "authenticationShowHidePasswordButton")
+            passwordInput.text = "first"
+            showHideButton.clicked()
+            compare(passwordInput.echoMode, TextInput.Normal)
+
+            passwordInput.clear()
+            passwordInput.text = "second"
+            compare(passwordInput.echoMode, TextInput.Password)
+        }
+
+        function test_showHidePasswordWithKeyboard() {
+            createSoftwareWalletPopup("key-without-biometrics", password => true)
+
+            tryVerify(() => !!findChild(popup, "authenticationPasswordInput"))
+            const passwordInput = findChild(popup, "authenticationPasswordInput")
+            const showHideButton = findChild(popup, "authenticationShowHidePasswordButton")
+            tryCompare(passwordInput, "activeFocus", true)
+            passwordInput.text = "password"
+            verify(showHideButton.Accessible.name.startsWith("Show password"))
+
+            verify(showHideButton.focusPolicy & Qt.TabFocus)
+            showHideButton.forceActiveFocus(Qt.TabFocusReason)
+            compare(showHideButton.activeFocus, true)
+            keyClick(Qt.Key_Space)
+            compare(passwordInput.echoMode, TextInput.Normal)
+            verify(showHideButton.Accessible.name.startsWith("Hide password"))
+        }
+
+        // The field can be revealed, so the stored secret must never get into it
+        function test_biometricSecretIsNotPutInInput() {
+            let providedPassword = ""
+            createSoftwareWalletPopup("key-uid-1", password => {
+                                          providedPassword = password
+                                          return false
+                                      })
+
+            tryCompare(mockKeychain, "requestCount", 1)
+            mockKeychain.getCredentialRequestCompleted(Keychain.StatusSuccess, "stale-secret")
+
+            compare(providedPassword, "stale-secret")
+            tryVerify(() => !!findChild(popup, "authenticationPasswordInput"))
+            compare(findChild(popup, "authenticationPasswordInput").text, "")
+        }
+
+        function test_outdatedBiometricPasswordMessage() {
+            createSoftwareWalletPopup("key-uid-1", password => false)
+
+            tryCompare(mockKeychain, "requestCount", 1)
+            mockKeychain.getCredentialRequestCompleted(Keychain.StatusSuccess, "stale-secret")
+
+            tryVerify(() => !!findChild(popup, "authenticationPasswordInput"))
+            const passwordInput = findChild(popup, "authenticationPasswordInput")
+            const errorText = findChild(popup, "authenticationPasswordError")
+            verify(!!errorText)
+            tryCompare(errorText, "visible", true)
+            compare(errorText.text, "The password saved for biometrics is out of date. Enter your current password.")
+
+            // The password typed by the user is wrong as well
+            passwordInput.text = "wrong"
+            compare(errorText.visible, false)
+            passwordInput.accepted()
+            compare(errorText.text, "Password incorrect")
         }
     }
 

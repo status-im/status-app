@@ -7608,8 +7608,20 @@ Please add it and try again.</source>
         <translation>Entrez votre mot de passe</translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation>Masquer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
         <translation>Mot de passe incorrect</translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
+        <translation>Le mot de passe enregistré pour la biométrie n’est plus à jour. Entrez votre mot de passe actuel.</translation>
     </message>
 </context>
 <context>
