@@ -155,7 +155,7 @@ StatusListItem {
                     asset.letterSize: 12
 
                     TapHandler {
-                        enabled: !!root.communityName
+                        enabled: !WalletUtils.isUnknownCommunity(root.communityId, root.communityName)
                         acceptedButtons: Qt.LeftButton
                         onSingleTapped: root.communityClicked(root.communityId)
                     }

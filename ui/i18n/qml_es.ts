@@ -2230,6 +2230,10 @@ de &quot;%1&quot; a &quot;%2&quot;</translation>
         <translation>Acuñado por</translation>
     </message>
     <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Comunidad desconocida</translation>
+    </message>
+    <message>
         <source>Contract</source>
         <translation>Contrato</translation>
     </message>
@@ -11496,14 +11500,6 @@ al cargar</translation>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation>Comunidad %1</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Desconocido</translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation>Comunidad desconocida</translation>
     </message>
@@ -15533,6 +15529,10 @@ al cargar</translation>
     <message>
         <source>Checking collectibles ownership…</source>
         <translation>Verificación de la propiedad de los coleccionables...</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Comunidad desconocida</translation>
     </message>
 </context>
 <context>

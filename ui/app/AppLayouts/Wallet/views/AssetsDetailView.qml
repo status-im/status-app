@@ -15,6 +15,7 @@ import shared.views
 import shared.controls
 import shared.stores as SharedStores
 
+import AppLayouts.Wallet
 import AppLayouts.Wallet.helpers
 import AppLayouts.Wallet.stores as WalletStores
 
@@ -58,6 +59,8 @@ Item {
         property bool marketDetailsLoading: !!root.tokenGroup? root.tokenGroup.marketDetailsLoading?? false : false
         property bool tokenDetailsLoading: !!root.tokenGroup? root.tokenGroup.detailsLoading?? false: false
         property bool isCommunityAsset: !!root.tokenGroup && !!tokenGroup.communityId
+        readonly property bool isUnknownCommunity: isCommunityAsset
+                                                   && WalletUtils.isUnknownCommunity(root.tokenGroup.communityId, root.tokenGroup.communityName)
 
         // Cache. Cleared on every tokenGroup change to avoid serving stale cached ranges.
         property var fetchedRanges: ({})
@@ -507,7 +510,8 @@ Item {
                         sourceComponent: InformationTileAssetDetails {
                             primaryText: qsTr("Minted by")
                             content: InformationTag {
-                                tagPrimaryLabel.text: tokenGroup && tokenGroup.communityName ? tokenGroup.communityName : ""
+                                objectName: "mintedByTag"
+                                tagPrimaryLabel.text: d.isUnknownCommunity ? qsTr("Unknown community") : (tokenGroup?.communityName ?? "")
                                 asset.name: tokenGroup && tokenGroup.communityImage ? tokenGroup.communityImage : ""
                                 asset.isImage: true
                                 customBackground: Component {
@@ -520,6 +524,7 @@ Item {
                                 }
                                 StatusMouseArea {
                                     anchors.fill: parent
+                                    enabled: !d.isUnknownCommunity
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: Global.switchToCommunity(tokenGroup.communityId)
                                 }

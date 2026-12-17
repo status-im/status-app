@@ -2242,6 +2242,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Емітент</translation>
     </message>
     <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Невідома спільнота</translation>
+    </message>
+    <message>
         <source>Contract</source>
         <translation>Контракт</translation>
     </message>
@@ -11556,14 +11560,6 @@ to load</source>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation>Спільнота %1</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Невідомо</translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation>Невідома спільнота</translation>
     </message>
@@ -15609,6 +15605,10 @@ to load</source>
     <message>
         <source>Checking collectibles ownership…</source>
         <translation>Перевірка власників NFT…</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Невідома спільнота</translation>
     </message>
 </context>
 <context>

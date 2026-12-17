@@ -2230,6 +2230,10 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
         <translation>Créé par</translation>
     </message>
     <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Communauté inconnue</translation>
+    </message>
+    <message>
         <source>Contract</source>
         <translation>Contrat</translation>
     </message>
@@ -11490,14 +11494,6 @@ chargement</translation>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation>Communauté %1</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Inconnu</translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation>Communauté inconnue</translation>
     </message>
@@ -15529,6 +15525,10 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
     <message>
         <source>Checking collectibles ownership…</source>
         <translation>Vérification de la priopriété des collectibles...</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Communauté inconnue</translation>
     </message>
 </context>
 <context>

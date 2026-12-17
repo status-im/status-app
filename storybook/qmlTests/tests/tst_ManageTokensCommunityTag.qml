@@ -68,7 +68,8 @@ Item {
         function test_onlyKnownCommunityOpens_data() {
             return [
                 { tag: "known", name: "Kitties", clicks: 1 },
-                { tag: "unknown", name: "", clicks: 0 }
+                { tag: "unknown", name: "", clicks: 0 },
+                { tag: "nameIsTheId", name: root.communityId, clicks: 0 }
             ]
         }
 

@@ -9,6 +9,7 @@ import StatusQ.Components
 import StatusQ.Controls
 import StatusQ.Core.Utils as StatusQUtils
 
+import AppLayouts.Wallet
 import shared.controls
 import utils
 
@@ -32,7 +33,7 @@ Control {
 
     QtObject {
         id: d
-        readonly property bool unknownCommunityName: !!root.communityId && (!root.communityName || root.communityName === root.communityId)
+        readonly property bool unknownCommunityName: WalletUtils.isUnknownCommunity(root.communityId, root.communityName)
         property var loadingComponent: Component { LoadingComponent {} }
     }
 
