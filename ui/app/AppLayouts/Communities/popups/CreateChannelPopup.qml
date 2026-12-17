@@ -757,10 +757,14 @@ StatusStackModal {
                             name: "duplicateChannelName"
                             errorMessage: qsTr("A channel with this name already exists.")
                             validate: function (value) {
-                                if (!value || root.isEdit || root.isDiscordImport)
+                                if (!value || root.isDiscordImport)
                                     return true
                                 const name = d.submittedChannelName(value)
-                                return name !== d.rejectedName && !root.isChannelNameTaken(name)
+                                if (name === d.rejectedName)
+                                    return false
+                                if (root.isEdit && name === root.channelName)
+                                    return true
+                                return !root.isChannelNameTaken(name, root.isEdit ? root.chatId : "")
                             }
                         }
                     ]

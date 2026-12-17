@@ -670,8 +670,8 @@ proc acceptRequestToJoinCommunity*(self: Controller, requestId: string, communit
 proc declineRequestToJoinCommunity*(self: Controller, requestId: string, communityId: string) =
   self.communityService.asyncDeclineRequestToJoinCommunity(communityId, requestId)
 
-proc isCommunityChannelNameTaken*(self: Controller, name: string): bool =
-  self.communityService.isCommunityChannelNameTaken(self.sectionId, name)
+proc isCommunityChannelNameTaken*(self: Controller, name, excludedChannelId: string): bool =
+  self.communityService.isCommunityChannelNameTaken(self.sectionId, name, excludedChannelId)
 
 proc createCommunityChannel*(
     self: Controller,

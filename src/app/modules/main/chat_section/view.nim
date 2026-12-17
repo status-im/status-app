@@ -299,8 +299,8 @@ QtObject:
   proc emitOpenNoPermissionsToJoinPopupSignal*(self: View, communityName: string, userName: string, communityId: string, requestId: string) =
     self.openNoPermissionsToJoinPopup(communityName, userName, communityId, requestId)
 
-  proc isCommunityChannelNameTaken*(self: View, name: string): bool {.slot.} =
-    self.delegate.isCommunityChannelNameTaken(name)
+  proc isCommunityChannelNameTaken*(self: View, name: string, excludedChannelId: string): bool {.slot.} =
+    self.delegate.isCommunityChannelNameTaken(name, excludedChannelId)
 
   proc createCommunityChannel*(
       self: View,
