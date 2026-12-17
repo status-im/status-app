@@ -349,7 +349,7 @@ method acceptRequestToJoinCommunity*(self: AccessInterface, requestId: string, c
 method declineRequestToJoinCommunity*(self: AccessInterface, requestId: string, communityId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method isCommunityChannelNameTaken*(self: AccessInterface, name: string): bool {.base.} =
+method isCommunityChannelNameTaken*(self: AccessInterface, name, excludedChannelId: string): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method createCommunityChannel*(self: AccessInterface, name: string, description: string,

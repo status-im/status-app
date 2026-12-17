@@ -94,7 +94,10 @@ Item {
             assetsModel: walletAssets
             collectiblesModel: ListModel {}
             channelsModel: communityChannels
-            isChannelNameTaken: name => name === communityChannels.get(0).name
+            isChannelNameTaken: (name, excludedChannelId) => {
+                const existing = communityChannels.get(0)
+                return existing.itemId !== excludedChannelId && existing.name === name
+            }
             saveChannel: () => ({ chatId: chatId, duplicateName: false })
             communitiesStore: CommunitiesStores.CommunitiesStore {
                 readonly property bool discordDataExtractionInProgress: false
@@ -146,8 +149,15 @@ Item {
             return permsModel
         }
 
-        function test_duplicateNameIsValidatedAsTyped() {
+        function test_duplicateNameIsValidatedAsTyped_data() {
+            return [{ tag: "create", isEdit: false }, { tag: "edit", isEdit: true }]
+        }
+
+        function test_duplicateNameIsValidatedAsTyped(data) {
             const dlg = createTemporaryObject(popupComponent, root, {
+                isEdit: data.isEdit,
+                chatId: data.isEdit ? "0xcomm_chan2" : "_newChannel",
+                channelName: data.isEdit ? "original-name" : "",
                 categoryId: "other-category",
                 permissionsModel: null
             })
@@ -169,14 +179,22 @@ Item {
             verify(!nameInput.errorMessageCmp.visible)
         }
 
-        function test_backendDuplicateKeepsFormOpenForCorrection() {
+        function test_backendDuplicateKeepsFormOpenForCorrection_data() {
+            return [{ tag: "create", isEdit: false }, { tag: "edit", isEdit: true }]
+        }
+
+        function test_backendDuplicateKeepsFormOpenForCorrection(data) {
+            const savedId = data.isEdit ? "0xcomm_chan2" : "0xcomm_newChannel"
             const submitted = []
             const dlg = createTemporaryObject(popupComponent, root, {
+                isEdit: data.isEdit,
+                chatId: data.isEdit ? savedId : "_newChannel",
+                channelName: data.isEdit ? "original-name" : "",
                 permissionsModel: null,
                 saveChannel: function (name, description) {
                     submitted.push([name, description])
                     return name === "taken" ? { chatId: "", duplicateName: true }
-                                             : { chatId: "0xcomm_newChannel", duplicateName: false }
+                                             : { chatId: savedId, duplicateName: false }
                 }
             })
             verify(dlg)
@@ -204,7 +222,7 @@ Item {
             dlg.nextButton.clicked()
 
             compare(submitted, [["taken", "Keep this description"], ["available", "Keep this description"]])
-            compare(dlg.chatId, "0xcomm_newChannel")
+            compare(dlg.chatId, savedId)
             tryCompare(dlg, "opened", false)
         }
 

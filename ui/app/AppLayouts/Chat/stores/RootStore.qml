@@ -555,8 +555,8 @@ QtObject {
         chatCommunitySectionModule.unbanUserFromCommunity(pubKey);
     }
 
-    function isCommunityChannelNameTaken(name) {
-        return chatCommunitySectionModule.isCommunityChannelNameTaken(name)
+    function isCommunityChannelNameTaken(name, excludedChannelId) {
+        return chatCommunitySectionModule.isCommunityChannelNameTaken(name, excludedChannelId)
     }
 
     function parseCommunityChannelSaveResult(response) {
