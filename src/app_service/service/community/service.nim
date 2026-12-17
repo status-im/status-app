@@ -1418,6 +1418,11 @@ QtObject:
     except Exception as e:
       error "Error editing community", msg = e.msg
 
+  proc isCommunityChannelNameTaken*(self: Service, communityId, name: string): bool =
+    for chat in self.getCommunityById(communityId).chats:
+      if chat.name == name:
+        return true
+
   proc createCommunityChannel*(
       self: Service,
       communityId: string,
@@ -1428,32 +1433,30 @@ QtObject:
       categoryId: string,
       viewersCanPostReactions: bool,
       hideIfPermissionsNotMet: bool
-      ) =
+      ): CommunityChannelSaveResult =
     try:
       let response = status_go.createCommunityChannel(communityId, name, description, emoji, color, categoryId,
         viewersCanPostReactions, hideIfPermissionsNotMet)
 
       if not response.error.isNil:
-        let error = Json.decode($response.error, RpcError)
-        raise newException(RpcException, "Error creating community channel: " & error.message)
+        let rpcError = Json.decode($response.error, RpcError)
+        if rpcError.message == "invalid community chat name, duplicated":
+          return CommunityChannelSaveResult(duplicateName: true)
+        raise newException(RpcException, rpcError.message)
 
-      if response.result.isNil or response.result.kind == JNull:
-        error "response is invalid", procName="createCommunityChannel"
-
-      var chatsJArr: JsonNode
-      if(not response.result.getProp("chats", chatsJArr)):
-        raise newException(RpcException, fmt"createCommunityChannel; there is no `chats` key in the response for community id: {communityId}")
+      let chats = response.result{"chats"}
+      if chats.isNil or chats.kind != JArray or chats.len != 1 or chats[0]{"id"}.getStr().len == 0:
+        raise newException(RpcException, "Expected a created channel in the response")
 
       let chatsForCategory = self.getChats(communityId, categoryId)
       let maxPosition = if chatsForCategory.len > 0: chatsForCategory[^1].position else: -1
 
-      for chatObj in chatsJArr:
-        var chatDto = chatObj.toChatDto(communityId)
-        chatDto.position = maxPosition + 1
-        self.chatService.updateOrAddChat(chatDto)
-        self.communities[communityId].chats.add(chatDto)
-        let data = CommunityChatArgs(chat: chatDto)
-        self.events.emit(SIGNAL_COMMUNITY_CHANNEL_CREATED, data)
+      var chatDto = chats[0].toChatDto(communityId)
+      chatDto.position = maxPosition + 1
+      self.chatService.updateOrAddChat(chatDto)
+      self.communities[communityId].chats.add(chatDto)
+      self.events.emit(SIGNAL_COMMUNITY_CHANNEL_CREATED, CommunityChatArgs(chat: chatDto))
+      return CommunityChannelSaveResult(chatId: chatDto.id)
 
     except Exception as e:
       error "Error creating community channel", msg = e.msg, communityId, name, description, procName="createCommunityChannel"
@@ -1470,7 +1473,7 @@ QtObject:
       position: int,
       viewersCanPostReactions: bool,
       hideIfPermissionsNotMet: bool
-      ) =
+      ): CommunityChannelSaveResult =
     try:
       let response = status_go.editCommunityChannel(
         communityId,
@@ -1486,25 +1489,20 @@ QtObject:
       )
 
       if response.error != nil:
-        let error = Json.decode($response.error, RpcError)
-        raise newException(RpcException, "Error editing community channel: " & error.message)
+        let rpcError = Json.decode($response.error, RpcError)
+        raise newException(RpcException, rpcError.message)
 
-      if response.result.isNil or response.result.kind == JNull:
-        error "response is invalid", procName="editCommunityChannel"
+      let chats = response.result{"chats"}
+      if chats.isNil or chats.kind != JArray or chats.len != 1 or chats[0]{"id"}.getStr().len == 0:
+        raise newException(RpcException, "Expected an edited channel in the response")
 
-      var chatsJArr: JsonNode
-      if(not response.result.getProp("chats", chatsJArr)):
-        raise newException(RpcException, fmt"editCommunityChannel; there is no `chats` key in the response for community id: {communityId}")
-
-      for chatObj in chatsJArr:
-        var chatDto = chatObj.toChatDto(communityId)
-        let chatIndex = self.communities[communityId].getCommunityChatIndex(chatDto.id)
-        if chatIndex > -1:
-          self.communities[communityId].chats[chatIndex] = chatDto
-        self.chatService.updateOrAddChat(chatDto) # we have to update chats stored in the chat service.
-
-        let data = CommunityChatArgs(chat: chatDto)
-        self.events.emit(SIGNAL_COMMUNITY_CHANNEL_EDITED, data)
+      let chatDto = chats[0].toChatDto(communityId)
+      let chatIndex = self.communities[communityId].getCommunityChatIndex(chatDto.id)
+      if chatIndex > -1:
+        self.communities[communityId].chats[chatIndex] = chatDto
+      self.chatService.updateOrAddChat(chatDto)
+      self.events.emit(SIGNAL_COMMUNITY_CHANNEL_EDITED, CommunityChatArgs(chat: chatDto))
+      return CommunityChannelSaveResult(chatId: chatDto.id)
 
     except Exception as e:
       error "Error editing community channel", msg = e.msg, communityId, channelId, procName="editCommunityChannel"

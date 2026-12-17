@@ -4991,6 +4991,10 @@ Connectez-vous avec votre nouveau mot de passe.</translation>
 <context>
     <name>CreateChannelPopup</name>
     <message>
+        <source>Could not save the channel. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save changes to #%1 channel?</source>
         <translation>Enregistrer les modifications apportées au canal n°%1&#xa0;?</translation>
     </message>
@@ -5120,6 +5124,10 @@ Connectez-vous avec votre nouveau mot de passe.</translation>
     <message>
         <source>Only letters, numbers, underscores, periods and hyphens allowed</source>
         <translation>Seules les lettres, les chiffres, les tirets bas, les points et les traits d’union sont autorisés</translation>
+    </message>
+    <message>
+        <source>A channel with this name already exists.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Channel colour</source>

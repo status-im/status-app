@@ -239,16 +239,14 @@ SplitView {
                     }
                 }
 
-                onCreateCommunityChannel: function(chName, chDescription, chEmoji, chColor, chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
-                    logs.logEvent("onCreateCommunityChannel",
-                                  ["chName", "chDescription", "chEmoji", "chColor", "chCategoryId",
-                                   "viewOnlyCanAddReaction", "hideIfPermissionsNotMet"], arguments)
-                }
+                isChannelNameTaken: name => StatusQUtils.ModelUtils.modelToArray(dialog.channelsModel, ["name", "isCategory"])
+                                           .some(channel => !channel.isCategory && channel.name === name)
 
-                onEditCommunityChannel: function(chName, chDescription, chEmoji, chColor, chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
-                    logs.logEvent("onEditCommunityChannel",
+                saveChannel: function (chName, chDescription, chEmoji, chColor, chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
+                    logs.logEvent(dialog.isEdit ? "editCommunityChannel" : "createCommunityChannel",
                                   ["chName", "chDescription", "chEmoji", "chColor", "chCategoryId",
                                    "viewOnlyCanAddReaction", "hideIfPermissionsNotMet"], arguments)
+                    return { chatId: dialog.isEdit ? dialog.chatId : "_createdChannel", duplicateName: false }
                 }
 
                 onDeleteCommunityChannel: logs.logEvent("onDeleteCommunityChannel")

@@ -63,9 +63,10 @@ StatusStackModal {
     readonly property int maxChannelNameLength: 24
     readonly property int maxChannelDescLength: 140
 
-    // channel signals
-    signal createCommunityChannel(string chName, string chDescription, string chEmoji, string chColor, string chCategoryId, bool viewOnlyCanAddReaction, bool hideIfPermissionsNotMet)
-    signal editCommunityChannel(string chName, string chDescription, string chEmoji, string chColor, string chCategoryId, bool viewOnlyCanAddReaction, bool hideIfPermissionsNotMet)
+    required property var isChannelNameTaken
+    // Returns { chatId, duplicateName }. An empty chatId indicates failure.
+    required property var saveChannel
+
     signal deleteCommunityChannel()
 
     // Permissions signals:
@@ -112,6 +113,12 @@ StatusStackModal {
                                     nameInput.input.asset.emoji !== root.channelEmoji
 
         property int currentPage: CreateChannelPopup.CurrentPage.ChannelDetails
+        property string rejectedName: ""
+        property string saveError: ""
+
+        function submittedChannelName(value) {
+            return StatusQUtils.Utils.filterXSS(Utils.convertSpacesToDashes(value))
+        }
 
         readonly property QtObject communityDetails: QtObject {
             readonly property string id: root.activeCommunity.id
@@ -192,29 +199,35 @@ StatusStackModal {
         }
 
         function saveAndClose() {
-            if (!d.isFormValid()) {
+            if (!nameInput.commitAndValidate() || !d.isFormValid()) {
                 scrollView.scrollBackUp()
                 return
             }
-            // trim: see _getChannelConfig
-            const emoji = nameInput.input.asset.emoji.trim()
-            if (!isEdit) {
-                root.createCommunityChannel(StatusQUtils.Utils.filterXSS(nameInput.input.text),
+
+            d.saveError = ""
+            const name = d.submittedChannelName(nameInput.text)
+            const result = root.saveChannel(name,
                                             StatusQUtils.Utils.filterXSS(descriptionTextArea.text),
-                                            emoji,
+                                            nameInput.input.asset.emoji.trim(),
                                             colorPanel.color.toString().toUpperCase(),
                                             root.categoryId,
                                             d.viewOnlyCanAddReaction,
                                             d.hideIfPermissionsNotMet)
-            } else {
-                root.editCommunityChannel(StatusQUtils.Utils.filterXSS(nameInput.input.text),
-                                            StatusQUtils.Utils.filterXSS(descriptionTextArea.text),
-                                            emoji,
-                                            colorPanel.color.toString().toUpperCase(),
-                                            root.categoryId,
-                                            d.viewOnlyCanAddReaction,
-                                            d.hideIfPermissionsNotMet)
+
+            if (!result.chatId) {
+                d.currentPage = CreateChannelPopup.CurrentPage.ChannelDetails
+                if (result.duplicateName) {
+                    d.rejectedName = name
+                    nameInput.validate(true)
+                } else {
+                    d.saveError = qsTr("Could not save the channel. Please try again.")
+                }
+                scrollView.scrollBackUp()
+                nameInput.input.edit.forceActiveFocus()
+                return
             }
+
+            root.chatId = result.chatId
 
             if (d.channelEditModel.dirtyPermissions) {
                 var newPermissions = d.channelEditModel.getAddedPermissions();
@@ -699,6 +712,7 @@ StatusStackModal {
                 spacing: Theme.padding
                 StatusInput {
                     id: nameInput
+                    objectName: "communityChannelNameInput"
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.padding
                     Layout.rightMargin: Theme.padding
@@ -710,6 +724,8 @@ StatusStackModal {
                         const cursorPosition = input.cursorPosition
                         input.text = Utils.convertSpacesToDashes(input.text)
                         input.cursorPosition = cursorPosition
+                        if (d.submittedChannelName(input.text) !== d.rejectedName)
+                            d.rejectedName = ""
                         if (root.channelEmoji === "") {
                             input.letterIconName = text
                         }
@@ -736,8 +752,29 @@ StatusStackModal {
                         StatusRegularExpressionValidator {
                             regularExpression: Constants.regularExpressions.alphanumericalExpanded
                             errorMessage: qsTr("Only letters, numbers, underscores, periods and hyphens allowed")
+                        },
+                        StatusValidator {
+                            name: "duplicateChannelName"
+                            errorMessage: qsTr("A channel with this name already exists.")
+                            validate: function (value) {
+                                if (!value || root.isEdit || root.isDiscordImport)
+                                    return true
+                                const name = d.submittedChannelName(value)
+                                return name !== d.rejectedName && !root.isChannelNameTaken(name)
+                            }
                         }
                     ]
+                }
+
+                StatusBaseText {
+                    objectName: "communityChannelSaveError"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.padding
+                    Layout.rightMargin: Theme.padding
+                    visible: !!text
+                    text: d.saveError
+                    color: Theme.palette.dangerColor1
+                    wrapMode: Text.WordWrap
                 }
 
                 Item {

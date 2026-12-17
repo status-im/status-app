@@ -349,12 +349,15 @@ method acceptRequestToJoinCommunity*(self: AccessInterface, requestId: string, c
 method declineRequestToJoinCommunity*(self: AccessInterface, requestId: string, communityId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method isCommunityChannelNameTaken*(self: AccessInterface, name: string): bool {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method createCommunityChannel*(self: AccessInterface, name: string, description: string,
-    emoji: string, color: string, categoryId: string, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool) {.base.} =
+    emoji: string, color: string, categoryId: string, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool): CommunityChannelSaveResult {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method editCommunityChannel*(self: AccessInterface, channelId, name, description, emoji, color,
-    categoryId: string, position: int, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool) {.base.} =
+    categoryId: string, position: int, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool): CommunityChannelSaveResult {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method leaveCommunity*(self: AccessInterface) {.base.} =
