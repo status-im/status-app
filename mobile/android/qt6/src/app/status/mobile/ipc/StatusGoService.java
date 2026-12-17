@@ -7,6 +7,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.net.ConnectivityManager;
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Binder;
@@ -31,6 +32,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import app.status.mobile.BuildConfig;
+import app.status.mobile.DeviceDns;
 import app.status.mobile.R;
 import app.status.mobile.ipc.notifications.StatusNotificationManager;
 import im.status.mobileui.PushNotificationHelper;
@@ -455,15 +457,47 @@ public final class StatusGoService extends Service {
      * carries the data we need.
      */
     private final class NetworkConnectivityCallback extends ConnectivityManager.NetworkCallback {
+        private Network lastNetwork;
+        private NetworkCapabilities lastCaps;
+        private LinkProperties lastLink;
+
         @Override
         public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
-            dispatchConnectionChange(typeFromCapabilities(caps), meteredFromCapabilities(caps));
+            if (!network.equals(lastNetwork)) {
+                lastNetwork = network;
+                lastLink = connectivityManager != null
+                        ? connectivityManager.getLinkProperties(network) : null;
+            }
+            lastCaps = caps;
+            dispatchCurrent();
+        }
+
+        @Override
+        public void onLinkPropertiesChanged(Network network, LinkProperties link) {
+            if (!network.equals(lastNetwork) || lastCaps == null) return;
+            lastLink = link;
+            dispatchCurrent();
         }
 
         @Override
         public void onLost(Network network) {
-            dispatchConnectionChange("none", false);
+            lastNetwork = null;
+            lastCaps = null;
+            lastLink = null;
+            dispatchConnectionChange("none", false, "");
         }
+
+        private void dispatchCurrent() {
+            dispatchConnectionChange(typeFromCapabilities(lastCaps),
+                    meteredFromCapabilities(lastCaps), wakuNameserver(lastLink));
+        }
+    }
+
+    /** The network's DNS server for Waku discovery; empty when WAKU_V2_NAMESERVER overrides it. */
+    private static String wakuNameserver(LinkProperties link) {
+        final String override = System.getenv("WAKU_V2_NAMESERVER");
+        if (override != null && !override.isEmpty()) return "";
+        return DeviceDns.firstServer(link);
     }
 
     /** Maps Android transports to a status-go connection type ("wifi"/"cellular"/"unknown"). */
@@ -487,13 +521,13 @@ public final class StatusGoService extends Service {
 
     /**
      * Serializes a ConnectionChange RPC onto lifecycleExecutor (the JNI-call thread),
-     * de-duplicating so status-go only sees calls when (type, expensive) actually changed.
+     * de-duplicating so status-go only sees calls when (type, expensive, nameserver) changed.
      * De-dup matters: onCapabilitiesChanged fires often for capability churn that does not
      * change the pair, and each offline->online transition triggers a hystrix.Flush() in
      * status-go.
      */
-    private void dispatchConnectionChange(String type, boolean expensive) {
-        final String key = type + "|" + expensive;
+    private void dispatchConnectionChange(String type, boolean expensive, String nameserver) {
+        final String key = type + "|" + expensive + "|" + nameserver;
         try {
             lifecycleExecutor.execute(() -> {
                 if (key.equals(lastConnectionKey)) return;
@@ -501,6 +535,7 @@ public final class StatusGoService extends Service {
                     final JSONObject payload = new JSONObject();
                     payload.put("type", type);
                     payload.put("expensive", expensive);
+                    if (!nameserver.isEmpty()) payload.put("nameserver", nameserver);
                     // nativeCall expects a JSON array of string args; ConnectionChange takes
                     // a single JSON-object string.
                     final String argsJson = "[" + JSONObject.quote(payload.toString()) + "]";

@@ -20,12 +20,16 @@ public final class DeviceDns {
             if (cm == null) return "";
             Network network = cm.getActiveNetwork();
             if (network == null) return "";
-            LinkProperties props = cm.getLinkProperties(network);
-            if (props == null) return "";
-            return pick(props.getDnsServers(), props.getInterfaceName());
+            return firstServer(cm.getLinkProperties(network));
         } catch (RuntimeException e) {
             return "";
         }
+    }
+
+    /** First DNS server of a network, IPv4 preferred; empty when there is none. */
+    public static String firstServer(LinkProperties props) {
+        if (props == null) return "";
+        return pick(props.getDnsServers(), props.getInterfaceName());
     }
 
     /** IPv4 first, then global IPv6, then link-local IPv6 with its interface as the zone. */

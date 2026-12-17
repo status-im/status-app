@@ -2,6 +2,7 @@ import nimqml, os, json, chronicles, results
 
 import backend/general as status_general
 import app/core/eventemitter
+import app/core/device_dns
 import app/core/signal_epoch
 import app/core/tasks/[qt, threadpool]
 import ../../../constants as app_constants
@@ -139,7 +140,10 @@ QtObject:
       # mobile/android/qt6/.../ipc/StatusGoService.java. This QML path is a no-op.
       return
     try:
-      let response = status_go.connectionChange($(%* {"type": connectionType, "expensive": isExpensive}))
+      var request = %* {"type": connectionType, "expensive": isExpensive}
+      when defined(ios):
+        request["nameserver"] = %mobileWakuNameserver()
+      let response = status_go.connectionChange($request)
       let rpcResponseObj = response.parseJson
       if rpcResponseObj{"error"}.kind != JNull and rpcResponseObj{"error"}.getStr != "":
           raise newException(CatchableError, rpcResponseObj{"error"}.getStr)
