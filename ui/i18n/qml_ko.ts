@@ -4562,11 +4562,39 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation>계속하려면 사용자 이름을 현재 채팅 키와 연결하는 거래가 필요합니다.</translation>
     </message>
     <message>
-        <source>ENS v2 usernames are not supported yet.</source>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This username is not supported yet.</source>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t check this username. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username isn&apos;t registered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can only use lowercase Latin letters and numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can&apos;t look like an address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7461,16 +7489,14 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EnsSearchView</name>
     <message>
-        <source>At least 4 characters. Latin letters, numbers, and lowercase only.</source>
-        <translation>최소 4자 이상이어야 하며, 알파벳 소문자 및 숫자만 가능합니다.</translation>
-    </message>
-    <message>
-        <source>Letters and numbers only.</source>
-        <translation>문자와 숫자만 가능.</translation>
-    </message>
-    <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>username.domain.eth와 같은 커스텀 도메인 형식의 사용자 이름을 입력해주세요</translation>
+    </message>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Custom domain</source>
@@ -7594,6 +7620,14 @@ key pair. Keycard will be required for signing</source>
 Please add it and try again.</source>
         <translation>이 사용자 이름을 구매한 계정이 더 이상 활성 계정에 없습니다.
 해당 계정을 추가한 뒤 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

@@ -4601,11 +4601,39 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation>Щоб пов’язати ім’я користувача з поточним ключем чату, потрібно буде виконати транзакцію.</translation>
     </message>
     <message>
-        <source>ENS v2 usernames are not supported yet.</source>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This username is not supported yet.</source>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t check this username. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username isn&apos;t registered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can only use lowercase Latin letters and numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can&apos;t look like an address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7518,16 +7546,16 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EnsSearchView</name>
     <message>
-        <source>At least 4 characters. Latin letters, numbers, and lowercase only.</source>
-        <translation>Щонайменше 4 символи. Лише латинські літери в нижньому регістрі та цифри.</translation>
-    </message>
-    <message>
-        <source>Letters and numbers only.</source>
-        <translation>Лише літери та цифри.</translation>
-    </message>
-    <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>Введіть повне ім’я користувача з власним доменом, наприклад username.domain.eth</translation>
+    </message>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Custom domain</source>
@@ -7651,6 +7679,14 @@ key pair. Keycard will be required for signing</source>
 Please add it and try again.</source>
         <translation>Рахунок, з якого придбано це ім’я користувача, більше не належить до активних рахунків.
 Додайте його та повторіть спробу.</translation>
+    </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

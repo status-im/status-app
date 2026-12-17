@@ -16,7 +16,8 @@ method isLoaded*(self: AccessInterface): bool {.base.} =
 method getModuleAsVariant*(self: AccessInterface): QVariant {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method ensUsernameAvailabilityChecked*(self: AccessInterface, availabilityStatus: string, ownerAddress: string) {.base.} =
+method ensUsernameAvailabilityChecked*(self: AccessInterface, ensUsername: string, normalizedName: string,
+    availabilityStatus: string, ownerAddress: string, minLength: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onDetailsForEnsUsername*(self: AccessInterface, chainId: int, ensUsername: string, address: string, pubkey: string,

@@ -250,6 +250,16 @@
     </message>
 </context>
 <context>
+    <name>EnsSearchView</name>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation>
+            <numerusform>At least %n character.</numerusform>
+            <numerusform>At least %n characters.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>EnterKeypairName</name>
     <message numerus="yes">
         <source>Key pair name must be at least %n character(s)</source>

@@ -11,7 +11,6 @@ import backend/backend as status_go_backend
 import utils as ens_utils
 import tx_update
 import connection
-import names
 export connection
 import app_service/common/account_constants
 import app_service/service/settings/service as settings_service
@@ -28,15 +27,6 @@ logScope:
   topics = "ens-service"
 
 
-const ENS_AVAILABILITY_STATUS_ALREADY_CONNECTED = "already-connected"
-const ENS_AVAILABILITY_STATUS_AVAILABLE = "available"
-const ENS_AVAILABILITY_STATUS_OWNED = "owned"
-const ENS_AVAILABILITY_STATUS_CONNECTED = "connected"
-const ENS_AVAILABILITY_STATUS_CONNECTED_DIFFERENT_KEY = "connected-different-key"
-const ENS_AVAILABILITY_STATUS_TAKEN = "taken"
-const ENS_AVAILABILITY_STATUS_ENS_V2 = "ensv2"
-const ENS_AVAILABILITY_STATUS_UNSUPPORTED = "unsupported"
-const ENS_AVAILABILITY_STATUS_PENDING = "pending"
 
 include ../../common/json_utils
 include async_tasks
@@ -44,8 +34,11 @@ include async_tasks
 type
   TransactionArgs = transaction_service.TransactionArgs
   EnsUsernameAvailabilityArgs* = ref object of Args
+    ensUsername*: string
+    normalizedName*: string
     availabilityStatus*: string
     ownerAddress*: string
+    minLength*: int
 
   EnsUsernameDetailsArgs* = ref object of Args
     chainId*: int
@@ -139,6 +132,9 @@ QtObject:
 
   proc getChainId(self: Service): int =
     return self.networkService.getAppNetwork().chainId
+
+  proc signingAddresses(self: Service): seq[string] =
+    self.walletAccountService.getWalletAccounts().filter(a => canLinkFrom(a.walletType, a.operable)).map(a => a.address)
 
   proc formatUsername(self: Service, username: string, isStatus: bool): string =
     result = username
@@ -282,32 +278,33 @@ QtObject:
     return true
 
   proc onEnsUsernameAvailabilityChecked*(self: Service, response: string) {.slot.} =
+    var ensUsername: string
     try:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "expected response is not a json object")
 
+      discard responseObj.getProp("ensUsername", ensUsername)
       if responseObj.contains("error"):
         raise newException(CatchableError, responseObj{"error"}.getStr)
 
       var availablilityStatus: string
       var ownerAddress: string
+      var normalizedName: string
       discard responseObj.getProp("availability", availablilityStatus)
       discard responseObj.getProp("ownerAddress", ownerAddress)
-      let data = EnsUsernameAvailabilityArgs(availabilityStatus: availablilityStatus, ownerAddress: ownerAddress)
+      discard responseObj.getProp("normalizedName", normalizedName)
+      let data = EnsUsernameAvailabilityArgs(ensUsername: ensUsername, normalizedName: normalizedName,
+        availabilityStatus: availablilityStatus, ownerAddress: ownerAddress, minLength: responseObj{"minLength"}.getInt)
       self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
     except Exception as e:
       error "error: ", procName="onEnsUsernameAvailabilityChecked", msg = e.msg
       # notify view, this is important
-      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, EnsUsernameAvailabilityArgs())
+      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, EnsUsernameAvailabilityArgs(ensUsername: ensUsername,
+        availabilityStatus: ENS_AVAILABILITY_STATUS_CHECK_FAILED))
 
   proc checkEnsUsernameAvailability*(self: Service, ensUsername: string, isStatus: bool) =
-    let dto = EnsUsernameDto(chainId: self.getChainId(),
-                             username: self.formatUsername(ensUsername, isStatus))
-    if self.getMyPendingEnsUsernames().anyIt(it.chainId == dto.chainId and it.username.addDomain() == dto.username):
-      let data = EnsUsernameAvailabilityArgs(availabilityStatus: ENS_AVAILABILITY_STATUS_PENDING)
-      self.events.emit(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED, data)
-      return
+    let chainId = self.getChainId()
     let arg = CheckEnsAvailabilityTaskArg(
       tptr: checkEnsAvailabilityTask,
       vptr: cast[uint](self.vptr),
@@ -316,8 +313,10 @@ QtObject:
       chainId: self.getChainId(),
       isStatus: isStatus,
       myPublicKey: self.settingsService.getPublicKey(),
-      myAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address),
-      alreadyAdded: self.getAllMyEnsUsernames(false).find(dto) >= 0
+      myAddresses: self.signingAddresses(),
+      ownAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address),
+      addedUsernames: self.getAllMyEnsUsernames(false).filterIt(it.chainId == chainId).mapIt(it.username),
+      pendingUsernames: self.getMyPendingEnsUsernames().filterIt(it.chainId == chainId).mapIt(it.username.addDomain())
     )
     self.threadpool.start(arg)
 
@@ -355,7 +354,8 @@ QtObject:
         data.checked.add(EnsUsernameConnection(
           ensUsername: item{"ensUsername"}.getStr,
           connection: EnsConnection(state: EnsConnectionState(state),
-            reconnectAddress: item{"reconnectAddress"}.getStr)
+            reconnectAddress: item{"reconnectAddress"}.getStr,
+            reconnectNotOwner: item{"reconnectNotOwner"}.getBool)
         ))
       self.events.emit(SIGNAL_ENS_USERNAMES_CONNECTION_CHECKED, data)
     except Exception as e:
@@ -372,7 +372,7 @@ QtObject:
       generation: generation,
       ensUsernames: ensUsernames,
       myPublicKey: self.settingsService.getPublicKey(),
-      myAddresses: self.walletAccountService.getWalletAccounts().map(a => a.address)
+      myAddresses: self.signingAddresses()
     )
     self.threadpool.start(arg)
 

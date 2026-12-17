@@ -94,8 +94,10 @@ method getModuleAsVariant*(self: Module): QVariant =
 method checkEnsUsernameAvailability*(self: Module, desiredEnsUsername: string, statusDomain: bool) =
   self.controller.checkEnsUsernameAvailability(desiredEnsUsername, statusDomain)
 
-method ensUsernameAvailabilityChecked*(self: Module, availabilityStatus: string, ownerAddress: string) =
-  self.view.sendUsernameAvailabilityCheckedSignal(availabilityStatus, ownerAddress)
+method ensUsernameAvailabilityChecked*(self: Module, ensUsername: string, normalizedName: string,
+    availabilityStatus: string, ownerAddress: string, minLength: int) =
+  self.view.sendUsernameAvailabilityCheckedSignal(ensUsername, normalizedName, availabilityStatus, ownerAddress,
+    minLength)
 
 proc checkConnection(self: Module, chainId: int, ensUsernames: seq[string]) =
   self.controller.checkEnsUsernamesConnection(chainId, ensUsernames, self.connectionChecks.startCheck())
@@ -110,7 +112,7 @@ method ensUsernamesConnectionChecked*(self: Module, chainId: int, generation: in
     if c.ensUsername notin confirmed or self.connectionChecks.isStale(generation, chainId, c.ensUsername):
       continue
     let row = mergeConnection(self.view.model().connectionRow(chainId, c.ensUsername), c.connection)
-    self.view.model().updateConnection(chainId, c.ensUsername, row.notConnected, row.reconnectAddress)
+    self.view.model().updateConnection(chainId, c.ensUsername, row)
 
 method numOfPendingEnsUsernames*(self: Module): int =
   return self.controller.getMyPendingEnsUsernames().len
@@ -181,7 +183,7 @@ method ensTransactionConfirmed*(self: Module, chainId: int, trxType: string, ens
       self.controller.setPreferredName(finalEnsUsername)
     if self.view.model().containsEnsUsername(chainId, finalEnsUsername):
       self.view.model().updatePendingStatus(chainId, finalEnsUsername, stillPending)
-      self.view.model().updateConnection(chainId, finalEnsUsername, false, "")
+      self.view.model().updateConnection(chainId, finalEnsUsername, EnsConnectionRow())
     else:
       self.view.model().addItem(Item(chainId: chainId, ensUsername: finalEnsUsername, isPending: stillPending))
   self.view.emitTransactionCompletedSignal(true, transactionHash, finalEnsUsername, trxType)

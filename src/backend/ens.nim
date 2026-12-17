@@ -53,3 +53,7 @@ proc resourceURL*(chainId: int, username: string): RpcResponse[JsonNode] =
 proc resolver*(chainId: int, username: string): RpcResponse[JsonNode] =
   let payload = %* [chainId, username]
   return core.callPrivateRPC("ens_resolver", payload)
+
+proc linkStatus*(chainId: int, username: string, chatKey: string, accounts: seq[string]): RpcResponse[JsonNode] =
+  let payload = %* [chainId, username, chatKey, accounts]
+  return core.callPrivateRPC("ens_linkStatus", payload)

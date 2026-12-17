@@ -36,7 +36,7 @@ Item {
     property int profileContentWidth
 
     // ENS usernames for the current chain; expected roles: ensUsername, isPending, chainId,
-    // notConnected, reconnectAddress.
+    // notConnected, reconnectAddress, reconnectNotOwner.
     property var model
 
     // Profile fields used to preview how the preferred username appears in chats.
