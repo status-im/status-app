@@ -17,7 +17,7 @@ import SortFilterProxyModel
 Control {
     id: root
 
-    // [{keyUid:string, username:string, thumbnailImage:string, colorId:int, order:int, keycardCreatedAccount:bool}]
+    // [{keyUid:string, username:string, usesDefaultName:bool, thumbnailImage:string, colorId:int, order:int, keycardCreatedAccount:bool}]
     required property var model
     required property bool currentKeycardLocked
     required property bool isKeycardEnabled
@@ -92,6 +92,7 @@ Control {
                 PropertyChanges {
                     userSelectorButton.label: currentEntry.item.username
                     userSelectorButton.image: currentEntry.item.thumbnailImage
+                    userSelectorButton.usesDefaultName: currentEntry.item.usesDefaultName
                     userSelectorButton.colorId: currentEntry.item.colorId
                     userSelectorButton.keycardCreatedAccount: currentEntry.item.keycardCreatedAccount
                     userSelectorButton.keycardLocked: root.currentKeycardLocked
@@ -162,6 +163,7 @@ Control {
                             visible: profileDelegate.hasProfileData
                             label: profileDelegate.model.username
                             image: profileDelegate.model.thumbnailImage
+                            usesDefaultName: profileDelegate.model.usesDefaultName
                             colorId: profileDelegate.model.colorId
                             keycardCreatedAccount: profileDelegate.model.keycardCreatedAccount
                             keycardEnabled: root.isKeycardEnabled

@@ -33,7 +33,7 @@ OnboardingPage {
     required property int keycardRemainingPinAttempts
     required property int keycardRemainingPukAttempts
 
-    // [{keyUid:string, username:string, thumbnailImage:string, colorId:int, order:int, keycardCreatedAccount:bool}]
+    // [{keyUid:string, username:string, usesDefaultName:bool, thumbnailImage:string, colorId:int, order:int, keycardCreatedAccount:bool}]
     required property var loginAccountsModel
 
     // list of language/locale codes, e.g. ["cs_CZ","ko","fr"]

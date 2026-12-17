@@ -190,9 +190,13 @@ proc generateAlias*(publicKey: string): RpcResponse[JsonNode] =
     raise newException(RpcException, e.msg)
 
 proc isAlias*(value: string): bool =
-  let response = status_go.isAlias(value)
-  let r = Json.decode(response, JsonNode)
-  return r["result"].getBool()
+  try:
+    let response = status_go.isAlias(value)
+    let r = Json.decode(response, JsonNode)
+    return r{"result"}.getBool()
+  except CatchableError as e:
+    error "failed to check for a generated name", methodName = "isAlias", exception=e.msg
+    return false
 
 proc makeSeedPhraseKeypairFullyOperable*(mnemonic, password: string):
   RpcResponse[JsonNode] =
