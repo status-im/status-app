@@ -4695,6 +4695,10 @@ Permanecerás conectado y tu frase de recuperación estará completamente en tus
         <source>Search contacts and groups...</source>
         <translation>Buscar contactos y grupos...</translation>
     </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactsListPanel</name>
@@ -12056,16 +12060,28 @@ al cargar</translation>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>Mensajes</translation>
+        <source>Messenger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Invitar contactos</translation>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>Iniciar chat</translation>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>

@@ -4675,6 +4675,10 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <source>Search contacts and groups...</source>
         <translation>연락처 및 그룹 검색...</translation>
     </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactsListPanel</name>
@@ -11993,16 +11997,28 @@ to load</source>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>메시지</translation>
+        <source>Messenger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>연락처 초대</translation>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>채팅 시작</translation>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>

@@ -25,7 +25,8 @@ class LeftPanel(QObject):
 
     def __init__(self):
         super().__init__(messaging_names.contactsColumnView_chatList)
-        self._start_chat_button = Button(messaging_names.mainWindow_startChatButton_StatusIconTabButton)
+        self._add_menu_button = Button(messaging_names.messagesList_addMenuButton)
+        self._start_chat_menu_item = Button(messaging_names.messagesList_startChatMenuItem)
         self._search_text_edit = TextEdit(messaging_names.mainWindow_search_edit_TextEdit)
         self._chats_list = List(messaging_names.chatList_ListView)
         self._chat_list_item = QObject(dict(messaging_names.chatList_StatusChatListItem))
@@ -77,10 +78,11 @@ class LeftPanel(QObject):
                 else:
                     raise Exception(f"Failed to open ChatView after {attempts} attempts: {e}")
 
-    @allure.step('Click start chat button')
+    @allure.step('Open the Add menu and choose New chat')
     def start_chat(self):
         self.wait_until_appears()
-        self._start_chat_button.click(x=1, y=1)
+        self._add_menu_button.click()
+        self._start_chat_menu_item.click()
         from gui.screens.messages.chat import CreateChatView
         return CreateChatView()
 
