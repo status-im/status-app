@@ -182,7 +182,7 @@ Item {
                 id: chatContextMenuView
                 showDebugOptions: root.store.isDebugEnabled
                 isSelfChat: chatContextMenuView.chatType === Constants.chatType.oneToOne
-                            && chatContextMenuView.chatId === root.store.myPublicKey()
+                            && root.store.isCurrentUser(chatContextMenuView.chatId)
 
                 openHandler: function (id) {
                     let jsonObj = root.chatSectionModule.getItemAsJson(id)
