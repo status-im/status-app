@@ -212,10 +212,10 @@ QtObject {
         function updateGroupChatDetails() {}
         function createOneToOneChat(ensName, pubKey, nickname) {}
         function removeMemberFromGroupChat(chatId, pubKey) {}
-        function isCommunityChannelNameTaken(name) {
+        function isCommunityChannelNameTaken(name, excludedChannelId) {
             for (let i = 0; i < root.chatsModel.count; ++i) {
                 const chat = root.chatsModel.get(i)
-                if (!chat.isCategory && !chat.isThread && chat.name === name)
+                if (!chat.isCategory && !chat.isThread && chat.itemId !== excludedChannelId && chat.name === name)
                     return true
             }
             return false

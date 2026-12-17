@@ -239,8 +239,9 @@ SplitView {
                     }
                 }
 
-                isChannelNameTaken: name => StatusQUtils.ModelUtils.modelToArray(dialog.channelsModel, ["name", "isCategory"])
-                                           .some(channel => !channel.isCategory && channel.name === name)
+                isChannelNameTaken: (name, excludedChannelId) =>
+                    StatusQUtils.ModelUtils.modelToArray(dialog.channelsModel, ["itemId", "name", "isCategory"])
+                    .some(channel => !channel.isCategory && channel.itemId !== excludedChannelId && channel.name === name)
 
                 saveChannel: function (chName, chDescription, chEmoji, chColor, chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
                     logs.logEvent(dialog.isEdit ? "editCommunityChannel" : "createCommunityChannel",

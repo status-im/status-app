@@ -200,6 +200,8 @@ type
     communityId*: string
     deltas*: seq[RosterDelta]
 
+const duplicatedCommunityChannelNameError = "invalid community chat name, duplicated"
+
 # Signals which may be emitted by this service:
 const SIGNAL_COMMUNITY_DATA_LOADED* = "communityDataLoaded"
 const SIGNAL_COMMUNITY_JOINED* = "communityJoined"
@@ -1418,9 +1420,9 @@ QtObject:
     except Exception as e:
       error "Error editing community", msg = e.msg
 
-  proc isCommunityChannelNameTaken*(self: Service, communityId, name: string): bool =
+  proc isCommunityChannelNameTaken*(self: Service, communityId, name, excludedChannelId: string): bool =
     for chat in self.getCommunityById(communityId).chats:
-      if chat.name == name:
+      if chat.id != excludedChannelId and chat.name == name:
         return true
 
   proc createCommunityChannel*(
@@ -1440,7 +1442,7 @@ QtObject:
 
       if not response.error.isNil:
         let rpcError = Json.decode($response.error, RpcError)
-        if rpcError.message == "invalid community chat name, duplicated":
+        if rpcError.message == duplicatedCommunityChannelNameError:
           return CommunityChannelSaveResult(duplicateName: true)
         raise newException(RpcException, rpcError.message)
 
@@ -1490,6 +1492,8 @@ QtObject:
 
       if response.error != nil:
         let rpcError = Json.decode($response.error, RpcError)
+        if rpcError.message == duplicatedCommunityChannelNameError:
+          return CommunityChannelSaveResult(duplicateName: true)
         raise newException(RpcException, rpcError.message)
 
       let chats = response.result{"chats"}
