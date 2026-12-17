@@ -246,6 +246,15 @@ Item {
             tryCompare(controlUnderTest, "messageToUnpin", "msg-1")
             tryCompare(confirmButton, "enabled", true)
 
+            controlUnderTest.isPinActionAvailable = false
+            tryCompare(radio, "enabled", false)
+            tryCompare(confirmButton, "enabled", false)
+            mouseClick(confirmButton)
+            compare(unpinRequestedSpy.count, 0)
+            compare(pinRequestedSpy.count, 0)
+
+            controlUnderTest.isPinActionAvailable = true
+            tryCompare(confirmButton, "enabled", true)
             mouseClick(confirmButton)
             tryCompare(unpinRequestedSpy, "count", 1)
             compare(unpinRequestedSpy.signalArguments[0][0], "msg-1")

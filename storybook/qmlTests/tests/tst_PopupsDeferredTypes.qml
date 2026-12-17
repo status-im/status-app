@@ -3,9 +3,11 @@ import QtTest
 
 import StatusQ
 
+import AppLayouts.Chat.stores as ChatStores
 import AppLayouts.stores as AppLayoutStores
 import mainui
 import shared.stores
+import utils
 
 // Every type Popups names by URL or by module and type name loads, so a moved
 // file or a renamed type fails here instead of at the popup's first opening.
@@ -14,6 +16,31 @@ Item {
 
     width: 800
     height: 800
+
+    RootStore { id: sharedRootStoreMock }
+
+    QtObject {
+        id: privateGroup
+
+        property bool amIMember: false
+        readonly property var activeItem: ({ type: Constants.chatType.privateGroupChat })
+    }
+
+    ChatStores.RootStore {
+        id: groupStore
+
+        isChatSectionModule: true
+        chatCommunitySectionModule: privateGroup
+    }
+
+    ChatStores.MessageStore {
+        id: groupMessages
+
+        messageModule: QtObject {
+            readonly property int chatType: Constants.chatType.privateGroupChat
+            function getChatId() { return "private-group" }
+        }
+    }
 
     Component {
         id: popupsComponent
@@ -69,6 +96,23 @@ Item {
                 const component = entry.deferred.component()
                 compare(component.status, Component.Ready, entry.name + ": " + component.errorString())
             }
+        }
+
+        function test_pinLimitPopupFollowsPrivateGroupMembership() {
+            const component = Qt.createComponent("../../../ui/app/mainui/PinnedMessagesPopupInstance.qml")
+            compare(component.status, Component.Ready, component.errorString())
+            privateGroup.amIMember = true
+            const popup = createTemporaryObject(component, root, {
+                sharedRootStore: sharedRootStoreMock,
+                store: groupStore,
+                messageStore: groupMessages,
+                messageToPin: "new-pin"
+            })
+            verify(!!popup)
+            compare(popup.isPinActionAvailable, true)
+
+            privateGroup.amIMember = false
+            tryCompare(popup, "isPinActionAvailable", false)
         }
     }
 }

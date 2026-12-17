@@ -105,9 +105,8 @@ StatusMenu {
             case Constants.chatType.profile:
                 return false
             case Constants.chatType.oneToOne:
-                return true
             case Constants.chatType.privateGroupChat:
-                return root.amIChatAdmin
+                return true
             case Constants.chatType.communityChat:
                 return root.amIChatAdmin || root.pinMessageAllowedForMembers
             default:

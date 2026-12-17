@@ -891,9 +891,13 @@ Item {
                 messageStore: infoMessageStore
                 chatId: root.chatContentModule?.getMyChatId() ?? ""
                 joined: root.joined
-                isPinActionAvailable: infoMessageStore.chatType === Constants.chatType.oneToOne
-                                      ? root.rootStore.isSelfChat || (root.rootStore.oneToOneChatContact?.isContact ?? false)
-                                      : infoMessageStore.amIChatAdmin || infoMessageStore.isPinMessageAllowedForMembers
+                isPinActionAvailable: {
+                    if (infoMessageStore.chatType === Constants.chatType.privateGroupChat)
+                        return root.rootStore.isUserAllowedToSendMessage
+                    if (infoMessageStore.chatType === Constants.chatType.oneToOne)
+                        return root.rootStore.isSelfChat || (root.rootStore.oneToOneChatContact?.isContact ?? false)
+                    return infoMessageStore.amIChatAdmin || infoMessageStore.isPinMessageAllowedForMembers
+                }
                 gifUnfurlingEnabled: root.gifUnfurlingEnabled
                 neverAskAboutUnfurlingAgain: root.neverAskAboutUnfurlingAgain
                 model: SortFilterProxyModel {
