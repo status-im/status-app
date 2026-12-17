@@ -192,7 +192,7 @@ proc generateAlias*(publicKey: string): RpcResponse[JsonNode] =
 proc isAlias*(value: string): bool =
   let response = status_go.isAlias(value)
   let r = Json.decode(response, JsonNode)
-  return r["result"].getBool()
+  return r{"result"}.getBool()
 
 proc makeSeedPhraseKeypairFullyOperable*(mnemonic, password: string):
   RpcResponse[JsonNode] =
