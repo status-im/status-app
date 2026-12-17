@@ -11,8 +11,8 @@ import backend/backend as status_go_backend
 import utils as ens_utils
 import tx_update
 import connection
+import list_rows
 export connection
-import app_service/common/account_constants
 import app_service/service/settings/service as settings_service
 import app_service/service/wallet_account/service as wallet_account_service
 import app_service/service/transaction/service as transaction_service
@@ -25,7 +25,6 @@ export ens_username_dto
 
 logScope:
   topics = "ens-service"
-
 
 
 include ../../common/json_utils
@@ -212,7 +211,7 @@ QtObject:
     return pendingNames(self.pendingEnsUsernames)
 
   proc isPendingEnsUsername*(self: Service, chainId: int, username: string): bool =
-    return self.getMyPendingEnsUsernames().anyIt(it.chainId == chainId and it.username.addDomain() == username.addDomain())
+    return ensNameIsPending(chainId, username, self.getMyPendingEnsUsernames())
 
   ## Emits SIGNAL_ENS_SAVED_NAMES_RETRY after a delay, once however often it is asked for.
   proc scheduleSavedNamesRetry*(self: Service) =
