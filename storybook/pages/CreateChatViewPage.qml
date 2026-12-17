@@ -24,12 +24,12 @@ SplitView {
     property string lastResult: ""
 
     readonly property var resolutionCases: [
-        { label: "empty key", key: "" },
-        { label: "known contact", key: "other-key" },
-        { label: "own key", key: ownKey },
-        { label: "blocked", key: "blocked-key" },
-        { label: "pending request", key: "pending-key" },
-        { label: "resolved name", key: vitalikKey }
+        { label: qsTr("empty key"), key: "" },
+        { label: qsTr("known contact"), key: "other-key" },
+        { label: qsTr("own key"), key: ownKey },
+        { label: qsTr("blocked"), key: "blocked-key" },
+        { label: qsTr("pending request"), key: "pending-key" },
+        { label: qsTr("resolved name"), key: vitalikKey }
     ]
 
     function findChildByName(item, name) {
@@ -203,20 +203,20 @@ SplitView {
 
         ColumnLayout {
             RowLayout {
-                Label { text: "Paste:" }
+                Label { text: qsTr("Paste:") }
                 TextField {
                     id: ctrlPaste
                     Layout.preferredWidth: 240
                     text: "vitalik.eth"
                 }
                 Button {
-                    text: "Paste"
+                    text: qsTr("Paste")
                     onClicked: root.pasteQuery()
                 }
             }
 
             RowLayout {
-                Label { text: "Resolve as:" }
+                Label { text: qsTr("Resolve as:") }
                 ComboBox {
                     id: ctrlOutcome
                     Layout.preferredWidth: 220
@@ -225,7 +225,7 @@ SplitView {
                     model: root.resolutionCases
                 }
                 Button {
-                    text: "Resolve"
+                    text: qsTr("Resolve")
                     onClicked: root.resolveSelected()
                 }
             }
