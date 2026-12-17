@@ -44,11 +44,7 @@ proc asyncEnableInstallationAndSyncTask(argEncoded: string) {.gcsafe, nimcall.} 
       notifications = response.result{"activityCenterNotifications"}
   except Exception as e:
     failure = e.msg
-  arg.finish(%* {
-    "installationId": arg.installationId,
-    "notifications": notifications,
-    "error": failure,
-  })
+  arg.finish(pairingSyncResult(arg.installationId, notifications, failure))
 
 proc asyncInputConnectionStringForBootstrappingTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncInputConnectionStringRequestArg](argEncoded)
