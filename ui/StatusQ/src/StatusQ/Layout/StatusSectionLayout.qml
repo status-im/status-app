@@ -521,7 +521,7 @@ LayoutChooser {
 
                 // Workaround for QTBUG-74328
                 interactive = false
-                interactive = true
+                interactive = Qt.binding(() => portraitView.panelDragEnabled)
             }
 
             onBackButtonClicked: root.backButtonClicked()
