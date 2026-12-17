@@ -670,6 +670,9 @@ proc acceptRequestToJoinCommunity*(self: Controller, requestId: string, communit
 proc declineRequestToJoinCommunity*(self: Controller, requestId: string, communityId: string) =
   self.communityService.asyncDeclineRequestToJoinCommunity(communityId, requestId)
 
+proc isCommunityChannelNameTaken*(self: Controller, name: string): bool =
+  self.communityService.isCommunityChannelNameTaken(self.sectionId, name)
+
 proc createCommunityChannel*(
     self: Controller,
     name: string,
@@ -679,7 +682,7 @@ proc createCommunityChannel*(
     categoryId: string,
     viewersCanPostReactions: bool,
     hideIfPermissionsNotMet: bool,
-    ) =
+    ): CommunityChannelSaveResult =
   self.communityService.createCommunityChannel(self.sectionId, name, description, emoji, color,
     categoryId, viewersCanPostReactions, hideIfPermissionsNotMet)
 
@@ -694,7 +697,7 @@ proc editCommunityChannel*(
     position: int,
     viewersCanPostReactions: bool,
     hideIfPermissionsNotMet: bool,
-    ) =
+    ): CommunityChannelSaveResult =
   self.communityService.editCommunityChannel(
     self.sectionId,
     channelId,

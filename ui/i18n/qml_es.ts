@@ -5004,6 +5004,10 @@ Inicia sesión con tu nueva contraseña.</translation>
 <context>
     <name>CreateChannelPopup</name>
     <message>
+        <source>Could not save the channel. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save changes to #%1 channel?</source>
         <translation>¿Guardar cambios en el canal #%1?</translation>
     </message>
@@ -5133,6 +5137,10 @@ Inicia sesión con tu nueva contraseña.</translation>
     <message>
         <source>Only letters, numbers, underscores, periods and hyphens allowed</source>
         <translation>Solo se permiten letras, números, guiones bajos, puntos y guiones</translation>
+    </message>
+    <message>
+        <source>A channel with this name already exists.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Channel colour</source>
