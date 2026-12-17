@@ -71,6 +71,7 @@ extern void registerNativeIndicatorItemType();
 #if defined(Q_OS_IOS)
 extern void registerNativePasteButtonItemType();
 extern "C" void statusq_linkSceneKeyWindowFix();
+extern "C" void statusq_installEdgeSwipeBack();
 #endif
 #if defined(Q_OS_IOS) || defined(Q_OS_MACOS)
 extern "C" void statusq_linkAccessibilityCrashFilter();
@@ -263,6 +264,7 @@ void registerStatusQTypes() {
 
 #if defined(Q_OS_IOS)
     statusq_linkSceneKeyWindowFix();
+    statusq_installEdgeSwipeBack();
 #endif
 
 #if defined(Q_OS_IOS) || defined(Q_OS_MACOS)

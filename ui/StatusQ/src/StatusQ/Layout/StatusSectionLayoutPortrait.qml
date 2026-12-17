@@ -210,6 +210,10 @@ SwipeView {
     */
     signal panelSwitchEnded()
 
+    // A drag would skip the page the inner page was opened from; Back returns to it.
+    readonly property bool panelDragEnabled: root.currentIndex === 0 || !root.backButtonName
+    interactive: root.panelDragEnabled
+
     // Bound (not a function) so StatusSectionLayout.canGoBack stays reactive.
     readonly property bool canGoBackInternally: root.currentIndex > 0 || !!root.backButtonName
                                               || (!!root.contentHistory && root.contentHistory.canGoBack)

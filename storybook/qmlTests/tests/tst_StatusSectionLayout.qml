@@ -131,6 +131,25 @@ Item {
             touch.commit()
         }
 
+        // Drags the portrait view to the right by most of its width
+        function dragPageBack(view) {
+            const y = view.height / 2
+            const touch = touchEvent(view)
+            touch.press(0, view, 100, y).commit()
+            for (let x = 150; x <= 900; x += 50)
+                touch.move(0, view, x, y).commit()
+            touch.release(0, view, 900, y).commit()
+        }
+
+        function openPortraitCentralPanel() {
+            const view = rotate(true).item
+            verify(!!view)
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            tryCompare(layout, "panelSwitchOngoing", false)
+            waitForRendering(layout)
+            return view
+        }
+
         function readSplitStateBytes(probe) {
             probe.sync()
             const v = probe.value("splitView")
@@ -400,6 +419,42 @@ Item {
             layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
             compare(pv.currentIndex, StatusSectionLayout.CentralPanel)
             compare(mirror.index, StatusSectionLayout.CentralPanel)
+        }
+
+        function test_pageDragSlidesToThePreviousPanel() {
+            const view = openPortraitCentralPanel()
+
+            dragPageBack(view)
+
+            tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+        }
+
+        // #18185: the drag would skip the page the inner page was opened from
+        function test_pageDragDoesNothingOnAnInnerPage() {
+            const view = openPortraitCentralPanel()
+            layout.backButtonName = "Wallet"
+
+            dragPageBack(view)
+
+            compare(layout.panelSwitchOngoing, false)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+
+            layout.backButtonName = ""
+            dragPageBack(view)
+            tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+        }
+
+        // currentIndex changes reset interactive (QTBUG-74328)
+        function test_innerPageStaysUndraggableAfterAPanelSwitch() {
+            const view = rotate(true).item
+            verify(!!view)
+            layout.backButtonName = "Wallet"
+            verify(view.interactive, "the left panel can still be left by a drag")
+
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            verify(!view.interactive)
+            layout.setCurrentIndex(StatusSectionLayout.LeftPanel)
+            verify(view.interactive)
         }
 
         function test_openCentralPanelBeforePortraitLoadsAndAfterBack() {
