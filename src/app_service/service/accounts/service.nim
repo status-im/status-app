@@ -16,7 +16,6 @@ import backend/core as status_core
 import backend/privacy as status_privacy
 
 import app/core/eventemitter
-import app/core/device_dns
 import app/core/signals/types
 import app/core/tasks/[qt, threadpool]
 import app_service/common/[account_constants, utils]
@@ -248,7 +247,6 @@ QtObject:
         logLevel: some(main_constants.getStatusGoLogLevel()),
         logFilePath: main_constants.LOGDIR,
         wakuV2LightClient: main_constants.IS_MOBILE,
-        wakuV2Nameserver: if main_constants.IS_MOBILE: some(mobileWakuNameserver()) else: none(string),
         wakuV2EnableMissingMessageVerification: true,
         wakuV2EnableStoreConfirmationForMessagesSent: true,
         previewPrivacy: true,
@@ -515,7 +513,6 @@ QtObject:
       bandwidthStatsEnabled: false,
       apiConfig: defaultApiConfig(),
       walletConnectProjectID: main_constants.WALLET_CONNECT_PROJECT_ID,
-      wakuV2Nameserver: if main_constants.IS_MOBILE: mobileWakuNameserver() else: "",
       logFilePath: main_constants.LOGDIR,
     )
 
