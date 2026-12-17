@@ -2822,21 +2822,16 @@ Item {
                     id: createChatView
 
                     property bool opened: false
-                    readonly property real defaultWidth: parent.width - personalChatLayoutLoader.leftPanelWidth -
-                             anchors.rightMargin - anchors.leftMargin
                     active: appMain.rootStore.sectionsLoaded && opened
 
-                    anchors.top: parent.top
+                    anchors.fill: parent
                     anchors.topMargin: Theme.halfPadding
                     anchors.rightMargin: Theme.halfPadding
-                    anchors.leftMargin: Theme.halfPadding
-                    anchors.bottom: parent.bottom
-                    anchors.right: parent.right
-                    anchors.left: appMain.isPortraitMode ? parent.left : undefined
+                    anchors.leftMargin: Theme.halfPadding + (appMain.isPortraitMode ? 0 : personalChatLayoutLoader.leftPanelWidth)
 
                     url: Qt.resolvedUrl("CreateChatViewInstance.qml")
                     properties: ({
-                        defaultWidth: Qt.binding(() => createChatView.defaultWidth),
+                        defaultWidth: Qt.binding(() => createChatView.width),
                         maxWidth: Qt.binding(() => createChatView.parent.width),
                         utilsStore: appMain.utilsStore,
                         chatContactsStore: Qt.binding(() => appMain.contactsStore),
