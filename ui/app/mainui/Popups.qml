@@ -497,8 +497,7 @@ QtObject {
             messageStore: messageStore,
             pinnedMessagesModel: pinnedMessagesModel,
             messageToPin: messageToPin,
-            chatId: chatId,
-            isPinActionAvailable: store && store.oneToOneChatContact ? store.oneToOneChatContact.isContact : true
+            chatId: chatId
         })
     }
 

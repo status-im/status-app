@@ -114,7 +114,7 @@ StatusDialog {
             StatusButton {
                 objectName: "pinnedMessagesPopup_confirmPinButton"
                 visible: footer.visible
-                enabled: !!root.messageToUnpin
+                enabled: root.isPinActionAvailable && !!root.messageToUnpin
                 text: qsTr("Unpin selected message and pin new message")
                 onClicked: {
                     root.unpinMessageRequested(root.messageToUnpin)

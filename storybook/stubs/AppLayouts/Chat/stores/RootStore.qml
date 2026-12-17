@@ -35,6 +35,8 @@ QtObject {
     property bool isDebugEnabled: false
     property bool joined: true
     readonly property bool isUserAllowedToSendMessage: {
+        if (activeChatType === Constants.chatType.privateGroupChat)
+            return chatCommunitySectionModule?.amIMember ?? false
         if (activeChatType === Constants.chatType.communityChat)
             return !!(currentChatContentModule()?.chatDetails?.canPost ?? false)
         return true
