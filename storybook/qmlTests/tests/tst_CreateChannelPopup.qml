@@ -94,6 +94,8 @@ Item {
             assetsModel: walletAssets
             collectiblesModel: ListModel {}
             channelsModel: communityChannels
+            isChannelNameTaken: name => name === communityChannels.get(0).name
+            saveChannel: () => ({ chatId: chatId, duplicateName: false })
             communitiesStore: CommunitiesStores.CommunitiesStore {
                 readonly property bool discordDataExtractionInProgress: false
                 property var discordFileList: ListModel {
@@ -142,6 +144,68 @@ Item {
                 permissionState: PermissionTypes.State.Approved
             })
             return permsModel
+        }
+
+        function test_duplicateNameIsValidatedAsTyped() {
+            const dlg = createTemporaryObject(popupComponent, root, {
+                categoryId: "other-category",
+                permissionsModel: null
+            })
+            verify(dlg)
+            dlg.open()
+
+            const nameInput = findChild(dlg.contentItem, "communityChannelNameInput")
+            const description = findChild(dlg.contentItem, "createOrEditCommunityChannelDescriptionInput")
+            verify(nameInput && description)
+            description.text = "Channel description"
+            nameInput.text = "my channel"
+            tryCompare(nameInput, "text", "my-channel")
+            tryCompare(nameInput.errorMessageCmp, "text", "A channel with this name already exists.")
+            verify(nameInput.errorMessageCmp.visible)
+            verify(!dlg.nextButton.enabled)
+
+            nameInput.text = "My-channel"
+            tryCompare(dlg.nextButton, "enabled", true)
+            verify(!nameInput.errorMessageCmp.visible)
+        }
+
+        function test_backendDuplicateKeepsFormOpenForCorrection() {
+            const submitted = []
+            const dlg = createTemporaryObject(popupComponent, root, {
+                permissionsModel: null,
+                saveChannel: function (name, description) {
+                    submitted.push([name, description])
+                    return name === "taken" ? { chatId: "", duplicateName: true }
+                                             : { chatId: "0xcomm_newChannel", duplicateName: false }
+                }
+            })
+            verify(dlg)
+            dlg.open()
+
+            const nameInput = findChild(dlg.contentItem, "communityChannelNameInput")
+            const description = findChild(dlg.contentItem, "createOrEditCommunityChannelDescriptionInput")
+            verify(nameInput && description)
+            nameInput.text = "taken"
+            description.text = "Keep this description"
+            tryCompare(dlg.nextButton, "enabled", true)
+            dlg.nextButton.clicked()
+
+            compare(submitted, [["taken", "Keep this description"]])
+            verify(dlg.opened)
+            compare(nameInput.text, "taken")
+            compare(description.text, "Keep this description")
+            tryCompare(nameInput.errorMessageCmp, "text", "A channel with this name already exists.")
+            verify(nameInput.errorMessageCmp.visible)
+            verify(!dlg.nextButton.enabled)
+
+            nameInput.text = "available"
+            tryCompare(dlg.nextButton, "enabled", true)
+            verify(!nameInput.errorMessageCmp.visible)
+            dlg.nextButton.clicked()
+
+            compare(submitted, [["taken", "Keep this description"], ["available", "Keep this description"]])
+            compare(dlg.chatId, "0xcomm_newChannel")
+            tryCompare(dlg, "opened", false)
         }
 
         function test_editModeRendersCriterionAmountSymbolAndChannelWithoutTokensStore() {
@@ -201,6 +265,7 @@ Item {
             })
             verify(!!dlg)
             dlg.open()
+            tryCompare(dlg, "opened", true)
 
             const permView = root.findByTypePrefix(dlg.contentItem, "PermissionsView")
             verify(!!permView)
@@ -235,6 +300,16 @@ Item {
 
             editPermissionsSpy.target = dlg
             editPermissionsSpy.clear()
+            const saveChannel = dlg.saveChannel
+            dlg.saveChannel = () => ({ chatId: "", duplicateName: false })
+            dlg.nextButton.clicked()
+
+            verify(dlg.opened)
+            compare(editPermissionsSpy.count, 0)
+            const saveError = findChild(dlg.contentItem, "communityChannelSaveError")
+            verify(saveError && saveError.visible)
+
+            dlg.saveChannel = saveChannel
             dlg.nextButton.clicked()
 
             compare(editPermissionsSpy.count, 1)

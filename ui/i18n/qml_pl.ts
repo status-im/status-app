@@ -5092,6 +5092,14 @@ Zaloguj się nowym hasłem.</translation>
 <context>
     <name>CreateChannelPopup</name>
     <message>
+        <source>A channel with this name already exists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save the channel. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save changes to #%1 channel?</source>
         <translation>Zapisać zmiany na kanale #%1?</translation>
     </message>
