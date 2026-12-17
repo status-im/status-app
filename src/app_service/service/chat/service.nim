@@ -5,6 +5,7 @@ import ../../common/utils as common_utils
 import app/core/tasks/[qt, threadpool]
 import ./dto/chat as chat_dto
 import ./dto/section_unread_counts
+import ./self_chat_provisioning
 from seaqt/qtimer import QTimer, create, setSingleShot, onTimeout, start, stop, isActive
 import ../message/dto/message as message_dto
 import ../message/dto/thread as thread_dto
