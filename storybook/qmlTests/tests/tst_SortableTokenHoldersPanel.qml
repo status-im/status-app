@@ -90,15 +90,6 @@ Item {
         name: "SortableTokenHoldersPanel"
         when: windowShown
 
-        function initTestCase() {
-            // Qt warns the first time this handler reads its undeclared `mouse`
-            // parameter. The parameter is still injected, and the warning is once.
-            const list = holdersList()
-            verify(!!list, "holders list is missing")
-            ignoreWarning(/Parameter "mouse" is not declared/)
-            list.clicked(0, list.itemAtIndex(0), { button: Qt.RightButton, x: 8, y: 8 })
-        }
-
         function init() {
             messagesSpy.clear()
             const menu = holdersMenu()
@@ -152,7 +143,9 @@ Item {
             const row = list.itemAtIndex(index)
             verify(!!row, "holder row %1 is missing".arg(index))
             list.clicked(index, row, { button: Qt.RightButton, x: 8, y: 8 })
-            verify(!!holdersMenu(), "holders menu is missing")
+            const menu = holdersMenu()
+            verify(!!menu, "holders menu is missing")
+            verify(tryCompare(menu, "opened", true), "holders menu did not open")
             verify(!!viewMessagesAction(), "View Messages action is missing")
         }
 

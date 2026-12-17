@@ -129,7 +129,7 @@ Control {
 
             model: proxyModel
 
-            onClicked: {
+            onClicked: (index, parent, mouse) => {
                 if (mouse.button !== Qt.RightButton)
                     return
 
