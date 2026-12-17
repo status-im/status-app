@@ -13,12 +13,10 @@ import shared.panels
 import shared.status
 import shared.controls
 
-import AppLayouts.Profile.stores
-
 Item {
     id: root
 
-    property EnsUsernamesStore ensUsernamesStore
+    property var ensUsernamesStore
     property int profileContentWidth
 
     signal backBtnClicked()
