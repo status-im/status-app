@@ -109,13 +109,11 @@ CommonContactAdaptiveDialog {
         StatusButton {
             objectName: "ProfileSendContactRequestModal_sendContactRequestButton"
             enabled: !!d.messageInput
-                     && (d.messageInput.valid || d.messageInput.input.edit.preeditText.length > 0)
+                     && (d.messageInput.valid || d.messageInput.composing)
             focusPolicy: Qt.TabFocus
             text: root.buttonText
             onClicked: {
-                InputMethod.commit()
-                d.messageInput.validate(true)
-                if (d.messageInput.valid)
+                if (d.messageInput?.commitAndValidate())
                     root.accept()
             }
         }

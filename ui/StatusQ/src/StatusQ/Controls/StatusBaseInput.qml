@@ -327,7 +327,7 @@ Item {
             enabled: edit.enabled
             hoverEnabled: enabled
             cursorShape: enabled ? Qt.IBeamCursor : undefined
-            onClicked: {
+            function activateEdit() {
                 if (!edit.activeFocus) {
                     edit.forceActiveFocus()
                     root.editClicked()
@@ -335,6 +335,7 @@ Item {
                 if (Utils.isMobile && root.multiline && !edit.readOnly)
                     InputMethod.show()
             }
+            onClicked: activateEdit()
             RowLayout {
                 id: contentLayout
                 spacing: Theme.halfPadding
@@ -379,10 +380,7 @@ Item {
 
                     TapHandler {
                         enabled: Utils.isMobile && root.multiline && !edit.readOnly
-                        onTapped: {
-                            edit.forceActiveFocus()
-                            InputMethod.show()
-                        }
+                        onTapped: sensor.activateEdit()
                     }
 
                     TextEdit {
