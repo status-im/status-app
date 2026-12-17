@@ -95,6 +95,10 @@ type TokenType* {.pure.} = enum
 
 TokenType.configureJsonSerialization(EnumAsNumber)
 
+type CommunityChannelSaveResult* = object
+  chatId*: string
+  duplicateName*: bool
+
 type RequestToJoinState* {.pure.} = enum
   None = 0
   InProgress

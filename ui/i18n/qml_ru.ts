@@ -5092,6 +5092,14 @@ Log in with your new password.</source>
 <context>
     <name>CreateChannelPopup</name>
     <message>
+        <source>A channel with this name already exists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save the channel. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save changes to #%1 channel?</source>
         <translation>Сохранить изменения канала #%1?</translation>
     </message>

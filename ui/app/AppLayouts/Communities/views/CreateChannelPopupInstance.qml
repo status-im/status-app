@@ -13,22 +13,14 @@ CreateChannelPopup {
     collectiblesModel: root.store.collectiblesModel
     channelsModel: root.store.chatCommunitySectionModule.model
 
-    onCreateCommunityChannel: function (chName, chDescription, chEmoji, chColor,
-                                        chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
-        root.store.createCommunityChannel(chName, chDescription, chEmoji, chColor,
-                                          chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet)
-        root.chatId = root.store.currentChatContentModule().chatDetails.id
-    }
-    onEditCommunityChannel: function (chName, chDescription, chEmoji, chColor,
-                                      chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
-        root.store.editCommunityChannel(root.chatId,
-                                        chName,
-                                        chDescription,
-                                        chEmoji,
-                                        chColor,
-                                        chCategoryId,
-                                        root.channelPosition,
-                                        viewOnlyCanAddReaction,
-                                        hideIfPermissionsNotMet)
+    isChannelNameTaken: root.store.isCommunityChannelNameTaken
+
+    saveChannel: function (name, description, emoji, color, categoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
+        if (root.isEdit) {
+            return root.store.editCommunityChannel(root.chatId, name, description, emoji, color, categoryId,
+                                                   root.channelPosition, viewOnlyCanAddReaction, hideIfPermissionsNotMet)
+        }
+        return root.store.createCommunityChannel(name, description, emoji, color, categoryId,
+                                                 viewOnlyCanAddReaction, hideIfPermissionsNotMet)
     }
 }
