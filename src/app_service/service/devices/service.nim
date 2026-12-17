@@ -5,6 +5,7 @@ import std/os
 import ./dto/installation as Installation_dto
 import ./dto/local_pairing_event
 import ./dto/local_pairing_status
+import ./dto/pairing_sync_result
 
 import app_service/service/settings/service as settings_service
 import app_service/service/accounts/service as accounts_service
