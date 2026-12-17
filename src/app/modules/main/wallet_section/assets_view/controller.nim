@@ -11,9 +11,9 @@ import app_service/service/settings/service as settings_service
 import app_service/service/community/service as community_service
 
 # A community holding assets we own may not be in the local cache at all (never
-# joined, never spectated). Ask for it, throttled the same way the chat section
-# throttles its link-preview lookups.
-const COMMUNITY_INFO_REQUEST_INTERVAL = initDuration(minutes = 10)
+# joined, never spectated). Ask for it once a day, as
+# status-go looks for the communities of received tokens too.
+const COMMUNITY_INFO_REQUEST_INTERVAL = initDuration(hours = 24)
 
 # The below-balance threshold is stored as a raw integer scaled by 9 decimals
 # (mirrors TokensStore.getDisplayAssetsBelowBalanceThresholdDisplayAmount in QML).
