@@ -145,7 +145,7 @@ Item {
             list.clicked(index, row, { button: Qt.RightButton, x: 8, y: 8 })
             const menu = holdersMenu()
             verify(!!menu, "holders menu is missing")
-            verify(tryCompare(menu, "opened", true), "holders menu did not open")
+            tryCompare(menu, "opened", true)
             verify(!!viewMessagesAction(), "View Messages action is missing")
         }
 
