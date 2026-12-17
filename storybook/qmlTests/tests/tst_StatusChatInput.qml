@@ -1027,6 +1027,48 @@ Item {
             tryVerify(() => controlUnderTest.getPlainText() === "Hello @0x0JohnDoe ")
         }
 
+        function test_mentionSuggestions_arrowKeysAfterClickingInput() {
+            controlUnderTest.y = 200
+            controlUnderTest.usersModelIncludeAtEveryone = true
+            appendContact("Alice")
+
+            const input = controlUnderTest.textInput
+            const draft = "above\n@\nbelow"
+            const mentionEnd = draft.indexOf("@") + 1
+            input.text = draft
+            input.cursorPosition = mentionEnd
+            input.forceActiveFocus()
+
+            const list = suggestionList()
+            tryCompare(list, "count", 2)
+            tryCompare(list, "currentIndex", 0)
+            waitForRendering(controlUnderTest)
+
+            const caret = input.positionToRectangle(mentionEnd)
+            mouseClick(input, caret.x + 2, caret.y + caret.height / 2)
+            verify(input.activeFocus)
+            compare(input.cursorPosition, mentionEnd)
+
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex, 1)
+            compare(input.cursorPosition, mentionEnd)
+            keyClick(Qt.Key_Up)
+            compare(list.currentIndex, 0)
+            compare(input.cursorPosition, mentionEnd)
+
+            const box = findChild(controlUnderTest, "suggestionsBox")
+            keyClick(Qt.Key_Escape)
+            verify(!box.visible)
+            keyClick(Qt.Key_Down)
+            verify(input.cursorPosition > mentionEnd)
+            keyClick(Qt.Key_Up)
+            compare(input.cursorPosition, mentionEnd)
+            verify(box.visible)
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex, 1)
+            compare(input.cursorPosition, mentionEnd)
+        }
+
         // Typing "@" + a name that matches no user (nor "everyone") must not open a
         // visible-but-empty suggestion box. Otherwise Enter/Send would commit a
         // non-existent row and insert an "@undefined" pill instead of sending;

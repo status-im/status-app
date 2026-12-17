@@ -15,7 +15,6 @@ Control {
     property alias model: listView.model
 
     readonly property alias listView: listView
-    property var inputField
 
     // While true the panel renders skeleton rows instead of relying on the
     // (still empty) model — shown until the members model is wired in.
@@ -80,17 +79,6 @@ Control {
                         }
                     }
                 }
-            }
-        }
-
-        keyNavigationEnabled: true
-        Keys.priority: Keys.AfterItem
-        Keys.forwardTo: root.inputField
-        Keys.onPressed: function(event) {
-            if (event.key === Qt.Key_Escape) {
-                root.hide()
-            } else if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down) {
-                event.accepted = false
             }
         }
 

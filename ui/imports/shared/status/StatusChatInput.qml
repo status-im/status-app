@@ -363,7 +363,9 @@ Control {
         id: keyEventsFilter
 
         Keys.onEscapePressed: event => {
-            if (root.isReply)
+            if (suggestionsBox.visible)
+                suggestionsBox.shouldHide = true
+            else if (root.isReply)
                 root.isReply = false
             else if (root.isEdit)
                 root.editCancelRequested()
@@ -402,16 +404,25 @@ Control {
                 return
             }
 
-            if (event.key === Qt.Key_Down && emojiSuggestions.visible) {
-                event.accepted = true
-                emojiSuggestions.listView.incrementCurrentIndex()
+            if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down)
                 return
-            }
-            if (event.key === Qt.Key_Up && emojiSuggestions.visible) {
-                event.accepted = true
-                emojiSuggestions.listView.decrementCurrentIndex()
+
+            const popup = emojiSuggestions.visible ? emojiSuggestions : suggestionsBox
+            if (!popup.visible)
                 return
-            }
+
+            // Keep modified arrows available for editing the draft during a mention.
+            if (popup === suggestionsBox && (event.modifiers & ~Qt.KeypadModifier))
+                return
+
+            event.accepted = true
+            if (popup === suggestionsBox && suggestionsBox.loading)
+                return
+
+            if (event.key === Qt.Key_Down)
+                popup.listView.incrementCurrentIndex()
+            else
+                popup.listView.decrementCurrentIndex()
         }
     }
 
@@ -690,7 +701,6 @@ Control {
 
         model: mentionsAdaptor.model
         loading: !d.suggestionsModelWired
-        inputField: messageInputField
 
         y: -height - root.Theme.smallPadding
         width: root.width
@@ -730,10 +740,6 @@ Control {
             selectItem(listView.currentIndex)
         }
 
-        function hide() {
-            shouldHide = true
-        }
-
         listView.onCountChanged: {
             Qt.callLater(function () {
                 // the input may be destroyed before the deferred call runs
@@ -745,16 +751,10 @@ Control {
         onClicked: index => selectItem(index)
 
         onVisibleChanged: {
-            if (!visible && !StatusQUtils.Utils.isMobile)
-                messageInputField.forceActiveFocus();
-
             // If the previous selection was made using the mouse, the currentIndex was changed to -1
             // We change it back to 0 so that it can be used to select using the keyboard
             if (visible && listView.currentIndex === -1)
                 listView.currentIndex = 0
-
-            if (visible && !StatusQUtils.Utils.isMobile)
-                listView.forceActiveFocus()
         }
 
         Connections {
@@ -1340,6 +1340,9 @@ Control {
             mentionButton.checked: !suggestionsBox.shouldHide && messageInputField.enteringSuggestion
 
             mentionButton.onClicked: {
+                if (!StatusQUtils.Utils.isMobile)
+                    messageInputField.forceActiveFocus()
+
                 if (mentionButton.checked) {
                     // A mention is in progress and its suggestions are shown → dismiss them.
                     suggestionsBox.shouldHide = true
