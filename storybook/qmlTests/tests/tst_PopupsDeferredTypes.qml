@@ -19,6 +19,14 @@ Item {
 
     RootStore { id: sharedRootStoreMock }
 
+    Component { id: signalSpyComponent; SignalSpy {} }
+
+    Component {
+        id: pinnedModelComponent
+
+        ListModel {}
+    }
+
     QtObject {
         id: privateGroup
 
@@ -39,6 +47,19 @@ Item {
         messageModule: QtObject {
             readonly property int chatType: Constants.chatType.privateGroupChat
             function getChatId() { return "private-group" }
+        }
+    }
+
+    Component {
+        id: communityMessagesComponent
+
+        ChatStores.MessageStore {
+            messageModule: QtObject {
+                readonly property int chatType: Constants.chatType.communityChat
+                property bool amIChatAdmin: false
+                property bool isPinMessageAllowedForMembers: true
+                function getChatId() { return "community-channel" }
+            }
         }
     }
 
@@ -113,6 +134,53 @@ Item {
 
             privateGroup.amIMember = false
             tryCompare(popup, "isPinActionAvailable", false)
+        }
+
+        function test_pinLimitPopupFollowsCommunityPermissions() {
+            const component = Qt.createComponent("../../../ui/app/mainui/PinnedMessagesPopupInstance.qml")
+            compare(component.status, Component.Ready, component.errorString())
+            const messages = createTemporaryObject(communityMessagesComponent, root)
+            verify(!!messages)
+            const pins = createTemporaryObject(pinnedModelComponent, root)
+            verify(!!pins)
+            pins.append({ id: "existing-pin", unparsedText: "Already pinned", pinned: true })
+            const popup = createTemporaryObject(component, root, {
+                sharedRootStore: sharedRootStoreMock,
+                messageStore: messages,
+                messageToPin: "new-pin",
+                pinnedMessagesModel: pins,
+                destroyOnClose: false
+            })
+            verify(!!popup)
+            const pinSpy = createTemporaryObject(signalSpyComponent, root, {
+                target: popup, signalName: "pinMessageRequested"
+            })
+            const unpinSpy = createTemporaryObject(signalSpyComponent, root, {
+                target: popup, signalName: "unpinMessageRequested"
+            })
+            popup.open()
+            tryCompare(popup, "opened", true)
+            const list = findChild(popup, "pinnedMessagesPopup_listView")
+            verify(!!list)
+            tryVerify(() => !!list.itemAtIndex(0))
+            const radio = findChild(list.itemAtIndex(0), "pinnedMessagesPopup_radio")
+            verify(!!radio)
+            mouseClick(findChild(list.itemAtIndex(0), "pinnedMessagesPopup_delegateMouseArea"))
+            tryCompare(popup, "messageToUnpin", "existing-pin")
+            const confirm = findChild(popup, "pinnedMessagesPopup_confirmPinButton")
+            verify(!!confirm)
+            verify(confirm.enabled)
+
+            messages.messageModule.isPinMessageAllowedForMembers = false
+            tryCompare(radio, "enabled", false)
+            tryCompare(confirm, "enabled", false)
+            mouseClick(confirm)
+            compare(pinSpy.count, 0)
+            compare(unpinSpy.count, 0)
+
+            messages.messageModule.amIChatAdmin = true
+            tryCompare(confirm, "enabled", true)
+            popup.close()
         }
     }
 }

@@ -11,6 +11,8 @@ PinnedMessagesPopup {
     isPinActionAvailable: {
         if (root.messageStore?.chatType === Constants.chatType.privateGroupChat)
             return root.store?.isUserAllowedToSendMessage ?? false
+        if (root.messageStore?.chatType === Constants.chatType.communityChat)
+            return root.messageStore.amIChatAdmin || root.messageStore.isPinMessageAllowedForMembers
         return root.store?.oneToOneChatContact?.isContact ?? true
     }
 

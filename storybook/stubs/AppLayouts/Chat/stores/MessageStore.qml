@@ -22,8 +22,8 @@ QtObject {
                                                 messagesModel.newMessagesCount : 0
     readonly property bool messageSearchOngoing: false
     readonly property bool loading: messageModule ? !!messageModule.loading : false
-    readonly property bool amIChatAdmin: false
-    readonly property bool isPinMessageAllowedForMembers: false
+    readonly property bool amIChatAdmin: messageModule?.amIChatAdmin ?? false
+    readonly property bool isPinMessageAllowedForMembers: messageModule?.isPinMessageAllowedForMembers ?? false
     readonly property string chatId: messageModule ? messageModule.getChatId() : ""
     readonly property int chatType: messageModule?.chatType ?? 0
     readonly property string chatColor: "#4360DF"
