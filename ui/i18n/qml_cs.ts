@@ -360,8 +360,16 @@
         <translation>Bylo detekováno nové zařízení s profilem %1.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>Synchronizovat váš profil</translation>
+    </message>
+    <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check your other device for a pairing request.</source>
@@ -13505,6 +13513,25 @@ selhalo</translation>
     </message>
 </context>
 <context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PairWCModal</name>
     <message>
         <source>Connect a dApp via WalletConnect</source>
@@ -17846,10 +17873,6 @@ selhalo</translation>
         <translation>Naposledy online: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Spárovat</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Zrušit párování</translation>
     </message>
@@ -18602,22 +18625,6 @@ selhalo</translation>
     <message>
         <source>How to get a sync code</source>
         <translation>Jak získat synchronizační kód</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Spárovat zařízení</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>Opravdu chcete spárovat toto zařízení?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Spárovat</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Chyba při párování zařízení: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

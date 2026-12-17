@@ -360,8 +360,16 @@
         <translation>%1 프로필을 가진 새로운 기기가 감지되었습니다.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>프로필 동기화</translation>
+    </message>
+    <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check your other device for a pairing request.</source>
@@ -13371,6 +13379,25 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PairWCModal</name>
     <message>
         <source>Connect a dApp via WalletConnect</source>
@@ -17676,10 +17703,6 @@ to load</source>
         <translation>마지막 접속: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>연결</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>연결 해제</translation>
     </message>
@@ -18428,22 +18451,6 @@ to load</source>
     <message>
         <source>How to get a sync code</source>
         <translation>동기화 코드 받는 방법</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>기기 연결</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>이 기기를 페어링하시겠어요?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>페어링</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>기기 페어링 오류: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

@@ -360,8 +360,16 @@
         <translation>Un nouvel appareil avec le profil %1 a été détecté.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>Synchronisez votre profil</translation>
+    </message>
+    <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check your other device for a pairing request.</source>
@@ -13434,6 +13442,25 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
     </message>
 </context>
 <context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PairWCModal</name>
     <message>
         <source>Connect a dApp via WalletConnect</source>
@@ -17757,10 +17784,6 @@ avec un retour à la ligne</translation>
         <translation>Dernière connexion : %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Associer</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Dissocier</translation>
     </message>
@@ -18511,22 +18534,6 @@ avec un retour à la ligne</translation>
     <message>
         <source>How to get a sync code</source>
         <translation>Comment obtenir un code de synchronisation</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Associer un appareil</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>Êtes-vous sûr de vouloir associer cet appareil?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Associer</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Erreur lors de l&apos;association de l&apos;appareil : %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

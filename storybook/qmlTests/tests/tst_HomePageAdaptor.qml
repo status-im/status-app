@@ -44,7 +44,6 @@ Item {
             walletsBaseModel: WalletAccountsModel {}
             dappsBaseModel: DappsModel {}
 
-            syncingBadgeCount: 2
             messagingBadgeCount: 4
             showBackUpSeed: true
             backUpSeedBadgeCount: 1
@@ -99,7 +98,6 @@ Item {
             walletsBaseModel: emptyModelComponent.createObject(this)
             dappsBaseModel: null
 
-            syncingBadgeCount: 0
             messagingBadgeCount: 0
             showBackUpSeed: false
             backUpSeedBadgeCount: 0

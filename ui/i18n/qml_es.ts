@@ -360,8 +360,16 @@
         <translation>Se detectó un nuevo dispositivo con el perfil %1.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>Sincronizar tu perfil</translation>
+    </message>
+    <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check your other device for a pairing request.</source>
@@ -13438,6 +13446,25 @@ al cargar</translation>
     </message>
 </context>
 <context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PairWCModal</name>
     <message>
         <source>Connect a dApp via WalletConnect</source>
@@ -17761,10 +17788,6 @@ al cargar</translation>
         <translation>Última vez en línea: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Emparejar</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Desemparejar</translation>
     </message>
@@ -18515,22 +18538,6 @@ al cargar</translation>
     <message>
         <source>How to get a sync code</source>
         <translation>Cómo obtener un código de sincronización</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Emparejar dispositivo</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>¿Estás seguro de que quieres emparejar este dispositivo?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Emparejar</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Error al emparejar dispositivo: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>

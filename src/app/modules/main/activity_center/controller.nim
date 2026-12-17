@@ -99,6 +99,10 @@ proc init*(self: Controller) =
     var evArgs = ActivityCenterNotificationIdArgs(e)
     self.delegate.dismissActivityCenterNotificationDone(evArgs.notificationId)
 
+  self.events.on(devices_service.SIGNAL_PAIRING_FALLBACK_SYNC_RESULT) do(e: Args):
+    let syncResult = PairingFallbackSyncResultArgs(e)
+    self.delegate.onPairingFallbackSyncResult(syncResult.installationId, syncResult.success)
+
 proc hasMoreToShow*(self: Controller): bool =
   return self.activityCenterService.hasMoreToShow()
 

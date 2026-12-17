@@ -226,6 +226,8 @@ QtObject:
     self.groupCounters = counters
     self.groupCountersChanged()
 
+  proc pairingFallbackSyncFinished*(self: View, installationId: string, success: bool) {.signal.}
+
   proc enableInstallationAndSync*(self: View, installationId: string) {.slot.} =
     self.delegate.enableInstallationAndSync(installationId)
 

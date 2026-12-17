@@ -49,7 +49,6 @@ SplitView {
             showPassword: ctrlShowPassword.checked
             showSignOut: true
 
-            syncingBadgeCount: 2
             messagingBadgeCount: 4
             showBackUpSeed: true
             backUpSeedBadgeCount: 1

@@ -18,7 +18,6 @@ StatusListItem {
     property bool isCurrentDevice: false
     property bool showOnlineBadge: !isCurrentDevice
 
-    signal pairRequested
     signal unpairRequested
 
     title: root.deviceName || qsTr("Unknown device")
@@ -56,17 +55,6 @@ StatusListItem {
     subTitleBadgeComponent: root.showOnlineBadge ? onlineBadgeComponent : null
 
     components: [
-        StatusButton {
-            objectName: "pairStatusButton"
-
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.enabled && !root.deviceEnabled && !root.isCurrentDevice
-            text: qsTr("Pair")
-            size: StatusBaseButton.Size.Small
-            onClicked: {
-                root.pairRequested()
-            }
-        },
         StatusButton {
             objectName: "unpairStatusButton"
 

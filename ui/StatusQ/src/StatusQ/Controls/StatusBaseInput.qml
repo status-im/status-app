@@ -327,12 +327,15 @@ Item {
             enabled: edit.enabled
             hoverEnabled: enabled
             cursorShape: enabled ? Qt.IBeamCursor : undefined
-            onClicked: {
-                if (edit.activeFocus)
-                    return;
-                edit.forceActiveFocus()
-                root.editClicked()
+            function activateEdit() {
+                if (!edit.activeFocus) {
+                    edit.forceActiveFocus()
+                    root.editClicked()
+                }
+                if (Utils.isMobile && root.multiline && !edit.readOnly)
+                    InputMethod.show()
             }
+            onClicked: activateEdit()
             RowLayout {
                 id: contentLayout
                 spacing: Theme.halfPadding
@@ -374,6 +377,11 @@ Item {
                     }
                     clip: true
                     interactive: multiline && edit.activeFocus
+
+                    TapHandler {
+                        enabled: Utils.isMobile && root.multiline && !edit.readOnly
+                        onTapped: sensor.activateEdit()
+                    }
 
                     TextEdit {
                         id: edit
@@ -464,7 +472,8 @@ Item {
                         readonly property bool noSelection: selectionStart === selectionEnd
 
                         onNoSelectionChanged: {
-                            if (noSelection && activeFocus)
+                            // Deselecting here would clear preedit when it replaces the selection.
+                            if (noSelection && activeFocus && preeditText.length === 0)
                                 deselect()
                         }
 

@@ -1186,9 +1186,6 @@ Item {
 
         readonly property bool isBrowserEnabled: appMain.featureFlagsStore.browserEnabled &&
                                                  localAccountSettings.isBrowserEnabled
-        readonly property int syncingBadgeCount: (appMain.devicesStore?.totalDevicesCount ?? 0)
-                              - (appMain.devicesStore?.pairedDevicesCount ?? 0)
-
         function openHomePage() {
             appMain.rootStore.setActiveSectionBySectionType(Constants.appSection.homePage)
             homePageLoader.item.focusSearch()
@@ -2325,6 +2322,12 @@ Item {
 
                 // Quick actions
                 onAcceptRequested: (requestId, actionId, notificationType) => {
+                                       if (notificationType === ActivityCenterTypes.NotificationType.NewInstallationReceived) {
+                                           acPortraitPopup.close()
+                                           Global.openPopup(pairAndSyncDialog, { installationId: actionId })
+                                           return
+                                       }
+
                                        // This means, Contact Requests
                                        if (notificationType === ActivityCenterTypes.NotificationType.ContactRequest) {
                                            appMain.contactsStore.acceptContactRequest(requestId, actionId)
@@ -2446,7 +2449,6 @@ Item {
                         dappsServiceLoader: dAppsServiceLoader
 
                         browserEnabled: d.isBrowserEnabled
-                        syncingBadgeCount: d.syncingBadgeCount
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
                         onAppSectionRequested: (sectionType, subsection, subSubsection, data) =>
@@ -2605,7 +2607,6 @@ Item {
                         systemTrayIconAvailable: appMain.systemTrayIconAvailable
                         theme: appMainLocalSettings.theme
                         nativeWindowDpr: d.nativeWindowDpr
-                        syncingBadgeCount: d.syncingBadgeCount
                         whitelistedDomainsModel: appMainLocalSettings.whitelistedUnfurledDomains
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
@@ -2935,6 +2936,14 @@ Item {
             }
         }
     } // ColumnLayout
+
+    Component {
+        id: pairAndSyncDialog
+
+        PairAndSyncDialog {
+            activityCenterStore: appMain.activityCenterStore
+        }
+    }
 
     Component {
         id: communityContextMenuComponent

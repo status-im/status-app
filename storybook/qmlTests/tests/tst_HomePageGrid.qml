@@ -34,7 +34,6 @@ Item {
         chatsSearchBaseModel: ChatsSearchModel {}
         walletsBaseModel: WalletAccountsModel {}
         dappsBaseModel: DappsModel {}
-        syncingBadgeCount: 2
         messagingBadgeCount: 4
         showBackUpSeed: true
         backUpSeedBadgeCount: 1
