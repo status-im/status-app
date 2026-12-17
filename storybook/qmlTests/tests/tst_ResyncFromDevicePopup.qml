@@ -76,6 +76,36 @@ Item {
             verify(!doneButton().enabled)
         }
 
+        function test_secondaryListShowsOnlyCurrentAndPairedDevices() {
+            const devices = controlUnderTest.devicesModel
+            devices.append({ installationId: "current", name: "This device", deviceType: "desktop",
+                             timestamp: 0, isCurrentDevice: true, enabled: false })
+            devices.append({ installationId: "paired", name: "Paired device", deviceType: "desktop",
+                             timestamp: 0, isCurrentDevice: false, enabled: true })
+            devices.append({ installationId: "unpaired", name: "Suggested device", deviceType: "desktop",
+                             timestamp: 0, isCurrentDevice: false, enabled: false })
+            devices.append({ installationId: "target", name: "Active target", deviceType: "desktop",
+                             timestamp: 0, isCurrentDevice: false, enabled: false })
+            controlUnderTest.installationId = "target"
+            controlUnderTest.installationName = "Active target"
+            proceed("cs-code")
+            controlUnderTest.localPairingState = Constants.LocalPairingState.Transferring
+
+            const progress = findChild(controlUnderTest.contentItem, "activeSyncDevice")
+            const list = findChild(controlUnderTest.contentItem, "otherSyncDevices")
+            tryCompare(progress, "visible", true)
+            compare(progress.deviceName, "Active target")
+            tryCompare(list, "count", 2)
+            tryVerify(() => list.itemAtIndex(0) && list.itemAtIndex(1))
+            compare(list.itemAtIndex(0).deviceName, "This device")
+            compare(list.itemAtIndex(1).deviceName, "Paired device")
+
+            devices.setProperty(3, "enabled", true)
+            controlUnderTest.localPairingState = Constants.LocalPairingState.Finished
+            compare(list.count, 2)
+            verify(progress.visible)
+        }
+
         function test_scannedCodeStartsOnceAndUsesExistingErrorHandling() {
             controlUnderTest.startResync("cs-code")
             controlUnderTest.startResync("another-code")
