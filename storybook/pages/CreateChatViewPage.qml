@@ -113,6 +113,11 @@ SplitView {
         id: contacts
 
         Component.onCompleted: {
+            append(root.makeContact(root.ownKey, {
+                displayName: "Alice Self",
+                preferredDisplayName: "Alice Self",
+                isContact: false
+            }))
             append(root.makeContact("other-key", {
                 displayName: "Alice",
                 preferredDisplayName: "Alice",

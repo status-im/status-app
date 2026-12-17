@@ -55,6 +55,12 @@ Item {
         }
 
         Component.onCompleted: {
+            // Present, but not a contact: the own-key guard must return before a popup.
+            append(root.makeContact(root.ownKey, {
+                displayName: "Alice Self",
+                preferredDisplayName: "Alice Self",
+                isContact: false
+            }))
             append(root.makeContact("other-key", {
                 displayName: "Alice",
                 preferredDisplayName: "Alice",
