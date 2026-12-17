@@ -181,7 +181,6 @@ StatusSectionLoader {
         sourceComponent: MessagesListSkeleton {
             createChatOpened: root.createChatViewOpened
 
-            onShareOwnProfileRequested: root.shareOwnProfileRequested()
             onStartChatClicked: {
                 if (root.createChatViewOpened) {
                     Global.closeCreateChatView()
@@ -189,6 +188,8 @@ StatusSectionLoader {
                     Global.openCreateChatView()
                 }
             }
+            onInviteToStatusRequested: root.shareOwnProfileRequested()
+            onChatToBotRequested: d.requestSupportBotChat()
         }
     }
 

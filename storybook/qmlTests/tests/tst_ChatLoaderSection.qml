@@ -631,10 +631,8 @@ Item {
             const loader = harness.item
             shareOwnProfileSpy.target = loader
 
-            findChild(loader, "leftPanelSkeleton").item.shareOwnProfileRequested()
-            compare(shareOwnProfileSpy.count, 1)
             findChild(loader, "centerPanelSkeleton").item.shareChatKeyClicked()
-            compare(shareOwnProfileSpy.count, 2)
+            compare(shareOwnProfileSpy.count, 1)
         }
 
         function test_standInHoldsTheSupportBotChatUntilTheContactsStoreIsThere() {
