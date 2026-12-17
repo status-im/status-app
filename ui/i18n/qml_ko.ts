@@ -7763,8 +7763,20 @@ Please add it and try again.</source>
         <translation>비밀번호 입력</translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation>비밀번호 숨기기</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>비밀번호 표시</translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
         <translation>비밀번호가 올바르지 않습니다</translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
+        <translation>생체 인증용으로 저장된 비밀번호가 최신이 아닙니다. 현재 비밀번호를 입력하세요.</translation>
     </message>
 </context>
 <context>

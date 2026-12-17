@@ -7824,8 +7824,20 @@ Prosím přidejte jej a zkuste to znovu.</translation>
         <translation>Zadejte své heslo</translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation>Skrýt heslo</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>Ukázat heslo</translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
         <translation>Nesprávné heslo</translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
+        <translation>Heslo uložené pro biometrii je neaktuální. Zadejte své aktuální heslo.</translation>
     </message>
 </context>
 <context>
