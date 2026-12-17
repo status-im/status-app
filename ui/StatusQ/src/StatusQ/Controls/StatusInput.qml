@@ -51,6 +51,8 @@ Control {
     */
     property alias valid: statusBaseInput.valid
 
+    readonly property bool composing: statusBaseInput.edit.preeditText.length > 0
+
     /*!
         \qmlproperty alias StatusInput::pending
         This property holds a reference to the TextEdit's pending property.
@@ -323,6 +325,19 @@ Control {
     }
 
     property string _previousText: text
+
+    /*!
+        \qmlmethod
+        Commits active composition and returns the current validity after validation.
+        If asynchronous validators are configured, also check pending before submitting.
+    */
+    function commitAndValidate() {
+        if (composing)
+            InputMethod.commit()
+        validate(true)
+        return valid
+    }
+
     /*!
         \qmlmethod
         This function validates the text input's text.
