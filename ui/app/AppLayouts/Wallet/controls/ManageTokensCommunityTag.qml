@@ -32,7 +32,7 @@ Control {
 
     QtObject {
         id: d
-        readonly property bool unknownCommunityName: !!root.communityName ? root.communityName.startsWith("0x") && root.communityName === root.communityId : false
+        readonly property bool unknownCommunityName: !!root.communityId && (!root.communityName || root.communityName === root.communityId)
         property var loadingComponent: Component { LoadingComponent {} }
     }
 
@@ -80,26 +80,19 @@ Control {
             Layout.fillWidth: true
 
             StatusBaseText {
+                objectName: "communityTagLabel"
                 Layout.fillWidth: true
                 visible: (!!root.communityName || d.unknownCommunityName)
                 font.pixelSize: Theme.tertiaryTextFontSize
                 font.weight: Font.Medium
-                text:  {
-                    if (d.unknownCommunityName) {
-                        if (communityNameToolTip.visible) {
-                            if (!root.full) {
-                                return StatusQUtils.Utils.elideAndFormatWalletAddress(root.communityName)
-                            }
-                            return qsTr("Community %1").arg(StatusQUtils.Utils.elideAndFormatWalletAddress(root.communityName))
-                        }
-                        if (!root.full) {
-                            return qsTr("Unknown")
-                        }
-
-                        return qsTr("Unknown community")
+                text: {
+                    if (!d.unknownCommunityName) {
+                        return root.communityName
                     }
-                    
-                    return root.communityName
+                    if (communityNameToolTip.visible) {
+                        return StatusQUtils.Utils.elideAndFormatWalletAddress(root.communityId)
+                    }
+                    return qsTr("Unknown community")
                 }
                 elide: Text.ElideRight
                 color: enabled ? Theme.palette.directColor1 : Theme.palette.baseColor1
@@ -114,7 +107,7 @@ Control {
                 icon.width: Theme.tertiaryTextFontSize
                 icon.color: Theme.palette.directColor1
                 color: StatusColors.transparent
-                textToCopy: root.communityName
+                textToCopy: root.communityId
                 onCopyClicked: (textToCopy) => ClipboardUtils.setText(textToCopy)
             }           
         }
