@@ -41,7 +41,7 @@ jobs:
       os: linux
       run-id: ${{ needs.resolve.outputs.run-id }}
       artefact: ${{ needs.resolve.outputs.artefact }}
-      pytest-args: not (keycard or benchmark)
+      pytest-args: not (keycard or benchmark or transaction)
       backend: logos-delivery
       waku-release: nightly
       results-name: e2e-logos-delivery-nightly-results

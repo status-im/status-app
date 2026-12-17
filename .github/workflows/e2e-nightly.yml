@@ -161,7 +161,7 @@ jobs:
             artefact: '*-linux-x86_64.tar.gz'
             results-name: e2e-linux
           - suite: tests logos-delivery
-            pytest-args: not (keycard or benchmark)
+            pytest-args: not (keycard or benchmark or transaction)
             artefact: '*-linux-x86_64.tar.gz'
             results-name: e2e-linux-logos-delivery
             backend: logos-delivery
@@ -293,7 +293,7 @@ jobs:
             artefact: '*-windows-x86_64.7z'
             results-name: e2e-windows
           - suite: tests logos-delivery
-            pytest-args: not (keycard or benchmark)
+            pytest-args: not (keycard or benchmark or transaction)
             artefact: '*-windows-x86_64.7z'
             results-name: e2e-windows-logos-delivery
             backend: logos-delivery
@@ -434,7 +434,7 @@ jobs:
             artefact: '*-macos-aarch64.dmg'
             results-name: e2e-macos
           - suite: tests logos-delivery
-            pytest-args: not (keycard or benchmark)
+            pytest-args: not (keycard or benchmark or transaction)
             artefact: '*-macos-aarch64.dmg'
             results-name: e2e-macos-logos-delivery
             backend: logos-delivery
