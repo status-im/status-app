@@ -254,6 +254,167 @@ Item {
             }
         }
 
+        function messageDelegates(container) {
+            const found = []
+            const walk = item => {
+                for (const child of item.children) {
+                    if (child.objectName === "chatMessageViewDelegate" && child.visible)
+                        found.push(child)
+                    else
+                        walk(child)
+                }
+            }
+            walk(container)
+            return found
+        }
+
+        function delegateFor(container, messageId) {
+            return messageDelegates(container).find(item => item.messageId === messageId) ?? null
+        }
+
+        function inViewport(item, viewport) {
+            const top = item.mapToItem(viewport, 0, 0).y
+            return top + item.height > 0 && top < viewport.height
+        }
+
+        function loadPortraitChat() {
+            harness.loader.active = true
+            const loader = harness.loader.item
+            tryVerify(() => loader.status === Loader.Ready, 120000)
+            const view = harness.findChildByTypePrefix(loader, "ChatView")
+            view.threadsFeatureEnabled = true
+            const layout = view.sectionLayout
+            layout.criteria = [true, true]
+            tryCompare(layout, "isPortrait", true)
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+            const parentMessages = view.chatContentModule.messagesModule
+            const threadId = SQUtils.ModelUtils.get(parentMessages.model, 0, "id")
+            parentMessages.prepareThreadCreation(threadId)
+            return { view, layout, messages: parentMessages.model, threadId }
+        }
+
+        // Taps the thread card under the first message, as a finger would. The
+        // card shows cardTitle; the opened thread's module holds threadName.
+        function tapThreadCard(view, layout, messages, cardTitle, threadName) {
+            const section = view.rootStore.chatCommunitySectionModule
+            section.prepareChatContentModuleForChatId(SQUtils.ModelUtils.get(messages, 0, "id"))
+            section.getChatContentModule().messagesModule.threadName = threadName
+            // the summary roles the backend sets on a message that has a thread
+            messages.setProperty(0, "hasThread", true)
+            messages.setProperty(0, "threadTitle", cardTitle)
+            messages.setProperty(0, "threadMessagesCount", 2)
+            messages.setProperty(0, "threadLastMessageText", "Latest reply")
+            const chat = harness.findChildByTypePrefix(view.centerPanel, "ChatColumnView")
+            let card
+            tryVerify(() => {
+                card = findChild(chat, "messageThreadSummary")
+                return !!card && card.visible && card.height > 0
+            }, 10000, "the parent message shows its thread card")
+            tryCompare(layout, "panelSwitchOngoing", false)
+            tryVerify(() => screenShare(chat, layout) === "full", 5000, "the parent chat fills the screen's width")
+            waitForRendering(card)
+            const touch = touchEvent(card)
+            touch.press(0, card, card.width / 2, card.height / 2).commit()
+            touch.release(0, card, card.width / 2, card.height / 2).commit()
+            return chat
+        }
+
+        function test_portraitTapOnThreadCardOpensThreadFullScreen() { // SC-THRD-08 (component slice: ChatView on mock models)
+            const {view, layout, messages, threadId} = loadPortraitChat()
+            const chat = tapThreadCard(view, layout, messages, "Title on the card", "Name in the thread module")
+
+            tryCompare(view.rootStore, "openThreadId", threadId)
+            tryCompare(layout, "currentIndex", StatusSectionLayout.RightPanel)
+            tryCompare(layout, "panelSwitchOngoing", false)
+            let thread
+            tryVerify(() => {
+                thread = harness.findChildByTypePrefix(view.rightPanel.item, "ChatColumnView")
+                return !!thread
+            })
+            tryVerify(() => screenShare(thread, layout) === "full", 5000, "the thread fills the screen's width")
+            tryVerify(() => screenShare(chat, layout) === "none", 5000, "the parent chat is off the screen")
+            compare(thread.threadId, threadId)
+
+            const header = harness.findChildByTypePrefix(view.threadToolbarHeader, "ThreadHeader")
+            tryVerify(() => wholeOnScreen(header, layout), 5000, "the thread header is on the screen")
+            const title = findChild(header, "threadHeaderTitle")
+            tryVerify(() => wholeOnScreen(title, layout), 5000, "the thread title is on the screen")
+            // The header reads the opened thread's module, not the card it was opened from
+            tryCompare(title, "text", "Name in the thread module")
+            const composer = findChild(thread, "statusChatInput")
+            tryVerify(() => wholeOnScreen(composer, layout), 5000, "the composer is on the screen")
+        }
+
+        function test_portraitChatWorksAfterLeavingThread_data() {
+            return [
+                { tag: "threadCard", fromCard: true },
+                { tag: "mainPane", fromCard: false }
+            ]
+        }
+
+        function test_portraitChatWorksAfterLeavingThread(data) { // SC-THRD-32 (component slice: ChatView on mock models; a new message is a model insert)
+            const {view, layout, messages, threadId} = loadPortraitChat()
+            const parentId = view.activeItemId
+            if (data.fromCard) {
+                tapThreadCard(view, layout, messages, "Title on the card", "Name in the thread module")
+                tryCompare(view.rootStore, "openThreadId", threadId)
+                tryCompare(layout, "currentIndex", StatusSectionLayout.RightPanel)
+            } else {
+                view.rootStore.chatCommunitySectionModule.setActiveItem(threadId)
+                tryCompare(view, "activeItemId", threadId)
+            }
+            // The back button of the toolbar that shows the thread's header
+            let toolbar = data.fromCard ? view.threadToolbarHeader : view.headerContent
+            while (toolbar && toolbar.objectName !== "statusToolBar")
+                toolbar = toolbar.parent
+            const backButton = findChild(toolbar, "toolBarBackButton")
+            tryCompare(backButton, "visible", true)
+            tryCompare(layout, "panelSwitchOngoing", false)
+            tryCompare(layout, "geometryTransitionOngoing", false)
+            waitForPolish(view.headerContent)
+            mouseClick(backButton)
+            tryCompare(view, "activeItemId", parentId)
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+            if (data.fromCard)
+                tryCompare(view.rootStore, "openThreadId", "")
+
+            const column = harness.findChildByTypePrefix(view.centerPanel, "ChatColumnView")
+            const chatLog = findChild(column, "chatLogView")
+            const input = findChild(column, "statusChatInput")
+            tryCompare(input, "visible", true)
+            tryVerify(() => messageDelegates(chatLog).length > 0, 10000)
+
+            const newId = "msg-after-thread-" + Date.now()
+            const newest = Object.assign({}, messages.get(0))
+            newest.id = newId
+            newest.unparsedText = "New parent message after the thread"
+            newest.timestamp = Date.now()
+            newest.hasThread = false
+            messages.insert(0, newest)
+
+            let newRow
+            tryVerify(() => { newRow = delegateFor(chatLog, newId); return !!newRow && inViewport(newRow, chatLog) }, 10000,
+                      "the new message is shown in the parent chat")
+            const newBottom = newRow.mapToItem(input, 0, newRow.height).y
+            verify(newBottom <= 0, "the new message is above the input, not under it")
+
+            const olderId = SQUtils.ModelUtils.get(messages, messages.count - 1, "id")
+            const olderShown = () => {
+                const item = delegateFor(chatLog, olderId)
+                return !!item && inViewport(item, chatLog)
+            }
+            const startedOutOfView = !olderShown()
+            // A finger dragged down scrolls this bottom-to-top list towards older messages
+            for (let i = 0; i < 8 && !olderShown(); ++i) {
+                const touch = touchEvent(chatLog); touch.press(0, chatLog, chatLog.width / 2, chatLog.height * 0.2).commit()
+                for (let s = 1; s <= 6; ++s) { wait(16); touch.move(0, chatLog, chatLog.width / 2, chatLog.height * (0.2 + 0.1 * s)).commit() }
+                touch.release(0, chatLog, chatLog.width / 2, chatLog.height * 0.8).commit()
+            }
+            tryVerify(() => startedOutOfView && olderShown(), 5000,
+                      "scrolling the list brings an older message that was out of view into view")
+        }
+
         function test_centralHeaderMuteUsesCurrentThreadModule() {
             harness.loader.active = true
             const loader = harness.loader.item
@@ -1540,6 +1701,24 @@ Item {
             tryCompare(state, "openThreadId", "", 1000)
             view.rightPanel.active = Qt.binding(() => view.showRightPanel)
             view.showUsersListRequested(true)
+        }
+
+        // How much of the screen's width an item takes: "full", "part" or "none" (hidden or outside it)
+        function screenShare(item, screen) {
+            if (!item.visible || item.width <= 0)
+                return "none"
+            const x = item.mapToItem(screen, 0, 0).x
+            if (x + item.width <= 0.5 || x >= screen.width - 0.5)
+                return "none"
+            return x <= 0.5 && x + item.width >= screen.width - 0.5 ? "full" : "part"
+        }
+
+        // True when the item is shown and lies wholly inside the screen
+        function wholeOnScreen(item, screen) {
+            if (!item.visible || item.width <= 0 || item.height <= 0)
+                return false
+            const p = item.mapToItem(screen, 0, 0)
+            return p.x >= -0.5 && p.y >= -0.5 && p.x + item.width <= screen.width + 0.5 && p.y + item.height <= screen.height + 0.5
         }
     }
 }
