@@ -82,7 +82,8 @@ class TestThreadsBackendPeer(PeerChatBase):
             seen["expanded"] = self.menu.tap_expand() and self.thread_page.is_menu_expanded()
             if seen["expanded"]:
                 seen["expanded_offers"] = self.thread_page.menu_offers()
-        seen["closed"] = self.menu.dismiss()
+        # A menu left open would be read again by the next long-press
+        _step(self.menu.dismiss(), f"The menu of {text!r} did not close")
         return seen
 
     async def menus_in_chat_and_thread(self) -> tuple:
@@ -134,12 +135,14 @@ class TestThreadsBackendPeer(PeerChatBase):
             assert self.thread_page.is_thread_open(), "The existing thread did not open"
             assert self.thread_page.shows_message(reply_text), f"The open thread does not hold {reply_text!r}"
 
-    @pytest.mark.spec("SC-THRD-09")  # scope: the header showing the name is not checked here
+    @pytest.mark.spec("SC-THRD-09")  # scope: the name status-go stores; not the name the app proposes, nor the header
     async def test_thread_is_named_after_its_parent(self) -> None:
         """A thread takes its name from its parent message, and the thread page
-        shows that name and the parent message. The header title is not exposed
-        to Android accessibility, so the name is read from the composer hint; the
-        header showing it is not covered by this test."""
+        shows that name and the parent message. Both names read here come after
+        status-go cuts the name to 50 characters, so the name the app proposes
+        is not checked. The header title is not exposed to Android
+        accessibility, so the name is read from the composer hint; the header
+        showing it is not covered by this test."""
         chat_page = self.parent_chat_page()
         # The 50-character cut falls inside a word, so an off-by-one shows
         parent_text = _unique_message("thread_parent") + " &then_a_long_tail_that_passes_fifty_characters"
@@ -150,9 +153,9 @@ class TestThreadsBackendPeer(PeerChatBase):
             await self.start_thread_on(chat_page, parent_text, parent_id)
 
         async with self.step("The thread is named after the message"):
-            # The phone's creation metadata reaches the peer, which then stores the
-            # name it normalises from it; the phone's own 50-character cut is
-            # checked through the composer hint below
+            # The phone's creation metadata reaches the peer, which stores the
+            # name it normalises from it. The composer hint below shows the name
+            # the phone's status-go stored, not the name the app proposed
             try:
                 thread = await self.peer.await_thread_created_by(
                     self.phone_key, parent_id, timeout=self.CROSS_DEVICE_TIMEOUT,
