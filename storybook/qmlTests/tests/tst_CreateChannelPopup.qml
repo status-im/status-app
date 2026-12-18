@@ -179,6 +179,51 @@ Item {
             verify(!nameInput.errorMessageCmp.visible)
         }
 
+        function test_descriptionEditPreservesStoredName() {
+            const submitted = []
+            const dlg = createTemporaryObject(popupComponent, root, {
+                isEdit: true,
+                chatId: "0xcomm_chan2",
+                channelName: "my channel",
+                channelDescription: "Original description",
+                permissionsModel: null,
+                saveChannel: name => {
+                    submitted.push(name)
+                    return { chatId: "0xcomm_chan2", duplicateName: false }
+                }
+            })
+            verify(dlg)
+            dlg.open()
+            tryCompare(dlg, "opened", true)
+
+            const nameInput = findChild(dlg.contentItem, "communityChannelNameInput")
+            compare(nameInput.text, "my channel")
+            findChild(dlg.contentItem, "createOrEditCommunityChannelDescriptionInput").text = "Updated description"
+            tryCompare(dlg.nextButton, "enabled", true)
+            dlg.nextButton.clicked()
+            compare(submitted, ["my channel"])
+        }
+
+        function test_availableNameRevalidatesAfterChannelRename() {
+            const dlg = createTemporaryObject(popupComponent, root, { permissionsModel: null })
+            verify(dlg)
+            dlg.open()
+            tryCompare(dlg, "opened", true)
+
+            const nameInput = findChild(dlg.contentItem, "communityChannelNameInput")
+            findChild(dlg.contentItem, "createOrEditCommunityChannelDescriptionInput").text = "Description"
+            nameInput.text = "my-channel"
+            verify(!dlg.nextButton.enabled)
+
+            try {
+                communityChannels.setProperty(0, "name", "renamed-channel")
+                tryCompare(dlg.nextButton, "enabled", true)
+                verify(!nameInput.errorMessageCmp.visible)
+            } finally {
+                communityChannels.setProperty(0, "name", "my-channel")
+            }
+        }
+
         function test_backendDuplicateKeepsFormOpenForCorrection_data() {
             return [{ tag: "create", isEdit: false }, { tag: "edit", isEdit: true }]
         }

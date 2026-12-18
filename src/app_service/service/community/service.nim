@@ -1441,7 +1441,7 @@ QtObject:
         viewersCanPostReactions, hideIfPermissionsNotMet)
 
       if not response.error.isNil:
-        let rpcError = Json.decode($response.error, RpcError)
+        let rpcError = response.error
         if rpcError.message == duplicatedCommunityChannelNameError:
           return CommunityChannelSaveResult(duplicateName: true)
         raise newException(RpcException, rpcError.message)
@@ -1491,7 +1491,7 @@ QtObject:
       )
 
       if response.error != nil:
-        let rpcError = Json.decode($response.error, RpcError)
+        let rpcError = response.error
         if rpcError.message == duplicatedCommunityChannelNameError:
           return CommunityChannelSaveResult(duplicateName: true)
         raise newException(RpcException, rpcError.message)
