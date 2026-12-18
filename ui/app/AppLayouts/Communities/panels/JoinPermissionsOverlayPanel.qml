@@ -20,6 +20,13 @@ Control {
 
     property bool joinCommunity: true // Otherwise it means join channel action
     property bool allChannelsAreHiddenBecauseNotPermitted: false
+    property bool channelAccessDenied: false
+    readonly property bool showChannelAccessDenied: channelAccessDenied
+                                                   && !allChannelsAreHiddenBecauseNotPermitted
+                                                   && !requirementsCheckPending
+                                                   && !missingEncryptionKey
+                                                   && d.viewOnlyPermissionsModel.count === 0
+                                                   && d.viewAndPostPermissionsModel.count === 0
     property bool requirementsMet: false
     property bool requirementsCheckPending: false
     property bool requiresRequest: false
@@ -56,10 +63,11 @@ Control {
         readonly property string requirementsCheckPendingText: qsTr("Requirements check pending...")
         readonly property string missingEncryptionKeyText: qsTr("Encryption key has not arrived yet...")
 
-        readonly property bool onlyPrivateNotMetPermissions: (d.visiblePermissionsModel.count === 0) && root.communityHoldingsModel.count > 0
+        readonly property bool onlyPrivateNotMetPermissions: d.visiblePermissionsModel.count === 0
+                                                            && (root.communityHoldingsModel?.count ?? 0) > 0
 
         readonly property var visiblePermissionsModel: SortFilterProxyModel {
-            sourceModel: root.communityHoldingsModel
+            sourceModel: root.communityHoldingsModel ?? null
 
             filters: [
                 // The only permissions to be discarded are if they are private and NOT met
@@ -91,7 +99,7 @@ Control {
         }
 
         readonly property var moderatePermissionsModel: SortFilterProxyModel {
-            sourceModel: root.moderateHoldingsModel
+            sourceModel: root.moderateHoldingsModel ?? null
             filters: [
                 FastExpressionFilter {
                     expression: d.filterPermissions(model)
@@ -183,17 +191,28 @@ Control {
 
         StatusBaseText {
             Layout.fillWidth: true
+            objectName: "channelRequirementsNotMetText"
             visible: !root.showOnlyPanels
                      && !root.requirementsCheckPending
                      && !root.missingEncryptionKey
                      && (root.isJoinRequestRejected || !root.requirementsMet)
                      && !d.onlyPrivateNotMetPermissions
                      && !root.allChannelsAreHiddenBecauseNotPermitted
+                     && !root.showChannelAccessDenied
             text: root.isJoinRequestRejected ? d.membershipRequestRejectedText
                                              : (root.joinCommunity ? d.communityRequirementsNotMetText : d.channelRequirementsNotMetText)
             wrapMode: Text.Wrap
             color: Theme.palette.dangerColor1
             horizontalAlignment: Text.AlignHCenter
+        }
+
+        StatusBaseText {
+            objectName: "channelAccessDeniedText"
+            Layout.fillWidth: true
+            visible: root.showChannelAccessDenied
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            text: qsTr("You don’t have permission to view this channel.")
         }
 
         BlinkingText {

@@ -9639,6 +9639,10 @@ app&#xa0;: %2</translation>
         <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
         <translation>Pour modérer dans le canal &lt;b&gt;#%1&lt;/b&gt;, vous devez posséder</translation>
     </message>
+    <message>
+        <source>You don’t have permission to view this channel.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>KeyPairCompactItem</name>
