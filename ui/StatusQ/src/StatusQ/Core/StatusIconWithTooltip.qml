@@ -7,20 +7,20 @@ import StatusQ.Controls
 StatusIcon {
     id: root
 
+    Accessible.name: tooltipText
+
     property string tooltipText
 
-    readonly property bool hovered: hoverHandler.hovered
+    readonly property bool hovered: tooltipSensor.containsMouse
 
     signal clicked()
 
-    TapHandler {
-        grabPermissions: PointerHandler.ApprovesTakeOverByHandlersOfDifferentType
-        onTapped: root.clicked()
-    }
-
-    HoverHandler {
-        id: hoverHandler
-        cursorShape: hovered ? Qt.PointingHandCursor : undefined
+    StatusMouseArea {
+        id: tooltipSensor
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: containsMouse ? Qt.PointingHandCursor : undefined
+        onClicked: root.clicked()
     }
 
     StatusLazyToolTip {

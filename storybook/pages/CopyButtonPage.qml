@@ -9,6 +9,7 @@ Item {
 
         CopyButton {
             textToCopy: "Some text"
+            tooltipText: "Click me to copy!"
         }
 
         CopyButtonWithCircle {
@@ -19,3 +20,4 @@ Item {
 }
 
 // category: Controls
+// status: good

@@ -565,11 +565,7 @@ Item {
                                         width: 20
                                         height: 20
                                         textToCopy: model.address
-                                    }
-
-                                    StatusToolTip {
-                                        text: qsTr("Copy contract address")
-                                        visible: parent.hovered
+                                        tooltipText: qsTr("Copy contract address")
                                     }
                                 }
                             }
