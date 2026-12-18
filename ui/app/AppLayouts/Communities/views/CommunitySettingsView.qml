@@ -422,7 +422,11 @@ StatusSectionLayout {
                 onViewMessagesRequested: (contactId, holderName) => {
                     const preferredName = StatusQUtils.ModelUtils.getByKey(
                         membersModelAdaptor.joinedMembers, "pubKey", contactId, "preferredDisplayName")
-                    const displayName = preferredName || holderName || root.rootStore.generateAlias(contactId)
+                    const alias = preferredName || holderName
+                            ? ""
+                            : root.rootStore.generateAlias(contactId)
+                    const displayName = MemberMessageName.memberMessageDisplayName(
+                        preferredName, holderName, alias)
                     d.openMemberMessages(contactId, displayName)
                 }
 
