@@ -107,10 +107,7 @@ StatusDropdown {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         textToCopy: root.compressedPubKey
-                        StatusToolTip {
-                            text: qsTr("Copy Chat Key")
-                            visible: parent.hovered
-                        }
+                        tooltipText: qsTr("Copy Chat Key")
                     }
                 }
 

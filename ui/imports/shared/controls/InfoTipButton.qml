@@ -7,6 +7,9 @@ import StatusQ.Core.Utils as SQUtils
 StatusFlatRoundButton {
     id: root
 
+    Accessible.role: Accessible.HelpBalloon
+    Accessible.name: tooltip.text
+
     property bool shownOnTap: SQUtils.Utils.isMobile
 
     implicitWidth: SQUtils.Utils.isMobile ? 32 : 24

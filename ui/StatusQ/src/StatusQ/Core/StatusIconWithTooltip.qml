@@ -7,6 +7,8 @@ import StatusQ.Controls
 StatusIcon {
     id: root
 
+    Accessible.name: tooltipText
+
     property string tooltipText
 
     readonly property bool hovered: hoverHandler.hovered
