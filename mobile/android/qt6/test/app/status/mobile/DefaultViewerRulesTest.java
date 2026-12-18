@@ -46,23 +46,29 @@ public class DefaultViewerRulesTest {
 
     @Test
     public void isTheDefaultWhenAndroidPicksUs() {
-        assertEquals("self", DefaultViewerRules.state(US, US, true, "Status"));
+        assertEquals("self", DefaultViewerRules.state(US, US, true, "Status", false));
     }
 
     @Test
     public void canBeOfferedWhenAndroidAsksEachTime() {
-        assertEquals("none", DefaultViewerRules.state(US, "android", false, "Android System"));
+        assertEquals("none", DefaultViewerRules.state(US, "android", false, "Android System", false));
+    }
+
+    @Test
+    public void saysOpenedOnceWhenAndroidStillAsksAfterTheUserPickedUs() {
+        assertEquals("once", DefaultViewerRules.state(US, "android", false, "Android System", true));
+        assertEquals("self", DefaultViewerRules.state(US, US, true, "Status", true));
     }
 
     @Test
     public void namesTheAppThatIsTheDefault() {
         assertEquals("other:Drive",
-                DefaultViewerRules.state(US, "com.google.android.apps.docs", true, "Drive"));
+                DefaultViewerRules.state(US, "com.google.android.apps.docs", true, "Drive", false));
     }
 
     @Test
     public void offersNothingWhenNoAppOpensTheType() {
-        assertEquals("", DefaultViewerRules.state(US, null, false, null));
+        assertEquals("", DefaultViewerRules.state(US, null, false, null, false));
     }
 
     @Test

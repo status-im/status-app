@@ -2750,6 +2750,10 @@ Do you wish to override the security check and continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Android opened %1 in Status just once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5894,7 +5898,11 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop opening files with Status by default, for every format</source>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -103,22 +103,32 @@ Item {
             compare(typeItems(settings).map(item => item.title), ["JSON files", "BMP images"])
         }
 
-        function test_clearingAFormatClearsThemAllAndReadsTheTypesAgain() {
+        function test_oneButtonUnderTheListClearsEveryFormat() {
             const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
-            const png = typeItems(settings)[1]
-            compare(png.title, "PNG images")
-            mouseClick(findChild(png, "clearDefaultViewerButton"))
+            for (const item of typeItems(settings))
+                compare(findChild(item, "clearDefaultViewerButton"), null)
+            const button = findChild(settings, "clearDefaultViewerButton")
+            verify(button.visible)
+            compare(button.Accessible.name, "Stop opening all these files with Status")
+            compare(button.parent, findChild(settings, "defaultViewerTypesHeader").parent)
+            verify(findChild(settings, "defaultViewerResetNote").visible)
+            mouseClick(button)
             compare(settings.resets, 1)
             compare(settings.types, [])
             verify(!findChild(settings, "defaultViewerTypesHeader").visible)
+            verify(!button.visible)
+            verify(!findChild(settings, "defaultViewerResetNote").visible)
         }
 
-        function test_theClearButtonSaysWhatItDoesAndWorksWithoutAPointer() {
-            const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
-            const button = findChild(settings, "clearDefaultViewerButton")
-            compare(button.Accessible.name, "Stop opening files with Status by default, for every format")
-            button.Accessible.pressAction()
+        function test_theButtonWorksWithoutAPointer() {
+            const settings = makeSettings({ platform: ["application/pdf"] })
+            findChild(settings, "clearDefaultViewerButton").Accessible.pressAction()
             compare(settings.resets, 1)
+        }
+
+        function test_noResetButtonWhileStatusOpensNoType() {
+            const settings = makeSettings()
+            verify(!findChild(settings, "clearDefaultViewerButton").visible)
         }
 
         function test_comingBackToTheAppDoesNotAskThePlatformAgain() {
