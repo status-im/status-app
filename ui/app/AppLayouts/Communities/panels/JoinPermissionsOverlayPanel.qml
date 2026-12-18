@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import QtModelsToolkit
+
 import StatusQ
 import StatusQ.Core
 import StatusQ.Core.Theme
@@ -64,7 +66,7 @@ Control {
         readonly property string missingEncryptionKeyText: qsTr("Encryption key has not arrived yet...")
 
         readonly property bool onlyPrivateNotMetPermissions: d.visiblePermissionsModel.count === 0
-                                                            && (root.communityHoldingsModel?.count ?? 0) > 0
+                                                            && (root.communityHoldingsModel?.ModelCount.count ?? 0) > 0
 
         readonly property var visiblePermissionsModel: SortFilterProxyModel {
             sourceModel: root.communityHoldingsModel ?? null

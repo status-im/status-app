@@ -261,7 +261,6 @@ method getSearchLocationObject*(self: Module, chatId: string = "", threadId: str
 method searchMessages*(self: Module, searchTerm: string) =
   if (searchTerm.len == 0):
     self.controller.invalidateSearch()
-    self.controller.clearResultItemDetails()
     self.view.searchResultModel().clear()
     self.view.emitAppSearchCompletedSignal()
     return
@@ -418,6 +417,21 @@ method updateSearchLocationIfPointToChatWithId*(self: Module, chatId: string) =
   if self.controller.activeChatId() == chatId:
     self.controller.setSearchLocation(self.controller.activeSectionId(), "")
 
+proc canShowChatPreview(self: Module, chat: ChatDto): bool =
+  if chat.chatType == ChatType.CommunityChat:
+    return self.controller.getCommunityById(chat.communityId).getCommunityChat(chat.id).canView
+  return chat.id.len > 0
+
+proc refreshCommunityChatPreview(self: Module, chat: ChatDto) =
+  let canRead = self.canShowChatPreview(chat)
+  if not canRead:
+    self.view.searchResultModel().removeItems(self.controller.forgetChannelMessageResults(chat.id))
+  let preview = if canRead:
+    self.controller.getChatDetails("", chat.id).lastMessage.lastMessageUnparsedText
+  else:
+    ""
+  self.view.chatSearchModel().updateLastMessageUnparsedTextOnChatItem(chat.id, preview)
+
 proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, personalChatSectionName: string): ChatSearchItem =
   let isCommunity = chat.chatType == ChatType.CommunityChat and chat.communityId != ""
 
@@ -460,7 +474,7 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
     sectionName,
     chat.emoji,
     chat.chatType.int,
-    lastMessageUnparsedText = chat.lastMessage.lastMessageUnparsedText,
+    lastMessageUnparsedText = (if self.canShowChatPreview(chat): chat.lastMessage.lastMessageUnparsedText else: ""),
     lastMessageTimestamp = chat.timestamp.int,
     # Fallback for chats that predate the lastOwnMessageTimestamp column
     lastOwnMessageTimestamp = max(chat.lastOwnMessageTimestamp.int,
@@ -552,9 +566,8 @@ method onEverythingLoaded*(self: Module) =
 method updateChatItems*(self: Module, updatedChats: seq[ChatDto]) =
   self.refreshSwitcherParents()
   for chat in updatedChats:
-    if chat.chatType == ChatType.CommunityChat and
-        not self.controller.getCommunityById(chat.communityId).getCommunityChat(chat.id).canView:
-      self.view.searchResultModel().removeItems(self.controller.forgetChannelMessageResults(chat.id))
+    if chat.chatType == ChatType.CommunityChat:
+      self.refreshCommunityChatPreview(chat)
     let index = self.view.chatSearchModel().getItemIndexById(chat.id)
 
     if not chat.active and index == -1:
@@ -623,7 +636,7 @@ method updateLastOwnMessageTimestamp*(self: Module, chatId: string, lastOwnMessa
 method updateLastMessage*(self: Module, chatId: string, lastMessage: MessageDto, lastMessageTimestamp: int) =
   self.view.chatSearchModel().updateLastMessageUnparsedTextOnChatItem(
     chatId,
-    lastMessage.lastMessageUnparsedText,
+    (if self.canShowChatPreview(self.controller.getChatDetails("", chatId)): lastMessage.lastMessageUnparsedText else: ""),
   )
   if lastMessageTimestamp > 0:
     self.view.chatSearchModel().updateLastMessageTimestampOnChatItem(chatId, lastMessageTimestamp)
