@@ -107,7 +107,8 @@ QtObject:
       updateRoleWithValue(identity, installation.identity)
       updateRoleWithValue(version, installation.version)
       updateRoleWithValue(enabled, installation.enabled)
-      updateRoleWithValue(timestamp, installation.timestamp)
+      if installation.timestamp > self.items[ind].timestamp:
+        updateRoleWithValue(timestamp, installation.timestamp)
       updateRoleWithValue(name, installation.metadata.name)
       updateRoleWithValue(deviceType, installation.metadata.deviceType)
       updateRoleWithValue(fcmToken, installation.metadata.fcmToken)
