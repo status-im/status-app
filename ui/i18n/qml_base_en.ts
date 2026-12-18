@@ -2245,6 +2245,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Unknown community</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Contract</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11498,14 +11502,6 @@ to load</source>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15551,6 +15547,10 @@ to load</source>
     </message>
     <message>
         <source>Checking collectibles ownership…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

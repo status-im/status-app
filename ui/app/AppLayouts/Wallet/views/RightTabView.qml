@@ -11,6 +11,7 @@ import StatusQ.Popups.Dialog
 
 import AppLayouts.Communities.stores
 import AppLayouts.Profile.stores as ProfileStores
+import AppLayouts.Wallet
 import AppLayouts.Wallet.controls
 import AppLayouts.Wallet.stores as WalletStores
 import AppLayouts.stores as AppLayoutsStores
@@ -565,7 +566,8 @@ RightTabBaseView {
                             (communityKey) => {
                                 const community = SQUtils.ModelUtils.getByKey(RootStore.walletAssetsStore.groupedAccountAssetsModel, "communityId", communityKey)
                                 confirmHideCommunityAssetsPopup.createObject(root, {
-                                                                                 name: community.communityName,
+                                                                                 name: WalletUtils.isUnknownCommunity(communityKey, community.communityName)
+                                                                                       ? qsTr("Unknown community") : community.communityName,
                                                                                  icon: community.communityImage,
                                                                                  communityId: communityKey }
                                                                              ).open()

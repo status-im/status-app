@@ -99,12 +99,6 @@ proc buildAndPush(self: Module) =
     let info = self.controller.getCommunityInfo(communityId)
     AggCommunity(name: info.name, image: info.image))
 
-  # An asset of a community we hold no data on renders an empty badge; ask for the
-  # data so the next SIGNAL_COMMUNITY_DATA_IMPORTED fills it in (request throttled).
-  for communityId, info in self.communityInfo:
-    if info.name.len == 0:
-      self.controller.requestCommunityInfo(communityId)
-
   let filters = AggFilters(
     accounts: self.addresses,
     chains: self.chainIds,
@@ -127,6 +121,9 @@ method load*(self: Module) =
   self.events.on(SIGNAL_WALLET_ACCOUNT_TOKENS_REBUILT) do(e: Args):
     self.buildAndPush()
   self.events.on(SIGNAL_TOKENS_MARKET_VALUES_UPDATED) do(e: Args):
+    self.buildAndPush()
+  # Community tokens can get their image after the balances were read.
+  self.events.on(SIGNAL_TOKENS_LIST_UPDATED) do(e: Args):
     self.buildAndPush()
   self.events.on(SIGNAL_TOKEN_PREFERENCES_UPDATED) do(e: Args):
     self.buildAndPush()

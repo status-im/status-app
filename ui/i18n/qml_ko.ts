@@ -2233,6 +2233,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>발행자</translation>
     </message>
     <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">알 수 없는 커뮤니티</translation>
+    </message>
+    <message>
         <source>Contract</source>
         <translation>컨트랙트</translation>
     </message>
@@ -11453,14 +11457,6 @@ to load</source>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation>커뮤니티 %1</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>알 수 없음</translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation>알 수 없는 커뮤니티</translation>
     </message>
@@ -15493,6 +15489,10 @@ to load</source>
     <message>
         <source>Checking collectibles ownership…</source>
         <translation>수집품 소유권 확인 중…</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">알 수 없는 커뮤니티</translation>
     </message>
 </context>
 <context>

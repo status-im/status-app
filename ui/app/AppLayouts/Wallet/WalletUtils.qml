@@ -12,6 +12,10 @@ import shared.stores as SharedStores
 
 QtObject {
 
+    function isUnknownCommunity(communityId, communityName) {
+        return !!communityId && (!communityName || communityName === communityId)
+    }
+
     function calculateConfirmationTimestamp(chainLayer, timestamp) {
         if (chainLayer === 1) {
             return timestamp + 12 * 4 // A block on layer1 is every 12s

@@ -2258,6 +2258,10 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Vyraženo kým</translation>
     </message>
     <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Neznámá komunita</translation>
+    </message>
+    <message>
         <source>Contract</source>
         <translation>Kontrakt</translation>
     </message>
@@ -11571,14 +11575,6 @@ selhalo</translation>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation>Komunita %1</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Neznámé</translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation>Neznámá komunita</translation>
     </message>
@@ -15643,6 +15639,10 @@ selhalo</translation>
     <message>
         <source>Checking collectibles ownership…</source>
         <translation>Probíhá kontrola vlastnictví sběratelských předmětů…</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Neznámá komunita</translation>
     </message>
 </context>
 <context>
