@@ -131,9 +131,11 @@ jobs:
       run-id: ${{ github.run_id }}
 
   # The same suite with the app on the logos-delivery messaging backend.
+  # A documentation-only pull request skips the build, but the required check is the
+  # name of this job's tests. Run it anyway and let e2e.yml report success.
   e2e-linux-logos-delivery:
     needs: linux
-    if: ${{ !cancelled() && github.event_name != 'push' && needs.linux.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name != 'push' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
     permissions: *e2e-permissions
     uses: ./.github/workflows/e2e.yml
     secrets:
@@ -143,6 +145,7 @@ jobs:
       run-id: ${{ github.run_id }}
       backend: logos-delivery
       results-name: e2e-linux-logos-delivery-results
+      docs-only: ${{ needs.linux.result == 'skipped' }}
 
   # The check a branch rule can require. A skipped e2e-linux reports nothing
   # under the name of its tests, so a rule requiring that name waits forever.
