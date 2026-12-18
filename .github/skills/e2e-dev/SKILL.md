@@ -13,6 +13,20 @@ The suite drives the real Status desktop app through the QML inspector.
 A new file in `test/e2e/tests/` is the last option. `test/e2e_appium` is a
 different suite; leave it alone.
 
+## Order
+
+1. Search the lower layers, then the existing desktop tests, before
+   writing a new file.
+2. A lower test replaces the desktop test only when it runs the
+   production call. A test of a helper the app uses is not that call.
+   Classifying a URL is not `main/module.nim` showing the failure toast
+   or opening a link that waited until login.
+3. Reuse the screen, helper, locator, and constant that already exist.
+   Add only the missing piece.
+4. The test asserts what the person sees. Names and message text are
+   generated.
+5. Run that test locally, then `e2e manual` on Linux, Windows, and macOS.
+
 ## Where the check goes
 
 Search in this order. Stop at the first place that already checks the
@@ -33,7 +47,7 @@ result. One check lives in one layer.
    the Keycard simulator.
 
 A signal, the wording of a toast, or a popup button with no second user
-and no network stays on the layer that already owns it. Leave the
+and no network stays on the layer that already runs that call. Leave the
 internal QML module alone: no `_eval`, no page object added for that
 popup.
 
@@ -87,13 +101,17 @@ not rename the suite to match.
 - `helpers/` — a sequence a second test needs. Name it `assert_*` when it
   checks a shared visible result. A step used once stays a method on the
   screen.
-- `gui/screens`, `gui/components` — one user action. A new popup is a
-  `QObject` subclass, as
-  `gui/components/messaging/payment_request_popup.py`.
+- `gui/screens`, `gui/components` — one user action. A new popup or toast
+  is a `QObject` subclass, as
+  `gui/components/messaging/payment_request_popup.py` and
+  `gui/components/link_failed_toast.py`. The test does not build a
+  locator dict inline.
 - `gui/objects_map/<domain>_names.py` — locator dicts only. Shared window
   roots stay in `gui/objects_map/names.py`. A domain file imports those
   roots, as `messaging_names.py` does.
-- `constants/` — data, not UI.
+- `constants/` — data, not UI. A string the test matches (a toast, a
+  share prefix, a fake path) is a constant or an `Enum` member there,
+  as `DeepLinkText` and `StatusAppLink` in `constants/deep_links.py`.
 
 Keep the step style of the file you are editing (`allure.step`, or the
 `step` alias from `allure_commons._allure`).
@@ -110,7 +128,11 @@ From `fixtures/aut.py`:
   `switch_to_aut` from `helpers/multiple_instances_helper.py`.
 
 Names and messages come from `RandomUser`, `RandomCommunity`, and
-`scripts/utils/generators.py`.
+`scripts/utils/generators.py`. A channel name is letters and digits and
+short enough for the create-channel field. Follow
+`random_community_name()[:24].lower()`, the form the unknown-community
+link test already uses. The text the test later searches for is
+generated too, so a fixed sentence cannot pass for the wrong message.
 
 ## Where the file goes
 
@@ -119,13 +141,38 @@ Names and messages come from `RandomUser`, `RandomCommunity`, and
   must block the PR. The critical set stays the size `COVERAGE.md`
   describes.
 - Nightly: `tests/<domain>/` with the marker from `pytest.ini`
-  (`messaging`, `threads`, `wallet`, and the others listed there).
-  Nightly scenarios carry no `critical` mark.
-- `@pytest.mark.spec('SC-…')` only for a known requirement id, one marker
-  per id.
+  (`messaging`, `threads`, `wallet`, `deep_links`, and the others listed
+  there). Nightly scenarios carry no `critical` mark.
+- Put that domain mark on each test. A file that sits directly in
+  `tests/` does not use a module `pytestmark`. A package that already
+  sets `marks` in its `__init__.py`, as `tests/syncing` does, keeps that.
+- Do not add `allure.feature`. The suite does not use it on every test.
+- `@pytest.mark.spec('SC-…')` only for a requirement id that already
+  exists. One marker per id. Do not invent an id.
 - Keycard: `@pytest.mark.keycard` and the in-app simulator.
 - Wallet sends use a public testnet. When the scenario ends on an open
   form, leave it unsigned.
+
+## Links
+
+A link the OS hands to the running app goes through
+`helpers/deep_link_helper.py`. `open_link` is that hand-off.
+`open_from_wallet` opens the wallet first, so a screen that was already
+open cannot pass. Share URLs use `SHARE_LINK_PREFIX` and `ShareLinks`.
+The could-not-open toast is `LinkFailedToast`.
+
+## When a run lies
+
+- The screen was already open, so `wait_until_appears` passes without
+  the step under test. Leave that screen first, as `open_from_wallet`
+  does.
+- The second Status process did not exit. The link never reached the
+  running app. `open_link` fails that case.
+- The create-channel form rejected the generated name. Use the channel
+  name form above.
+- `e2e manual` `-f test` is one pytest path. Two paths in that string
+  are not two tests. Several tests share `-f marker`, for example
+  `deep_links`.
 
 ## Locators
 
@@ -191,19 +238,24 @@ pytest tests/critical_tests_prs/test_self_chat.py -v --maxfail=1
 
 ## Prove it on the PR build
 
-A new or changed test is unfinished until `e2e manual` is green on the
-latest CI packages of that same PR. The pull request job runs
-`-m critical` only, so any other test stays unseen until nightly.
+A new or changed test is unfinished until `e2e manual` is green on
+Linux, Windows, and macOS. The pull request job runs `-m critical`
+only, so any other test stays unseen until nightly.
+
+When the test drives an app change, the packages are the CI builds of
+that same PR. A test-only change can use the latest nightly packages,
+because the app under test did not change.
 
 Workflow: `.github/workflows/e2e-manual.yml`. `branch` is the PR branch,
-so the run checks out these tests. `artefact` is the exact name of a
-current package from this PR, `Status-pr<N>-<sha7>-linux-x86_64.tar.gz`,
-the Windows `.7z`, and the macOS `.dmg`. Read the names from the PR
-comment that starts with `CI builds`, or from the artifacts of the latest
-successful CI run on this head. The package must contain the app change
-the test drives. Wait for that CI when it is still running. The `.exe`
-installer is not a test build. A keycard test uses the keycard package
-and `-f marker=keycard`.
+so the run checks out these tests. `artefact` is an exact package name,
+not a glob: `Status-pr<N>-<sha7>-linux-x86_64.tar.gz`, the Windows `.7z`,
+and the macOS `.dmg`, or the same shapes from the latest nightly when
+only tests changed. Read the names from the PR comment that starts with
+`CI builds`, or from the artifacts of the latest successful CI run on
+this head. The package must contain the app change the test drives.
+Wait for that CI when it is still running. The `.exe` installer is not
+a test build. A keycard test uses the keycard package and
+`-f marker=keycard`.
 
 `test` is the path of the new or changed test. An empty `test` runs the
 whole suite.
@@ -215,6 +267,6 @@ gh workflow run "e2e manual" --ref "$BRANCH" \
   -f test="tests/messaging/test_example.py"
 ```
 
-Repeat for the latest Windows and macOS packages of this PR. Watch each
+Repeat for the Windows and macOS packages of the same build. Watch each
 run. A red run is fixed and started again. The test is not reported as
 working before all three are green.
