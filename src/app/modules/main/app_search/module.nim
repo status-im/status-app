@@ -261,6 +261,7 @@ method getSearchLocationObject*(self: Module, chatId: string = "", threadId: str
 method searchMessages*(self: Module, searchTerm: string) =
   if (searchTerm.len == 0):
     self.controller.invalidateSearch()
+    self.controller.clearResultItemDetails()
     self.view.searchResultModel().clear()
     self.view.emitAppSearchCompletedSignal()
     return
@@ -312,6 +313,7 @@ proc getResultItemFromChats(self: Module, sectionId: string, chats: seq[ChatDto]
         result.add(item)
 
 method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
+  self.controller.clearResultItemDetails()
   var items: seq[result_item.Item]
   var resultThreads = initTable[(string, string), ThreadDto]()
 
@@ -363,6 +365,11 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
       continue
 
     let chatDto = self.controller.getChatDetails("", m.chatId)
+    if chatDto.id.len == 0:
+      continue
+    let community {.cursor.} = self.controller.getCommunityById(chatDto.communityId)
+    if chatDto.chatType == ChatType.CommunityChat and not community.getCommunityChat(chatDto.id).canView:
+      continue
     let resultThreadId = if THREADS_ENABLED:
       (if self.controller.searchThreadId().len > 0: self.controller.searchThreadId() else: m.threadId)
       else: ""
@@ -374,7 +381,6 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
     if(m.`from` == singletonInstance.userProfile.getPubKey()):
       senderName = "You"
 
-    let community {.cursor.} = self.controller.getCommunityById(chatDto.communityId)
     let messageText = m.unparsedText
     let colorId = self.controller.getColorId(m.`from`)
 
@@ -546,6 +552,9 @@ method onEverythingLoaded*(self: Module) =
 method updateChatItems*(self: Module, updatedChats: seq[ChatDto]) =
   self.refreshSwitcherParents()
   for chat in updatedChats:
+    if chat.chatType == ChatType.CommunityChat and
+        not self.controller.getCommunityById(chat.communityId).getCommunityChat(chat.id).canView:
+      self.view.searchResultModel().removeItems(self.controller.forgetChannelMessageResults(chat.id))
     let index = self.view.chatSearchModel().getItemIndexById(chat.id)
 
     if not chat.active and index == -1:

@@ -65,8 +65,8 @@ QtObject:
     let activityNotificationItem = self.items[index.row]
     let notificationItemRole = role.ModelRole
     case notificationItemRole:
-      of ModelRole.ThreadId: result = newQVariant(activityNotificationItem.threadId)
-      of ModelRole.ThreadName: result = newQVariant(activityNotificationItem.threadName)
+      of ModelRole.ThreadId: result = newQVariant(if activityNotificationItem.hideChatContent: "" else: activityNotificationItem.threadId)
+      of ModelRole.ThreadName: result = newQVariant(if activityNotificationItem.hideChatContent: "" else: activityNotificationItem.threadName)
       of ModelRole.Id: result = newQVariant(activityNotificationItem.id)
       of ModelRole.ChatId: result = newQVariant(activityNotificationItem.chatId)
       of ModelRole.CommunityId: result = newQVariant(activityNotificationItem.communityId)
@@ -81,7 +81,7 @@ QtObject:
       of ModelRole.NewsLinkLabel: result = newQVariant(activityNotificationItem.newsLinkLabel)
       of ModelRole.Author: result = newQVariant(activityNotificationItem.author)
       of ModelRole.NotificationType: result = newQVariant(activityNotificationItem.notificationType.int)
-      of ModelRole.Message: result = if not activityNotificationItem.messageItem.isNil:
+      of ModelRole.Message: result = if not activityNotificationItem.hideChatContent and not activityNotificationItem.messageItem.isNil:
                                         newQVariant(activityNotificationItem.messageItem)
                                       else:
                                         newQVariant()
@@ -93,7 +93,7 @@ QtObject:
       of ModelRole.Read: result = newQVariant(activityNotificationItem.read.bool)
       of ModelRole.Dismissed: result = newQVariant(activityNotificationItem.dismissed.bool)
       of ModelRole.Accepted: result = newQVariant(activityNotificationItem.accepted.bool)
-      of ModelRole.RepliedMessage: result = if not activityNotificationItem.repliedMessageItem.isNil:
+      of ModelRole.RepliedMessage: result = if not activityNotificationItem.hideChatContent and not activityNotificationItem.repliedMessageItem.isNil:
                                         newQVariant(activityNotificationItem.repliedMessageItem)
                                       else:
                                         newQVariant()
@@ -190,6 +190,14 @@ QtObject:
     self.items = activityCenterNotifications
     self.endResetModel()
 
+  proc updateChannelReadAccess*(self: Model, chatId: string, canView: bool) =
+    let hideChatContent = not canView
+    for ind, notification in self.items:
+      if notification.chatId == chatId and notification.hideChatContent != hideChatContent:
+        notification.hideChatContent = hideChatContent
+        notifyRangeRolesChanged(ind, ind, @[ModelRole.Message.int, ModelRole.RepliedMessage.int,
+          ModelRole.ThreadId.int, ModelRole.ThreadName.int])
+
   proc updateActivityCenterNotification*(self: Model, ind: int, newNotification: Item) =
     if self.items[ind].notificationType == ActivityCenterNotificationType.CommunityMembershipRequest and
         self.items[ind].membershipStatus in [
@@ -208,6 +216,9 @@ QtObject:
         newsDescription, newsContent, newsImageUrl, newsLink, newsLinkLabel,
         author, notificationType, timestamp, read, dismissed, accepted, chatType,
         installationId, threadId, threadName)
+      if self.items[ind].hideChatContent != newNotification.hideChatContent:
+        self.items[ind].hideChatContent = newNotification.hideChatContent
+        roles.add(@[ModelRole.Message.int, ModelRole.RepliedMessage.int, ModelRole.ThreadId.int, ModelRole.ThreadName.int])
       updateRoleWithValue(messageItem, newNotification.messageItem, Message)
       updateRoleWithValue(repliedMessageItem, newNotification.repliedMessageItem, RepliedMessage)
       updateRoleWithValue(tokenDataItem, newNotification.tokenDataItem, TokenData)
