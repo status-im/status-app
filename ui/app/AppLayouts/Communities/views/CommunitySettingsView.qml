@@ -604,10 +604,16 @@ StatusSectionLayout {
 
                 assetsModel: SortFilterProxyModel {
                     sourceModel: renamedTokensBySymbolModel
-                    filters: ValueFilter {
-                        roleName: "tokenType"
-                        value: Constants.TokenType.ERC20
-                    }
+                    filters: [
+                        ValueFilter {
+                            roleName: "tokenType"
+                            value: Constants.TokenType.ERC20
+                        },
+                        ValueFilter {
+                            roleName: "deployState"
+                            value: Constants.ContractTransactionStatus.Completed
+                        }
+                    ]
                     proxyRoles: [
                         ConstantRole {
                             name: "category"
@@ -625,6 +631,10 @@ StatusSectionLayout {
                         ValueFilter {
                             roleName: "tokenType"
                             value: Constants.TokenType.ERC721
+                        },
+                        ValueFilter {
+                            roleName: "deployState"
+                            value: Constants.ContractTransactionStatus.Completed
                         },
                         AnyOf {
                             ValueFilter {
