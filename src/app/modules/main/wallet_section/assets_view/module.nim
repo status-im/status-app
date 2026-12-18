@@ -122,6 +122,9 @@ method load*(self: Module) =
     self.buildAndPush()
   self.events.on(SIGNAL_TOKENS_MARKET_VALUES_UPDATED) do(e: Args):
     self.buildAndPush()
+  # Community tokens can get their image after the balances were read.
+  self.events.on(SIGNAL_TOKENS_LIST_UPDATED) do(e: Args):
+    self.buildAndPush()
   self.events.on(SIGNAL_TOKEN_PREFERENCES_UPDATED) do(e: Args):
     self.buildAndPush()
   self.events.on(SIGNAL_COMMUNITY_DATA_LOADED) do(e: Args):
