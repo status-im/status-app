@@ -7,17 +7,15 @@ from constants.community import RandomCommunity
 from constants.user import RandomUser
 from constants.deep_links import (
     COMMUNITY_REQUESTS_PREFIX,
-    LINK_FAILED,
     NOTIFICATIONS_LINK,
     ONE_TO_ONE_PREFIX,
     STRANGER_KEY,
     UNKNOWN_LINK,
     WALLET_LINK,
 )
+from gui.components.link_failed_toast import LinkFailedToast
 from gui.components.profile_popup import ProfilePopup
-from gui.elements.object import QObject
 from gui.main_window import MainWindow
-from gui.objects_map import names
 from gui.screens.community import CommunityScreen
 from gui.screens.community_settings import MembersView
 from gui.components.messaging.thread_header_context_menu import ThreadHeaderMenu
@@ -25,6 +23,7 @@ from gui.screens.messages import MessagesScreen
 from gui.screens.settings_notifications import NotificationsSettingsView
 from gui.screens.wallet import WalletScreen
 from helpers.deep_link_helper import (
+    ShareLinks,
     copy_community_channel_message_links,
     open_from_wallet,
     open_link,
@@ -48,24 +47,8 @@ from scripts.utils.generators import (
     random_name_string,
 )
 
-pytestmark = [
-    pytest.mark.deep_links,
-    allure.feature('Deep links'),
-]
 
-_SHARE_LINK_PREFIX = 'https://status.app/'
-
-
-def _assert_share_urls(*links: str) -> None:
-    for link in links:
-        assert link.startswith(_SHARE_LINK_PREFIX), f'not a share link: {link!r}'
-
-
-def _assert_urls_in_text(text: str, *links: str) -> None:
-    for link in links:
-        assert link in text, f'{link!r} was not in: {text!r}'
-
-
+@pytest.mark.deep_links
 @allure.title('Share links open their destinations')
 @allure.description(
     'Community, channel, message, join request, profile and one-to-one links '
@@ -73,14 +56,15 @@ def _assert_urls_in_text(text: str, *links: str) -> None:
 )
 def test_share_links_open_their_destinations(aut, main_screen):
     community = RandomCommunity()
-    channel_name = 'links'
-    message_text = 'A message to link to'
+    channel_name = random_community_name()[:24].lower()
+    message_text = random_name_string()
+    channel_description = random_community_description()
 
     with allure.step('Create a community with a second channel and a message in it'):
         community_screen = main_screen.left_panel.create_community(community)
         community_screen.wait_for_content_loaded()
         community_id = community_screen.community_id
-        community_screen.create_channel(channel_name, 'Channel for links')
+        community_screen.create_channel(channel_name, channel_description)
         community_screen.open_channel(channel_name)
         MessagesScreen().group_chat.send_message_to_group_chat(message_text)
 
@@ -89,7 +73,7 @@ def test_share_links_open_their_destinations(aut, main_screen):
             community_screen, MessagesScreen(), message_text,
         )
         profile_link = main_screen.left_panel.open_online_identifier().copy_link_to_profile()
-        _assert_share_urls(community_link, channel_link, message_link, profile_link)
+        ShareLinks(community_link, channel_link, message_link, profile_link).assert_status_share()
 
     with allure.step('The community link opens the community'):
         open_from_wallet(aut, community_link)
@@ -120,6 +104,7 @@ def test_share_links_open_their_destinations(aut, main_screen):
         MessagesScreen().chat.wait_until_appears()
 
 
+@pytest.mark.deep_links
 @allure.title('Inline community, channel, message and thread links open from a chat message')
 @allure.description(
     'A chat message shows community, channel, message and thread links by name. '
@@ -133,10 +118,11 @@ def test_share_links_open_their_destinations(aut, main_screen):
 @pytest.mark.spec('SC-THRD-21')
 def test_inline_channel_message_and_thread_links_open_from_chat(main_screen):
     community = RandomCommunity()
-    channel_name = 'links'
-    message_text = 'A message to link to'
-    reply_message = 'A reply in the thread'
-    prefix = 'See these places'
+    channel_name = random_community_name()[:24].lower()
+    message_text = random_name_string()
+    reply_message = random_name_string()
+    prefix = random_name_string()
+    channel_description = random_community_description()
     thread_title = thread_title_from_parent_message(message_text)
     chip_labels = (community.name, f'# {channel_name}', thread_title)
     messages_screen = MessagesScreen()
@@ -151,7 +137,7 @@ def test_inline_channel_message_and_thread_links_open_from_chat(main_screen):
     with allure.step('Create a community, a channel, a message and a thread'):
         community_screen = main_screen.left_panel.create_community(community)
         community_screen.wait_for_content_loaded()
-        community_screen.create_channel(channel_name, 'Channel for links')
+        community_screen.create_channel(channel_name, channel_description)
         community_screen.open_channel(channel_name)
         messages_screen.group_chat.send_message_to_group_chat(message_text)
         community_link, channel_link, message_link = copy_community_channel_message_links(
@@ -160,19 +146,19 @@ def test_inline_channel_message_and_thread_links_open_from_chat(main_screen):
         start_thread_with_reply(messages_screen, message_text, reply_message, thread_panel)
         thread_link = ThreadHeaderMenu().copy_link()
         thread_panel.close()
-        share_links = (community_link, channel_link, message_link, thread_link)
-        _assert_share_urls(*share_links)
+        share_links = ShareLinks(community_link, channel_link, message_link, thread_link)
+        share_links.assert_status_share()
 
     with allure.step('Send the four links in another channel'):
         community_screen.open_channel('general')
         messages_screen.group_chat.send_message_to_group_chat(
-            f'{prefix} {" ".join(share_links)}'
+            f'{prefix} {" ".join(share_links.links)}'
         )
         message = message_with_inline_chips()
-        _assert_urls_in_text(message.unparsed_text(), *share_links)
+        share_links.assert_in(message.unparsed_text())
 
     with allure.step('Copying the message yields the URLs, not only the names'):
-        _assert_urls_in_text(message.copy_inline_selection(), *share_links)
+        share_links.assert_in(message.copy_inline_selection())
 
     with allure.step('The community chip opens the community'):
         message.activate_inline_link(community_link)
@@ -197,6 +183,7 @@ def test_inline_channel_message_and_thread_links_open_from_chat(main_screen):
         messages_screen.chat.find_message_by_text(reply_message, 0)
 
 
+@pytest.mark.deep_links
 @allure.title('Message link opens a channel in an unknown community')
 def test_message_link_opens_channel_in_unknown_community(multiple_instances):
     main_window = MainWindow()
@@ -215,7 +202,7 @@ def test_message_link_opens_channel_in_unknown_community(multiple_instances):
         community_screen.open_channel(channel_name)
         messages.group_chat.send_message_to_group_chat(message_text)
         message_link = messages.chat.find_message_by_text(message_text, 0).copy_link()
-        _assert_share_urls(message_link)
+        ShareLinks(message_link).assert_status_share()
         main_window.minimize()
 
         switch_to_aut(viewer, main_window)
@@ -226,6 +213,7 @@ def test_message_link_opens_channel_in_unknown_community(multiple_instances):
         community_screen.wait_for_channel(channel_name)
 
 
+@pytest.mark.deep_links
 @allure.title('Join request link opens requests of a community not shown yet')
 @allure.description(
     'After a restart the wallet is still open, and the join request link opens that community\'s requests.'
@@ -251,15 +239,15 @@ def test_join_request_link_opens_the_requests_of_a_community_not_shown_yet(aut, 
     MembersView().wait_until_appears(configs.timeouts.COMMUNITY_LOAD_TIMEOUT_MSEC * 2)
 
 
+@pytest.mark.deep_links
 @allure.title('Unknown link says it could not be opened')
 @allure.description('An unknown link shows the could-not-open toast.')
 def test_unknown_link_says_it_could_not_be_opened(aut, main_screen):
     open_link(aut, UNKNOWN_LINK)
-
-    toast = QObject({**names.ephemeralNotificationList_StatusToastMessage, 'primaryText': LINK_FAILED})
-    toast.wait_until_appears()
+    LinkFailedToast().wait_until_appears()
 
 
+@pytest.mark.deep_links
 @allure.title('Link received while logged out opens after login')
 @allure.description('A link handed over on the login screen opens its destination after the password login.')
 def test_link_received_while_logged_out_opens_after_login(aut, main_screen, user_account):

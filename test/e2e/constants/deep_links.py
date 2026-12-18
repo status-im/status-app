@@ -1,9 +1,21 @@
+from enum import Enum
+
 from gui.objects_map import (
     activity_center_names, browser_names, communities_names, home_names, keycard_names, messaging_names, names,
     settings_names, wallet_names,
 )
 
-LINK_FAILED = "Couldn't open this link. It may be unavailable or you may not have access."
+# Same string as WebPrefix in src/app/core/custom_urls/deep_link.nim.
+SHARE_LINK_PREFIX = 'https://status.app/'
+
+
+class DeepLinkText(Enum):
+    COULD_NOT_OPEN = "Couldn't open this link. It may be unavailable or you may not have access."
+
+
+class StatusAppLink(Enum):
+    SCHEME = 'status-app://'
+    UNKNOWN_PATH = 'nowhere'
 
 # A valid public key nobody uses: the one of private key 1.
 STRANGER_KEY = (
@@ -11,11 +23,11 @@ STRANGER_KEY = (
     '483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8'
 )
 
-WALLET_LINK = 'status-app://wallet'
-UNKNOWN_LINK = 'status-app://nowhere'
-NOTIFICATIONS_LINK = 'status-app://settings/notifications'
-COMMUNITY_REQUESTS_PREFIX = 'status-app://cr/'
-ONE_TO_ONE_PREFIX = 'status-app://p/'
+WALLET_LINK = f'{StatusAppLink.SCHEME.value}wallet'
+UNKNOWN_LINK = f'{StatusAppLink.SCHEME.value}{StatusAppLink.UNKNOWN_PATH.value}'
+NOTIFICATIONS_LINK = f'{StatusAppLink.SCHEME.value}settings/notifications'
+COMMUNITY_REQUESTS_PREFIX = f'{StatusAppLink.SCHEME.value}cr/'
+ONE_TO_ONE_PREFIX = f'{StatusAppLink.SCHEME.value}p/'
 
 # Neighbours differ, so one link cannot pass for another.
 DESTINATIONS = [
@@ -37,5 +49,5 @@ DESTINATIONS = [
     ('status-app://profile', names.ProfileDialogView),
     ('status-app://ac', activity_center_names.activityCenterPanel),
     ('status-app://contact-requests', activity_center_names.activityCenterPanel),
-    ('https://status.app/wallet', wallet_names.mainWindow_WalletLayout),
+    (f'{SHARE_LINK_PREFIX}wallet', wallet_names.mainWindow_WalletLayout),
 ]

@@ -5,11 +5,24 @@ import subprocess
 import allure
 
 import configs
-from constants.deep_links import WALLET_LINK
+from constants.deep_links import SHARE_LINK_PREFIX, WALLET_LINK
 from driver.aut import AUT
 from gui.screens.wallet import WalletScreen
 
 LOG = logging.getLogger(__name__)
+
+
+class ShareLinks:
+    def __init__(self, *links: str):
+        self.links = links
+
+    def assert_status_share(self) -> None:
+        for link in self.links:
+            assert link.startswith(SHARE_LINK_PREFIX), f'not a share link: {link!r}'
+
+    def assert_in(self, text: str) -> None:
+        for link in self.links:
+            assert link in text, f'{link!r} was not in: {text!r}'
 
 
 @allure.step('Open {link} in the running app, as the OS does')
