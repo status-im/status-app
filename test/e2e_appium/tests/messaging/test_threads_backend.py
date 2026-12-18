@@ -135,6 +135,61 @@ class TestThreadsBackendPeer(PeerChatBase):
             assert self.thread_page.is_thread_open(), "The existing thread did not open"
             assert self.thread_page.shows_message(reply_text), f"The open thread does not hold {reply_text!r}"
 
+    @pytest.mark.spec("SC-THRD-08")  # scope: mobile, full screen; the desktop sidebar is not checked here
+    async def test_thread_card_opens_the_thread(self) -> None:
+        """A tap on the card under a message opens that message's thread, with
+        both users' replies in it."""
+        chat_page = self.parent_chat_page()
+        parent_text = _unique_message("card_parent")
+
+        async with self.step("Start a thread; the peer replies in it"):
+            parent_id = await self.peer_sends_parent(chat_page, parent_text)
+            reply_text, _ = await self.start_thread_on(chat_page, parent_text, parent_id)
+            peer_text = _unique_message("card_peer_reply")
+            self.peer.send_thread_reply(self.phone_key, parent_id, peer_text)
+            _step(
+                self.thread_page.shows_message(peer_text, timeout=self.CROSS_DEVICE_TIMEOUT),
+                f"The peer's reply {peer_text!r} is not shown in the thread",
+            )
+            _step(self.thread_page.tap_back(), "Could not leave the thread")
+            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+
+        async with self.step("A tap on the card opens the thread"):
+            assert self.thread_page.thread_card_of(parent_text, timeout=self.UI_TIMEOUT) is not None, (
+                f"No thread card under {parent_text!r}"
+            )
+            _step(self.thread_page.open_thread_card(parent_text), f"The card under {parent_text!r} did not take the tap")
+            assert self.thread_page.is_thread_open(), "A tap on the card did not open a thread full screen"
+            assert self.thread_page.shows_message(reply_text), f"The opened thread does not hold {reply_text!r}"
+            assert self.thread_page.shows_message(peer_text), f"The opened thread does not hold {peer_text!r}"
+
+    @pytest.mark.spec("SC-THRD-12")  # scope: the row and its tap; its place under the chat and unread badges are not checked here
+    @pytest.mark.xfail_ios("status-app#22805: chat list rows are not in the iOS accessibility tree")
+    async def test_followed_thread_opens_from_the_chat_list(self) -> None:
+        """A thread the phone replied in is listed in the chat list, and a tap
+        on its row opens the thread."""
+        chat_page = self.parent_chat_page()
+        parent_text = _unique_message("listed_parent")
+        thread_name = _thread_name_for(parent_text)
+
+        async with self.step("Start a thread and reply in it, so the phone follows it"):
+            parent_id = await self.peer_sends_parent(chat_page, parent_text)
+            reply_text, _ = await self.start_thread_on(chat_page, parent_text, parent_id)
+            _step(self.thread_page.tap_back(), "Could not leave the thread")
+            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+
+        async with self.step("The chat list shows the thread"):
+            chat_list = self.open_chat_list()
+            _step(chat_list.is_loaded(), "The chat list is not on screen")
+            assert chat_list.wait_for_row_named(thread_name, timeout=self.UI_TIMEOUT), (
+                f"No chat list row for the thread {thread_name!r}; rows: {chat_list.listed_chat_names()!r}"
+            )
+
+        async with self.step("A tap on the row opens the thread"):
+            _step(chat_list.open_row_named(thread_name), f"The row for {thread_name!r} did not take the tap")
+            assert self.thread_page.is_thread_open(), "A tap on the row did not open a thread full screen"
+            assert self.thread_page.shows_message(reply_text), f"The opened thread does not hold {reply_text!r}"
+
     @pytest.mark.spec("SC-THRD-09")  # scope: the name status-go stores; not the name the app proposes, nor the header
     async def test_thread_is_named_after_its_parent(self) -> None:
         """A thread takes its name from its parent message, and the thread page

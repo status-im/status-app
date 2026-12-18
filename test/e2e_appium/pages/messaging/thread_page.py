@@ -99,6 +99,11 @@ class ThreadPage(BasePage):
         """The thread card of the message ``parent_text``, or None."""
         return self.find_element_safe(self.locators.thread_card_of(parent_text), timeout=timeout)
 
+    def open_thread_card(self, parent_text: str, timeout: float = 30) -> bool:
+        """Tap the thread card below ``parent_text``; False if there is none."""
+        card = self.thread_card_of(parent_text, timeout=timeout)
+        return card is not None and self.gestures.element_tap(card)
+
     def thread_card_height(self, parent_text: str) -> int:
         card = self.thread_card_of(parent_text, timeout=5)
         return card.rect["height"] if card is not None else 0

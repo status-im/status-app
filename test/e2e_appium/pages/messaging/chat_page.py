@@ -113,6 +113,21 @@ class ChatPage(BasePage):
             )
         return None
 
+    def _row_named(self, name_part: str) -> tuple | None:
+        """The first listed row whose name includes ``name_part``. A followed
+        thread is listed like a chat, under its thread name."""
+        for resource_id, name, _ in self._chat_rows():
+            if name_part in name:
+                return self.locators.chat_row(resource_id)
+        return None
+
+    def wait_for_row_named(self, name_part: str, timeout: int = 30) -> bool:
+        return self.wait_for_condition(lambda: self._row_named(name_part) is not None, timeout=timeout, poll_interval=1.0)
+
+    def open_row_named(self, name_part: str) -> bool:
+        locator = self._row_named(name_part)
+        return locator is not None and self.try_click(locator, timeout=5)
+
     def listed_chat_names(self) -> list[str]:
         """Name and label of every listed chat row, for checks that must not infer."""
         return [f"{name} {label}".strip() for _, name, label in self._chat_rows()]
