@@ -103,6 +103,7 @@ SplitView {
             mock.canPostInPrivateChannels = ctrlCanViewPrivate.checked
             mock.tokenCriteriaMet = ctrlCriteriaMet.checked
             mock.allTokenRequirementsMet = ctrlCriteriaMet.checked
+            mock.permissionsArePrivate = ctrlPermissionsPrivate.checked
         }
     }
 
@@ -259,6 +260,12 @@ SplitView {
                     objectName: "communityLoaderPrivateUnlockedSwitch"
                     text: "Private channels unlocked"
                     checked: true
+                }
+
+                Switch {
+                    id: ctrlPermissionsPrivate
+                    objectName: "communityLoaderPermissionsPrivateSwitch"
+                    text: "Private channel permissions"
                 }
 
                 Item { Layout.fillWidth: true }
