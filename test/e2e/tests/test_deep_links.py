@@ -42,6 +42,11 @@ from helpers.onboarding_helper import (
     wait_until_auto_logged_in,
     wait_until_login_screen,
 )
+from scripts.utils.generators import (
+    random_community_description,
+    random_community_name,
+    random_name_string,
+)
 
 pytestmark = [
     pytest.mark.deep_links,
@@ -196,8 +201,8 @@ def test_inline_channel_message_and_thread_links_open_from_chat(main_screen):
 def test_message_link_opens_channel_in_unknown_community(multiple_instances):
     main_window = MainWindow()
     community = RandomCommunity()
-    channel_name = 'linked-channel'
-    message_text = 'A message in an unknown community'
+    channel_name = random_community_name()[:24].lower()
+    message_text = random_name_string()
     messages = MessagesScreen()
 
     with multiple_instances() as owner, multiple_instances() as viewer:
@@ -206,7 +211,7 @@ def test_message_link_opens_channel_in_unknown_community(multiple_instances):
         switch_to_aut(owner, main_window)
         community_screen = main_window.left_panel.create_community(community)
         community_screen.wait_for_content_loaded()
-        community_screen.create_channel(channel_name, 'Channel for message links')
+        community_screen.create_channel(channel_name, random_community_description())
         community_screen.open_channel(channel_name)
         messages.group_chat.send_message_to_group_chat(message_text)
         message_link = messages.chat.find_message_by_text(message_text, 0).copy_link()
