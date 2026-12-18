@@ -224,7 +224,7 @@ QtObject:
         svc.requestSectionUnreadCounts()
 
   # Forward declarations
-  proc updateOrAddChat*(self: Service, chat: ChatDto)
+  proc updateOrAddChat*(self: Service, chat: ChatDto, preserveLastMessage = false)
   proc processMessengerResponse*(self: Service, response: RpcResponse[JsonNode]): (seq[ChatDto], seq[MessageDto])
   proc getChatById*(self: Service, chatId: string, showWarning: bool = true): lent ChatDto
 
@@ -429,18 +429,20 @@ QtObject:
   proc hasChannel*(self: Service, chatId: string): bool =
     self.chats.hasKey(chatId)
 
-  proc updateOrAddChat*(self: Service, chat: ChatDto) =
+  proc updateOrAddChat*(self: Service, chat: ChatDto, preserveLastMessage = false) =
     # status-go doesn't seem to preserve categoryIDs from chat
     # objects received via new messages. So we rely on what we
     # have in memory.
 
     if chat.id == "":
       return
-    var categoryId = ""
+    var updatedChat = chat
+    updatedChat.categoryId = ""
     if self.chats.hasKey(chat.id):
-      categoryId = self.chats[chat.id].categoryId
-    self.chats[chat.id] = chat
-    self.chats[chat.id].categoryId = categoryId
+      updatedChat.categoryId = self.chats[chat.id].categoryId
+      if preserveLastMessage and chat.lastMessage.id.len == 0:
+        updatedChat.lastMessage = self.chats[chat.id].lastMessage
+    self.chats[chat.id] = updatedChat
     self.events.emit(SIGNAL_CHAT_ADDED_OR_UPDATED, ChatArgs(communityId: chat.communityId, chatId: chat.id))
 
   proc parseChatResponse*(self: Service, response: RpcResponse[JsonNode]): (seq[ChatDto], seq[MessageDto]) =
