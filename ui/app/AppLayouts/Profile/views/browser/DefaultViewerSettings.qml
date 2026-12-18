@@ -6,6 +6,7 @@ import StatusQ.Core.Theme
 import StatusQ.Components
 import StatusQ.Controls
 
+import shared.panels
 import utils
 
 /// Whether the browser offers to open files other apps send to Status, and the
@@ -17,8 +18,8 @@ ColumnLayout {
     property bool suggested: true
 
     property var typesFn: () => SystemUtils.defaultViewerTypes()
-    /// Stops Status opening files by default. Android keeps one choice for
-    /// all the formats, so clearing one clears them all.
+    /// Stops Status opening files by default, for every format at once:
+    /// Android clears an app's defaults only all together.
     property var resetFn: () => SystemUtils.resetDefaultViewer()
 
     /// The types Status opens by default, as the platform last said.
@@ -81,41 +82,93 @@ ColumnLayout {
         onClicked: suggestSwitch.click()
     }
 
-    StatusBaseText {
-        objectName: "defaultViewerTypesHeader"
+    // The formats as one group: the button in its header stops them all.
+    Rectangle {
+        objectName: "defaultViewerTypesCard"
         Layout.fillWidth: true
+        // Ends where the switch above does.
+        Layout.rightMargin: Theme.padding
         Layout.topMargin: Theme.padding
+        Layout.preferredHeight: card.implicitHeight
         visible: root.formats.length > 0
-        wrapMode: Text.Wrap
-        color: Theme.palette.baseColor1
-        font.pixelSize: Theme.additionalTextSize
-        text: qsTr("Status is the default app for")
-    }
+        radius: Theme.radius
+        border.width: 1
+        border.color: Theme.palette.directColor8
+        color: StatusColors.transparent
 
-    Repeater {
-        model: root.formats
+        ColumnLayout {
+            id: card
 
-        StatusListItem {
-            required property string modelData
+            width: parent.width
+            spacing: 0
 
-            objectName: "defaultViewerTypeItem"
-            Layout.fillWidth: true
-            leftPadding: 0
-            bgColor: StatusColors.transparent
-            sensor.enabled: false
-            title: DefaultViewerTypes.name(modelData)
-            components: [
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.padding
+                Layout.rightMargin: Theme.halfPadding
+                Layout.topMargin: Theme.halfPadding
+                Layout.bottomMargin: Theme.halfPadding
+
+                StatusBaseText {
+                    objectName: "defaultViewerTypesHeader"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: Theme.palette.baseColor1
+                    font.pixelSize: Theme.additionalTextSize
+                    text: qsTr("Status is the default app for")
+                }
+
                 StatusFlatRoundButton {
                     objectName: "clearDefaultViewerButton"
                     width: 32
                     height: 32
                     type: StatusFlatRoundButton.Type.Tertiary
                     icon.name: "close"
-                    Accessible.name: qsTr("Stop opening files with Status by default, for every format")
+                    tooltip.text: Accessible.name
+                    Accessible.name: qsTr("Stop opening all these files with Status")
                     Accessible.onPressAction: root.reset()
                     onClicked: root.reset()
                 }
-            ]
+            }
+
+            Separator {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 1
+                color: Theme.palette.baseColor2
+            }
+
+            Repeater {
+                model: root.formats
+
+                StatusBaseText {
+                    required property string modelData
+
+                    objectName: "defaultViewerTypeItem"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.padding
+                    Layout.rightMargin: Theme.padding
+                    Layout.topMargin: Theme.halfPadding
+                    Layout.bottomMargin: Theme.halfPadding
+                    wrapMode: Text.Wrap
+                    readonly property string title: text
+                    text: DefaultViewerTypes.name(modelData)
+                }
+            }
+
+            Item {
+                Layout.preferredHeight: Theme.halfPadding
+            }
         }
+    }
+
+    StatusBaseText {
+        objectName: "defaultViewerResetNote"
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.halfPadding
+        visible: root.formats.length > 0
+        wrapMode: Text.Wrap
+        color: Theme.palette.baseColor1
+        font.pixelSize: Theme.additionalTextSize
+        text: qsTr("Android stops Status opening all of them at once.")
     }
 }
