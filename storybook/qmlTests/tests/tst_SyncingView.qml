@@ -128,6 +128,31 @@ Item {
             tryVerify(() => list.itemAtIndex(1)?.title === "Suggested device")
         }
 
+        function test_devicePresenceUpdatesWithoutReloading() {
+            const devices = controlUnderTest.devicesStore.devicesModel
+            devices.append({ installationId: "paired", name: "Paired device", deviceType: "ios",
+                             timestamp: (Date.now() - 180000) * 1000000,
+                             isCurrentDevice: false, enabled: true })
+            const list = findChild(controlUnderTest, "syncingDevicesList")
+            verify(!!list, "Object exists")
+            tryCompare(list, "count", 1)
+            tryVerify(() => !!list.itemAtIndex(0))
+            const device = list.itemAtIndex(0)
+            tryCompare(device, "subTitle", qsTr("Online %n minute(s) ago", "", 3))
+
+            devices.setProperty(0, "timestamp", (Date.now() - 115000) * 1000000)
+            tryCompare(device, "subTitle", qsTr("Online now"))
+
+            devices.setProperty(0, "timestamp", (Date.now() - 125000) * 1000000)
+            tryCompare(device, "subTitle", qsTr("Online %n minute(s) ago", "", 2))
+
+            devices.setProperty(0, "timestamp", Date.now() * 1000000)
+            tryCompare(device, "subTitle", qsTr("Online now"))
+
+            devices.setProperty(0, "timestamp", (Date.now() - 180000) * 1000000)
+            tryCompare(device, "subTitle", qsTr("Online %n minute(s) ago", "", 3))
+        }
+
         function test_setupSyncingPopupCanBeDismissed() {
             const header = findChild(controlUnderTest, "syncNewDeviceTextLabel")
             const subtitle = findChild(controlUnderTest, "syncNewDeviceSubTitleTextLabel")
