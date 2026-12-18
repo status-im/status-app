@@ -28,6 +28,8 @@ public final class DefaultViewer {
 
     // The Opened File the system was last asked about; it comes back when the user picks Status.
     private static volatile Uri offeredFile;
+    // The type of the last offered file that came back to Status.
+    private static volatile String returnedType;
 
     private DefaultViewer() {}
 
@@ -44,11 +46,11 @@ public final class DefaultViewer {
             Intent view = askIntent(ctx, pm, mimeType, fileUrl);
             ResolveInfo chosen = pm.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY);
             if (chosen == null || chosen.activityInfo == null) {
-                return DefaultViewerRules.state(ctx.getPackageName(), null, false, null);
+                return DefaultViewerRules.state(ctx.getPackageName(), null, false, null, false);
             }
             return DefaultViewerRules.state(ctx.getPackageName(),
                     chosen.activityInfo.packageName, isCandidate(pm, view, chosen),
-                    String.valueOf(chosen.loadLabel(pm)));
+                    String.valueOf(chosen.loadLabel(pm)), mimeType.equalsIgnoreCase(returnedType));
         } catch (RuntimeException e) {
             Log.w(TAG, "could not tell the default viewer: " + e.getClass().getSimpleName());
             return "";
@@ -82,6 +84,7 @@ public final class DefaultViewer {
                 // Another app's file: Status cannot pass its read access on.
                 offeredFile = view.getData();
             }
+            returnedType = null;
             activity.startActivity(view);
             return true;
         } catch (ActivityNotFoundException | SecurityException | IOException e) {
@@ -169,6 +172,11 @@ public final class DefaultViewer {
         } catch (RuntimeException e) {
             return "type=" + mimeType + " failed: " + e.getClass().getSimpleName();
         }
+    }
+
+    /** The offered file came back: the user picked Status in the system's dialog. */
+    static void offeredFileReturned(String mimeType) {
+        returnedType = mimeType;
     }
 
     /** True for a file the system was asked about, which comes back to us when the user picks Status. */

@@ -789,6 +789,8 @@ StatusSectionLayout {
         preferences: root.browserPreferencesStore
         onConfirmed: typeName => defaultViewerConfirmation.show(
                          qsTr("Status is now the default app to open %1").arg(typeName))
+        onOpenedOnce: typeName => defaultViewerConfirmation.show(
+                          qsTr("Android opened %1 in Status just once").arg(typeName))
     }
 
     // Says so in the banner's strip: a toast would be drawn under the native mobile web view.
