@@ -97,9 +97,11 @@ jobs:
       run-id: ${{ github.run_id }}
 
   # The same suite with the app on the logos-delivery messaging backend.
+  # A documentation-only pull request skips the build, but the required check is the
+  # name of this job's tests. Run it anyway and let e2e.yml report success.
   e2e-macos-logos-delivery:
     needs: macos
-    if: ${{ !cancelled() && github.event_name != 'push' && needs.macos.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name != 'push' && (needs.macos.result == 'success' || needs.macos.result == 'skipped') }}
     permissions: *e2e-permissions
     uses: ./.github/workflows/e2e.yml
     secrets:
@@ -109,3 +111,4 @@ jobs:
       run-id: ${{ github.run_id }}
       backend: logos-delivery
       results-name: e2e-macos-logos-delivery-results
+      docs-only: ${{ needs.macos.result == 'skipped' }}
