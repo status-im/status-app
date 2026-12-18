@@ -101,6 +101,16 @@ StatusStackModal {
         DiscordImportUploadStart //4
     }
 
+    Connections {
+        target: root.channelsModel
+        ignoreUnknownSignals: true
+
+        function onRowsInserted() { Qt.callLater(d.revalidateChannelName) }
+        function onRowsRemoved() { Qt.callLater(d.revalidateChannelName) }
+        function onDataChanged() { Qt.callLater(d.revalidateChannelName) }
+        function onModelReset() { Qt.callLater(d.revalidateChannelName) }
+    }
+
     QtObject {
         id: d
 
@@ -116,7 +126,27 @@ StatusStackModal {
         property string rejectedName: ""
         property string saveError: ""
 
+        readonly property string duplicateNameError: qsTr("A channel with this name already exists.")
+
+        function keepsStoredName(value) {
+            return root.isEdit && value === root.channelName
+        }
+
+        function isNameTaken(name) {
+            return root.isChannelNameTaken(name, root.isEdit ? root.chatId : "")
+        }
+
+        function revalidateChannelName() {
+            if (!root.opened || root.isDiscordImport || !nameInput.text)
+                return
+            if (d.rejectedName && !d.isNameTaken(d.rejectedName))
+                d.rejectedName = ""
+            nameInput.validate(true)
+        }
+
         function submittedChannelName(value) {
+            if (d.keepsStoredName(value))
+                return value
             return StatusQUtils.Utils.filterXSS(Utils.convertSpacesToDashes(value))
         }
 
@@ -215,15 +245,21 @@ StatusStackModal {
                                             d.hideIfPermissionsNotMet)
 
             if (!result.chatId) {
-                d.currentPage = CreateChannelPopup.CurrentPage.ChannelDetails
                 if (result.duplicateName) {
                     d.rejectedName = name
                     nameInput.validate(true)
                 } else {
                     d.saveError = qsTr("Could not save the channel. Please try again.")
                 }
-                scrollView.scrollBackUp()
-                nameInput.input.edit.forceActiveFocus()
+                const message = result.duplicateName ? d.duplicateNameError : d.saveError
+                if (d.currentPage === CreateChannelPopup.CurrentPage.ChannelDetails) {
+                    scrollView.scrollBackUp()
+                    nameInput.input.edit.forceActiveFocus()
+                    nameInput.input.edit.Accessible.announce(message, Accessible.Polite)
+                } else {
+                    saveFailureDialog.text = message
+                    saveFailureDialog.open()
+                }
                 return
             }
 
@@ -717,12 +753,14 @@ StatusStackModal {
                     Layout.leftMargin: Theme.padding
                     Layout.rightMargin: Theme.padding
                     input.edit.objectName: "createOrEditCommunityChannelNameInput"
+                    input.edit.Accessible.description: nameInput.errorMessageCmp.visible ? nameInput.errorMessageCmp.text : d.saveError
                     label: qsTr("Channel name")
                     charLimit: root.maxChannelNameLength
                     placeholderText: qsTr("# Name the channel")
                     input.onTextChanged: {
                         const cursorPosition = input.cursorPosition
-                        input.text = Utils.convertSpacesToDashes(input.text)
+                        if (!d.keepsStoredName(input.text))
+                            input.text = Utils.convertSpacesToDashes(input.text)
                         input.cursorPosition = cursorPosition
                         if (d.submittedChannelName(input.text) !== d.rejectedName)
                             d.rejectedName = ""
@@ -751,20 +789,21 @@ StatusStackModal {
                         },
                         StatusRegularExpressionValidator {
                             regularExpression: Constants.regularExpressions.alphanumericalExpanded
+                            validate: value => d.keepsStoredName(value) || validatorObj.test(value)
                             errorMessage: qsTr("Only letters, numbers, underscores, periods and hyphens allowed")
                         },
                         StatusValidator {
                             name: "duplicateChannelName"
-                            errorMessage: qsTr("A channel with this name already exists.")
+                            errorMessage: d.duplicateNameError
                             validate: function (value) {
                                 if (!value || root.isDiscordImport)
                                     return true
                                 const name = d.submittedChannelName(value)
                                 if (name === d.rejectedName)
                                     return false
-                                if (root.isEdit && name === root.channelName)
+                                if (d.keepsStoredName(value))
                                     return true
-                                return !root.isChannelNameTaken(name, root.isEdit ? root.chatId : "")
+                                return !d.isNameTaken(name)
                             }
                         }
                     ]
@@ -1033,6 +1072,11 @@ StatusStackModal {
             }
         }
     ]
+
+    StatusMessageDialog {
+        id: saveFailureDialog
+        icon: StatusMessageDialog.StandardIcon.Critical
+    }
 
     StatusMessageDialog {
         id: creatingError

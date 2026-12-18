@@ -1,4 +1,4 @@
-import json, strutils
+import json, strutils, json_serialization
 import core, ../app_service/common/utils
 import response_type
 
@@ -306,7 +306,7 @@ proc createCommunityChannel*(
     viewersCanPostReactions: bool,
     hideIfPermissionsNotMet: bool
     ): RpcResponse[JsonNode] =
-  result = callPrivateRPC("createCommunityChat".prefix, %*[
+  let response = callPrivateRPCNoDecode("createCommunityChat".prefix, %*[
     communityId,
     {
       "permissions": {
@@ -322,6 +322,7 @@ proc createCommunityChannel*(
       "viewers_can_post_reactions": viewersCanPostReactions,
       "hide_if_permissions_not_met": hideIfPermissionsNotMet
     }])
+  result = Json.decode(response, RpcResponse[JsonNode])
 
 proc editCommunityChannel*(
     communityId: string,
@@ -335,7 +336,7 @@ proc editCommunityChannel*(
     viewersCanPostReactions: bool,
     hideIfPermissionsNotMet: bool
     ): RpcResponse[JsonNode] =
-  result = callPrivateRPC("editCommunityChat".prefix, %*[
+  let response = callPrivateRPCNoDecode("editCommunityChat".prefix, %*[
     communityId,
     channelId.replace(communityId, ""),
     {
@@ -353,6 +354,7 @@ proc editCommunityChannel*(
       "viewers_can_post_reactions": viewersCanPostReactions,
       "hide_if_permissions_not_met": hideIfPermissionsNotMet
     }])
+  result = Json.decode(response, RpcResponse[JsonNode])
 
 proc reorderCommunityCategories*(communityId: string, categoryId: string, position: int): RpcResponse[JsonNode] =
   result = callPrivateRPC("reorderCommunityCategories".prefix, %*[
