@@ -801,6 +801,13 @@ void MessageHeaderItem::computeGeometry()
     for (const Cell& cell : m_cells)
         rowHeight = qMax(rowHeight, cell.height);
 
+    // Icons are centred on the cap height of the detail text, so they sit
+    // level with it rather than with the taller row (whose middle is half a
+    // pixel lower, and rounding pushed each icon down another half pixel).
+    const MessageHeaderAppearance::DetailMetrics& detail = a->detailMetrics();
+    const qreal detailTop = qRound((rowHeight - detail.height) / 2);
+    const qreal capCentre = detailTop + detail.ascent - detail.capHeight / 2;
+
     bool changed = false;
     qreal x = 0;
     for (const Cell& cell : m_cells) {
@@ -813,7 +820,12 @@ void MessageHeaderItem::computeGeometry()
         qreal partX = x;
         for (int i = cell.first; i < cell.first + cell.count; ++i) {
             Part& part = *m_parts[size_t(i)];
-            const qreal y = part.key == Key::Name ? top : top + qRound((cell.height - part.height) / 2);
+            // Text is centred in the row itself, not in its cell: centring the
+            // status label inside the taller status icon's cell rounded twice
+            // (2.5 and 0.5, both up) and left it 1 px below the other texts.
+            const qreal y = part.key == Key::Name ? top
+                    : part.icon ? qMax<qreal>(0, qRound(capCentre - part.height / 2))
+                                : qRound((rowHeight - part.height) / 2);
             const QPointF position(partX, y);
             if (part.position != position) {
                 part.position = position;
