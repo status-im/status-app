@@ -164,7 +164,7 @@ class BannedCommunityScreen(QObject):
     def __init__(self):
         super().__init__(communities_names.mainWindow_CommunityBannedMemberPanel)
         self.community_header_button = Button(communities_names.mainWindow_communityHeaderButton_StatusChatInfoButton)
-        self.community_start_chat_button = Button(messaging_names.mainWindow_startChatButton_StatusIconTabButton)
+        self.community_start_chat_button = Button(messaging_names.messagesList_startChatMenuItem)
         self.community_banned_member_panel = QObject(communities_names.mainWindow_CommunityBannedMemberPanel)
         self.community_banned_member_panel_user_info = QObject(
             communities_names.mainWindow_CommunityBannedMemberPanel_UserInfo)

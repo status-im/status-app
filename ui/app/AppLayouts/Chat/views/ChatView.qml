@@ -1498,19 +1498,20 @@ Item {
             threadContextMenu: threadListContextMenuComponent
             chatSectionModule: root.rootStore.chatCommunitySectionModule
             store: root.rootStore
-            onRenameThreadRequested: (threadId, threadName, parentChatId) =>
-                d.renameThreadFromList(threadId, threadName, parentChatId)
+            isPortraitMode: root.isPortraitMode
 
-            onShareOwnProfileRequested: Global.shareProfileDialogRequested(root.myPublicKey)
-            onOpenAppSearch: {
-                root.openAppSearch("", "")
-            }
             onAddRemoveGroupMemberClicked: {
                 if (headerContentLoader.item && headerContentLoader.item instanceof ChatHeaderContentView) {
                     headerContentLoader.item.addRemoveGroupMember()
                 }
             }
             onChatItemClicked: id => d.openChatFromList(id)
+
+            // FIXME implement/integrate as part of https://github.com/status-im/status-app/issues/23699
+            onConnectOrFindRequested: console.warn("!!! FIXME #23699")
+            onInviteToStatusRequested: console.warn("!!! FIXME #23699")
+            onChatToBotRequested: root.supportBotChatRequested()
+            onCenterPanelRequested: d.requestCenterPanel()
         }
     }
 
@@ -1519,8 +1520,6 @@ Item {
         CommunityColumnView {
             threadContextMenu: threadListContextMenuComponent
             communitySectionModule: root.rootStore.chatCommunitySectionModule
-            onRenameThreadRequested: (threadId, threadName, parentChatId) =>
-                d.renameThreadFromList(threadId, threadName, parentChatId)
             communityData: root.sectionItemModel
             joinedMembersCount: root.joinedMembersCount
             store: root.rootStore

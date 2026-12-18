@@ -6,7 +6,8 @@ from gui.objects_map.names import statusDesktop_mainWindow_overlay
 mainWindow_chatView_ChatView = {"container": statusDesktop_mainWindow, "objectName": "chatViewComponent", "type": "ChatView", "visible": True}
 
 contactsColumnView_chatList = {"container": statusDesktop_mainWindow, "objectName": "ContactsColumnView_chatList", "type": "StatusChatList", "visible": True}
-mainWindow_startChatButton_StatusIconTabButton = {"container": statusDesktop_mainWindow, "objectName": "startChatButton", "type": "StatusToolBarButton", "visible": True}
+messagesList_addMenuButton = {"container": statusDesktop_mainWindow, "objectName": "addMenuButton", "type": "StatusToolBarButton", "visible": True}
+messagesList_startChatMenuItem = {"container": statusDesktop_mainWindow_overlay, "objectName": "startChatButton", "type": "StatusMenuItem", "visible": True, "enabled": True}
 mainWindow_search_edit_TextEdit = {"container": statusDesktop_mainWindow, "id": "edit", "type": "TextEdit", "unnamed": 1, "visible": True}
 chatList_ListView = {"container": contactsColumnView_chatList, "objectName": "chatListItems", "type": "StatusListView", "visible": True}
 chatListItemDropAreaItem = {

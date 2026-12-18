@@ -25,8 +25,9 @@ Column {
     */
     property bool sectionKnown: true
 
-    signal shareOwnProfileRequested()
     signal startChatClicked()
+    signal inviteToStatusRequested()
+    signal chatToBotRequested()
 
     // margins/spacing mirror ContactsColumnView so the swap doesn't shift
     topPadding: Theme.smallPadding
@@ -46,9 +47,11 @@ Column {
         MessagesListHeader {
             createChatOpened: root.createChatOpened
             searchEnabled: false
+            connectOrFindVisible: false
 
-            onShareOwnProfileRequested: root.shareOwnProfileRequested()
             onStartChatClicked: root.startChatClicked()
+            onInviteToStatusRequested: root.inviteToStatusRequested()
+            onChatToBotRequested: root.chatToBotRequested()
         }
     }
 
