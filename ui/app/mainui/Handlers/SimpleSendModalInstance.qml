@@ -161,6 +161,7 @@ SimpleSendModal {
         id: handler
         property string uuid
         property var fetchedPathModel
+        property string pathErrorCode
 
         signal refreshTxSettings()
 
@@ -184,6 +185,7 @@ SimpleSendModal {
             return ""
         }
 
+        property bool reviewOpen: false
         property int indexOfTxPathUnderReview: -1
         readonly property bool reviewingLastTxPath: !!handler.fetchedPathModel && handler.indexOfTxPathUnderReview === handler.fetchedPathModel.ModelCount.count - 1
 
@@ -210,15 +212,18 @@ SimpleSendModal {
         }
 
         function routesFetched(returnedUuid, pathModel, errCode, errDescription) {
-            simpleSendModal.routesLoading = false
             if(returnedUuid !== handler.uuid) {
                 // Suggested routes for a different fetch, ignore
                 return
             }
+            simpleSendModal.routesLoading = false
             simpleSendModal.routerErrorCode = errCode
             simpleSendModal.routerError = WalletUtils.getRouterErrorBasedOnCode(errCode)
             simpleSendModal.routerErrorDetails = "%1 - %2".arg(errCode).arg(
                         WalletUtils.getRouterErrorDetailsOnCode(errCode, errDescription))
+            // a generic error next to a path is a failed refresh, it says nothing about the path
+            if (errCode !== Constants.routerErrorCodes.errGeneric || pathModel.rowCount() === 0)
+                handler.pathErrorCode = errCode
             fetchedPathModel = pathModel
             handler.refreshTxSettings()
         }
@@ -447,7 +452,11 @@ SimpleSendModal {
             sendHandler.transactionStoreNew.resetData()
             handler.uuid = ""
             handler.fetchedPathModel = null
-            handler.indexOfTxPathUnderReview = -1
+            handler.pathErrorCode = ""
+            // an open review starts over
+            handler.indexOfTxPathUnderReview = handler.reviewOpen ? 0 : -1
+            handler.approvalForTxPathUnderReviewReviewed = false
+            simpleSendModal.routesLoading = false
             simpleSendModal.estimatedCryptoFees = ""
             simpleSendModal.estimatedFiatFees = ""
             simpleSendModal.estimatedTime = ""
@@ -484,6 +493,8 @@ SimpleSendModal {
 
         // TODO: Update the API to be explicit and avoid direct store access
         SendSignModal {
+            id: sendSignModal
+
             closePolicy: Popup.CloseOnEscape
             destroyOnClose: true
             // Unused
@@ -516,6 +527,16 @@ SimpleSendModal {
             networkIconPath: Assets.svg(signSendAdaptor.selectedNetwork.iconUrl)
             networkBlockExplorerUrl: signSendAdaptor.selectedNetwork.blockExplorerURL
             networkChainId: signSendAdaptor.selectedNetwork.chainId
+
+            feesLoading: simpleSendModal.routesLoading
+            routeError: {
+                if (simpleSendModal.routesLoading || !simpleSendModal.allValuesFilledCorrectly)
+                    return ""
+                const noPath = !handler.fetchedPathModel || (handler.reviewOpen && handler.indexOfTxPathUnderReview < 0)
+                             || handler.indexOfTxPathUnderReview >= handler.fetchedPathModel.ModelCount.count
+                return WalletUtils.getRouterErrorBasedOnCode(handler.pathErrorCode
+                                                             || (noPath ? Constants.routerErrorCodes.errInternal : ""))
+            }
 
             selectedFeeMode: {
                 if (!!txPathUnderReviewEntry.item) {
@@ -787,9 +808,23 @@ SimpleSendModal {
 
             fnGetOpenSeaExplorerUrl: sendHandler.fnGetOpenSeaUrl
 
-            Component.onCompleted: {
-                handler.refreshTxSettings.connect(refreshTxSettings)
+            Connections {
+                target: handler
+                function onRefreshTxSettings() {
+                    sendSignModal.refreshTxSettings()
+                }
             }
+
+            Connections {
+                target: simpleSendModal
+                function onFormChanged() {
+                    if (handler.reviewOpen && !simpleSendModal.allValuesFilledCorrectly)
+                        sendSignModal.closeHandler()
+                }
+            }
+
+            onAboutToShow: handler.reviewOpen = true
+            onAboutToHide: handler.reviewOpen = false
 
             closeHandler: function() {
                 handler.handleReject()
@@ -805,7 +840,7 @@ SimpleSendModal {
                 }
 
                 if (selectedFeeMode === Constants.FeePriorityModeType.Custom) {
-                    sendHandler.transactionStoreNew.setCustomTxDetails(customNonce,
+                    sendHandler.transactionStoreNew.setCustomTxDetails(!!customNonce ? parseInt(customNonce) : -1,
                                                                 customGasAmount,
                                                                 gasPrice,
                                                                 maxFeesPerGas,

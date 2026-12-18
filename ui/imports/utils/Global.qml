@@ -69,7 +69,8 @@ QtObject {
     signal openOwnAddressLinkRequested(string link)
     // Runs action at once, or after the profile gets a password; onCancel when it does not
     signal passwordRequiredFor(var action, var onCancel)
-    signal linkOpenedExternally(string link)
+    /** inStatus: opened in the app's own browser **/
+    signal linkOpenedExternally(string link, bool inStatus)
     signal activateDeepLink(string link)
 
     signal setNthEnabledSectionActive(int nthSection)

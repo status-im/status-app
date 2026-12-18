@@ -1320,8 +1320,10 @@ QtObject {
 
     readonly property QtObject walletSection: QtObject {
         readonly property string authenticationCanceled: "authenticationCanceled"
-        // the route's gas changed, nothing was sent; keep in sync with RouteNeedsReviewError
+        // nothing was sent, the route must be reviewed again; keep in sync with RouteNeedsReviewError
         readonly property string routeNeedsReview: "routeNeedsReview"
+        // only for toasts; keep in sync with NonceTakenError
+        readonly property string nonceTaken: "nonceTaken"
     }
 
     // list of symbols for which pngs are stored to avoid

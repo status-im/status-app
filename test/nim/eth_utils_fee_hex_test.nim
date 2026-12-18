@@ -59,3 +59,15 @@ suite "eth_utils - fee hex conversion (dApp estimated-time path)":
       discard eth_utils.normalizedWeiHexValue("0x1" & repeat('0', 64))
     expect ValueError:
       discard eth_utils.normalizedWeiHexValue("0x" & repeat('f', 65))
+
+  test "decimal wei text converts to hex, empty means zero":
+    check eth_utils.weiToHexValue("98685") == "0x1817d"
+    check eth_utils.weiToHexValue("0") == "0x0"
+    check eth_utils.weiToHexValue("") == "0x0"
+    check eth_utils.weiToHexValue("0098685") == "0x1817d"
+    check eth_utils.weiToHexValue("00") == "0x0"
+
+  test "wei text that isn't a whole 256-bit number raises":
+    for value in ["10840.5", "1e-7", "-1080", "abc", "0x10", "1 0", "1_0", "1" & repeat('0', 78)]:
+      expect ValueError:
+        discard eth_utils.weiToHexValue(value)

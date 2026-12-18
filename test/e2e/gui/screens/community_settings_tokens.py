@@ -703,7 +703,9 @@ class RemotelyDestructPopup(QObject):
         ), 'Remotely destruct confirm stayed disabled'
         self.confirm_button.click()
         self.alert_accept_button.wait_until_appears().click()
-        SignTransactionPopup().wait_until_appears().wait_until_sign_enabled().sign_transaction(password)
+        SignTransactionPopup().wait_until_appears(
+            configs.timeouts.ROUTES_TIMEOUT_MSEC,
+        ).wait_until_sign_enabled().sign_transaction(password)
         return self
 
 
@@ -735,7 +737,9 @@ class BurnTokensPopup(QObject):
             configs.timeouts.ROUTES_TIMEOUT_MSEC,
         ), 'Burn confirm stayed disabled'
         self.confirm_button.click()
-        SignTransactionPopup().wait_until_appears().wait_until_sign_enabled().sign_transaction(password)
+        SignTransactionPopup().wait_until_appears(
+            configs.timeouts.ROUTES_TIMEOUT_MSEC,
+        ).wait_until_sign_enabled().sign_transaction(password)
         return self
 
 
