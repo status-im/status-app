@@ -6,9 +6,13 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   # Runs on master save the caches that pull requests restore.
+  # A release/* branch or a tag builds the release variant, see ci/README.md.
   push:
     branches:
       - master
+      - release/**
+    tags:
+      - '*'
   workflow_dispatch:
 
 permissions:
@@ -36,6 +40,11 @@ jobs:
     if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.code != 'false' }}
     runs-on: windows-2022
     timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+      attestations: write
     env:
       # Nim dependency trees nest past MAX_PATH, and Bash needs the scripts with LF
       # endings. Symlinks are checked out as files: nimble cannot handle the
@@ -68,15 +77,31 @@ jobs:
           make deps
       - name: status-go
         run: make status-go
+      - name: Bundle
+        run: make bundle-windows
+      - uses: ./.github/actions/ci-cache-save
+        if: ${{ !cancelled() }}
+      - name: Bundle for signing
+        if: ${{ env.BUILD_VARIANT == 'release' }}
+        run: |
+          mkdir -p pkg
+          tar -C tmp/windows/dist -czf pkg/Status-windows-x86_64-bundle.tar.gz Status
+      - uses: ./.github/actions/build-artifact
+        if: ${{ env.BUILD_VARIANT == 'release' }}
+        with:
+          platform: windows-x86_64
+          file: pkg/Status-windows-x86_64-bundle.tar.gz
+          suffix: -bundle.tar.gz
+          attest: true
       # Not signed: WINDOWS_CODESIGN_PFX_PATH is not set.
       - name: Package
         env:
           STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
           STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
           STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
-        run: make zip-windows
-      - uses: ./.github/actions/ci-cache-save
-        if: ${{ !cancelled() }}
+        run: |
+          DESKTOP_VERSION="$(scripts/version.sh)" scripts/finalize-windows.sh ./tmp/windows/dist/Status pkg/Status.exe
+          7z a pkg/Status.7z ./tmp/windows/dist/Status
       - uses: ./.github/actions/build-artifact
         with:
           platform: windows-x86_64
