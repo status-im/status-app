@@ -432,10 +432,7 @@ Pane {
                     Layout.preferredWidth: 16
                     Layout.preferredHeight: 16
                     textToCopy: root.utilsStore.getCompressedPk(root.publicKey)
-                    StatusToolTip {
-                        text: qsTr("Copy Chat Key")
-                        visible: parent.hovered
-                    }
+                    tooltipText: qsTr("Copy Chat Key")
                 }
             }
             StatusScrollView {
