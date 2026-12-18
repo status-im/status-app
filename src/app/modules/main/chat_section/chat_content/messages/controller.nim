@@ -499,8 +499,10 @@ proc getInlineThreadDetails*(self: Controller, chatId, threadId, messageId: stri
   var openToNonMember = false
   if chat.chatType == ChatType.CommunityChat:
     let community {.cursor.} = self.communityService.getCommunityById(chat.communityId)
-    if community.id.len == 0 or community.isMember:
-      canRead = chat.canView
+    if community.isMember:
+      canRead = community.getCommunityChat(chat.id).canView
+    elif community.id.len == 0:
+      canRead = false
     else:
       let pubKey = singletonInstance.userProfile.getPubKey()
       let banned = community.pendingAndBannedMembers.hasKey(pubKey) and

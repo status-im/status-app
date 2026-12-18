@@ -96,6 +96,9 @@ method addActivityCenterNotifications*(self: AccessInterface, activityCenterNoti
 method resetActivityCenterNotifications*(self: AccessInterface, activityCenterNotifications: seq[ActivityCenterNotificationDto]) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method updateChannelReadAccess*(self: AccessInterface, chatId: string, canView: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method switchTo*(self: AccessInterface, sectionId, subsectionId, itemId: string, nestedSubsectionId: string = "") {.base.} =
   raise newException(ValueError, "No implementation available")
 

@@ -672,7 +672,7 @@ QtObject {
                     key: chatId,
                     channelName: d.chatInfo[chatId].name
                 })),
-                isPrivate: root.permissionsArePrivate,
+                isPrivate: root.permissionsArePrivate && permissionType !== Constants.permissionType.member,
                 tokenCriteriaMet: root.tokenCriteriaMet,
                 permissionState: 0
             })

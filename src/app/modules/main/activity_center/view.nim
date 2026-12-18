@@ -128,6 +128,9 @@ QtObject:
   proc resetActivityCenterNotifications*(self: View, activityCenterNotifications: seq[Item]) =
     self.model.setNewData(activityCenterNotifications)
 
+  proc updateChannelReadAccess*(self: View, chatId: string, canView: bool) =
+    self.model.updateChannelReadAccess(chatId, canView)
+
   proc switchTo*(self: View, sectionId: string, subsectionId: string, itemId: string) {.slot.} =
     self.delegate.switchTo(sectionId, subsectionId, itemId)
 

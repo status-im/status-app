@@ -31,6 +31,7 @@ type Item* = ref object
   installationId: string
   threadId: string
   threadName: string
+  hideChatContent*: bool
 
 proc initItem*(
   id: string,
@@ -57,7 +58,8 @@ proc initItem*(
   tokenDataItem: TokenDataItem,
   installationId: string,
   threadId: string = "",
-  threadName: string = ""
+  threadName: string = "",
+  hideChatContent: bool = false,
 ): Item =
   result = Item()
   result.id = id
@@ -85,6 +87,7 @@ proc initItem*(
   result.installationId = installationId
   result.threadId = threadId
   result.threadName = threadName
+  result.hideChatContent = hideChatContent
 
 proc `$`*(self: Item): string =
   result = fmt"""activity_center/Item(

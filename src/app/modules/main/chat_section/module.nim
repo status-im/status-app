@@ -1831,8 +1831,12 @@ method onNewMessagesReceived*(self: Module, sectionIdMsgBelongsTo: string, chatI
     return
 
   let chatDetails = self.controller.getChatDetails(chatIdMsgBelongsTo)
+  let community {.cursor.} = self.controller.getMyCommunity()
 
-  if (chatDetails.muted or self.controller.getMyCommunity().muted):
+  if chatDetails.chatType == ChatType.CommunityChat and not community.getCommunityChat(chatDetails.id).canView:
+    return
+
+  if (chatDetails.muted or community.muted):
     # No need to send a notification
     return
 

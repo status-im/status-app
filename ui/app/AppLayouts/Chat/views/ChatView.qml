@@ -162,6 +162,10 @@ Item {
         onNavigateRequested: (key) => root.rootStore.chatCommunitySectionModule.setActiveItem(key)
     }
 
+    readonly property bool channelAccessPending: rootStore.chatCommunitySectionModule.isCommunity()
+                                                 && !!activeItemId
+                                                 && chatContentModule?.chatDetails.id !== activeItemId
+
     readonly property bool contentLocked: {
         if (!rootStore.chatCommunitySectionModule.isCommunity()) {
             return false
@@ -170,21 +174,11 @@ Item {
             if (hasUnrestrictedViewOnlyPermission)
                 return false
 
-            return hasViewAndPostPermissions || hasViewOnlyPermissions
+            return (chatContentModule?.chatDetails.requiresPermissions ?? false)
+                    || hasViewAndPostPermissions || hasViewOnlyPermissions
         }
-        if (amISectionAdmin) {
-            return false
-        }
-        if (!hasViewAndPostPermissions && hasViewOnlyPermissions) {
-            return !canView
-        }
-        if (hasViewAndPostPermissions && !hasViewOnlyPermissions) {
-            return !canPost
-        }
-        if (hasViewOnlyPermissions && hasViewAndPostPermissions) {
-            return !canView && !canPost
-        }
-        return false
+        // The holdings models omit private rules the member does not meet.
+        return !!chatContentModule && !canView
     }
 
     // Community access related data:
@@ -207,6 +201,11 @@ Item {
         if (d.listOpenedChatId !== root.activeItemId)
             d.listOpenedChatId = ""
         if (d.threadPanelOpen && root.activeItemId !== (d.newThreadParentMessageId ? d.newThreadParentChatId : d.openThreadParentChatId))
+            d.closeThreadPanel()
+    }
+
+    onContentLockedChanged: {
+        if (contentLocked && d.threadPanelOpen)
             d.closeThreadPanel()
     }
 
@@ -380,6 +379,8 @@ Item {
 
         property string threadIdToRename: ""
         function openThreadPanel(threadId, threadName, parentChatId = root.activeItemId) {
+            if (root.contentLocked || root.channelAccessPending)
+                return
             threadPanelRevision++
             root.rootStore.openThreadPanel(threadId, threadName, parentChatId)
             newThreadParentMessageId = ""
@@ -557,7 +558,7 @@ Item {
     }
 
     readonly property Item headerContent: Loader {
-        visible: !root.allChannelsAreHiddenBecauseNotPermitted
+        visible: !root.allChannelsAreHiddenBecauseNotPermitted && !root.channelAccessPending
         id: headerContentLoader
         sourceComponent: root.contentLocked ? joinCommunityHeaderPanelComponent : chatHeaderContentViewComponent
     }
@@ -684,7 +685,7 @@ Item {
     readonly property Item centerPanel: Loader {
         id: centerPanelLoader
         asynchronous: true
-        visible: centerPanelLoader.status === Loader.Ready
+        visible: centerPanelLoader.status === Loader.Ready && !root.channelAccessPending
         active: d.shouldLoadCenterPanel
         sourceComponent: (root.allChannelsAreHiddenBecauseNotPermitted || root.contentLocked) ?
                              joinCommunityCenterPanelComponent : chatColumnViewComponent
@@ -708,13 +709,13 @@ Item {
 
     readonly property bool showRightPanel: {
         // Keep the Info request and tab so the chat can restore them on return.
-        if (root.mainViewShowsThread)
+        if (root.mainViewShowsThread || root.contentLocked)
             return false
 
         if (d.threadPanelOpen)
             return true
 
-        if (root.contentLocked || root.rootStore.openCreateChat ||
+        if (root.rootStore.openCreateChat ||
                 !root.showUsersList || !root.chatContentModule)
             return false
 
@@ -1439,6 +1440,7 @@ Item {
             getTokenByKeyOrGroupKeyFromAllTokens: root.getTokenByKeyOrGroupKeyFromAllTokens
             requestToJoinState: root.requestToJoinState
             requiresRequest: !root.amIMember
+            channelAccessDenied: root.contentLocked
             requirementsMet: root.missingEncryptionKey ||
                              (root.canView && viewOnlyPermissionsModel.count > 0) ||
                              (root.canPost && viewAndPostPermissionsModel.count > 0)

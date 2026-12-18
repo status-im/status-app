@@ -9598,6 +9598,10 @@ app: %2</source>
         <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
         <translation>&lt;b&gt;#%1&lt;/b&gt; 채널을 관리하려면 보유해야 합니다</translation>
     </message>
+    <message>
+        <source>You don’t have permission to view this channel.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>KeyPairCompactItem</name>

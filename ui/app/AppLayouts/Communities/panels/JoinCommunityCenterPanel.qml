@@ -30,6 +30,7 @@ ColumnLayout {
 
     property bool joinCommunity: true // Otherwise it means join channel action
     property bool allChannelsAreHiddenBecauseNotPermitted: false
+    property bool channelAccessDenied: false
 
     property string name
     property string channelName
@@ -61,6 +62,7 @@ ColumnLayout {
 
     // Blur background:
     Item {
+        visible: !overlayPanel.showChannelAccessDenied
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(
                                     centralPanelData.implicitHeight,
@@ -164,9 +166,10 @@ ColumnLayout {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
 
-                    topPadding: 2 * bottomPadding
+                    topPadding: showChannelAccessDenied ? bottomPadding : 2 * bottomPadding
                     joinCommunity: root.joinCommunity
                     allChannelsAreHiddenBecauseNotPermitted: root.allChannelsAreHiddenBecauseNotPermitted
+                    channelAccessDenied: root.channelAccessDenied
                     requirementsMet: root.requirementsMet
                     requirementsCheckPending: root.requirementsCheckPending
                     missingEncryptionKey: root.missingEncryptionKey
