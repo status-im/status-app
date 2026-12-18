@@ -150,14 +150,6 @@ class ChatView(QObject):
             )
         return message
 
-    def is_message_in_viewport(self, message_text: str) -> bool:
-        message = self._find_message_by_text_once(message_text, None, scroll_to_recent=False)
-        if message is None:
-            return False
-        viewport = driver.bounds(driver.find(messaging_names.mainWindow_chatLogView_StatusListView))
-        center = driver.bounds(message.object).center()
-        return viewport.y <= center.y < viewport.y + viewport.height
-
     def _latest_outgoing_message(self) -> typing.Optional[Message]:
         # Incoming SDS ACKs from the other AUT sit above our bubble; skip them.
         for index in range(20):
