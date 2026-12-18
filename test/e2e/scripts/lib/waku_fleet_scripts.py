@@ -102,8 +102,12 @@ def install_script(install_dir):
 set -eu
 # The node loads libpq at run time, whatever store it uses.
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -q > /tmp/apt.log 2>&1
-apt-get install -y -q --no-install-recommends libpq5 >> /tmp/apt.log 2>&1
+apt-get update -q > /tmp/apt.log 2>&1 &&
+    apt-get install -y -q --no-install-recommends libpq5 >> /tmp/apt.log 2>&1 || {{
+    apt_exit_code=$?
+    cat /tmp/apt.log >&2
+    exit "$apt_exit_code"
+}}
 mkdir -p '{install_dir}'
 tar xzf waku.tar.gz -C '{install_dir}'
 cp ./*.sh '{install_dir}/'
