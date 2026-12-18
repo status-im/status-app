@@ -135,6 +135,7 @@ QtObject:
   proc countChanged*(self: CommunityRosterModel) {.signal.}
   proc loadedChanged*(self: CommunityRosterModel) {.signal.}
   proc channelMembersChanged*(self: CommunityRosterModel, chatId: string) {.signal.}
+  proc ownerChanged*(self: CommunityRosterModel) {.signal.}
 
   proc getCount*(self: CommunityRosterModel): int {.slot.} =
     self.members.len
@@ -499,14 +500,26 @@ QtObject:
     self.emitChannelMembersChanged(delta.chatId)
 
   proc applyDelta*(self: CommunityRosterModel, delta: RosterDelta) =
+    var ownerChanged = false
     for key in delta.removed:
+      let row = self.rows.getOrDefault(key, -1)
+      if row >= 0 and self.members[row].role == MemberRole.Owner:
+        ownerChanged = true
       self.remove(key)
     for member in delta.added:
+      if member.role == MemberRole.Owner:
+        ownerChanged = true
       self.upsert(member)
     for member in delta.modified:
+      let row = self.rows.getOrDefault(member.key, -1)
+      if member.role == MemberRole.Owner or
+          (row >= 0 and self.members[row].role == MemberRole.Owner):
+        ownerChanged = true
       self.upsert(member)
     for channel in delta.channels:
       self.applyChannelDelta(channel)
+    if ownerChanged:
+      self.ownerChanged()
 
   proc iconsChanged*(self: CommunityRosterModel) =
     ## Media server restarted on a new port: every avatar URL changed.
@@ -632,8 +645,14 @@ QtObject:
       return members[].getOrDefault(key, ChannelRole.Poster)
 
   proc getChannelMemberKeys*(self: CommunityRosterModel, chatId: string): string {.slot.} =
-    ## JSON array of the member keys of a token-gated channel.
-    $(%self.channelMembers(chatId))
+    ## Keys shown in a token-gated channel, including owners with implicit access.
+    var keys: seq[string]
+    self.channels.withValue(self.channelKey(chatId), members):
+      keys = self.channelMembers(chatId)
+      for member in self.members:
+        if member.role == MemberRole.Owner and not members[].hasKey(member.key):
+          keys.add toPubKeyHex(member.key)
+    $(%keys)
 
   proc delete(self: CommunityRosterModel) =
     self.QAbstractListModel.delete
