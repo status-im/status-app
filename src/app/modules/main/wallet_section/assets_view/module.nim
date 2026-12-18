@@ -99,12 +99,6 @@ proc buildAndPush(self: Module) =
     let info = self.controller.getCommunityInfo(communityId)
     AggCommunity(name: info.name, image: info.image))
 
-  # An asset of a community we hold no data on renders an empty badge; ask for the
-  # data so the next SIGNAL_COMMUNITY_DATA_IMPORTED fills it in (request throttled).
-  for communityId, info in self.communityInfo:
-    if info.name.len == 0:
-      self.controller.requestCommunityInfo(communityId)
-
   let filters = AggFilters(
     accounts: self.addresses,
     chains: self.chainIds,
