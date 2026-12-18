@@ -762,7 +762,7 @@ QtObject:
               chat.tokenGated != prevChat.tokenGated or
               chat.missingEncryptionKey != prevChat.missingEncryptionKey:
             var updatedChat = chat
-            self.chatService.updateOrAddChat(updatedChat) # we have to update chats stored in the chat service.
+            self.chatService.updateOrAddChat(updatedChat, preserveLastMessage = true)
 
             let data = CommunityChatArgs(chat: updatedChat)
             self.events.emit(SIGNAL_COMMUNITY_CHANNEL_EDITED, data)
@@ -1501,7 +1501,7 @@ QtObject:
         let chatIndex = self.communities[communityId].getCommunityChatIndex(chatDto.id)
         if chatIndex > -1:
           self.communities[communityId].chats[chatIndex] = chatDto
-        self.chatService.updateOrAddChat(chatDto) # we have to update chats stored in the chat service.
+        self.chatService.updateOrAddChat(chatDto, preserveLastMessage = true)
 
         let data = CommunityChatArgs(chat: chatDto)
         self.events.emit(SIGNAL_COMMUNITY_CHANNEL_EDITED, data)

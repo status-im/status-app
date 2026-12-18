@@ -18,6 +18,7 @@ import app_service/service/message/dto/[message, thread]
 import app_service/service/chat/service as chat_service
 import app_service/service/chat/dto/chat
 import app_service/service/community/service as community_service
+import app_service/service/community/dto/community
 import app_service/service/contacts/service as contact_service
 
 import app/global/feature_flags
@@ -40,6 +41,7 @@ privateAccess(view.View)
 privateAccess(result_model.Model)
 privateAccess(message_service.Service)
 privateAccess(chat_service.Service)
+privateAccess(community_service.Service)
 privateAccess(LocalAccountSettings)
 
 type SearchDelegate = ref object of search_interface.AccessInterface
@@ -108,6 +110,59 @@ suite "thread switcher":
       search.setSwitcherOpen(false)
 
 suite "thread content search":
+  test "channel previews follow effective read access":
+    let events = createEventEmitter()
+    let chats = chat_service.newService(events, nil, nil)
+    let communities = community_service.newService(events, nil, chats, nil, nil)
+    let search = search_module.newModule(SwitcherDelegate(), events, nil, chats, communities, nil)
+    defer: search.delete()
+    const chatId = "channel"
+    const communityId = "community"
+    let cached = MessageDto(id: "cached", text: "cached preview", contentType: ContentType.Message)
+    var channel = ChatDto(id: chatId, communityId: communityId, name: "Channel",
+      chatType: ChatType.CommunityChat, active: true)
+    chats.chats[chatId] = channel
+    chats.chats[chatId].lastMessage = cached
+    communities.communities[communityId] = CommunityDto(id: communityId, isMember: true, chats: @[channel])
+    search.buildChatSearchModel()
+    let model = search.view.chatSearchModel()
+    require model.rowCount() == 1
+    var roles: Table[string, int]
+    for role, name in model.roleNames():
+      roles[name] = role
+    let index = model.createIndex(0, 0, nil)
+    defer: index.delete()
+    template preview(): string = model.data(index, roles["lastMessageUnparsedText"]).stringVal
+    check preview() == ""
+
+    channel.canView = true
+    communities.communities[communityId].chats[0] = channel
+    chats.updateOrAddChat(channel, preserveLastMessage = true)
+    search.updateChatItems(@[channel])
+    check preview() == "cached preview"
+
+    search.controller.addResultItemDetails("cached", communityId, chatId, "cached", "")
+    search.searchMessages("")
+    var navigated = false
+    events.on(SIGNAL_MAKE_SECTION_CHAT_ACTIVE) do(e: Args):
+      navigated = true
+    channel.canView = false
+    communities.communities[communityId].chats[0] = channel
+    search.updateChatItems(@[channel])
+    check preview() == ""
+    search.resultItemClicked("cached")
+    check not navigated
+
+    let arriving = MessageDto(id: "arriving", text: "new preview", contentType: ContentType.Message)
+    chats.chats[chatId].lastMessage = arriving
+    search.updateLastMessage(chatId, arriving, 1)
+    check preview() == ""
+
+    channel.canView = true
+    communities.communities[communityId].chats[0] = channel
+    search.updateChatItems(@[channel])
+    check preview() == "new preview"
+
   test "search keeps contact requests, discord, bridge and image messages":
     let events = createEventEmitter()
     let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)

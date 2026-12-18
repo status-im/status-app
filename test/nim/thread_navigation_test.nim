@@ -1224,9 +1224,15 @@ suite "inline metadata read bridge":
         members: @[ChatMember(id: "me")]), readable: true),
       (chat: ChatDto(id: "chat", name: "Group", active: true, chatType: ChatType.PrivateGroupChat,
         members: @[ChatMember(id: "other")]), readable: false),
-      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat, canView: true), readable: true),
-      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat, canView: false), readable: false)]:
+      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "community", canView: true), readable: true),
+      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "community", canView: false), readable: false),
+      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "missing-community", canView: true), readable: false)]:
       chats.chats["chat"] = row.chat
+      if row.chat.communityId == "community":
+        communities.communities["community"] = CommunityDto(id: "community", isMember: true, chats: @[row.chat])
       let data = reader.getInlineThreadDetails("chat", "thread", "")
       check data["noAccess"].getBool == not row.readable
       check data["threadName"].getStr == (if row.readable: "Plans" else: "")
