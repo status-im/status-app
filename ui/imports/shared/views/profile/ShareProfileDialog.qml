@@ -129,10 +129,7 @@ StatusDialog {
                 id: copyButton
                 CopyButton {
                     textToCopy: profileLinkInput.shareLinkText
-                    StatusToolTip {
-                        text: root.isCurrentUser ? qsTr("Copy invitation & link") : qsTr("Copy link")
-                        visible: parent.hovered
-                    }
+                    tooltipText: root.isCurrentUser ? qsTr("Copy invitation & link") : qsTr("Copy link")
                 }
             }
 

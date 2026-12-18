@@ -4859,6 +4859,17 @@ Log in with your new password.</source>
     </message>
 </context>
 <context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished">복사됨</translation>
+    </message>
+</context>
+<context>
     <name>CopyToClipBoardButton</name>
     <message>
         <source>Copied!</source>
@@ -14267,6 +14278,33 @@ to load</source>
     <name>ProfileButton</name>
     <message>
         <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation type="unfinished">프로필 링크</translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
