@@ -21,7 +21,8 @@ echo "tester:x:$(id -u):$(id -g):tester:/tmp/home:/bin/bash" >> "$state/passwd"
 trap '"$repo/test/e2e/scripts/start-waku-fleet.sh" --stop "$state/waku"' EXIT
 "$repo/test/e2e/scripts/start-waku-fleet.sh" "$state/waku"
 
-docker run --rm --network=host --cap-add=SYS_ADMIN --security-opt=apparmor:unconfined \
+# WebEngine renderers keep their frames in /dev/shm; Docker's default 64 MB is not enough.
+docker run --rm --network=host --cap-add=SYS_ADMIN --security-opt=apparmor:unconfined --shm-size=2g \
   --user "$(id -u):$(id -g)" --entrypoint "" \
   -e EXECUTOR_NUMBER -e E2E_LOOKUP_LOG -e WALLET_TEST_USER_SEED -e STATUS_RUNTIME_MESSAGING_BACKEND \
   -v "$state/passwd:/etc/passwd:ro" -v "$state:/state" \
