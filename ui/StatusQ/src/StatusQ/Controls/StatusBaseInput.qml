@@ -323,6 +323,7 @@ Item {
 
         StatusMouseArea {
             id: sensor
+            objectName: "editActivationArea"
             anchors.fill: parent
             enabled: edit.enabled
             hoverEnabled: enabled
@@ -379,6 +380,7 @@ Item {
                     interactive: multiline && edit.activeFocus
 
                     TapHandler {
+                        objectName: "editActivationTap"
                         enabled: Utils.isMobile && root.multiline && !edit.readOnly
                         onTapped: sensor.activateEdit()
                     }
