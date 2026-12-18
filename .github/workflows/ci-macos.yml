@@ -109,3 +109,20 @@ jobs:
       run-id: ${{ github.run_id }}
       backend: logos-delivery
       results-name: e2e-macos-logos-delivery-results
+      allow-failure: false
+
+  # Checks a branch rule can require. A skipped job calling e2e.yml reports no
+  # "<job> / tests" check, so a rule requiring that name waits forever.
+  e2e-macos-logos-delivery-result:
+    name: e2e-logos-delivery (macos)
+    needs: [macos, e2e-macos-logos-delivery]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts/ci-e2e-result.sh
+          sparse-checkout-cone-mode: false
+      - name: Result
+        run: scripts/ci-e2e-result.sh "macos logos-delivery e2e" "${{ needs.macos.result }}" "${{ needs.e2e-macos-logos-delivery.result }}"
