@@ -212,8 +212,20 @@ QtObject {
         function updateGroupChatDetails() {}
         function createOneToOneChat(ensName, pubKey, nickname) {}
         function removeMemberFromGroupChat(chatId, pubKey) {}
-        function createCommunityChannel(name, description, emoji, color, categoryId, viewersCanPostReactions) {}
-        function editCommunityChannel(chatId, name, description, emoji, color, categoryId, viewersCanPostReactions) {}
+        function isCommunityChannelNameTaken(name, excludedChannelId) {
+            for (let i = 0; i < root.chatsModel.count; ++i) {
+                const chat = root.chatsModel.get(i)
+                if (!chat.isCategory && !chat.isThread && chat.itemId !== excludedChannelId && chat.name === name)
+                    return true
+            }
+            return false
+        }
+        function createCommunityChannel(name, description, emoji, color, categoryId, viewersCanPostReactions) {
+            return JSON.stringify({ chatId: root.communityId + "_new-channel", duplicateName: false })
+        }
+        function editCommunityChannel(chatId, name, description, emoji, color, categoryId, viewersCanPostReactions) {
+            return JSON.stringify({ chatId: chatId, duplicateName: false })
+        }
         function removeCommunityChat(chatId) {}
         function createCommunityCategory(name, channels) {}
         function editCommunityCategory(categoryId, name, channels) {}

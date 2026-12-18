@@ -4995,6 +4995,10 @@ Log in with your new password.</source>
 <context>
     <name>CreateChannelPopup</name>
     <message>
+        <source>Could not save the channel. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save changes to #%1 channel?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5123,6 +5127,10 @@ Log in with your new password.</source>
     </message>
     <message>
         <source>Only letters, numbers, underscores, periods and hyphens allowed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A channel with this name already exists.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

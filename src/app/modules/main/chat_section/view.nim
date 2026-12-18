@@ -299,6 +299,9 @@ QtObject:
   proc emitOpenNoPermissionsToJoinPopupSignal*(self: View, communityName: string, userName: string, communityId: string, requestId: string) =
     self.openNoPermissionsToJoinPopup(communityName, userName, communityId, requestId)
 
+  proc isCommunityChannelNameTaken*(self: View, name: string, excludedChannelId: string): bool {.slot.} =
+    self.delegate.isCommunityChannelNameTaken(name, excludedChannelId)
+
   proc createCommunityChannel*(
       self: View,
       name: string,
@@ -308,8 +311,9 @@ QtObject:
       categoryId: string,
       viewersCanPostReactions: bool,
       hideIfPermissionsNotMet: bool,
-      ) {.slot.} =
-    self.delegate.createCommunityChannel(name, description, emoji, color, categoryId, viewersCanPostReactions, hideIfPermissionsNotMet)
+      ): string {.slot.} =
+    let saveResult = self.delegate.createCommunityChannel(name, description, emoji, color, categoryId, viewersCanPostReactions, hideIfPermissionsNotMet)
+    return $(%saveResult)
 
   proc editCommunityChannel*(
       self: View,
@@ -322,8 +326,8 @@ QtObject:
       position: int,
       viewersCanPostReactions: bool,
       hideIfPermissionsNotMet: bool
-    ) {.slot.} =
-    self.delegate.editCommunityChannel(
+    ): string {.slot.} =
+    let saveResult = self.delegate.editCommunityChannel(
       channelId,
       name,
       description,
@@ -334,6 +338,7 @@ QtObject:
       viewersCanPostReactions,
       hideIfPermissionsNotMet
     )
+    return $(%saveResult)
 
   proc leaveCommunity*(self: View) {.slot.} =
     self.delegate.leaveCommunity()

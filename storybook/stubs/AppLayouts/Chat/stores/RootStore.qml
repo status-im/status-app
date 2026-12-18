@@ -138,6 +138,20 @@ QtObject {
     function reorderCommunityChat(categoryId, chatId, to) {
         chatCommunitySectionModule?.reorderCommunityChat(categoryId, chatId, to)
     }
+    function isCommunityChannelNameTaken(name, excludedChannelId) {
+        return chatCommunitySectionModule.isCommunityChannelNameTaken(name, excludedChannelId)
+    }
+
+    function createCommunityChannel(name, description, emoji, color, categoryId, viewersCanPostReactions, hideIfPermissionsNotMet) {
+        return JSON.parse(chatCommunitySectionModule.createCommunityChannel(name, description, emoji.trim(),
+                                                                           color, categoryId, viewersCanPostReactions, hideIfPermissionsNotMet))
+    }
+
+    function editCommunityChannel(chatId, name, description, emoji, color, categoryId, position, viewersCanPostReactions, hideIfPermissionsNotMet) {
+        return JSON.parse(chatCommunitySectionModule.editCommunityChannel(chatId, name, description, emoji,
+                                                                         color, categoryId, position, viewersCanPostReactions, hideIfPermissionsNotMet))
+    }
+
     function reorderCommunityCategories(categoryId, to) {
         chatCommunitySectionModule?.reorderCommunityCategories(categoryId, to)
     }
