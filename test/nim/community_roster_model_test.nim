@@ -236,6 +236,30 @@ suite "community roster model":
     check model.channelMembers(gatedChatId).len == 0
     check parseJson(model.getChannelMemberKeys(gatedChatId)) == %*[]
 
+  test "gated channel filter includes the owner exactly once":
+    var owner = member(keyA)
+    owner.role = MemberRole.Owner
+    var snap = snapshot(10, owner, member(keyB), member(keyC))
+    snap.channels[gatedUuid] = @[ChannelMember(key: raw(keyB))]
+    model.loadSorted(fake, snap)
+    check parseJson(model.getChannelMemberKeys(gatedChatId)) == %*[keyB, keyA]
+    check not model.isGatedChannel(generalChatId)
+    check parseJson(model.getChannelMemberKeys(generalChatId)) == %*[]
+    check model.rowCount() == 3
+
+    model.applyDelta(RosterDelta(clock: 11, channels: @[
+      ChannelMembersDelta(chatId: gatedUuid, added: @[ChannelMember(key: raw(keyA))])]))
+    let listed = parseJson(model.getChannelMemberKeys(gatedChatId))
+    check listed.len == 2
+    check %keyA in listed
+    check %keyB in listed
+
+    var newOwner = member(keyC)
+    newOwner.role = MemberRole.Owner
+    model.applyDelta(RosterDelta(clock: 12, modified: @[member(keyA), newOwner], channels: @[
+      ChannelMembersDelta(chatId: gatedUuid, removed: @[raw(keyA)])]))
+    check parseJson(model.getChannelMemberKeys(gatedChatId)) == %*[keyB, keyC]
+
   test "a member delta on a channel the snapshot did not gate leaves it ungated":
     # status-go adds joiners and promoted members to every unpermissioned channel too
     var snap = snapshot(10, member(keyA), member(keyB))
