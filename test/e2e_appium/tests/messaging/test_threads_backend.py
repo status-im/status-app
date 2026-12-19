@@ -248,13 +248,18 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
 
         async with self.step("The other user's new message shows without scrolling"):
+            # The phone's own send is step 3 of status-app#23748: the bug shows after it has scrolled.
             phone_marker = _unique_message("scroll_marker_phone")
             _step(chat_page.send_message(phone_marker), f"Failed to send {phone_marker!r}")
+            _step(chat_page.message_exists(phone_marker, timeout=self.UI_TIMEOUT), f"{phone_marker!r} not shown as sent")
+            await self.await_on_peer(phone_marker)
             peer_marker = _unique_message("scroll_marker_peer")
             self.send_from_peer(peer_marker)
             _step(self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's message never reached the chat")
-            _step(chat_page.chat_bounds() is not None, "The chat's toolbar and input could not be found")
             if not self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT):
+                # Only a readable chat on a live session counts as the expected failure.
+                _ = self.driver.orientation
+                _step(chat_page.chat_bounds() is not None, "The chat's toolbar and input could not be found")
                 raise NewMessageNotInView(f"The peer's message {peer_marker!r} is in the chat but not in view")
 
     @pytest.mark.spec("SC-THRD-04")  # scope: the menus only; a nested thread through the API is not checked here
