@@ -18,6 +18,10 @@ def _unique_message(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
 
 
+class NewMessageNotInView(AssertionError):
+    """The expected failure of status-app#23748, kept apart from other assertion errors."""
+
+
 def _step(done: bool, what: str) -> None:
     """An action the test needs, not a check: if it fails, the test errors."""
     if not done:
@@ -229,10 +233,11 @@ class TestThreadsBackendPeer(PeerChatBase):
             )
 
     @pytest.mark.spec("SC-THRD-32")  # scope: a new message from the other user after leaving a thread; not the list's own scrolling
-    @pytest.mark.xfail(strict=True, raises=AssertionError, reason="status-app#23748: after leaving a thread the chat does not scroll to new messages")
+    @pytest.mark.xfail(strict=True, raises=NewMessageNotInView, reason="status-app#23748: after leaving a thread the chat does not scroll to new messages")
     async def test_chat_shows_new_message_after_leaving_a_thread(self) -> None:
-        """After the phone leaves a thread, a new chat message from the other
-        user shows above the input without scrolling."""
+        """After the phone leaves a thread and sends a chat message, a new chat
+        message from the other user comes into the list's view without
+        scrolling. Only the row's centre is checked."""
         chat_page = self.parent_chat_page()
         parent_text = _unique_message("scroll_parent")
 
@@ -243,13 +248,14 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
 
         async with self.step("The other user's new message shows without scrolling"):
-            await self.send_from_phone(_unique_message("scroll_marker_phone"))
+            phone_marker = _unique_message("scroll_marker_phone")
+            _step(chat_page.send_message(phone_marker), f"Failed to send {phone_marker!r}")
             peer_marker = _unique_message("scroll_marker_peer")
             self.send_from_peer(peer_marker)
             _step(self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's message never reached the chat")
-            assert self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT), (
-                f"The peer's message {peer_marker!r} is in the chat but not in view"
-            )
+            _step(chat_page.chat_bounds() is not None, "The chat's toolbar and input could not be found")
+            if not self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT):
+                raise NewMessageNotInView(f"The peer's message {peer_marker!r} is in the chat but not in view")
 
     @pytest.mark.spec("SC-THRD-04")  # scope: the menus only; a nested thread through the API is not checked here
     @pytest.mark.spec("SC-THRD-25")  # scope: the menus only; a pin through the API is not checked here
