@@ -53,6 +53,15 @@ class TestThreadsBackendPeer(PeerChatBase):
         chat is reopened from wherever Back leads."""
         if self.thread_page.is_thread_open(timeout=2) or self.thread_page.is_new_thread_draft_open(timeout=1):
             _step(self.thread_page.tap_back(), "Could not leave the thread left open")
+            # The closing thread's composer would pass for the chat's, so wait for the thread to go.
+            _step(
+                self.thread_page.wait_for_condition(
+                    lambda: not self.thread_page.shown(self.thread_page.locators.HEADER_MENU_BUTTON, 0.5)
+                    and not self.thread_page.is_new_thread_draft_open(timeout=0.5),
+                    timeout=10,
+                ),
+                "The thread left open did not close",
+            )
         chat_page = self.chat_page()
         _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
         return chat_page
@@ -195,8 +204,7 @@ class TestThreadsBackendPeer(PeerChatBase):
 
         async with self.step("Leave the thread for the 1:1 chat"):
             # Back from a thread opened in the list returns to the list, not the parent chat.
-            _step(self.thread_page.tap_back(), "Could not leave the thread")
-            self.chat_page()
+            self.parent_chat_page()
 
     @pytest.mark.spec("SC-THRD-09")  # scope: the name status-go stores; not the name the app proposes, nor the header
     async def test_thread_is_named_after_its_parent(self) -> None:
