@@ -48,11 +48,14 @@ class TestThreadsBackendPeer(PeerChatBase):
 
     def parent_chat_page(self):
         """The 1:1 chat itself. A thread left open by an earlier test has a
-        composer too, which the plain chat lookup would take for the chat."""
+        composer too, which the plain chat lookup would take for the chat.
+        Back from a thread opened in the chat list lands on the list, so the
+        chat is reopened from wherever Back leads."""
         if self.thread_page.is_thread_open(timeout=2) or self.thread_page.is_new_thread_draft_open(timeout=1):
             _step(self.thread_page.tap_back(), "Could not leave the thread left open")
-            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
-        return self.chat_page()
+        chat_page = self.chat_page()
+        _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+        return chat_page
 
     async def peer_sends_parent(self, chat_page, parent_text: str) -> str:
         parent_id = self.send_from_peer(parent_text)
