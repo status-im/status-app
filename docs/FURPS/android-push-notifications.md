@@ -54,7 +54,7 @@
 - **U1.3** The inline reply experience must not require the user to open the app; composing and sending the reply must be completable entirely from the notification shade.
 
 ### U2 — Consistency
-- **U2.1** The notification visual style (icons, grouping, actions) must be consistent across all supported Android API levels (API 28+).
+- **U2.1** The notification visual style (icons, grouping, actions) must be consistent across all supported Android API levels (API 29+).
 - **U2.2** The privacy level must take effect on the next received notification without requiring an app restart.
 - **U2.3** The conversation title and large icon must remain stable across successive messages in the same notification thread; they must not reset or change when new messages arrive.
 
@@ -122,5 +122,5 @@
 - **S4.2** Privacy-level enforcement must be covered by Go unit tests in `status-go` independently of the Android build.
 
 ### S5 — API compatibility
-- **S5.1** The implementation must support Android API 28 (`minSdkVersion`) as the minimum and must not crash on any API level between 28 and the current `compileSdkVersion`.
+- **S5.1** The implementation must support Android API 29 (`minSdkVersion`) as the minimum and must not crash on any API level between 29 and the current `compileSdkVersion`.
 - **S5.2** API-level-gated code paths (e.g. conversation shortcuts on API 30+, `getLargeIcon()` on API 23+) must be guarded by `Build.VERSION.SDK_INT` checks and must degrade gracefully on older versions.

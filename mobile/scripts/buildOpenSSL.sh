@@ -10,7 +10,7 @@ ARCH=${ARCH:-"x86_64"}
 SDK=${SDK:-"iphonesimulator"}
 LIB_PATH=${LIB_PATH:-"../lib/ios"}
 LIB_EXT=${LIB_EXT:-".a"}
-ANDROID_API=${ANDROID_API:-28}
+ANDROID_API=${ANDROID_API:-29}
 BUILD_DIR=${BUILD_DIR:-"build-${TARGET}"}
 
 TARGET="${OS}-${ARCH}"

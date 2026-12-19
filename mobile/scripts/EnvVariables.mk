@@ -39,7 +39,7 @@ ifeq ($(OS), ios)
     endif
 else ifeq ($(OS), android)
     # Android
-    ANDROID_API?=28
+    ANDROID_API?=29
     ANDROID_SDK_ROOT?=
     ANDROID_NDK_ROOT?=
 
