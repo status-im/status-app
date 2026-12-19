@@ -190,6 +190,11 @@ class TestThreadsBackendPeer(PeerChatBase):
             assert self.thread_page.is_thread_open(), "A tap on the row did not open a thread full screen"
             assert self.thread_page.shows_message(reply_text), f"The opened thread does not hold {reply_text!r}"
 
+        async with self.step("Leave the thread for the 1:1 chat"):
+            # Back from a thread opened in the list returns to the list, not the parent chat.
+            _step(self.thread_page.tap_back(), "Could not leave the thread")
+            self.chat_page()
+
     @pytest.mark.spec("SC-THRD-09")  # scope: the name status-go stores; not the name the app proposes, nor the header
     async def test_thread_is_named_after_its_parent(self) -> None:
         """A thread takes its name from its parent message, and the thread page
