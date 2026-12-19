@@ -16,7 +16,9 @@ Item {
     signal dragStarted()
     // `offset` is the distance from where the drag started, positive upwards
     signal dragged(real offset)
-    signal dragFinished()
+    // `velocity` is the speed of the pointer when released, in pixels per
+    // second, positive upwards
+    signal dragFinished(real velocity)
     // The gesture was taken away, e.g. the handle got disabled meanwhile
     signal dragCanceled()
 
@@ -50,10 +52,33 @@ Item {
 
         property bool canceled: false
         property real startY: 0
+        // Recent pointer positions, {time, y}, to tell the speed on release
+        property var samples: []
+
+        // Only the last moment of the gesture counts for its speed
+        readonly property int velocityWindow: 100
 
         // The input moves the handle by changing its own height
         target: null
         xAxis.enabled: false
+
+        function addSample(y) {
+            const now = Date.now()
+            samples = samples.filter(s => now - s.time <= velocityWindow)
+            samples.push({ time: now, y })
+        }
+
+        // A pointer that stopped before the release has no speed
+        function releaseVelocity() {
+            const now = Date.now()
+            const recent = samples.filter(s => now - s.time <= velocityWindow)
+            if (recent.length < 2)
+                return 0
+            const first = recent[0]
+            const last = recent[recent.length - 1]
+            const duration = last.time - first.time
+            return duration > 0 ? (first.y - last.y) * 1000 / duration : 0
+        }
 
         onCanceled: dragHandler.canceled = true
         onActiveChanged: {
@@ -62,16 +87,20 @@ Item {
                 // Scene coordinates: the handle itself moves during the drag.
                 // Taken on activation, so the drag threshold causes no jump.
                 startY = centroid.scenePosition.y
+                samples = []
+                addSample(startY)
                 root.dragStarted()
             } else if (canceled || !root.enabled) {
                 root.dragCanceled()
             } else {
-                root.dragFinished()
+                root.dragFinished(releaseVelocity())
             }
         }
         onCentroidChanged: {
-            if (active)
-                root.dragged(startY - centroid.scenePosition.y)
+            if (!active)
+                return
+            addSample(centroid.scenePosition.y)
+            root.dragged(startY - centroid.scenePosition.y)
         }
     }
 }

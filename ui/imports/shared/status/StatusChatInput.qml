@@ -96,10 +96,14 @@ Control {
     property bool fillAvailableHeight: false
 
     /* When true the input has a handle on top that expands it to
-       `maximumInputHeight` or minimizes it to a single line of text, whatever
-       the text is. Until the handle is used the input is as tall as its text,
-       up to `maximumInputHeight`, which replaces the fixed caps of the text
-       area (200px, `editInputMaxLines`). */
+       `maximumExpandedHeight` or minimizes it to a single line of text,
+       whatever the text is. Until the handle is used the input is as tall as
+       its text, up to `maximumInputHeight`, which replaces the fixed caps of
+       the text area (200px, `editInputMaxLines`).
+
+       The host reserves `restingHeight` for it and anchors it to the bottom of
+       that space: what the handle adds above the text's height covers what is
+       above the input, which `expansionProgress` dims. */
     property bool expandable: false
     readonly property bool expanded: d.sizeMode === StatusChatInput.SizeMode.Expanded
     readonly property bool minimized: d.sizeMode === StatusChatInput.SizeMode.Minimized
@@ -110,15 +114,30 @@ Control {
         Expanded
     }
 
-    /* The height limit of the whole `expandable` input, with the reply, the
-       previews and the toolbar: half of the window's part not covered by the
-       on-screen keyboard, so that the chat behind can still be read. Only when
-       the text area would get too small the input grows beyond it. */
+    /* The height limit of the whole `expandable` input while it grows with its
+       text, with the reply, the previews and the toolbar: half of the window's
+       part not covered by the on-screen keyboard, so that the chat behind can
+       still be read. Only when the text area would get too small the input
+       grows beyond it. */
     property real maximumInputHeight: {
         const windowHeight = root.Window.height
         const coveredHeight = root.Overlay.overlay?.SafeArea.margins.bottom ?? 0
         return Math.max(0, windowHeight - coveredHeight) / 2
     }
+
+    /* How tall the handle expands the input: the space between the input's
+       bottom and the top of what it may cover, e.g. the chat's header. Never
+       less than `maximumInputHeight`. */
+    property real maximumExpandedHeight: root.maximumInputHeight
+
+    // The height the host lays out for the input: the input as tall as its text
+    // or less. Above it the expanded input covers the host's content.
+    readonly property real restingHeight: root.expandable
+                                          ? Math.round(Math.min(d.currentHeight, d.fitTextHeight))
+                                          : root.height
+    // 0 - as tall as the text or less, 1 - expanded; in between while dragged
+    // or animated
+    readonly property real expansionProgress: root.expandable ? Math.max(0, d.expansion) : 0
 
     // How tall the mention and emoji suggestions, shown above the input, may be
     property real maximumSuggestionsHeight: 400
@@ -247,10 +266,13 @@ Control {
         Behavior on expansion {
             enabled: d.animateExpansion && !d.dragging
             NumberAnimation {
-                duration: ThemeUtils.AnimationDuration.Fast
+                duration: ThemeUtils.AnimationDuration.Default
                 easing.type: Easing.OutCubic
             }
         }
+
+        // Pixels per second upwards or downwards that make a release a swipe
+        readonly property real swipeVelocity: 400
 
         // With the text area as tall as its text
         readonly property real fullHeight: root.implicitContentHeight + root.topPadding + root.bottomPadding
@@ -264,8 +286,9 @@ Control {
                                                      d.otherRowsHeight + Math.min(d.fullTextHeight,
                                                                                   inputScrollView.twoLinesHeight))
         readonly property real fitTextHeight: Math.min(d.fullHeight, d.heightLimit)
+        readonly property real expandedHeight: Math.max(root.maximumExpandedHeight, d.heightLimit)
 
-        readonly property real expandRange: d.heightLimit - d.fitTextHeight
+        readonly property real expandRange: d.expandedHeight - d.fitTextHeight
         readonly property real minimizeRange: d.fitTextHeight - d.minimumHeight
         readonly property real currentHeight: d.fitTextHeight
                                               + d.expansion * (d.expansion > 0 ? d.expandRange
@@ -310,19 +333,31 @@ Control {
                 d.dragHeight = d.dragStartHeight + offset
         }
 
-        // Snaps to the closest of the three heights
-        function finishDrag() {
+        // A swipe goes to the next height in its direction, a slow release to
+        // the closest one. `velocity` is positive upwards.
+        function finishDrag(velocity) {
             if (!d.dragging)
                 return
 
-            let mode = StatusChatInput.SizeMode.FitText
-            const distance = d.dragHeight - d.fitTextHeight
-            if (d.canExpand && distance >= d.expandRange / 2)
-                mode = StatusChatInput.SizeMode.Expanded
-            else if (d.canMinimize && distance < 0 && -distance >= d.minimizeRange / 2)
-                mode = StatusChatInput.SizeMode.Minimized
+            // From the lowest
+            const stops = []
+            if (d.canMinimize)
+                stops.push({ mode: StatusChatInput.SizeMode.Minimized, height: d.minimumHeight })
+            stops.push({ mode: StatusChatInput.SizeMode.FitText, height: d.fitTextHeight })
+            if (d.canExpand)
+                stops.push({ mode: StatusChatInput.SizeMode.Expanded, height: d.expandedHeight })
 
-            d.sizeMode = mode
+            const height = d.dragHeight
+            let stop
+            if (velocity >= d.swipeVelocity)
+                stop = stops.find(s => s.height > height) ?? stops[stops.length - 1]
+            else if (velocity <= -d.swipeVelocity)
+                stop = stops.slice().reverse().find(s => s.height < height) ?? stops[0]
+            else
+                stop = stops.reduce((closest, s) => Math.abs(s.height - height)
+                                     < Math.abs(closest.height - height) ? s : closest)
+
+            d.sizeMode = stop.mode
             d.dragging = false
         }
 
@@ -911,11 +946,35 @@ Control {
     }
 
     background: Item {
+        // Dims what the expanded input covers, up to where it may reach
+        Rectangle {
+            objectName: "statusChatInputScrim"
+            y: root.height - d.expandedHeight
+            width: parent.width
+            height: Math.max(0, d.expandedHeight - root.height)
+            visible: root.expandable && opacity > 0 && height > 0
+            opacity: root.expansionProgress
+            color: Theme.palette.backdropColor
+        }
+
+        // Opaque when expanded, as the input covers what is above
         Rectangle {
             anchors.fill: parent
-            visible: root.isEdit
+            visible: root.isEdit || root.expandable
             color: Theme.palette.background
-            radius: Theme.radius
+            radius: root.isEdit ? Theme.radius : 0
+            topLeftRadius: Theme.radius
+            topRightRadius: Theme.radius
+        }
+
+        // Neither do the pointer and the wheel go through to what the input
+        // covers, e.g. the messages would scroll with the handle's drag. The
+        // handle's gestures take over from it.
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.expandable
+            acceptedButtons: Qt.AllButtons
+            onWheel: wheel => wheel.accepted = true
         }
 
         // Only the top edge and its rounded corners show: the sides and the
@@ -963,7 +1022,7 @@ Control {
                 onToggleRequested: d.toggleExpanded()
                 onDragStarted: d.startDrag()
                 onDragged: offset => d.drag(offset)
-                onDragFinished: d.finishDrag()
+                onDragFinished: velocity => d.finishDrag(velocity)
                 onDragCanceled: d.dragging = false
             }
 

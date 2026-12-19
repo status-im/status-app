@@ -225,6 +225,17 @@ Item {
             return collapsed
         }
 
+        function test_expandedInputCoversTheMessagesUpToTheHeader() {
+            const messagesHeight = messagesView.height
+            const inputBottom = input.mapToItem(column, 0, input.height).y
+            expandInput()
+            tryCompare(input, "height", column.height)
+            // the messages keep their place, under the input
+            compare(messagesView.height, messagesHeight)
+            compare(input.mapToItem(column, 0, input.height).y, inputBottom)
+            compare(input.mapToItem(column, 0, 0).y, 0)
+        }
+
         function test_expandedInputCollapsesOnAChatSwitch() {
             expandInput()
             switchTo(chatB)

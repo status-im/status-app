@@ -756,14 +756,17 @@ Item {
             Item {
                 id: chatInputItem
                 Layout.fillWidth: true
-                Layout.preferredHeight: chatInput.height
+                // Expanded, the input covers the messages up to the chat's header
+                Layout.preferredHeight: chatInput.restingHeight
 
                 StatusChatInput {
                     id: chatInput
+                    anchors.bottom: parent.bottom
                     width: parent.width
                     visible: !!d.activeChatContentModule
 
                     expandable: true
+                    maximumExpandedHeight: root.height
                     maximumSuggestionsHeight: root.height - chatInput.height - Theme.padding
 
                     Theme.padding: Theme.defaultPadding

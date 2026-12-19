@@ -35,6 +35,18 @@ Item {
         }
     }
 
+    // What an expanded input covers, e.g. the messages
+    Component {
+        id: contentBelowComponent
+
+        Flickable {
+            anchors.fill: parent
+            z: -1
+            contentHeight: 3000
+            contentY: 1000
+        }
+    }
+
     SignalSpy {
         id: sendSpy
         signalName: "sendMessageRequested"
@@ -72,7 +84,8 @@ Item {
                 last = input.height
                 return same && !isPolishScheduled(input.contentItem)
             })
-            wait(150)
+            // the height animation, ThemeUtils.AnimationDuration.Default
+            wait(300)
         }
 
         function lines(count) {
@@ -89,17 +102,33 @@ Item {
             settle()
         }
 
-        // Positive `up` drags upwards. The handle moves along with the mouse.
+        // Positive `up` drags upwards. The handle moves along with the mouse,
+        // which stops before the release: not a swipe.
         function dragHandle(up, release = true) {
             const start = handle.mapToItem(root, handle.width / 2, handle.height / 2)
             const steps = 10
             mousePress(root, start.x, start.y)
             for (let i = 1; i <= steps; i++)
                 mouseMove(root, start.x, start.y - up * i / steps, 10)
-            if (release) {
-                mouseRelease(root, start.x, start.y - up)
-                settle()
-            }
+            if (release)
+                releaseAfterAStop(start.x, start.y - up)
+        }
+
+        function releaseAfterAStop(x, y) {
+            wait(200)
+            mouseRelease(root, x, y)
+            settle()
+        }
+
+        // A short and fast move, released in motion
+        function swipeHandle(up) {
+            const start = handle.mapToItem(root, handle.width / 2, handle.height / 2)
+            const steps = 4
+            mousePress(root, start.x, start.y)
+            for (let i = 1; i <= steps; i++)
+                mouseMove(root, start.x, start.y - up * i / steps, 10)
+            mouseRelease(root, start.x, start.y - up)
+            settle()
         }
 
         function test_notExpandableKeepsTheOldLimits() {
@@ -109,6 +138,9 @@ Item {
             plain.textInput.text = lines(50)
             const toolBar = findChild(plain, "statusChatInputToolBar")
             tryVerify(() => plain.height > 200 && plain.height < 200 + toolBar.height + 20)
+            compare(plain.restingHeight, plain.height)
+            compare(plain.expansionProgress, 0)
+            compare(findChild(plain, "statusChatInputScrim").visible, false)
         }
 
         function test_handleDoesNotMakeTheInputTaller() {
@@ -172,8 +204,7 @@ Item {
             // the distance before the drag is recognized is not followed
             fuzzyCompare(input.height, collapsed + range * data.part, 30)
 
-            mouseRelease(root, root.width / 2, root.height - input.height)
-            settle()
+            releaseAfterAStop(root.width / 2, root.height - input.height)
             compare(input.expanded, data.expanded)
             compare(input.height, data.expanded ? 400 : collapsed)
         }
@@ -190,8 +221,7 @@ Item {
             const collapsed = input.height
             dragHandle(700, false)
             compare(input.height, 400)
-            mouseRelease(root, root.width / 2, 10)
-            settle()
+            releaseAfterAStop(root.width / 2, 10)
             compare(input.height, 400)
 
             dragHandle(-390)
@@ -283,6 +313,125 @@ Item {
             compare(input.expanded, data.height === "maximum")
         }
 
+        function test_swipeGoesToTheNextHeight_data() {
+            // the text is 6 lines tall; each swipe is shorter than half of
+            // the way to the next height
+            return [
+                {tag: "up from the text", from: "text", up: 30, height: "maximum"},
+                {tag: "down from the text", from: "text", up: -30, height: "line"},
+                {tag: "down from the maximum", from: "maximum", up: -30, height: "text"},
+                {tag: "up from a line", from: "line", up: 30, height: "text"}
+            ]
+        }
+
+        function test_swipeGoesToTheNextHeight(data) {
+            const oneLine = input.height
+            input.maximumExpandedHeight = 700
+            setLines(6)
+            const heights = {text: input.height, line: oneLine, maximum: 700}
+            if (data.from === "maximum")
+                tapHandle()
+            else if (data.from === "line")
+                dragHandle(-(heights.text - oneLine))
+            compare(input.height, heights[data.from])
+
+            swipeHandle(data.up)
+            compare(input.height, heights[data.height])
+            compare(input.minimized, data.height === "line")
+            compare(input.expanded, data.height === "maximum")
+        }
+
+        function test_handleExpandsBeyondTheTypingLimit() {
+            input.maximumExpandedHeight = 700
+            setLines(60)
+            compare(input.height, 400)
+            compare(input.expanded, false)
+
+            tapHandle()
+            compare(input.expanded, true)
+            compare(input.height, 700)
+            tapHandle()
+            compare(input.minimized, true)
+        }
+
+        function test_expandedCoversWhatIsAbove() {
+            input.maximumExpandedHeight = 700
+            setLines(6)
+            const fitText = input.height
+            const scrim = findChild(input, "statusChatInputScrim")
+            compare(input.restingHeight, fitText)
+            compare(input.expansionProgress, 0)
+            compare(scrim.visible, false)
+
+            dragHandle((700 - fitText) * 0.8, false)
+            compare(input.restingHeight, fitText)
+            fuzzyCompare(input.expansionProgress, 0.8, 0.1)
+            verify(scrim.visible)
+            fuzzyCompare(scrim.opacity, input.expansionProgress, 0.01)
+            // from the input's top up to where it may reach
+            compare(scrim.mapToItem(input, 0, 0).y, input.height - 700)
+            compare(scrim.height, 700 - input.height)
+
+            releaseAfterAStop(root.width / 2, root.height - input.height)
+            compare(input.height, 700)
+            compare(input.restingHeight, fitText)
+            compare(input.expansionProgress, 1)
+            compare(scrim.visible, false)
+        }
+
+        // A finger, as on a phone: touch is delivered on its own way
+        function touchDragHandle(up, stopFirst) {
+            const start = handle.mapToItem(root, handle.width / 2, handle.height / 2)
+            const steps = 6
+            const touch = touchEvent(root)
+            touch.press(0, root, start.x, start.y).commit()
+            for (let i = 1; i <= steps; i++) {
+                wait(10)
+                touch.move(0, root, start.x, start.y - up * i / steps).commit()
+            }
+            if (stopFirst)
+                wait(200)
+            touch.release(0, root, start.x, start.y - up).commit()
+            settle()
+        }
+
+        function test_gesturesDoNotReachWhatTheInputCovers_data() {
+            return [
+                {tag: "swipe down", up: -60, stopFirst: false},
+                {tag: "slow drag down", up: -500, stopFirst: true},
+                {tag: "tap", tap: true}
+            ]
+        }
+
+        function test_gesturesDoNotReachWhatTheInputCovers(data) {
+            const below = createTemporaryObject(contentBelowComponent, root)
+            input.maximumExpandedHeight = 700
+            tapHandle()
+            compare(input.height, 700)
+
+            if (data.tap) {
+                const centre = handle.mapToItem(root, handle.width / 2, handle.height / 2)
+                touchEvent(root).press(0, root, centre.x, centre.y).commit()
+                    .release(0, root, centre.x, centre.y).commit()
+                settle()
+            } else {
+                touchDragHandle(data.up, data.stopFirst)
+            }
+            compare(input.expanded, false)
+            compare(below.contentY, 1000)
+            compare(below.moving, false)
+        }
+
+        function test_minimizedRestsAtItsHeight() {
+            const oneLine = input.height
+            setLines(6)
+            tapHandle()
+            tapHandle()
+            compare(input.minimized, true)
+            compare(input.restingHeight, oneLine)
+            compare(input.expansionProgress, 0)
+        }
+
         function test_minimizedStaysMinimizedWhileTyping() {
             const oneLine = input.height
             input.textInput.forceActiveFocus()
@@ -363,6 +512,7 @@ Item {
         function test_defaultMaximumIsHalfOfTheWindow() {
             const plain = createTemporaryObject(plainInputComponent, root)
             compare(plain.maximumInputHeight, root.Window.height / 2)
+            compare(plain.maximumExpandedHeight, plain.maximumInputHeight)
         }
 
         function test_twoLinesFitInALowViewport() {

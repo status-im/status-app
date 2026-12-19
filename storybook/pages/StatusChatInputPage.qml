@@ -128,6 +128,7 @@ SplitView {
             enabled: enabledCheckBox.checked
             expandable: expandableCheckBox.checked
             maximumInputHeight: maximumInputHeightSlider.value
+            maximumExpandedHeight: maximumExpandedHeightSlider.value
             spellCheckEnabled: spellCheckEnabledCheckBox.checked
             spellCheckSkipCapitalizedWords: spellCheckSkipCapitalizedCheckBox.checked
 
@@ -278,6 +279,20 @@ SplitView {
                     to: 600
                     stepSize: 1
                     value: 300
+                }
+
+                Label {
+                    enabled: expandableCheckBox.checked
+                    text: "maximum expanded height: %1".arg(maximumExpandedHeightSlider.value)
+                }
+
+                Slider {
+                    id: maximumExpandedHeightSlider
+                    enabled: expandableCheckBox.checked
+                    from: 50
+                    to: 800
+                    stepSize: 1
+                    value: 500
                 }
 
                 Label {
