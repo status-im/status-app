@@ -5,6 +5,7 @@ import uuid
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from selenium.common.exceptions import StaleElementReferenceException
 
 from pages.messaging.message_context_menu_page import MessageContextMenuPage
 from pages.messaging.thread_page import ThreadPage
@@ -258,12 +259,17 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's message never reached the chat")
             if not self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT):
                 # Only the parent chat, with fresh bounds and the row off screen, counts as the expected failure.
-                _step(self.thread_page.is_parent_chat_open(timeout=2), "The parent chat is not shown")
+                _step(self.thread_page.is_on_screen(self.thread_page.locators.CHAT_INFO_BUTTON, timeout=2), "The parent chat is not on screen")
                 bounds = chat_page.chat_bounds()
                 _step(bounds is not None, "The chat's toolbar and input could not be found")
-                rows = self.driver.find_elements(*self.thread_page.locators.message_text_containing(peer_marker))
-                _step(bool(rows), "The peer's message left the chat")
-                _step(not any(chat_page.rect_within_list(r.rect, *bounds) for r in rows), "The peer's message is in view on a second look")
+                rects = []
+                for row in self.driver.find_elements(*self.thread_page.locators.message_text_containing(peer_marker)):
+                    try:
+                        rects.append(row.rect)
+                    except StaleElementReferenceException:
+                        continue
+                _step(bool(rects), "The peer's message left the chat")
+                _step(not any(chat_page.rect_within_list(r, *bounds) for r in rects), "The peer's message is in view on a second look")
                 raise NewMessageNotInView(f"The peer's message {peer_marker!r} is in the chat but not in view")
 
     @pytest.mark.spec("SC-THRD-04")  # scope: the menus only; a nested thread through the API is not checked here
