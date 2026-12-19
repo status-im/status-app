@@ -219,13 +219,36 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(phone_marker in peer_chat, f"The peer's chat read lacks the phone's message: {peer_chat}")
             assert not {reply_text, edited_text, peer_text} & set(peer_chat), f"Thread replies in the peer's chat: {peer_chat}"
             # The peer's later message is the positive control for the absence check, so it uses the
-            # same lookup. After leaving a thread the chat may stay put (T32), leaving it below the fold.
+            # same lookup: after leaving a thread the chat may not scroll to it (status-app#23748).
             peer_marker = _unique_message("chat_marker_peer")
             self.send_from_peer(peer_marker)
             _step(self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's later chat message never reached the chat")
             leaked = [t for t in (reply_text, peer_text) if self.thread_page.has_message_containing(t)]
             assert leaked == [], (
                 f"Thread replies shown in the chat: {leaked}"
+            )
+
+    @pytest.mark.spec("SC-THRD-32")  # scope: a new message from the other user after leaving a thread; not the list's own scrolling
+    @pytest.mark.xfail(strict=True, raises=AssertionError, reason="status-app#23748: after leaving a thread the chat does not scroll to new messages")
+    async def test_chat_shows_new_message_after_leaving_a_thread(self) -> None:
+        """After the phone leaves a thread, a new chat message from the other
+        user shows above the input without scrolling."""
+        chat_page = self.parent_chat_page()
+        parent_text = _unique_message("scroll_parent")
+
+        async with self.step("Start a thread, reply in it and leave it"):
+            parent_id = await self.peer_sends_parent(chat_page, parent_text)
+            await self.start_thread_on(chat_page, parent_text, parent_id)
+            _step(self.thread_page.tap_back(), "Could not leave the thread")
+            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+
+        async with self.step("The other user's new message shows without scrolling"):
+            await self.send_from_phone(_unique_message("scroll_marker_phone"))
+            peer_marker = _unique_message("scroll_marker_peer")
+            self.send_from_peer(peer_marker)
+            _step(self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's message never reached the chat")
+            assert self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT), (
+                f"The peer's message {peer_marker!r} is in the chat but not in view"
             )
 
     @pytest.mark.spec("SC-THRD-04")  # scope: the menus only; a nested thread through the API is not checked here

@@ -92,7 +92,8 @@ class ThreadPage(BasePage):
         return self.shown(self.locators.message_text(text), timeout)
 
     def has_message_containing(self, text: str, timeout: float = 2) -> bool:
-        """For absence checks: as ``has_message``, for a body including ``text``."""
+        """As ``has_message``, for a body including ``text``. Also the positive
+        control of such an absence check, so both use one lookup."""
         return self.shown(self.locators.message_text_containing(text), timeout)
 
     def thread_card_of(self, parent_text: str, timeout: float = 30):
