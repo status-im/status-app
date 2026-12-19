@@ -17008,6 +17008,17 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>StatusChatInputHandle</name>
+    <message>
+        <source>Collapse message input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expand message input</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>StatusChatInputSendButton</name>
     <message>
         <source>Send</source>

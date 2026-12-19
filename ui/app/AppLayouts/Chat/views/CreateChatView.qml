@@ -44,6 +44,7 @@ Page {
 
             membersSelector.cleanup()
             chatInput.textInput.clear()
+            chatInput.collapse()
 
             Global.closeCreateChatView()
         }
@@ -215,6 +216,13 @@ Page {
             StatusChatInput {
                 id: chatInput
                 objectName: "createChatInput"
+
+                expandable: true
+                // Expanded, the input covers the contacts: the layout gets only
+                // its resting height
+                Layout.topMargin: chatInput.restingHeight - chatInput.height
+                maximumExpandedHeight: parent.height
+                maximumSuggestionsHeight: root.contentItem.height - chatInput.height - Theme.padding
 
                 // Pinpoint default padding
                 Theme.padding: Theme.defaultPadding

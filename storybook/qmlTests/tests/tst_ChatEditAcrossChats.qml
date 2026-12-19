@@ -210,5 +210,51 @@ Item {
             verify(!input.isEdit)
             compare(preservedOf(chatA).editMessageId, "")
         }
+
+        // An expanded input belongs to the message written in it, not to the chat
+        function expandInput() {
+            // The input may have its chat before it is laid out
+            const handle = findChild(input, "statusChatInputHandle")
+            tryVerify(() => handle.width > 0 && !isPolishScheduled(input.contentItem)
+                            && !isPolishScheduled(column))
+
+            const collapsed = input.height
+            mouseClick(handle)
+            verify(input.expanded)
+            tryVerify(() => input.height > collapsed)
+            return collapsed
+        }
+
+        function test_expandedInputCoversTheMessagesUpToTheHeader() {
+            const messagesHeight = messagesView.height
+            const inputBottom = input.mapToItem(column, 0, input.height).y
+            expandInput()
+            tryCompare(input, "height", column.height)
+            // the messages keep their place, under the input
+            compare(messagesView.height, messagesHeight)
+            compare(input.mapToItem(column, 0, input.height).y, inputBottom)
+            compare(input.mapToItem(column, 0, 0).y, 0)
+        }
+
+        function test_expandedInputCollapsesOnAChatSwitch() {
+            expandInput()
+            switchTo(chatB)
+            tryCompare(input, "expanded", false)
+        }
+
+        function test_expandedInputCollapsesOnlyWhenTheMessageIsSent() {
+            const collapsed = expandInput()
+
+            column.rootStore.sendMessageHandler = () => false
+            input.tryFinalizeMessage()
+            compare(inputText(), "loaded")
+            verify(input.expanded, "kept with the text that was not sent")
+
+            column.rootStore.sendMessageHandler = () => true
+            input.tryFinalizeMessage()
+            compare(inputText(), "")
+            verify(!input.expanded)
+            tryCompare(input, "height", collapsed)
+        }
     }
 }

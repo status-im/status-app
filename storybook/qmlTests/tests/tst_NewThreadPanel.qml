@@ -192,6 +192,35 @@ Item {
             compareSend(spy, "First reply", "Custom title")
         }
 
+        function test_expandedInputStaysExpandedWhilePending() {
+            const panel = makePanel({initialText: "First reply"})
+            const collapsed = panel.chatInput.height
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryVerify(() => panel.chatInput.height > collapsed)
+            panel.pending = true
+            verify(panel.chatInput.expanded)
+            panel.pending = false
+            verify(panel.chatInput.expanded)
+        }
+
+        function test_expandedInputCoversTheParentMessage() {
+            const panel = makePanel({initialText: "First reply"})
+            tryVerify(() => isRightAbove(panel, panel.chatInput))
+            const content = findChild(panel, "parentMessageContent")
+            const parentTop = content.mapToItem(panel, 0, 0).y
+            const collapsed = panel.chatInput.height
+
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryCompare(panel.chatInput, "height", panel.height)
+            // the parent message keeps its place, under the input
+            compare(content.mapToItem(panel, 0, 0).y, parentTop)
+            compare(panel.chatInput.mapToItem(panel, 0, 0).y, 0)
+
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryCompare(panel.chatInput, "height", collapsed)
+            verify(isRightAbove(panel, panel.chatInput))
+        }
+
         function test_errorKeepsDraftAndAllowsRetry() {
             const panel = makePanel({initialText: "Retained reply", initialThreadName: "Retained title"})
             const spy = createTemporaryObject(spyComponent, root, {target: panel})
