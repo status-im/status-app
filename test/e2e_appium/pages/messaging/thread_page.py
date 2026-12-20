@@ -1,3 +1,5 @@
+import time
+
 from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -95,6 +97,25 @@ class ThreadPage(BasePage):
         """As ``has_message``, for a body including ``text``. Also the positive
         control of such an absence check, so both use one lookup."""
         return self.shown(self.locators.message_text_containing(text), timeout)
+
+    def reach_message_containing(self, text: str, timeout: float = 30) -> bool:
+        """``has_message_containing`` after swiping the chat towards its newest
+        messages, for a chat that did not follow them (status-app#23748). A row
+        far below the view is not built, so it is not in the tree until then."""
+        chat = ChatPage(self.driver)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.has_message_containing(text, timeout=2):
+                return True
+            bounds = chat.chat_bounds()
+            if bounds is None:
+                continue
+            toolbar_bottom, composer_top, _ = bounds
+            list_height = composer_top - toolbar_bottom
+            x = self.driver.get_window_size()["width"] // 2
+            start_y = composer_top - int(list_height * 0.1)
+            self.driver.swipe(x, start_y, x, start_y - int(list_height * 0.5), duration=300)
+        return False
 
     def thread_card_of(self, parent_text: str, timeout: float = 30):
         """The thread card of the message ``parent_text``, or None."""

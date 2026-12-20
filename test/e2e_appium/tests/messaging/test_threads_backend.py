@@ -224,10 +224,12 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(phone_marker in peer_chat, f"The peer's chat read lacks the phone's message: {peer_chat}")
             assert not {reply_text, edited_text, peer_text} & set(peer_chat), f"Thread replies in the peer's chat: {peer_chat}"
             # The peer's later message is the positive control for the absence check, so it uses the
-            # same lookup: after leaving a thread the chat may not scroll to it (status-app#23748).
+            # same lookup. The chat may not follow it after a thread (status-app#23748, tested by
+            # test_chat_shows_new_message_after_leaving_a_thread), so the chat is swiped to its end;
+            # a leaked reply would sit just above the phone's marker, in the same newest stretch.
             peer_marker = _unique_message("chat_marker_peer")
             self.send_from_peer(peer_marker)
-            _step(self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's later chat message never reached the chat")
+            _step(self.thread_page.reach_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's later chat message never reached the chat")
             leaked = [t for t in (reply_text, peer_text) if self.thread_page.has_message_containing(t)]
             assert leaked == [], (
                 f"Thread replies shown in the chat: {leaked}"
