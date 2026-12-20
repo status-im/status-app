@@ -60,6 +60,8 @@ SYNCING_MENU_ITEM = BaseLocators.tid("9-MenuItem")
 SETUP_SYNCING_BUTTON = BaseLocators.tid("setupSyncingStatusButton")
 AUTH_PASSWORD_INPUT = BaseLocators.object_name_contains("authenticationPasswordInput")
 AUTH_SUBMIT_BUTTON = BaseLocators.tid("keycardPopupBaseSubmitButton")
+# EnterPassword.qml: shows "Password incorrect" once the backend has checked a wrong password.
+AUTH_PASSWORD_ERROR = BaseLocators.any_element_with_text("Password incorrect")
 # The "Sync a New Device" popup, in any state.
 SYNC_CODE_POPUP = BaseLocators.object_name_contains("SetupSyncingPopup")
 # The Copy button of its sync code, and the heading it shows instead when it fails to make a code.
@@ -120,7 +122,8 @@ class TestRememberPassword(StepMixin):
 
     def _wait_for_switch(self, page: BasePage, expected: bool, timeout: int) -> bool:
         return page.wait_for_condition(
-            lambda: page._is_element_checked(STAY_LOGGED_IN_SWITCH) == expected,
+            lambda: page.find_element_safe(STAY_LOGGED_IN_SWITCH, timeout=1) is not None
+            and page._is_element_checked(STAY_LOGGED_IN_SWITCH) == expected,
             timeout=timeout,
             poll_interval=0.5,
         )
@@ -332,6 +335,9 @@ class TestRememberPassword(StepMixin):
             page.hide_keyboard()
             assert page.try_click(AUTH_SUBMIT_BUTTON, timeout=10, catch_driver_errors=True), (
                 "Failed to submit the password"
+            )
+            assert page.is_element_visible(AUTH_PASSWORD_ERROR, timeout=WRONG_PASSWORD_WINDOW), (
+                "No 'Password incorrect' after submitting a wrong password: the submit may not have run"
             )
             broke = self._prompt_breaks_within(WRONG_PASSWORD_WINDOW)
             assert broke is None, (
