@@ -40,7 +40,6 @@ from pages.onboarding.push_notifications_page import PushNotificationsPage
 from pages.onboarding.welcome_back_page import WelcomeBackPage
 from pages.settings.password_change_page import PasswordChangePage
 from pages.settings.settings_page import SettingsPage
-from support.element_state_checker import ElementStateChecker
 from support.generators import generate_seed_phrase
 from support.multi_device_helpers import StepMixin
 from support.platform import target_platform
@@ -123,9 +122,15 @@ class TestRememberPassword(StepMixin):
 
     @staticmethod
     def _switch_state(page: BasePage) -> bool | None:
-        """The switch's checked state from one lookup, or None when it is not shown."""
+        """The switch's checked state from one lookup; None when it is not shown or cannot be read."""
         switch = page.find_element_safe(STAY_LOGGED_IN_SWITCH, timeout=1)
-        return None if switch is None else ElementStateChecker.is_checked(switch)
+        if switch is None:
+            return None
+        try:
+            checked = switch.get_attribute("checked")
+        except Exception:
+            return None
+        return {"true": True, "false": False}.get(str(checked).lower())
 
     def _wait_for_switch(self, page: BasePage, expected: bool, timeout: int) -> bool:
         return page.wait_for_condition(
@@ -342,12 +347,16 @@ class TestRememberPassword(StepMixin):
             assert page.try_click(AUTH_SUBMIT_BUTTON, timeout=10, catch_driver_errors=True), (
                 "Failed to submit the password"
             )
-            assert page.is_element_visible(AUTH_PASSWORD_ERROR, timeout=WRONG_PASSWORD_WINDOW), (
-                "No 'Password incorrect' after submitting a wrong password: the submit may not have run"
+            rejected = page.is_element_visible(AUTH_PASSWORD_ERROR, timeout=WRONG_PASSWORD_WINDOW)
+            assert page.find_element_safe(SYNC_CODE_POPUP, timeout=1) is None, (
+                "A wrong password was accepted: the sync code popup opened"
+            )
+            assert rejected, (
+                "No password error after submitting a wrong password: the submit may not have run"
             )
             broke = self._prompt_breaks_within(WRONG_PASSWORD_WINDOW)
             assert broke is None, (
-                f"A wrong password was accepted: {broke} within {WRONG_PASSWORD_WINDOW} s"
+                f"After the wrong password was rejected: {broke} within {WRONG_PASSWORD_WINDOW} s"
             )
 
         async with self.step(self.device, "The typed password gives the sync code"):
