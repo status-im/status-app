@@ -49,9 +49,9 @@ from support.timeouts import ONBOARDING_SCREEN_TRANSITION_TIMEOUT_SECONDS
 LAUNCH_TIMEOUT = 90
 # How long the post-login task may take to store or remove the key.
 STORE_TIMEOUT = 30
-# S3 is about a user who comes back later, not one who kills the app seconds after a change:
-# Messages stays open this long before Home, so the app has time to save it.
-LAST_SCREEN_SETTLE_SECONDS = 30
+# S3 is about a user who comes back later, not one who stops the app seconds after a change:
+# the last screen stays open this long before Home (a quick stop is a separate check).
+LAST_SCREEN_OPEN_SECONDS = 30
 
 STAY_LOGGED_IN_SWITCH = PasswordScreenLocators.STAY_LOGGED_IN_SWITCH
 LOGIN_PASSWORD_INPUT = WelcomeBackScreenLocators.PASSWORD_INPUT
@@ -170,6 +170,12 @@ class TestRememberPassword(StepMixin):
             section = self._active_section()
             assert section == "messaging", f"Messages not shown before the launch: '{section}'"
 
+    async def _go_to_wallet(self) -> None:
+        async with self.step(self.device, "Open Wallet"):
+            assert App(self.device.driver).click_wallet_button(), "Failed to open Wallet"
+            section = self._active_section()
+            assert section == "wallet", f"Wallet not shown before the launch: '{section}'"
+
     async def _cold_launch(self, label: str) -> None:
         """Leave the app as a user does (Home), then stop its process and start it again."""
         async with self.step(self.device, f"Cold launch: {label}"):
@@ -233,13 +239,15 @@ class TestRememberPassword(StepMixin):
     async def test_toggle_on_next_launch_opens_last_screen_without_password(self):
         await self._onboard(stay_logged_in=True)
         await self._wait_until_stored(True)
-        # Messages, not the default Wallet, so "the last screen" can be told apart.
-        await self._go_to_messages()
-        async with self.step(self.device, f"Messages stays open for {LAST_SCREEN_SETTLE_SECONDS} s"):
-            time.sleep(LAST_SCREEN_SETTLE_SECONDS)
-            section = self._active_section()
-            assert section == "messaging", f"Messages not shown before Home: '{section}'"
-        await self._cold_launch("toggle on, last screen Messages")
+        # Wallet, not Messages: a start with no saved section, or with Settings saved (the screen
+        # before this one), opens Messages, so only a restored last screen can show Wallet.
+        await self._go_to_wallet()
+        async with self.step(self.device, f"Wallet stays open for {LAST_SCREEN_OPEN_SECONDS} s"):
+            for _ in range(LAST_SCREEN_OPEN_SECONDS // 10):
+                time.sleep(10)
+                section = self._active_section()
+                assert section == "wallet", f"Wallet not shown before Home: '{section}'"
+        await self._cold_launch("toggle on, last screen Wallet")
 
         async with self.step(self.device, "The app opens without the password"):
             # The test types nothing: reaching the app proves no password was asked.
@@ -250,8 +258,8 @@ class TestRememberPassword(StepMixin):
 
         async with self.step(self.device, "The app opens on the last screen"):
             section = self._active_section()
-            assert section == "messaging", (
-                f"Launch did not open the last screen: Messages expected, '{section}' shown"
+            assert section == "wallet", (
+                f"Launch did not open the last screen: Wallet expected, '{section}' shown"
             )
 
     @pytest.mark.raw_devices
