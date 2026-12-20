@@ -60,15 +60,12 @@ SYNCING_MENU_ITEM = BaseLocators.tid("9-MenuItem")
 SETUP_SYNCING_BUTTON = BaseLocators.tid("setupSyncingStatusButton")
 AUTH_PASSWORD_INPUT = BaseLocators.object_name_contains("authenticationPasswordInput")
 AUTH_SUBMIT_BUTTON = BaseLocators.tid("keycardPopupBaseSubmitButton")
-# EnterPassword.qml's error line: "Password incorrect" once verifyPassword returned false
-# (a wrong password, or a backend error; the right-password step rules out the second).
-AUTH_PASSWORD_ERROR = BaseLocators.object_name_contains("authenticationPasswordError")
 # The "Sync a New Device" popup, in any state.
 SYNC_CODE_POPUP = BaseLocators.object_name_contains("SetupSyncingPopup")
 # The Copy button of its sync code, and the heading it shows instead when it fails to make a code.
 SYNC_CODE_VIEW = BaseLocators.object_name_contains("syncCodeCopyButton")
 SYNC_CODE_ERROR = BaseLocators.any_element_with_text("Failed to generate sync code")
-# How long to wait for the error line after a wrong password, and then how long
+# How long to wait for the rejection after a wrong password, and then how long
 # the prompt must stay open with no sync code.
 WRONG_PASSWORD_WINDOW = 10
 # How long the prompt must stay up, with no sync code, once it has appeared.
@@ -131,6 +128,18 @@ class TestRememberPassword(StepMixin):
         except Exception:
             return None
         return {"true": True, "false": False}.get(str(checked).lower())
+
+    @staticmethod
+    def _submit_enabled(page: BasePage) -> bool | None:
+        """The Authenticate button's enabled state from one lookup; None when it is not shown or cannot be read."""
+        button = page.find_element_safe(AUTH_SUBMIT_BUTTON, timeout=1)
+        if button is None:
+            return None
+        try:
+            enabled = button.get_attribute("enabled")
+        except Exception:
+            return None
+        return {"true": True, "false": False}.get(str(enabled).lower())
 
     def _wait_for_switch(self, page: BasePage, expected: bool, timeout: int) -> bool:
         return page.wait_for_condition(
@@ -347,13 +356,20 @@ class TestRememberPassword(StepMixin):
             assert page.try_click(AUTH_SUBMIT_BUTTON, timeout=10, catch_driver_errors=True), (
                 "Failed to submit the password"
             )
-            rejected = page.is_element_visible(AUTH_PASSWORD_ERROR, timeout=WRONG_PASSWORD_WINDOW)
+            # The "Password incorrect" line is not in the accessibility tree. With text in the field,
+            # Authenticate is disabled only while the popup marks the password wrong
+            # (EnterPassword.qml passwordValid), which a rejected submit sets.
+            rejected = page.wait_for_condition(
+                lambda: self._submit_enabled(page) is False,
+                timeout=WRONG_PASSWORD_WINDOW,
+                poll_interval=0.5,
+            )
             driver = self.device.driver
             prompt_open = bool(driver.find_elements(*AUTH_PASSWORD_INPUT))
             sync_popup = bool(driver.find_elements(*SYNC_CODE_POPUP))
             assert rejected and prompt_open and not sync_popup, (
                 "Wrong-password submit not shown as rejected: "
-                f"error line {rejected}, prompt open {prompt_open}, sync code popup {sync_popup}"
+                f"Authenticate disabled {rejected}, prompt open {prompt_open}, sync code popup {sync_popup}"
             )
             broke = self._prompt_breaks_within(WRONG_PASSWORD_WINDOW)
             assert broke is None, (
