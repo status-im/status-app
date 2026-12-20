@@ -348,11 +348,12 @@ class TestRememberPassword(StepMixin):
                 "Failed to submit the password"
             )
             rejected = page.is_element_visible(AUTH_PASSWORD_ERROR, timeout=WRONG_PASSWORD_WINDOW)
-            assert page.find_element_safe(SYNC_CODE_POPUP, timeout=1) is None, (
-                "A wrong password was accepted: the sync code popup opened"
-            )
-            assert rejected, (
-                "No password error after submitting a wrong password: the submit may not have run"
+            driver = self.device.driver
+            prompt_open = bool(driver.find_elements(*AUTH_PASSWORD_INPUT))
+            sync_popup = bool(driver.find_elements(*SYNC_CODE_POPUP))
+            assert rejected and prompt_open and not sync_popup, (
+                "Wrong-password submit not shown as rejected: "
+                f"error line {rejected}, prompt open {prompt_open}, sync code popup {sync_popup}"
             )
             broke = self._prompt_breaks_within(WRONG_PASSWORD_WINDOW)
             assert broke is None, (
