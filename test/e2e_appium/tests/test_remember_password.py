@@ -49,6 +49,9 @@ from support.timeouts import ONBOARDING_SCREEN_TRANSITION_TIMEOUT_SECONDS
 LAUNCH_TIMEOUT = 90
 # How long the post-login task may take to store or remove the key.
 STORE_TIMEOUT = 30
+# S3 is about a user who comes back later, not one who kills the app seconds after a change:
+# Messages stays open this long before Home, so the app has time to save it.
+LAST_SCREEN_SETTLE_SECONDS = 30
 
 STAY_LOGGED_IN_SWITCH = PasswordScreenLocators.STAY_LOGGED_IN_SWITCH
 LOGIN_PASSWORD_INPUT = WelcomeBackScreenLocators.PASSWORD_INPUT
@@ -232,6 +235,10 @@ class TestRememberPassword(StepMixin):
         await self._wait_until_stored(True)
         # Messages, not the default Wallet, so "the last screen" can be told apart.
         await self._go_to_messages()
+        async with self.step(self.device, f"Messages stays open for {LAST_SCREEN_SETTLE_SECONDS} s"):
+            time.sleep(LAST_SCREEN_SETTLE_SECONDS)
+            section = self._active_section()
+            assert section == "messaging", f"Messages not shown before Home: '{section}'"
         await self._cold_launch("toggle on, last screen Messages")
 
         async with self.step(self.device, "The app opens without the password"):
