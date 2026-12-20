@@ -40,6 +40,7 @@ from pages.onboarding.push_notifications_page import PushNotificationsPage
 from pages.onboarding.welcome_back_page import WelcomeBackPage
 from pages.settings.password_change_page import PasswordChangePage
 from pages.settings.settings_page import SettingsPage
+from support.element_state_checker import ElementStateChecker
 from support.generators import generate_seed_phrase
 from support.multi_device_helpers import StepMixin
 from support.platform import target_platform
@@ -60,16 +61,16 @@ SYNCING_MENU_ITEM = BaseLocators.tid("9-MenuItem")
 SETUP_SYNCING_BUTTON = BaseLocators.tid("setupSyncingStatusButton")
 AUTH_PASSWORD_INPUT = BaseLocators.object_name_contains("authenticationPasswordInput")
 AUTH_SUBMIT_BUTTON = BaseLocators.tid("keycardPopupBaseSubmitButton")
-# EnterPassword.qml: shows "Password incorrect" once the backend has checked a wrong password.
-AUTH_PASSWORD_ERROR = BaseLocators.any_element_with_text("Password incorrect")
+# EnterPassword.qml's error line: "Password incorrect" once verifyPassword returned false
+# (a wrong password, or a backend error; the right-password step rules out the second).
+AUTH_PASSWORD_ERROR = BaseLocators.object_name_contains("authenticationPasswordError")
 # The "Sync a New Device" popup, in any state.
 SYNC_CODE_POPUP = BaseLocators.object_name_contains("SetupSyncingPopup")
 # The Copy button of its sync code, and the heading it shows instead when it fails to make a code.
 SYNC_CODE_VIEW = BaseLocators.object_name_contains("syncCodeCopyButton")
 SYNC_CODE_ERROR = BaseLocators.any_element_with_text("Failed to generate sync code")
-# How long a rejected password must keep the prompt open with no sync code. The
-# "Password incorrect" text is not in the accessibility tree, so the test reads
-# the outcome instead: the prompt stays and the sync code does not come.
+# How long to wait for the error line after a wrong password, and then how long
+# the prompt must stay open with no sync code.
 WRONG_PASSWORD_WINDOW = 10
 # How long the prompt must stay up, with no sync code, once it has appeared.
 PROMPT_HOLD_WINDOW = 5
@@ -120,10 +121,15 @@ class TestRememberPassword(StepMixin):
         assert password_settings, "Settings > Password not shown"
         return password_settings
 
+    @staticmethod
+    def _switch_state(page: BasePage) -> bool | None:
+        """The switch's checked state from one lookup, or None when it is not shown."""
+        switch = page.find_element_safe(STAY_LOGGED_IN_SWITCH, timeout=1)
+        return None if switch is None else ElementStateChecker.is_checked(switch)
+
     def _wait_for_switch(self, page: BasePage, expected: bool, timeout: int) -> bool:
         return page.wait_for_condition(
-            lambda: page.find_element_safe(STAY_LOGGED_IN_SWITCH, timeout=1) is not None
-            and page._is_element_checked(STAY_LOGGED_IN_SWITCH) == expected,
+            lambda: self._switch_state(page) is expected,
             timeout=timeout,
             poll_interval=0.5,
         )
