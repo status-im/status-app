@@ -22,6 +22,7 @@ started again. Each test creates its own profile on a clean app: a BrowserStack
 session starts on a fresh install; elsewhere the test clears the app's data.
 """
 
+import math
 import os
 import time
 
@@ -52,6 +53,10 @@ STORE_TIMEOUT = 30
 # S3 is about a user who comes back later, not one who stops the app seconds after a change:
 # the last screen stays open this long before Home (a quick stop is a separate check).
 LAST_SCREEN_OPEN_SECONDS = 30
+# The section is read this often while it stays open.
+NAV_READ_INTERVAL_SECONDS = 10
+# A key the app ignores. It counts as user activity, so the screen does not go off during the wait.
+KEYCODE_SHIFT_LEFT = 59
 
 STAY_LOGGED_IN_SWITCH = PasswordScreenLocators.STAY_LOGGED_IN_SWITCH
 LOGIN_PASSWORD_INPUT = WelcomeBackScreenLocators.PASSWORD_INPUT
@@ -243,8 +248,9 @@ class TestRememberPassword(StepMixin):
         # before this one), opens Messages, so only a restored last screen can show Wallet.
         await self._go_to_wallet()
         async with self.step(self.device, f"Wallet stays open for {LAST_SCREEN_OPEN_SECONDS} s"):
-            for _ in range(LAST_SCREEN_OPEN_SECONDS // 10):
-                time.sleep(10)
+            for _ in range(math.ceil(LAST_SCREEN_OPEN_SECONDS / NAV_READ_INTERVAL_SECONDS)):
+                time.sleep(NAV_READ_INTERVAL_SECONDS)
+                self.device.driver.press_keycode(KEYCODE_SHIFT_LEFT)
                 section = self._active_section()
                 assert section == "wallet", f"Wallet not shown before Home: '{section}'"
         await self._cold_launch("toggle on, last screen Wallet")
