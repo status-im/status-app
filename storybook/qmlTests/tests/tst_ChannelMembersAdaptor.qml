@@ -29,6 +29,7 @@ Item {
         property var channels: ({})
 
         signal channelMembersChanged(string chatId)
+        signal ownerChanged()
 
         function isGatedChannel(chatId) {
             return chatId in channels
@@ -82,6 +83,19 @@ Item {
             compare(keys(adaptor.model), [root.alice])
 
             roster.channelMembersChanged(root.gatedId)
+            compare(keys(adaptor.model), [root.alice, root.carol])
+        }
+
+        function test_ownerChangedRefreshesGatedChannel() {
+            roster.channels = ({ [root.gatedId]: [root.alice, root.bob] })
+            const adaptor = createTemporaryObject(adaptorComponent, root, { chatId: root.gatedId })
+            compare(keys(adaptor.model), [root.alice, root.bob])
+
+            // Alice stays in the channel. The implicit owner entry changes from Bob to Carol.
+            roster.channels = ({ [root.gatedId]: [root.alice, root.carol] })
+            compare(keys(adaptor.model), [root.alice, root.bob])
+
+            roster.ownerChanged()
             compare(keys(adaptor.model), [root.alice, root.carol])
         }
 
