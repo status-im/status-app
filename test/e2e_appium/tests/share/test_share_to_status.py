@@ -144,9 +144,11 @@ class TestShareToStatus(PeerChatBase):
         user, who allows notifications, shares to a 1:1 and a group, and a
         message from the peer arrives as a notification while Status is in
         the background."""
-        self.driver.execute_script("mobile: changePermissions", {
-            "permissions": [POST_NOTIFICATIONS], "appPackage": self.package, "action": "grant",
-        })
+        # Before API 33 notifications need no runtime grant, and the permission does not exist.
+        if int(package_queries.sdk_level(self.driver)) >= 33:
+            self.driver.execute_script("mobile: changePermissions", {
+                "permissions": [POST_NOTIFICATIONS], "appPackage": self.package, "action": "grant",
+            })
         text = _unique("recent")
         page = self.open_picker_with_text(text)
         await self.send_to(page, self.dm_chat_id, group_id)
