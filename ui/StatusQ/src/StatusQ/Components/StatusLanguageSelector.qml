@@ -71,15 +71,19 @@ Button {
                         roleName: "nativeName"
                         searchPhrase: searchField.text
                     }
+                    SearchFilter {
+                        roleName: "sortName"
+                        searchPhrase: searchField.text
+                    }
                 }
             ]
             sorters: StringSorter {
-                roleName: "nativeName"
+                roleName: "sortName"
             }
         }
 
         function beautifyIsoCode(code) {
-            return code.replace('_', '-').toUpperCase()
+            return code.replace(/_/g, '-').toUpperCase()
         }
 
         function beautifyIsoCodes(codes) {
@@ -178,8 +182,7 @@ Button {
                             StatusBaseText {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Qt.AlignLeft // force LTR
-                                text: model.nativeName
-                                font.capitalization: Font.Capitalize
+                                text: model.nativeName.charAt(0).toUpperCase() + model.nativeName.slice(1)
                                 font.pixelSize: root.font.pixelSize
                                 font.weight: root.font.weight
                             }

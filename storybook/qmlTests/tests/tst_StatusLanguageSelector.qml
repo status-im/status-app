@@ -80,6 +80,34 @@ Item {
             }
         }
 
+        function test_serbianScripts_areDistinguishable() {
+            controlUnderTest.languageCodes = ["en", "sr", "sr_Latn"]
+            mouseClick(controlUnderTest)
+            const dd = findChild(controlUnderTest, "statusLanguageSelectorDropdown")
+            tryCompare(dd, "opened", true)
+            const listView = findChild(dd.contentItem, "statusLanguageSelectorListView")
+            tryCompare(listView, "count", 3)
+            waitForItemPolished(listView)
+
+            verify(!!findChildByText(findChild(listView, "itemDelegate_sr"), "Српски (ћирилица)"))
+            const latin = findChild(listView, "itemDelegate_sr_Latn")
+            verify(!!findChildByText(latin, "Srpski (latinica)"))
+
+            mouseClick(latin)
+            compare(languageSpy.signalArguments[0][0], "sr_Latn")
+        }
+
+        function findChildByText(item, text) {
+            if (item.text === text)
+                return item
+            for (const child of item.children) {
+                const found = findChildByText(child, text)
+                if (found)
+                    return found
+            }
+            return null
+        }
+
         function test_multipleSelection_togglesLanguagesWithoutClosing() {
             controlUnderTest.selectMultiple = true
             mouseClick(controlUnderTest)

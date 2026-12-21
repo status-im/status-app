@@ -3,7 +3,7 @@
 #include <QAbstractListModel>
 
 struct LanguageData {
-    QString code, fullIsoCode, name, nativeName;
+    QString code, fullIsoCode, name, nativeName, sortName;
 };
 
 class LanguageModel : public QAbstractListModel
@@ -18,6 +18,7 @@ public:
         FullIsoCode,
         NameRole,
         NativeNameRole,
+        SortNameRole,
     };
     Q_ENUM(LanguageDataRoles)
 
