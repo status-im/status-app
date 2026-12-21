@@ -22,6 +22,7 @@ QHash<int, QByteArray> LanguageModel::roleNames() const
         {CodeRole, "code"_ba},
         {NameRole, "name"_ba},
         {NativeNameRole, "nativeName"_ba},
+        {SortNameRole, "sortName"_ba},
         {FullIsoCode, "fullIsoCode"_ba},
     };
 
@@ -46,6 +47,8 @@ QVariant LanguageModel::data(const QModelIndex& index, int role) const
         return language.name;
     case NativeNameRole:
         return language.nativeName;
+    case SortNameRole:
+        return language.sortName;
     }
     return {};
 }
@@ -88,8 +91,18 @@ void LanguageModel::rebuildModel()
             data.nativeName = u"português brasileiro"_s;
         else if (data.code == "es"_L1) // make the "español de España" country neutral
             data.nativeName = u"español"_s;
-        else
+        else if (loc.language() == QLocale::Serbian) {
+            if (loc.script() == QLocale::LatinScript) {
+                data.nativeName = u"srpski (latinica)"_s;
+            } else {
+                data.nativeName = u"српски (ћирилица)"_s;
+                data.sortName = u"srpski (ćirilica)"_s; // sort and search it by its Latin spelling
+            }
+        } else
             data.nativeName = loc.nativeLanguageName(); // native language name, e.g. "français" for "fr" or "français canadien" for "fr_CA"
+
+        if (data.sortName.isEmpty())
+            data.sortName = data.nativeName;
 
         m_data.append(data);
     }
