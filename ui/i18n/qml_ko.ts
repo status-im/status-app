@@ -19906,14 +19906,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>채팅 키 복사</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>프로필 링크 복사</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>설정</translation>
     </message>
@@ -19930,6 +19922,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19938,16 +19938,16 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>항상 온라인</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>비활성</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>자동으로 상태 설정</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>연락처 초대</translation>
     </message>
 </context>
 <context>

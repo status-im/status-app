@@ -60,8 +60,8 @@ SplitView {
             usesDefaultName: true//false
             bio: ModelsData.descriptions.mediumLoremIpsum
             currentUserStatus: d.currentUserStatus
+            linkToProfile: Constants.userLinkPrefix + compressedPubKey
             onViewProfileRequested: logs.logEvent("onViewProfileRequested")
-            onCopyLinkRequested: logs.logEvent("onCopyLinkRequested")
             onShareOwnProfileRequested: logs.logEvent("onShareOwnProfileRequested")
             onSettingsRequested: logs.logEvent("onSettingsRequested")
             onSetCurrentUserStatusRequested: function(status) {

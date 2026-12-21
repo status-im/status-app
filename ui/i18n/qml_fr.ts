@@ -19991,14 +19991,6 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Copier la clé de chat</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Copier le lien vers le profil</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
@@ -20015,6 +20007,14 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20023,16 +20023,16 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
         <translation>Toujours en ligne</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Inactif</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Définir automatiquement le statut</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Inviter des contacts</translation>
     </message>
 </context>
 <context>

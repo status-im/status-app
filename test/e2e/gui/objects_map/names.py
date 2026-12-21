@@ -160,16 +160,16 @@ contactRequest_Send_Button = {"container": statusDesktop_mainWindow_overlay,
 onlineIdentifier = {"container": statusDesktop_mainWindow_overlay, "objectName": "UserStatusContextMenu",
                     "type": "PopupItem", "visible": True}
 userContextmenu_AlwaysActiveButton = {"container": statusDesktop_mainWindow_overlay,
-                                      "objectName": "userStatusMenuAlwaysOnlineAction", "type": "StatusMenuItem",
+                                      "objectName": "userStatusMenuAlwaysOnlineAction", "type": "StatusFlatButton",
                                       "visible": True}
 userContextmenu_InActiveButton = {"container": statusDesktop_mainWindow_overlay,
-                                  "objectName": "userStatusMenuInactiveAction", "type": "StatusMenuItem",
+                                  "objectName": "userStatusMenuInactiveAction", "type": "StatusFlatButton",
                                   "visible": True}
 userContextmenu_AutomaticButton = {"container": statusDesktop_mainWindow_overlay,
-                                   "objectName": "userStatusMenuAutomaticAction", "type": "StatusMenuItem",
+                                   "objectName": "userStatusMenuAutomaticAction", "type": "StatusFlatButton",
                                    "visible": True}
 userContextMenu_ViewMyProfileAction = {"container": statusDesktop_mainWindow_overlay,
-                                       "objectName": "userStatusViewMyProfileAction", "type": "StatusMenuItem",
+                                       "objectName": "userStatusViewMyProfileAction", "type": "StatusButton",
                                        "visible": True}
 userContextMenu_CopyLinkToProfile = {"container": statusDesktop_mainWindow_overlay,
                                      "objectName": "userStatusCopyLinkAction", "type": "StatusMenuItem",
@@ -184,7 +184,7 @@ userContextMenu_CreateOrLoginAction = {"container": statusDesktop_mainWindow_ove
                                        "objectName": "userStatusCreateOrLoginAction", "type": "StatusMenuItem",
                                        "visible": True}
 userContextMenu_SignOutAction = {"container": statusDesktop_mainWindow_overlay,
-                                 "objectName": "userStatusSignOutAction", "type": "StatusMenuItem",
+                                 "objectName": "userStatusSignOutAction", "type": "StatusButton",
                                  "visible": True}
 userStatusDisplayName = {"container": onlineIdentifier, "objectName": "userStatusDisplayName",
                          "type": "StatusBaseText", "visible": True}

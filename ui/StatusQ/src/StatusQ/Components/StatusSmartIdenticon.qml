@@ -15,6 +15,7 @@ Loader {
 
     // Badge color properties must be set if badge.visible = true
     property alias badge: statusBadge
+    property alias badgeIcon: statusBadgeIcon
 
     property alias bridgeBadge: bridgeBadge
 
@@ -138,6 +139,15 @@ Loader {
         height: 15
         width: 15
         z: root.dZ
+
+        StatusIcon {
+            id: statusBadgeIcon
+            anchors.centerIn: parent
+            visible: !!icon
+            width: parent.width/2
+            height: parent.height/2
+            color: StatusColors.white
+        }
     }
 
     StatusRoundedImage {
