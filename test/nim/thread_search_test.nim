@@ -20,6 +20,7 @@ import app_service/service/chat/dto/chat
 import app_service/service/community/service as community_service
 import app_service/service/community/dto/community
 import app_service/service/contacts/service as contact_service
+import app_service/service/contacts/dto/[contacts, contact_details]
 
 import app/global/feature_flags
 import app/global/global_singleton
@@ -41,6 +42,7 @@ privateAccess(view.View)
 privateAccess(result_model.Model)
 privateAccess(message_service.Service)
 privateAccess(chat_service.Service)
+privateAccess(contact_service.Service)
 privateAccess(community_service.Service)
 privateAccess(LocalAccountSettings)
 
@@ -191,6 +193,30 @@ suite "thread content search":
     for item in module.view.searchResultModel().resultList:
       texts.incl(result_item.content(item))
     check texts == ["plain hello", "please add me", "from discord", "from the bridge", "photo caption"].toHashSet
+
+  test "a received message uses the local one-to-one chat for its label":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    const peerId = "peer"
+    const recipientId = "recipient"
+    contacts.contacts[peerId] = ContactDetails(dto: ContactsDto(id: peerId, displayName: "Alice"))
+    contacts.contacts[recipientId] = ContactDetails(dto: ContactsDto(id: recipientId, displayName: "Bob"))
+    chats.chats[peerId] = ChatDto(id: peerId, chatType: ChatType.OneToOne)
+    chats.chats[recipientId] = ChatDto(id: recipientId, chatType: ChatType.OneToOne)
+    let module = search_module.newModule(nil, events, contacts, chats, communities, service)
+    defer: module.delete()
+
+    module.onSearchMessagesDone(@[
+      MessageDto(id: "reply", chatId: recipientId, localChatId: peerId, `from`: peerId,
+        contentType: ContentType.Message, text: "received reply")
+    ])
+
+    let rows = module.view.searchResultModel().resultList
+    require rows.len == 1
+    check rows[0].badgePrimaryText() == "Alice"
 
   test "global search keeps the active parent and thread without scanning other chats":
     if THREADS_ENABLED:
