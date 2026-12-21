@@ -84,14 +84,26 @@ Loader {
         // Asked for before then
         property string profileToShare
 
+        property bool inviteToStatusHeld: false
+
         // Later, when the loaded popups have the stores too
-        onCanShareProfileChanged: Qt.callLater(() => d.shareProfile(d.profileToShare))
+        onCanShareProfileChanged: Qt.callLater(() => {
+            d.shareProfile(d.profileToShare)
+            if (d.inviteToStatusHeld)
+                d.inviteToStatus()
+        })
 
         function flushPending() {
             const calls = pending
             pending = []
             for (let i = 0; i < calls.length; ++i)
                 calls[i]()
+        }
+
+        function inviteToStatus() {
+            d.inviteToStatusHeld = !d.canShareProfile
+            if (d.canShareProfile)
+                root.invoke(() => root.item.openInviteToStatusPopup())
         }
 
         function shareProfile(publicKey) {
@@ -179,6 +191,9 @@ Loader {
 
     // Direct entry points used by AppMain.qml. Other popup paths route via Global signals
     // (declared in the Connections block below).
+    function openInviteToStatusPopup() {
+        d.inviteToStatus()
+    }
     function openProfilePopup(publicKey, parentPopup, cb) {
         invoke(() => root.item.openProfilePopup(publicKey, parentPopup, cb))
     }

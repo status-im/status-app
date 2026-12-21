@@ -27,21 +27,26 @@ StatusDialog {
     required property string displayName
     required property bool usesDefaultName
     required property string largeImage
+    // Nothing but the code and the close button; fills the screen of a phone
+    property bool qrCodeOnly: false
 
-    readonly property bool landscape: parent && parent.width >= parent.height
+    readonly property bool landscape: !qrCodeOnly && parent && parent.width >= parent.height
     readonly property int preferredPortraitWidth: 500
 
-    title: isCurrentUser ? qsTr("Share profile to invite contacts") : qsTr("%1's profile").arg(displayName)
+    title: qrCodeOnly ? "" : isCurrentUser ? qsTr("Share profile to invite contacts") : qsTr("%1's profile").arg(displayName)
 
+    header.visible: true
+    showHeaderDivider: !qrCodeOnly
     footer: null
 
     width: landscape
            ? Math.max(0, Math.min(680, parent.width - 2 * (Theme.padding
                                       + Math.max(parent.SafeArea.margins.left, parent.SafeArea.margins.right))))
-           : preferredPortraitWidth
+           : qrCodeOnly ? 360 : preferredPortraitWidth
+    fullScreenSheet: qrCodeOnly
 
-    topPadding: Theme.padding
-    bottomPadding: landscape ? Theme.padding : Theme.xlPadding
+    topPadding: qrCodeOnly ? 0 : Theme.padding
+    bottomPadding: qrCodeOnly ? Theme.defaultHalfPadding : landscape ? Theme.padding : Theme.xlPadding
     horizontalPadding: 0
 
     StatusScrollView {
@@ -62,13 +67,14 @@ StatusDialog {
         GridLayout {
             id: layout
 
-            readonly property real preferredPortraitMargin: scrollView.padding + 40
+            readonly property real preferredPortraitMargin: scrollView.padding + (root.qrCodeOnly ? 0 : 40)
             readonly property real portraitSideMargin: Math.max(Theme.halfPadding,
                 Math.min(preferredPortraitMargin, Math.floor((scrollView.availableWidth - emojiHashInput.implicitWidth) / 2)))
-            readonly property real stackedDetailsHeight: details.implicitHeight + rowSpacing
+            readonly property real stackedDetailsHeight: root.qrCodeOnly ? 0 : details.implicitHeight + rowSpacing
             readonly property real preferredQrSize: Math.max(0, root.landscape
                 ? Math.min(224, (width - columnSpacing) * 0.4, width - columnSpacing - emojiHashInput.implicitWidth)
-                : Math.min(scrollView.availableWidth, root.preferredPortraitWidth) - 2 * preferredPortraitMargin)
+                : (root.qrCodeOnly ? scrollView.availableWidth : Math.min(scrollView.availableWidth, root.preferredPortraitWidth))
+                  - 2 * preferredPortraitMargin)
             readonly property int qrSize: Math.floor(Math.max(0, Math.min(preferredQrSize,
                 scrollView.availableHeight - (root.landscape ? 0 : stackedDetailsHeight))))
 
@@ -76,6 +82,7 @@ StatusDialog {
             anchors.leftMargin: root.landscape ? 0 : portraitSideMargin
             anchors.right: parent.right
             anchors.rightMargin: anchors.leftMargin
+            height: root.qrCodeOnly && root.bottomSheet ? Math.max(implicitHeight, scrollView.availableHeight) : implicitHeight
             columns: root.landscape ? 2 : 1
             columnSpacing: Theme.padding
             rowSpacing: Theme.halfPadding
@@ -96,6 +103,7 @@ StatusDialog {
                     source: root.qrCode
 
                     StatusUserImage {
+                        objectName: "profileQRCodeUserImage"
                         anchors.centerIn: parent
 
                         name: root.displayName
@@ -104,7 +112,8 @@ StatusDialog {
                         userColor: Utils.colorForColorId(Theme.palette, root.colorId)
 
                         interactive: false
-                        imageWidth: root.landscape ? Math.round(parent.width * 0.2) : 78
+                        imageWidth: root.qrCodeOnly ? Math.round(parent.width * 0.34)
+                                                    : root.landscape ? Math.round(parent.width * 0.2) : 78
                         imageHeight: imageWidth
                     }
 
@@ -126,6 +135,7 @@ StatusDialog {
                 id: details
 
                 Layout.fillWidth: true
+                visible: !root.qrCodeOnly
                 spacing: Theme.halfPadding
 
                 StatusBaseText {

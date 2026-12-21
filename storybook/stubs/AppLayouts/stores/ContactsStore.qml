@@ -2,6 +2,7 @@ import QtQuick
 
 QtObject {
     property string myPublicKey: "0xdeadbeef"
+    property string myCompressedPublicKey: "zQ3shwQPhRuDJSjVGVBnTjCdgXy5i9WQaeVPdGJD6yTarJQSj"
 
     function getContactPublicKeyByAddress(address) {
         return ""

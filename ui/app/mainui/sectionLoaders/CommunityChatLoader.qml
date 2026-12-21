@@ -86,6 +86,7 @@ StatusSectionLoader {
 
     signal openAppSearchRequested(string chatId, string threadId)
     signal supportBotChatRequested()
+    signal inviteToStatusRequested()
 
     LoggingCategory {
         id: dropLog
@@ -547,6 +548,9 @@ StatusSectionLoader {
         }
         function onSupportBotChatRequested() {
             root.supportBotChatRequested()
+        }
+        function onInviteToStatusRequested() {
+            root.inviteToStatusRequested()
         }
     }
 }

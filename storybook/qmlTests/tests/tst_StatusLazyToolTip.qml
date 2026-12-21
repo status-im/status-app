@@ -92,6 +92,7 @@ Item {
                 orientation: StatusToolTip.Orientation.Bottom
                 maxWidth: 220
                 delay: 0
+                timeout: 6000
                 y: 55
             }
         }
@@ -272,6 +273,7 @@ Item {
 
             compare(tip.maxWidth, reference.maxWidth, "maxWidth default must be StatusToolTip's")
             compare(tip.delay, reference.delay)
+            compare(tip.timeout, reference.timeout)
             compare(tip.orientation, reference.orientation)
             compare(tip.y, reference.y, "an unset y must keep StatusToolTip's own placement")
         }
@@ -286,6 +288,7 @@ Item {
             verify(!!tip)
             compare(tip.maxWidth, 220)
             compare(tip.delay, 0)
+            compare(tip.timeout, 6000)
             compare(tip.orientation, StatusToolTip.Orientation.Bottom)
             compare(tip.y, 55, "an owner-set y must position the popup")
         }
