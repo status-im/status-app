@@ -5941,6 +5941,18 @@ Envía una solicitud de contacto a la persona con la que quieres chatear, podrá
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">Limpiar</translation>
+    </message>
+    <message>
         <source>Android stops Status opening all of them at once.</source>
         <translation type="unfinished"></translation>
     </message>
