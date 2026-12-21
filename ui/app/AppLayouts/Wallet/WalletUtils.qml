@@ -414,4 +414,13 @@ QtObject {
             return ""
         return changePct24hour < 0 ? "▼" : "▲"
     }
+
+    // Token named by a transaction event: a group key, or the key of the token on one chain.
+    function tokenForTransactionToast(tokenGroupsModel, key, getTokenByKey) {
+        const group = StatusQUtils.ModelUtils.getByKey(tokenGroupsModel, "key", key)
+        if (!!group)
+            return group
+        const token = getTokenByKey(key)
+        return token?.lookupState === Constants.TokenLookupState.Resolved ? token : null
+    }
 }
