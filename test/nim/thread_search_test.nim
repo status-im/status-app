@@ -292,6 +292,37 @@ suite "thread content search":
     check controller.searchLocation() == ""
     check controller.searchSubLocation() == ""
 
+  test "a whole-chat search result carries the reply and its thread to navigation":
+    if not THREADS_ENABLED:
+      skip()
+    else:
+      let events = createEventEmitter()
+      let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+      let contacts = contact_service.newService(events, nil, nil, nil)
+      let chats = chat_service.newService(events, nil, contacts)
+      let communities = community_service.newService(events, nil, chats, nil, service)
+      let module = search_module.newModule(nil, events, contacts, chats, communities, service)
+      defer: module.delete()
+      chats.chats["peer"] = ChatDto(id: "peer", chatType: ChatType.OneToOne)
+      service.onAsyncLoadChatThreadsForChats($(%* {
+        "chatIds": ["peer"],
+        "threads": [{"chatId": "peer", "threadId": "thread", "parentMessageId": "root", "name": "Planning"}]
+      }))
+      module.controller.setSearchLocation("", "peer")
+      module.onSearchMessagesDone(@[
+        MessageDto(id: "reply", chatId: "recipient", localChatId: "peer", threadId: "thread",
+          `from`: "peer", contentType: ContentType.Message, text: "received reply")
+      ])
+      var target: ActiveSectionChatArgs
+      events.on(SIGNAL_MAKE_SECTION_CHAT_ACTIVE) do(e: Args):
+        target = ActiveSectionChatArgs(e)
+      module.resultItemClicked("reply")
+      require not target.isNil
+      check target.chatId == "peer"
+      check target.threadId == "thread"
+      check target.messageId == "reply"
+      check target.preferOpenThreadPanel
+
   test "clearing results preserves the clicked result's thread destination":
     let events = createEventEmitter()
     let module = search_module.newModule(nil, events, nil, nil, nil, nil)

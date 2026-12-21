@@ -18,6 +18,7 @@ Item {
     property string chatTitle: "general"
     property string threadTitle: "Threads MVP"
     property bool noActiveChat: false
+    property bool searchWasOpenOnResultClick: false
 
     ListModel { id: locations }
     ListModel { id: results }
@@ -46,6 +47,7 @@ Item {
         }
         isChatKeyFn: () => false
         openProfilePopupFn: () => {}
+        onResultItemClicked: root.searchWasOpenOnResultClick = opened
     }
 
     ListModel {
@@ -118,6 +120,7 @@ Item {
             root.lastScope = []
             root.requestedScope = []
             search.threadsEnabled = true
+            root.searchWasOpenOnResultClick = false
             resultSpy.clear()
             searchSpy.clear()
             menuSpy.clear()
@@ -403,6 +406,8 @@ Item {
             popup().resultItemClicked("message")
             compare(resultSpy.count, 1)
             compare(resultSpy.signalArguments[0][0], "message")
+            verify(root.searchWasOpenOnResultClick)
+            tryCompare(search, "opened", false)
         }
     }
 }
