@@ -34,6 +34,14 @@ StatusMenu {
                                                     && !root.store.selectedOrigin.migratedToColdWallet
     }
 
+    // A new address list, for another origin or path, starts on the first page.
+    Connections {
+        target: root.store.derivedAddressModel
+        function onModelReset() {
+            pageIndicator.currentIndex = 0
+        }
+    }
+
     SortFilterProxyModel {
         id: proxyModel
         sourceModel: root.store.derivedAddressModel
@@ -215,6 +223,7 @@ StatusMenu {
             }
 
             StatusPageIndicator {
+                id: pageIndicator
                 objectName: "AddAccountPopup-GeneratedAddressesListPageIndicatior"
                 anchors.top: parent.top
                 anchors.topMargin: (Constants.addAccountPopup.itemHeight - height) * 0.5
