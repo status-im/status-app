@@ -1756,6 +1756,7 @@ Item {
             locationMenuModel: Qt.binding(() => appMain.appSearchStore.locationMenuModel),
             resultModel: Qt.binding(() => appMain.appSearchStore.resultModel),
             searchInProgress: Qt.binding(() => appMain.appSearchStore.searchInProgress),
+            searchFailed: Qt.binding(() => appMain.appSearchStore.searchFailed),
             setSearchLocationFn: function(location, subLocation, threadId) {
                 appMain.appSearchStore.setSearchLocation(location, subLocation, threadId)
             },

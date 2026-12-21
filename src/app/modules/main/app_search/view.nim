@@ -99,9 +99,9 @@ QtObject:
   proc resultItemClicked*(self: View, itemId: string) {.slot.} =
     self.delegate.resultItemClicked(itemId)
 
-  proc appSearchCompleted(self: View) {.signal.}
-  proc emitAppSearchCompletedSignal*(self: View) =
-    self.appSearchCompleted()
+  proc appSearchCompleted(self: View, failed: bool) {.signal.}
+  proc emitAppSearchCompletedSignal*(self: View, failed = false) =
+    self.appSearchCompleted(failed)
 
   proc chatSearchModel*(self: View): chat_search_model.Model =
     return self.chatSearchModel

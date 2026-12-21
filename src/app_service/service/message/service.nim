@@ -103,6 +103,7 @@ type
 
   SearchMessagesArgs* = ref object of MessagesArgs
     requestId*: string
+    failed*: bool
 
   MessagesLoadedArgs* = ref object of Args
     chatId*: string
@@ -1922,8 +1923,13 @@ QtObject:
         raise newException(CatchableError, "search messages response is not an json object")
 
       discard responseObj.getProp("requestId", requestId)
-      let errorString = responseObj{"error"}.getStr()
-      if errorString != "":
+      let rpcError = responseObj{"error"}
+      let errorString =
+        if not rpcError.isNil and rpcError.kind == JObject:
+          rpcError{"message"}.getStr("Search RPC failed")
+        else:
+          rpcError.getStr()
+      if errorString.len > 0:
         raise newException(CatchableError, errorString)
 
       discard responseObj.getProp("chatId", chatId)
@@ -1946,7 +1952,7 @@ QtObject:
       self.events.emit(SIGNAL_SEARCH_MESSAGES_LOADED, data)
     except Exception as e:
       error "error: ", procName="onAsyncSearchMessages", errDescription = e.msg
-      self.events.emit(SIGNAL_SEARCH_MESSAGES_LOADED, SearchMessagesArgs(chatId: chatId, requestId: requestId))
+      self.events.emit(SIGNAL_SEARCH_MESSAGES_LOADED, SearchMessagesArgs(chatId: chatId, requestId: requestId, failed: true))
 
   proc asyncSearchMessages*(self: Service, chatId: string, searchTerm: string, caseSensitive: bool) =
     ## Asynchronous search for messages which contain the searchTerm and belong to the chat with chatId.

@@ -48,9 +48,11 @@ privateAccess(LocalAccountSettings)
 
 type SearchDelegate = ref object of search_interface.AccessInterface
   completions: seq[seq[MessageDto]]
+  failures: seq[bool]
 
-method onSearchMessagesDone(self: SearchDelegate, messages: seq[MessageDto]) =
+method onSearchMessagesDone(self: SearchDelegate, messages: seq[MessageDto], failed = false) =
   self.completions.add(messages)
+  self.failures.add(failed)
 
 type SwitcherDelegate = ref object of main_interface.AccessInterface
 
@@ -255,6 +257,29 @@ suite "thread content search":
       check module.getSearchLocationObject().parseJson["thread"].getStr == ""
     else:
       skip()
+
+  test "only current search failures reach the view and a later success clears the error":
+    let events = createEventEmitter()
+    let delegate = SearchDelegate()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let controller = search_controller.newController(delegate, events, nil, nil, nil, service)
+    controller.init()
+    controller.searchRequestId = "current"
+    for requestId in ["old", "current"]:
+      service.onAsyncSearchMessages($(%* {
+        "requestId": requestId,
+        "messages": nil,
+        "error": {"code": -32000, "message": "Chat not found"}
+      }))
+    check delegate.failures == @[true]
+
+    controller.searchRequestId = "next"
+    service.onAsyncSearchMessages($(%* {
+      "requestId": "next",
+      "messages": {"messages": []},
+      "error": nil
+    }))
+    check delegate.failures == @[true, false]
 
   test "only the current request may replace search results":
     let events = createEventEmitter()

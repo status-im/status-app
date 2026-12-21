@@ -311,8 +311,13 @@ proc getResultItemFromChats(self: Module, sectionId: string, chats: seq[ChatDto]
         self.controller.addResultItemDetails(chatDto.id, sectionId, chatDto.id)
         result.add(item)
 
-method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
+method onSearchMessagesDone*(self: Module, messages: seq[MessageDto], failed = false) =
   self.controller.clearResultItemDetails()
+  if failed:
+    self.view.searchResultModel().clear()
+    self.view.emitAppSearchCompletedSignal(failed = true)
+    return
+
   var items: seq[result_item.Item]
   var resultThreads = initTable[(string, string), ThreadDto]()
 

@@ -2102,6 +2102,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Не знайдено</translation>
     </message>
     <message>
+        <source>Message search failed. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Search messages in this thread</source>
         <translation>Пошук повідомлень у цій гілці</translation>
     </message>

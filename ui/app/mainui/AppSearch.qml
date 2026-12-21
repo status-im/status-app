@@ -25,6 +25,7 @@ Item {
     required property var locationMenuModel
     required property var resultModel
     required property bool searchInProgress
+    property bool searchFailed: false
     required property var setSearchLocationFn
     required property var prepareLocationMenuModelFn
     required property var getSearchLocationObjectFn
@@ -115,7 +116,7 @@ Item {
         id: searchPopup
         objectName: "appSearchPopup"
         fillHeightOnBottomSheet: true
-        noResultsLabel: qsTr("No results")
+        noResultsLabel: root.searchFailed ? qsTr("Message search failed. Try again.") : qsTr("No results")
         emptySearchLabel: d.selectedThreadId ? qsTr("Search messages in this thread") : ""
         defaultSearchLocationText: qsTr("Anywhere")
         searchOptionsPopupMenu: searchPopupMenu

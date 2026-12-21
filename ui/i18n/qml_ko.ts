@@ -2077,6 +2077,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>결과 없음</translation>
     </message>
     <message>
+        <source>Message search failed. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Search messages in this thread</source>
         <translation>이 스레드에서 메시지 검색</translation>
     </message>
