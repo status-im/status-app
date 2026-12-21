@@ -182,8 +182,8 @@ Item {
                                            thread?.value ? (thread.text || qsTr("Thread")) : "")
         }
         onResultItemClicked: (itemId) => {
-            searchPopup.close()
             root.resultItemClicked(itemId)
+            searchPopup.close()
         }
         acceptsTitleClick: function (titleId) {
             return root.isChatKeyFn(titleId)
