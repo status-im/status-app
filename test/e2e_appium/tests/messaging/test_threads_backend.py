@@ -20,7 +20,7 @@ def _unique_message(prefix: str) -> str:
 
 
 class NewMessageNotInView(AssertionError):
-    """The expected failure of status-app#23748, kept apart from other assertion errors."""
+    """The message was delivered but stayed outside the chat viewport."""
 
 
 def _step(done: bool, what: str) -> None:
@@ -294,10 +294,8 @@ class TestThreadsBackendPeer(PeerChatBase):
             peer_chat = self.peer.chat_message_texts(self.phone_key, limit=30)
             _step(phone_marker in peer_chat, f"The peer's chat read lacks the phone's message: {peer_chat}")
             assert not {reply_text, edited_text, peer_text} & set(peer_chat), f"Thread replies in the peer's chat: {peer_chat}"
-            # The peer's later message is the positive control for the absence check, so it uses the
-            # same lookup. The chat may not follow it after a thread (status-app#23748, tested by
-            # test_chat_shows_new_message_after_leaving_a_thread), so the chat is swiped to its end;
-            # a leaked reply would sit just above the phone's marker, in the same newest stretch.
+            # The peer's later message confirms delivery for the absence check. Swipe to the
+            # newest messages, where a leaked reply would sit just above the phone's marker.
             peer_marker = _unique_message("chat_marker_peer")
             self.send_from_peer(peer_marker)
             _step(self.thread_page.reach_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's later chat message never reached the chat")
@@ -307,7 +305,6 @@ class TestThreadsBackendPeer(PeerChatBase):
             )
 
     @pytest.mark.spec("SC-THRD-32")  # scope: a new message from the other user after leaving a thread; not the list's own scrolling
-    @pytest.mark.xfail(strict=True, raises=NewMessageNotInView, reason="status-app#23748: after leaving a thread the chat does not scroll to new messages")
     async def test_chat_shows_new_message_after_leaving_a_thread(self) -> None:
         """After the phone leaves a thread and sends a chat message, a new chat
         message from the other user comes into the list's view without
@@ -333,7 +330,7 @@ class TestThreadsBackendPeer(PeerChatBase):
             in_tree = self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT)
             if in_tree and self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT):
                 return
-            # Only the parent chat, with the message delivered but not in view, counts as the expected failure.
+            # Check delivery separately so a timeout identifies the failing behavior.
             _step(self.thread_page.is_on_screen(self.thread_page.locators.CHAT_INFO_BUTTON, timeout=2), "The parent chat is not on screen")
             if in_tree:
                 bounds = chat_page.chat_bounds()
