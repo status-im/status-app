@@ -82,9 +82,11 @@ StatusSectionLoader {
     // See CommunityChatLoader: before ChatView has an active chat/content
     // module, false means “not decided” rather than “hide the members panel”.
     readonly property bool rightPanelDecisionReady: root.item?.rightPanelDecisionReady ?? false
-    readonly property bool showRightPanel: root.rightPanelDecisionReady
-                                         ? (root.item?.showRightPanel ?? false)
-                                         : root.accountSettingsStore.showUsersList
+    // The landing page has no chat whose members or threads to list
+    readonly property bool showRightPanel: !d.showLandingPage
+                                         && (root.rightPanelDecisionReady
+                                             ? (root.item?.showRightPanel ?? false)
+                                             : root.accountSettingsStore.showUsersList)
 
 
     readonly property real leftPanelWidth: sectionLayout.leftPanelSlotWidth

@@ -552,6 +552,29 @@ Item {
             compare(accountSettingsStoreMock.showUsersList, true)
         }
 
+        // The flag stays for the chat opened next
+        function test_landscapeLandingPageHasNoRightPanel() {
+            d.buildChats(1)
+            d.setActiveChat("")
+            accountSettingsStoreMock.chatLandingPage = true
+            accountSettingsStoreMock.showUsersList = true
+            root.sectionActive = false
+            harness.active = true
+            const loader = harness.item
+            const layout = findChild(loader, "sectionChrome")
+            compare(layout.showRightPanel, false)
+
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            wait(500)
+            verify(findChild(loader.item, "emptyChatPanelImage").parent.visible)
+            compare(layout.showRightPanel, false)
+            compare(accountSettingsStoreMock.showUsersList, true)
+
+            d.setActiveChat("chat-0")
+            tryCompare(layout, "showRightPanel", true)
+        }
+
         function test_portraitOpensOnTheLandingPageWhenTheSizeComesAfterTheSection() {
             d.buildChats(0)
             d.setActiveChat("")
