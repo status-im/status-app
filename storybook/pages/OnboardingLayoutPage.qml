@@ -145,7 +145,7 @@ SplitView {
             }
         }
 
-        availableLanguages: ["de", "cs", "en", "en_CA", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "bg", "ro"]
+        availableLanguages: ["de", "cs", "en", "en_CA", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "bg", "ro", "ru"]
         currentLanguage: "en"
 
         onChangeLanguageRequested: function(language) {

@@ -1,6 +1,6 @@
 Dictionaries source: https://github.com/LibreOffice/dictionaries/tree/master
-The bg_BG and ro_RO dictionaries were taken at commit 79195b017e6d70151337856c59e7d13d311d6630.
-License notices: bg_BG_README.txt and the header of ro_RO.aff.
+The bg_BG, ro_RO and ru_RU dictionaries were taken at commit 79195b017e6d70151337856c59e7d13d311d6630.
+License notices: bg_BG_README.txt, ru_RU_README.txt and the header of ro_RO.aff.
 
 Hunspell is fetched at build time from:
 https://github.com/hunspell/hunspell/tree/5497ebc625955d64a8ecc23c25c81405a1f8a309
