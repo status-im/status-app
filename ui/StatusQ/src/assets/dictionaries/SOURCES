@@ -7,6 +7,10 @@ ro_RO: see the header of ro_RO.aff.
 ru_RU: BSD-style license; Copyright (c) 1997-2008, Alexander I. Lebedev.
 sr_RS and sr_Latn_RS: LGPL-3.0-or-later OR MPL-2.0-or-later OR GPL-3.0-or-later; by Milutin Smiljanic.
 
+pl_PL: https://github.com/LibreOffice/dictionaries/tree/c78220a23be17268eb08040fdeb5f817776d520c/pl_PL
+Polish dictionary from https://sjp.pl, converted from ISO 8859-2 to UTF-8.
+License: GPL, LGPL, MPL, Apache 2.0 or Creative Commons ShareAlike 1.0 (upstream README_en.txt).
+
 Hunspell is fetched at build time from:
 https://github.com/hunspell/hunspell/tree/5497ebc625955d64a8ecc23c25c81405a1f8a309
 License: MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later;
