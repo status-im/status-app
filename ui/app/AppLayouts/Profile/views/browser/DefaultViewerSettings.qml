@@ -162,7 +162,7 @@ ColumnLayout {
         }
     }
 
-    // Android cannot keep some of the formats, so the user confirms losing all of them.
+    // Android clears every format at once, so the user confirms first.
     ConfirmationDialog {
         id: confirmResetDialog
 
@@ -170,9 +170,8 @@ ColumnLayout {
         confirmButtonObjectName: "confirmDefaultViewerResetButton"
         showCancelButton: true
         cancelBtnType: ""
-        headerSettings.title: qsTr("Stop opening files in Status by default?")
-        confirmationText: qsTr("Status will no longer open %1 by default. You can set them again the next time you open a file.")
-                          .arg(root.formats.map(format => DefaultViewerTypes.name(format)).join(", "))
+        headerSettings.title: qsTr("Clear Status as the default app?")
+        confirmationText: qsTr("Android only allows clearing all defaults at once. This will clear Status as the default app for all file types")
         confirmButtonLabel: qsTr("Remove")
         onConfirmButtonClicked: {
             close()

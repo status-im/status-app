@@ -136,12 +136,12 @@ Item {
             tryVerify(() => !dialog.visible)
         }
 
-        function test_theResetAsksFirstAndNamesEveryFormat() {
+        function test_theResetAsksFirst() {
             const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
             mouseClick(findChild(settings, "clearDefaultViewerButton"))
             const dialog = findChild(settings, "confirmDefaultViewerResetDialog")
             tryVerify(() => dialog.opened)
-            verify(dialog.confirmationText.includes("PDFs, PNG images"))
+            compare(dialog.title, "Clear Status as the default app?")
             mouseClick(findChild(dialog, "confirmationDialogCancelButton"))
             tryVerify(() => !dialog.visible)
             compare(settings.resets, 0)
