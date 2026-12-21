@@ -142,6 +142,7 @@ Item {
             const dialog = findChild(settings, "confirmDefaultViewerResetDialog")
             tryVerify(() => dialog.opened)
             compare(dialog.title, "Clear Status as the default app?")
+            compare(findChild(dialog, "confirmDefaultViewerResetButton").text, "Clear")
             mouseClick(findChild(dialog, "confirmationDialogCancelButton"))
             tryVerify(() => !dialog.visible)
             compare(settings.resets, 0)

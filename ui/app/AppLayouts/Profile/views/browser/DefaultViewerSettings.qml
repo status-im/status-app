@@ -172,7 +172,7 @@ ColumnLayout {
         cancelBtnType: ""
         headerSettings.title: qsTr("Clear Status as the default app?")
         confirmationText: qsTr("Android only allows clearing all defaults at once. This will clear Status as the default app for all file types")
-        confirmButtonLabel: qsTr("Remove")
+        confirmButtonLabel: qsTr("Clear")
         onConfirmButtonClicked: {
             close()
             root.reset()
