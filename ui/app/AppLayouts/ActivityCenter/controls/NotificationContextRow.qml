@@ -141,6 +141,7 @@ Control {
 
         // Keep the tertiary icon with the first word while allowing the title to wrap.
         Repeater {
+            id: tertiaryWords
             model: root.tertiaryText.trim() ? root.tertiaryText.trim().split(/\s+/) : []
 
             delegate: Row {
@@ -150,6 +151,9 @@ Control {
                 objectName: "tertiaryWord"
                 spacing: root.spacing
                 width: Math.min(implicitWidth, root.width)
+                // Word gap plus Flow spacing equals one space of the label font.
+                rightPadding: index < tertiaryWords.count - 1
+                              ? Math.max(0, spaceMetrics.advanceWidth(" ") - root.spacing) : 0
 
                 readonly property bool hasSeparator: index === 0 && (root.primaryText !== "" || root.secondaryText !== "")
                 readonly property bool hasIcon: index === 0 && root.tertiaryIconName !== ""
@@ -170,9 +174,16 @@ Control {
                     color: root.iconColor
                 }
 
+                FontMetrics {
+                    id: spaceMetrics
+                    font: wordLabel.font
+                }
+
                 StatusBaseText {
+                    id: wordLabel
                     objectName: "tertiaryText"
                     width: Math.max(0, Math.min(implicitWidth, root.width
+                                               - tertiaryWord.rightPadding
                                                - (tertiaryWord.hasIcon ? root.iconSize + root.spacing : 0)
                                                - (tertiaryWord.hasSeparator ? root.separatorSize + root.spacing : 0)))
                     text: tertiaryWord.modelData
