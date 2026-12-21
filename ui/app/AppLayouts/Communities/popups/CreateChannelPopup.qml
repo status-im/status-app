@@ -63,8 +63,14 @@ StatusStackModal {
     readonly property int maxChannelNameLength: 24
     readonly property int maxChannelDescLength: 140
 
+    // isChannelNameTaken(name, excludedChannelId) returns whether the name is already
+    // used in this community. Pass the edited channel's ID to skip it, or "" when creating.
     required property var isChannelNameTaken
-    // Returns { chatId, duplicateName }. An empty chatId indicates failure.
+
+    // saveChannel(name, description, emoji, color, categoryId, viewOnlyCanAddReaction,
+    //             hideIfPermissionsNotMet) creates or updates a channel according to isEdit.
+    // A successful save returns { chatId, duplicateName: false } with the saved channel's ID.
+    // On failure, chatId is empty and duplicateName is true only for a name conflict.
     required property var saveChannel
 
     signal deleteCommunityChannel()
