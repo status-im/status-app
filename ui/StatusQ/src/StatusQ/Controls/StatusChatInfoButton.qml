@@ -59,6 +59,9 @@ Button {
     }
 
     component TruncatedTextWithTooltip: StatusBaseText {
+        // Set when the text is HTML; plain text is shown in the tooltip as is.
+        property bool htmlText: false
+
         elide: Text.ElideRight
 
         StatusLazyToolTip {
@@ -68,7 +71,8 @@ Button {
             textProvider: () => {
                 if (!parent.truncated)
                     return ""
-                return StringUtils.plainText(parent.text)
+                return StringUtils.escapeHtml(parent.htmlText ? StringUtils.plainText(parent.text)
+                                                              : parent.text)
             }
         }
 
@@ -167,6 +171,8 @@ Button {
                 spacing: 0
 
                 TruncatedTextWithTooltip {
+                    objectName: "statusChatInfoButtonSubTitleText"
+                    htmlText: true
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.ceil(implicitWidth)
                     text: root.subTitle
