@@ -168,6 +168,7 @@ StackLayout {
     signal navToMsgDetailsRequested(bool navigate)
     signal navToMsgListRequested(bool navigate)
     signal supportBotChatRequested()
+    signal inviteToStatusRequested()
 
     /*!
         \qmlproperty int StatusSectionLayoutLandscape::leftPanelWidthOverride
@@ -481,6 +482,7 @@ StackLayout {
             onSupportBotChatRequested: () => {
                 root.supportBotChatRequested()
             }
+            onInviteToStatusRequested: root.inviteToStatusRequested()
         }
     }
 

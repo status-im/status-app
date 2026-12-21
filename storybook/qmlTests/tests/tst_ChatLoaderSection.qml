@@ -37,7 +37,7 @@ Item {
     property bool chromeSized: true
     property bool sessionStores: true
 
-    SignalSpy { id: shareOwnProfileSpy; signalName: "shareOwnProfileRequested" }
+    SignalSpy { id: inviteToStatusSpy; signalName: "inviteToStatusRequested" }
     SignalSpy { id: supportBotChatSpy; signalName: "supportBotChatRequested" }
 
     ListModel { id: chatsModel }
@@ -363,8 +363,8 @@ Item {
             ChatStores.ChatStoresConfig.currentChatContentModule = null
             d.contentModules = ({})
             secondChatMessages.clear()
-            shareOwnProfileSpy.target = null
-            shareOwnProfileSpy.clear()
+            inviteToStatusSpy.target = null
+            inviteToStatusSpy.clear()
             supportBotChatSpy.target = null
             supportBotChatSpy.clear()
             root.sectionActive = true
@@ -697,15 +697,32 @@ Item {
         }
 
         // The stand-ins are up before the session's stores
-        function test_standInsAskToShareTheProfileWithoutTheContactsStore() {
+        function test_standInsAskToInviteWithoutTheContactsStore() {
             root.sessionStores = false
             accountSettingsStoreMock.chatLandingPage = true
             makePortraitChrome(StatusSectionLayout.CentralPanel)
             const loader = harness.item
-            shareOwnProfileSpy.target = loader
+            inviteToStatusSpy.target = loader
 
             findChild(loader, "leftPanelSkeleton").item.inviteToStatusRequested()
-            compare(shareOwnProfileSpy.count, 1)
+            compare(inviteToStatusSpy.count, 1)
+            findChild(loader, "centerPanelSkeleton").item.inviteToStatusRequested()
+            compare(inviteToStatusSpy.count, 2)
+        }
+
+        function test_loadedSectionPassesTheInviteRequestUp() {
+            d.buildChats(1)
+            d.setActiveChat("")
+            harness.active = true
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            tryVerify(() => !!findChild(loader.item.leftPanel, "addMenuButton"))
+            inviteToStatusSpy.target = loader
+
+            mouseClick(findChild(loader.item, "inviteToStatusTile"))
+            compare(inviteToStatusSpy.count, 1)
+            findChild(loader.item.leftPanel, "addMenuButton").parent.inviteToStatusRequested()
+            compare(inviteToStatusSpy.count, 2)
         }
 
         function test_standInHoldsTheSupportBotChatUntilTheContactsStoreIsThere() {

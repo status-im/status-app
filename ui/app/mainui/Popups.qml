@@ -678,15 +678,20 @@ QtObject {
         openPopup(infoComponent, {title, message})
     }
 
-    function openShareProfilePopup(publicKey) {
+    function openShareProfilePopup(publicKey, qrCodeOnly = false) {
         const contactEntry = contactModelEntryComponent.createObject(root, { publicKey })
         const contactDetails = contactEntry.contactDetails
         const emojiHash = root.utilsStore.getEmojiHash(publicKey)
         const linkToProfile = root.contactsStore.getLinkToProfile(publicKey)
 
-        openPopup(shareProfileCmp, {isCurrentUser: contactDetails.isCurrentUser, publicKey, emojiHash, colorId: contactDetails.colorId,
+        openPopup(shareProfileCmp, {qrCodeOnly, isCurrentUser: contactDetails.isCurrentUser, publicKey, emojiHash, colorId: contactDetails.colorId,
                       linkToProfile, qrCode: root.profileStore.getQrCodeSource(linkToProfile), displayName: contactDetails.displayName, usesDefaultName: contactDetails.usesDefaultName, largeImage: contactDetails.largeImage})
         contactEntry.destroy()
+    }
+
+    function openInviteToStatusPopup() {
+        openPopup(inviteToStatusCmp, { compressedKey: root.contactsStore.myCompressedPublicKey,
+                      linkToProfile: root.contactsStore.getLinkToProfile(root.contactsStore.myPublicKey) })
     }
 
     function openLimitReachedPopup(warningType) {
@@ -1148,6 +1153,16 @@ QtObject {
             module: "shared.views.profile"
             typeName: "ShareProfileDialog"
             destroyOnClose: true
+        },
+
+        SQUtils.DeferredComponent {
+            id: inviteToStatusCmp
+
+            module: "AppLayouts.Profile.popups"
+            typeName: "InviteToStatusDialog"
+            destroyOnClose: true
+            onCreated: popup => popup.qrCodeRequested.connect(
+                           () => root.openShareProfilePopup(root.contactsStore.myPublicKey, true))
         },
 
         SQUtils.DeferredComponent {

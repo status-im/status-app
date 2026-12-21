@@ -68,6 +68,7 @@ Loader {
     */
     property int maxWidth: -1
     property int delay: -1
+    property int timeout: -1
 
     /*!
        Keeps the arrow pointing at the centre of \c target once the popup is
@@ -142,6 +143,7 @@ Loader {
         // left alone keeps the value StatusToolTip and the style resolve.
         Binding on maxWidth { when: root.maxWidth >= 0; value: root.maxWidth }
         Binding on delay { when: root.delay >= 0; value: root.delay }
+        Binding on timeout { when: root.timeout >= 0; value: root.timeout }
         Binding on y { when: root.y !== 0; value: root.y }
     }
 }

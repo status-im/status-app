@@ -2502,7 +2502,7 @@ Item {
                         onSupportBotChatRequested: () => {
                             d.goToSupportChatBot()
                         }
-                        onShareOwnProfileRequested: Global.shareProfileDialogRequested(d.myPublicKey)
+                        onInviteToStatusRequested: popups.openInviteToStatusPopup()
                         onTermsOfUseRequested: Global.termsOfUseRequested()
                         onPrivacyPolicyRequested: Global.privacyPolicyRequested()
                     }
@@ -2721,6 +2721,7 @@ Item {
                             onSupportBotChatRequested: () => {
                                 d.goToSupportChatBot()
                             }
+                            onInviteToStatusRequested: popups.openInviteToStatusPopup()
                         }
                     }
                 }

@@ -72,6 +72,10 @@ Item {
         name: "PopupsLoader"
         when: windowShown
 
+        function init() {
+            contactsStoreMock.linkRequests = 0
+        }
+
         function test_communityFetchLoadsPopupsOnFirstUse_data() {
             return [
                 { tag: "startsAfterLoader", alreadyFetching: false },
@@ -125,6 +129,41 @@ Item {
             loader.contactsStore = contactsStoreMock
             tryCompare(contactsStoreMock, "linkRequests", 1)
             loader.item.currentPopup?.close()
+        }
+
+        function test_heldInviteOpensOnceThePopupsHaveTheStores() {
+            const loader = createTemporaryObject(loaderComponent, root, {
+                utilsStore: utilsStoreMock, allContactsModel: contactsModelMock })
+            loader.active = true
+            loader.loadSection()
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            loader.openInviteToStatusPopup()
+            verify(!loader.item.currentPopup)
+
+            loader.profileStore = profileStoreMock
+            loader.contactsStore = contactsStoreMock
+            tryVerify(() => loader.item.currentPopup?.title === "Invite to Status")
+            const invite = loader.item.currentPopup
+            compare(invite.compressedKey, contactsStoreMock.myCompressedPublicKey)
+            tryCompare(invite, "opened", true)
+
+            // The share dialog, as the code alone, opens over it
+            invite.qrCodeRequested()
+            const share = loader.item.currentPopup
+            verify(share !== invite)
+            compare(share.publicKey, contactsStoreMock.myPublicKey)
+            compare(share.qrCodeOnly, true)
+            tryCompare(share, "opened", true)
+            compare(invite.opened, true)
+            share.close()
+            invite.close()
+        }
+
+        function test_inviteOpensAtOnceWithItsStores() {
+            const loader = createTemporaryObject(loaderComponent, root, {
+                contactsStore: contactsStoreMock, profileStore: profileStoreMock })
+            loader.openInviteToStatusPopup()
+            compare(loader.active, true)
         }
 
         function test_shareProfileOpensAtOnceWithItsStores() {

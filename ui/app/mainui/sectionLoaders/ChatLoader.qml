@@ -63,7 +63,7 @@ StatusSectionLoader {
 
     signal supportBotChatRequested()
     // From the list header and landing page standing in while the section loads
-    signal shareOwnProfileRequested()
+    signal inviteToStatusRequested()
     signal termsOfUseRequested()
     signal privacyPolicyRequested()
 
@@ -190,7 +190,7 @@ StatusSectionLoader {
                     Global.openCreateChatView()
                 }
             }
-            onInviteToStatusRequested: root.shareOwnProfileRequested()
+            onInviteToStatusRequested: root.inviteToStatusRequested()
             onChatToBotRequested: d.requestSupportBotChat()
         }
     }
@@ -221,6 +221,7 @@ StatusSectionLoader {
             EmptyChatPanel {
                 anchors.fill: parent
 
+                onInviteToStatusRequested: root.inviteToStatusRequested()
                 onSupportBotChatRequested: d.requestSupportBotChat()
                 onTermsOfUseRequested: root.termsOfUseRequested()
                 onPrivacyPolicyRequested: root.privacyPolicyRequested()
@@ -467,6 +468,9 @@ StatusSectionLoader {
         }
         function onSupportBotChatRequested() {
             root.supportBotChatRequested()
+        }
+        function onInviteToStatusRequested() {
+            root.inviteToStatusRequested()
         }
     }
 }

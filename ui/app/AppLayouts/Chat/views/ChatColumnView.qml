@@ -118,6 +118,7 @@ Item {
     signal spectateCommunityRequested(string communityId)
 
     signal supportBotChatRequested()
+    signal inviteToStatusRequested()
 
     // This function is called once `1:1` or `group` chat is created.
     function checkForCreateChatOptions(chatId) {
@@ -574,6 +575,7 @@ Item {
     EmptyChatPanel {
         anchors.fill: parent
         visible: d.effectiveChatId === "" || root.chatsCount == 0
+        onInviteToStatusRequested: root.inviteToStatusRequested()
         onSupportBotChatRequested: root.supportBotChatRequested()
         onTermsOfUseRequested: Global.termsOfUseRequested()
         onPrivacyPolicyRequested: Global.privacyPolicyRequested()
