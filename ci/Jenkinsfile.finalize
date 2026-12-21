@@ -24,7 +24,7 @@ pipeline {
     )
     booleanParam(
       name: 'PUBLISH',
-      description: 'Add the package to the draft of the GitHub release. Needs an app built from a tag. Signs Windows with the DigiCert KeyLocker certificate.',
+      description: 'Add the package to the draft of the GitHub release, and send iOS to TestFlight. Needs an app built from a tag. Signs Windows with the DigiCert KeyLocker certificate.',
       defaultValue: false
     )
   }
@@ -151,6 +151,10 @@ pipeline {
         expression { params.PLATFORM == 'ios' }
       }
       agent { label 'macos && aarch64' }
+      environment {
+        /* FIXME: drop once this branch is the master of status-app-ios-certs. */
+        MATCH_GIT_BRANCH = 'new-certs'
+      }
       steps { script {
         fetchBundle()
         def ipa = pkgName('ipa', 'arm64')
@@ -164,7 +168,9 @@ pipeline {
         }
         sh "mkdir -p pkg && cp mobile/bin/ios/qt6/Status.ipa ${ipa}"
         publish(Ipa: ipa)
-        status.uploadToTestFlight("${env.WORKSPACE}/${ipa}", "Release ${env.BUNDLE_VERSION}")
+        if (params.PUBLISH) {
+          status.uploadToTestFlight("${env.WORKSPACE}/${ipa}", "Release ${env.BUNDLE_VERSION}")
+        }
       } }
       post { cleanup { cleanWs(disableDeferredWipeout: true) } }
     }

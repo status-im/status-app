@@ -31,8 +31,7 @@ Each file gets an [attestation](https://docs.github.com/en/actions/security-for-
 2. writes the build config file into the app from the `STATUS_BUILD_*` credentials;
 3. signs and packages: `scripts/finalize-{linux,macos,windows}.sh`, `mobile/scripts/android/finalize.sh`, or the fastlane lane for iOS;
 4. notarizes the macOS package, then uploads and archives every package with its SHA-256;
-5. with `PUBLISH`, adds the package to the draft of the GitHub release of its tag ([`publish-release.sh`](./publish-release.sh)). Publishing the draft is left to a person;
-6. sends the iOS package to TestFlight.
+5. with `PUBLISH`, adds the package to the draft of the GitHub release of its tag ([`publish-release.sh`](./publish-release.sh)) and sends the iOS package to TestFlight. Publishing the draft is left to a person.
 
 The job is `status-app/release/finalize` in [infra-jenkins-casc](https://github.com/status-im/infra-jenkins-casc). Its path must contain `/release/`: `status-jenkins-lib` picks the release credentials by it.
 
