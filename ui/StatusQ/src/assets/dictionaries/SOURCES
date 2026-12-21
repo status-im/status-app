@@ -4,6 +4,10 @@ sr_RS is upstream sr/sr and sr_Latn_RS is upstream sr/sr-Latn, both with LF line
 License notices: bg_BG_README.txt, ru_RU_README.txt, sr_RS_README.txt (both scripts)
 and the header of ro_RO.aff.
 
+pl_PL: https://github.com/LibreOffice/dictionaries/tree/c78220a23be17268eb08040fdeb5f817776d520c/pl_PL
+Polish dictionary from https://sjp.pl, converted from ISO 8859-2 to UTF-8.
+License: GPL, LGPL, MPL, Apache 2.0 or Creative Commons ShareAlike 1.0; see pl_PL_README.txt (upstream README_en.txt).
+
 Hunspell is fetched at build time from:
 https://github.com/hunspell/hunspell/tree/5497ebc625955d64a8ecc23c25c81405a1f8a309
 License: MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later;

@@ -488,6 +488,13 @@ private slots:
         QTest::newRow("czech")
             << "cs_CZ"_L1 << QString::fromUtf8("kůň")
             << QString::fromUtf8("kúň");
+        QTest::newRow("polish")
+            << "pl_PL"_L1 << QString::fromUtf8("żółw")
+            << QString::fromUtf8("zółw");
+        // not listed in the dictionary, built from its stem by the affix rules
+        QTest::newRow("polish inflected")
+            << "pl_PL"_L1 << QString::fromUtf8("żółwiami")
+            << QString::fromUtf8("żółwiamy");
     }
 
     void bundledNativeScriptWords()
@@ -498,7 +505,7 @@ private slots:
         SpellChecker checker;
         checker.setSpellCheckDictsDir(":/StatusQ/dictionaries"_L1);
         checker.setLanguages({"ko_KR"_L1, "uk_UA"_L1, "cs_CZ"_L1, "bg_BG"_L1, "ru_RU"_L1,
-                              "sr_RS"_L1, "sr_Latn_RS"_L1, "ro_RO"_L1});
+                              "sr_RS"_L1, "sr_Latn_RS"_L1, "ro_RO"_L1, "pl_PL"_L1});
         QSignalSpy finished(&checker, &SpellChecker::checkFinished);
         QSignalSpy errors(&checker, &SpellChecker::errorOccurred);
         checker.setText(correctWord + ' '_L1 + incorrectWord + ' '_L1);
