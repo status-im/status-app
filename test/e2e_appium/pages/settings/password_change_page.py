@@ -3,6 +3,8 @@ from typing import Optional
 from ..base_page import BasePage
 from support.platform import is_ios
 from locators.settings.password_change_locators import PasswordChangeLocators
+from support.element_state_checker import ElementStateChecker
+from .authentication_popup import AuthenticationPopup
 from .change_password_modal import ChangePasswordModal
 
 
@@ -64,3 +66,37 @@ class PasswordChangePage(BasePage):
 
         self.logger.error("Change password modal did not appear after clicking button")
         return None
+
+    def is_stay_logged_in_visible(self, timeout: int = 5) -> bool:
+        return self.is_element_visible(self.locators.STAY_LOGGED_IN_SWITCH, timeout=timeout)
+
+    def has_stay_logged_in_info_button(self, timeout: int = 5) -> bool:
+        return self.is_element_visible(self.locators.STAY_LOGGED_IN_INFO_BUTTON, timeout=timeout)
+
+    def is_stay_logged_in_on(self) -> Optional[bool]:
+        switch = self.find_element_safe(self.locators.STAY_LOGGED_IN_SWITCH, timeout=5)
+        if switch is None:
+            return None
+        return ElementStateChecker.is_checked(switch)
+
+    def tap_stay_logged_in(self) -> Optional[AuthenticationPopup]:
+        """Tap the switch and return the authentication popup it opens."""
+        if not self.try_click(self.locators.STAY_LOGGED_IN_SWITCH, timeout=5, catch_driver_errors=True):
+            self.logger.error("Failed to tap the 'Stay logged in' switch")
+            return None
+        popup = AuthenticationPopup(self.driver)
+        return popup if popup.is_displayed(timeout=10) else None
+
+    def set_stay_logged_in(self, enabled: bool, password: str) -> bool:
+        if self.is_stay_logged_in_on() == enabled:
+            return True
+        popup = self.tap_stay_logged_in()
+        if popup is None:
+            self.logger.error("No authentication popup after tapping the switch")
+            self.dump_page_source("stay_logged_in_no_auth_popup")
+            return False
+        if not popup.authenticate(password):
+            return False
+        return self.wait_for_condition(
+            lambda: self.is_stay_logged_in_on() == enabled, timeout=10, poll_interval=0.3
+        )

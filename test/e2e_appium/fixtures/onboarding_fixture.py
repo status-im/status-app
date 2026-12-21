@@ -61,6 +61,10 @@ class OnboardingConfig:
     seed_phrase: str | None = None
     seed_phrase_autocomplete: bool = False
 
+    # "Save password on this device for automatic login" on the password page.
+    # Off by default, as before: most tests log in through the login screen.
+    stay_logged_in: bool = False
+
     # Test context
     test_environment: str = "e2e_test"
     test_metadata: dict[str, Any] = field(default_factory=dict)
@@ -360,7 +364,9 @@ class OnboardingFlow:
                 "Password screen should be displayed"
             )
 
-        success = self.password_page.create_password(self.test_user.password)
+        success = self.password_page.create_password(
+            self.test_user.password, stay_logged_in=self.config.stay_logged_in
+        )
         assert success, "Should successfully create password"
 
         elapsed = (datetime.now() - step_start).total_seconds()

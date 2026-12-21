@@ -51,6 +51,18 @@ class PasswordPage(BasePage):
 
         return self.gestures.element_center_tap(button)
 
+    def is_stay_logged_in_visible(self, timeout: int = 5) -> bool:
+        return self.is_element_visible(self.locators.STAY_LOGGED_IN_SWITCH, timeout=timeout)
+
+    def is_stay_logged_in_on(self):
+        switch = self.find_element_safe(self.locators.STAY_LOGGED_IN_SWITCH, timeout=5)
+        if switch is None:
+            return None
+        return ElementStateChecker.is_checked(switch)
+
+    def has_stay_logged_in_info_button(self, timeout: int = 5) -> bool:
+        return self.is_element_visible(self.locators.STAY_LOGGED_IN_INFO_BUTTON, timeout=timeout)
+
     def set_stay_logged_in(self, enabled: bool) -> bool:
         self.logger.info("Setting 'Stay logged in' to %s", enabled)
         switch = self.find_element_safe(self.locators.STAY_LOGGED_IN_SWITCH, timeout=5)
