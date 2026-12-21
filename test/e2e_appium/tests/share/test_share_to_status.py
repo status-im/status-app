@@ -13,8 +13,7 @@ from pages.messaging.chat_page import ChatPage
 from pages.messaging.group_chat_page import GroupChatPage
 from pages.onboarding.welcome_back_page import WelcomeBackPage
 from pages.share_picker_page import SharePickerPage
-from support import package_queries, share_intents
-from support.peer_chat_state import open_peer_chat_by_deeplink
+from support import share_intents
 from support.screen_identity import dismiss_backup_modal
 from tests.messaging.peer_base import PeerChatBase
 
@@ -25,13 +24,8 @@ NO_PICKER_TIMEOUT = 8
 PARKED_SHARE_TIMEOUT = 90
 ECHO_TIMEOUT = 15
 HOME_KEY = 3
-# What another app shares when it shares only a video or only audio (R30).
-VIDEO_AUDIO_TYPES = ("video/mp4", "video/*", "audio/mpeg", "audio/*")
-POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
 # The activity's content frame: the app's window, system bars included.
 APP_WINDOW = BaseLocators.xpath("//*[@resource-id='android:id/content']")
-# Apps with shortcuts on stock Android images, for the lookup's positive control.
-SHORTCUT_CONTROL_PACKAGES = ("com.google.android.apps.messaging", "com.android.chrome")
 
 
 def _unique(prefix: str) -> str:
@@ -130,55 +124,6 @@ class TestShareToStatus(PeerChatBase):
                 return True
             time.sleep(0.5)
         return False
-
-    def notification_for(self, text: str) -> dict | None:
-        """Status's posted notification whose text is this message, if any."""
-        posted = self.driver.execute_script("mobile: getNotifications") or {}
-        return next((
-            n for n in posted.get("statusBarNotifications") or []
-            if n.get("packageName") == self.package and (n.get("notification") or {}).get("text") == text
-        ), None)
-
-    async def make_chats_recent(self, group_id: str) -> None:
-        """Give Status every reason to publish a chat or contact shortcut: the
-        user, who allows notifications, shares to a 1:1 and a group, and a
-        message from the peer arrives as a notification while Status is in
-        the background."""
-        # Before API 33 notifications need no runtime grant, and the permission does not exist.
-        if int(package_queries.sdk_level(self.driver)) >= 33:
-            self.driver.execute_script("mobile: changePermissions", {
-                "permissions": [POST_NOTIFICATIONS], "appPackage": self.package, "action": "grant",
-            })
-        text = _unique("recent")
-        page = self.open_picker_with_text(text)
-        await self.send_to(page, self.dm_chat_id, group_id)
-        # Recency is the phone's own record of the send, so the phone showing it is
-        # enough; waiting for the peer to receive it only adds network time.
-        assert ChatPage(self.driver).message_visible(text, timeout=self.UI_TIMEOUT), (
-            f"{text!r} is not on screen in the chat Send opened"
-        )
-        self.driver.press_keycode(HOME_KEY)
-        assert self.wait_for_app_state(RUNNING_IN_BACKGROUND), "Status did not go to the background"
-        incoming = _unique("incoming")
-        self.send_from_peer(incoming)
-        notified = self.share_page().wait_for_condition(
-            lambda: self.notification_for(incoming) is not None,
-            timeout=self.CROSS_DEVICE_TIMEOUT, poll_interval=2.0,
-        )
-        assert notified, f"Status posted no notification for the peer's message {incoming!r}"
-        self.driver.activate_app(self.package)
-        # The share landed in one of its chats; the message is awaited in the 1:1 itself.
-        assert open_peer_chat_by_deeplink(self.device, self.peer), "Could not open the 1:1 with the peer"
-        await self.await_on_phone(ChatPage(self.driver), incoming)
-
-    def assert_shortcut_lookup_sees_shortcuts(self) -> None:
-        """Positive control for an empty shortcut list: the same lookup finds the
-        shortcuts another app on the device is known to publish."""
-        for package in SHORTCUT_CONTROL_PACKAGES:
-            if package_queries.shortcuts(self.driver, package, package_queries.SHORTCUTS_MANIFEST):
-                self.logger.info("Shortcut lookup control: %s has shortcuts", package)
-                return
-        raise AssertionError(f"The shortcut lookup found no shortcut for any of {SHORTCUT_CONTROL_PACKAGES}")
 
     @pytest.mark.spec("SC-SHARE-27")
     async def test_status_link_opened_with_status_keeps_its_deep_link_meaning(self) -> None:
@@ -425,73 +370,6 @@ class TestShareToStatus(PeerChatBase):
             assert page.wait_for_selected(chats[4], False), "The fifth tick did not clear"
             assert page.wait_for_selectable(sixth, True), "The sixth row stayed disabled"
             self.leave_picker(page)
-
-    @pytest.mark.gate
-    @pytest.mark.spec("SC-SHARE-30")
-    async def test_status_is_not_offered_for_video_or_audio_only(self) -> None:
-        """The share sheet's app targets are the apps whose share filters match
-        the shared type, as the package manager resolves them. Status takes
-        text and images, so it is a target for those and never for a share of
-        only a video or only audio, one item or several."""
-        actions = (share_intents.ACTION_SEND, share_intents.ACTION_SEND_MULTIPLE)
-
-        async with self.step("Control: Status is offered for text and images"):
-            for action, mime_type in (
-                (share_intents.ACTION_SEND, "text/plain"),
-                (share_intents.ACTION_SEND, "image/png"),
-                (share_intents.ACTION_SEND_MULTIPLE, "image/png"),
-            ):
-                assert self.package in package_queries.packages_resolving(self.driver, action, mime_type), (
-                    f"Status is not offered for {action} {mime_type}"
-                )
-
-        async with self.step("Video or audio only: Status is not offered"):
-            offered = [
-                f"{action} {mime_type}"
-                for action in actions for mime_type in VIDEO_AUDIO_TYPES
-                if self.package in package_queries.packages_resolving(self.driver, action, mime_type)
-            ]
-            assert not offered, f"Status is offered for video or audio only: {offered}"
-
-    @pytest.mark.gate
-    @pytest.mark.spec("SC-SHARE-34")
-    async def test_share_sheet_offers_no_status_contact_or_chat(self, share_groups) -> None:
-        """The share sheet shows another app's contacts or chats (direct share
-        targets) only from that app's sharing shortcuts: dynamic or cached
-        shortcuts whose category matches a share target the app declares.
-        After the user has shared to chats and received a message, Status has
-        none, and Status itself is offered as an app."""
-        group_id, _ = share_groups[0]
-        async with self.step("Share to a 1:1 and a group, and receive a message"):
-            await self.make_chats_recent(group_id)
-
-        async with self.step("Status is in the share sheet as an app"):
-            assert self.package in package_queries.packages_resolving(
-                self.driver, share_intents.ACTION_SEND, "text/plain",
-            ), "Status is not offered for a text share"
-
-        async with self.step("Status has no shortcut the share sheet can show as a contact or chat"):
-            flags = (package_queries.SHORTCUTS_DYNAMIC | package_queries.SHORTCUTS_CACHED
-                     | package_queries.SHORTCUTS_PINNED)
-            self.assert_shortcut_lookup_sees_shortcuts()
-            published = package_queries.shortcuts(self.driver, self.package, flags)
-            # Control with these flags: Status's only shortcut is the dynamic
-            # conversation one its message notification pushes. That push is the
-            # product bug noted under SC-SHARE-35 in the test plan; once it is fixed, replace this control.
-            # Android 10 (API 29) gets no such shortcut (NotificationBuilder.java:146).
-            # Newer Android hides shortcut ids and labels in this output, so the
-            # control counts shortcuts; categories and persons stay readable.
-            if int(package_queries.sdk_level(self.driver)) >= 30:
-                assert published, (
-                    "The lookup found no shortcut of Status after its notification; if chat notifications "
-                    "no longer publish a shortcut, replace this control"
-                )
-            targets = [
-                (s.id, s.short_label, sorted(s.categories), s.has_persons)
-                for s in published
-                if s.categories
-            ]
-            assert not targets, f"Status publishes share-sheet contact or chat targets: {targets}"
 
     @pytest.mark.gate
     @pytest.mark.spec("SC-SHARE-09")

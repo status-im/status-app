@@ -5,7 +5,6 @@ import struct
 import zlib
 
 ACTION_SEND = "android.intent.action.SEND"
-ACTION_SEND_MULTIPLE = "android.intent.action.SEND_MULTIPLE"
 ACTION_VIEW = "android.intent.action.VIEW"
 EXTRA_TEXT = "android.intent.extra.TEXT"
 EXTRA_STREAM = "android.intent.extra.STREAM"
