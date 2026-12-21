@@ -52,7 +52,7 @@ COMMON_CMAKE_CONFIG+=(
 if [[ "$OS" == "android" ]]; then
     COMMON_CMAKE_CONFIG+=(
         -DANDROID_PLATFORM=android-35
-        # Packed relative relocations (Android tags: app minSdk 28 < 30)
+        # Packed relative relocations (Android tags: app minSdk 29 < 30)
         "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--pack-dyn-relocs=android+relr -Wl,--use-android-relr-tags"
     )
 fi

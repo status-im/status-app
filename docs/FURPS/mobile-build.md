@@ -21,5 +21,5 @@
 ## Supportability
 - Support phones running:
   - iOS 16+ 
-  - Android 9+
+  - Android 10+
 - Tested on both emulators & real devices

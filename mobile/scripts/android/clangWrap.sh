@@ -2,7 +2,7 @@
 
 ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-""}
 ANDROID_NDK_ROOT=${ANDROID_NDK_ROOT:-""}
-ANDROID_API=${ANDROID_API:-28}
+ANDROID_API=${ANDROID_API:-29}
 ARCH=${ARCH:-"arm64"}
 
 HOST_OS=$(uname -s | tr '[:upper:]' '[:lower:]')
