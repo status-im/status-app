@@ -2764,6 +2764,10 @@ Do you wish to override the security check and continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Android opened %1 in Status just once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation>Añadir marcador</translation>
     </message>
@@ -5937,7 +5941,23 @@ Envía una solicitud de contacto a la persona con la que quieres chatear, podrá
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop opening files with Status by default, for every format</source>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">Limpiar</translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
