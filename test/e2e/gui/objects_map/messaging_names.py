@@ -27,7 +27,8 @@ statusToolBar_StatusTagItem = {"container": mainWindow_statusToolBar_StatusToolB
 
 # Chat View
 mainWindow_ChatColumnView = {"container": statusDesktop_mainWindow, "type": "ChatColumnView", "unnamed": 1, "visible": True}
-emptyChatInviteLinks_StatusBaseText = {"container": mainWindow_ChatColumnView, "objectName": "emptyChatInviteLinks", "visible": True}
+inviteToStatusTile = {"container": mainWindow_ChatColumnView, "objectName": "inviteToStatusTile", "visible": True}
+chatToBotTile = {"container": mainWindow_ChatColumnView, "objectName": "chatToBotTile", "visible": True}
 mainWindow_chatLogView_StatusListView = {"container": statusDesktop_mainWindow, "objectName": "chatLogView", "type": "WindowedView", "visible": True}
 chatLogView_chatMessageViewDelegate_MessageView = {"container": mainWindow_chatLogView_StatusListView, "objectName": "chatMessageViewDelegate", "type": "MessageView", "visible": True, "enabled": True}
 

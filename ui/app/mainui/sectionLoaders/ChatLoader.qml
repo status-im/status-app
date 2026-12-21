@@ -219,7 +219,6 @@ StatusSectionLoader {
             EmptyChatPanel {
                 anchors.fill: parent
 
-                onShareChatKeyClicked: root.shareOwnProfileRequested()
                 onSupportBotChatRequested: d.requestSupportBotChat()
                 onTermsOfUseRequested: root.termsOfUseRequested()
                 onPrivacyPolicyRequested: root.privacyPolicyRequested()

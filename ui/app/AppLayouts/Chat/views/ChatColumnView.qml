@@ -574,7 +574,6 @@ Item {
     EmptyChatPanel {
         anchors.fill: parent
         visible: d.effectiveChatId === "" || root.chatsCount == 0
-        onShareChatKeyClicked: Global.shareProfileDialogRequested(userProfile.pubKey)
         onSupportBotChatRequested: root.supportBotChatRequested()
         onTermsOfUseRequested: Global.termsOfUseRequested()
         onPrivacyPolicyRequested: Global.privacyPolicyRequested()

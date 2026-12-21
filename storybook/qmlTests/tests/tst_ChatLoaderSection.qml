@@ -30,7 +30,7 @@ Item {
     readonly property MessageHeaderServices messageHeaderServices: StatusMessageHeaderServices { theme: root.Theme }
 
     width: 1000
-    height: 700
+    height: 760
 
     property bool sectionActive: true
     property bool portraitMode: false
@@ -681,7 +681,7 @@ Item {
             const loader = harness.item
             shareOwnProfileSpy.target = loader
 
-            findChild(loader, "centerPanelSkeleton").item.shareChatKeyClicked()
+            findChild(loader, "leftPanelSkeleton").item.inviteToStatusRequested()
             compare(shareOwnProfileSpy.count, 1)
         }
 

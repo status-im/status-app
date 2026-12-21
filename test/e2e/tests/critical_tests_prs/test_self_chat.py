@@ -21,11 +21,13 @@ def test_self_chat_round_trip(aut, main_window, user_account):
     main_screen = main_window.authorize_user(user_account)
     text = random_text_message()
 
-    with step('The first chat screen shows invite links and self-chat is already listed'):
+    with step('The first chat screen shows the landing page tiles and self-chat is already listed'):
         messages = MessagesScreen().wait_until_appears()
-        invite_links = QObject(messaging_names.emptyChatInviteLinks_StatusBaseText).wait_until_appears()
-        assert 'href="#share"' in str(invite_links.object.text)
-        assert 'href="#supportBot"' in str(invite_links.object.text)
+        for tile, title in (
+            (messaging_names.inviteToStatusTile, 'Invite to Status'),
+            (messaging_names.chatToBotTile, 'Chat to Status team bot'),
+        ):
+            assert str(QObject(tile).wait_until_appears().object.text) == title
         user_account.name = profile_name_from_menu(main_screen)
         you = f'{user_account.name} (You)'
         assert messages.left_panel.visible_name(user_account.name) == you

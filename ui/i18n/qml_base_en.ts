@@ -7024,19 +7024,49 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EmptyChatPanel</name>
     <message>
-        <source>%1 to connect with or&lt;br&gt;invite your friends to Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;for welcome messages, how-to tips, or just to share feedback or issues.</source>
+        <source>Start your
+private chat on Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Share your profile</source>
+        <source>End-to-end encrypted. On a decentralised messaging network run by its users. No ads, no tracking, no data collection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Chat with the Status Team peer-to-peer bot</source>
+        <source>Invite to Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>By proceeding you accept Status %1 and %2</source>
+        <source>Invite people to join you on Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect to or find a user already on Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status team bot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Get welcome messages, tips, or share feedback</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start self-notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A space for your notes, links, ideas, synced across devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By proceeding you accept &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 and %2</source>
+        <extracomment>Keep the &lt;b&gt; and &lt;br&gt; tags; %1 and %2 are links</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
