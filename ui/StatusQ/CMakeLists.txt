@@ -469,6 +469,11 @@ qt_add_resources(StatusQ "statusq_dictionaries"
         src/assets/dictionaries/ru_RU.aff
         src/assets/dictionaries/ru_RU.dic
         src/assets/dictionaries/ru_RU_README.txt
+        src/assets/dictionaries/sr_Latn_RS.aff
+        src/assets/dictionaries/sr_Latn_RS.dic
+        src/assets/dictionaries/sr_RS.aff
+        src/assets/dictionaries/sr_RS.dic
+        src/assets/dictionaries/sr_RS_README.txt
         src/assets/dictionaries/uk_UA.aff
         src/assets/dictionaries/uk_UA.dic
         src/assets/dictionaries/HUNSPELL_COPYING.MPL
