@@ -29,7 +29,6 @@ SplitView {
         property var communityHoldingsModel: PermissionsModel.shortPermissionsModel
         property var viewOnlyHoldingsModel: PermissionsModel.shortPermissionsModel
         property var viewAndPostHoldingsModel: PermissionsModel.shortPermissionsModel
-        property var moderateHoldingsModel: PermissionsModel.shortPermissionsModel
 
         property var assetsModel: AssetsModel {}
         property var collectiblesModel: CollectiblesModel {}
@@ -84,7 +83,6 @@ SplitView {
                             channelName: d.channelName
                             viewOnlyHoldingsModel: d.viewOnlyHoldingsModel
                             viewAndPostHoldingsModel: d.viewAndPostHoldingsModel
-                            moderateHoldingsModel: d.moderateHoldingsModel
 
                             onRequestToJoinClicked: logs.logEvent("JoinPermissionsOverlayPanel::onRequestToJoinClicked()")
                             onInvitationPendingClicked: logs.logEvent("JoinPermissionsOverlayPanel::onInvitationPendingClicked()")
@@ -168,7 +166,6 @@ SplitView {
                 onCommunityHoldingsModelChanged: d.communityHoldingsModel = communityHoldingsModel
                 onViewOnlyHoldingsModelChanged: d.viewOnlyHoldingsModel = viewOnlyHoldingsModel
                 onViewAndPostHoldingsModelChanged: d.viewAndPostHoldingsModel = viewAndPostHoldingsModel
-                onModerateHoldingsModelChanged: d.moderateHoldingsModel = moderateHoldingsModel
             }
         }
     }

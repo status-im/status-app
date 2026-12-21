@@ -42,7 +42,6 @@ Control {
     property string channelName
     property var viewOnlyHoldingsModel
     property var viewAndPostHoldingsModel
-    property var moderateHoldingsModel
     property bool showOnlyPanels: false
 
     property var assetsModel
@@ -92,16 +91,6 @@ Control {
 
         readonly property var viewAndPostPermissionsModel: SortFilterProxyModel {
             sourceModel: root.viewAndPostHoldingsModel
-            filters: [
-                FastExpressionFilter {
-                    expression: d.filterPermissions(model)
-                    expectedRoles: ["tokenCriteriaMet", "isPrivate"]
-                }
-            ]
-        }
-
-        readonly property var moderatePermissionsModel: SortFilterProxyModel {
-            sourceModel: root.moderateHoldingsModel ?? null
             filters: [
                 FastExpressionFilter {
                     expression: d.filterPermissions(model)
@@ -165,12 +154,6 @@ Control {
             introText: root.requiresRequest ? qsTr("To view and post in the <b>#%1</b> channel you need to join <b>%2</b> and prove that you hold").arg(root.channelName).arg(root.communityName) :
                                               qsTr("To view and post in the <b>#%1</b> channel you need to hold").arg(root.channelName)
             model: d.viewAndPostPermissionsModel
-        }
-
-        CustomHoldingsListPanel {
-            visible: !root.joinCommunity && d.moderatePermissionsModel.count > 0
-            introText: qsTr("To moderate in the <b>#%1</b> channel you need to hold").arg(root.channelName)
-            model: d.moderatePermissionsModel
         }
 
         StatusButton {
