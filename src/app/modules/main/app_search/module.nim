@@ -363,7 +363,8 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
       ]:
       continue
 
-    let chatDto = self.controller.getChatDetails("", m.chatId)
+    let chatId = if m.localChatId.len > 0: m.localChatId else: m.chatId
+    let chatDto = self.controller.getChatDetails("", chatId)
     if chatDto.id.len == 0:
       continue
     let community {.cursor.} = self.controller.getCommunityById(chatDto.communityId)
@@ -372,9 +373,9 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
     let resultThreadId = if THREADS_ENABLED:
       (if self.controller.searchThreadId().len > 0: self.controller.searchThreadId() else: m.threadId)
       else: ""
-    let threadKey = (m.chatId, resultThreadId)
+    let threadKey = (chatId, resultThreadId)
     if resultThreadId.len > 0 and not resultThreads.hasKey(threadKey):
-      resultThreads[threadKey] = self.controller.getThreadById(m.chatId, resultThreadId)
+      resultThreads[threadKey] = self.controller.getThreadById(chatId, resultThreadId)
     let resultThread = resultThreads.getOrDefault(threadKey)
     var (senderName, senderImage, _) = self.controller.getContactNameAndImage(m.`from`)
     if(m.`from` == singletonInstance.userProfile.getPubKey()):
