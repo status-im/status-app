@@ -20,8 +20,10 @@ Item {
             width: Math.min(480, parent.width)
             height: parent.height
             anchors.horizontalCenter: parent.horizontalCenter
-            onShareChatKeyClicked: console.info("EmptyChatPanel::onShareChatKeyClicked")
+            onInviteToStatusRequested: console.info("EmptyChatPanel::onInviteToStatusRequested")
+            onConnectOrFindRequested: console.info("EmptyChatPanel::onConnectOrFindRequested")
             onSupportBotChatRequested: console.info("EmptyChatPanel::onSupportBotChatRequested")
+            onSelfNotesRequested: console.info("EmptyChatPanel::onSelfNotesRequested")
             onTermsOfUseRequested: console.info("EmptyChatPanel::onTermsOfUseRequested")
             onPrivacyPolicyRequested: console.info("EmptyChatPanel::onPrivacyPolicyRequested")
         }
