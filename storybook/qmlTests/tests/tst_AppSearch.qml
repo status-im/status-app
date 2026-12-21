@@ -120,6 +120,7 @@ Item {
             root.lastScope = []
             root.requestedScope = []
             search.threadsEnabled = true
+            search.searchFailed = false
             root.searchWasOpenOnResultClick = false
             resultSpy.clear()
             searchSpy.clear()
@@ -393,6 +394,16 @@ Item {
             tryCompare(search, "opened", true)
             compare(root.lastScope, ["section", "parent", "thread"])
             compare(popup().searchSelectionButton.threadText, "Thread")
+        }
+
+        function test_failedSearchUsesAnErrorLabel() {
+            search.openSearchPopup("parent", "thread")
+            tryCompare(search, "opened", true)
+            compare(popup().noResultsLabel, "No results")
+            search.searchFailed = true
+            compare(popup().noResultsLabel, "Message search failed. Try again.")
+            search.searchFailed = false
+            compare(popup().noResultsLabel, "No results")
         }
 
         function test_selectingThreadFromMenuAndClickingResult() {

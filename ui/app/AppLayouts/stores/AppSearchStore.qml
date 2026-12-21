@@ -11,10 +11,12 @@ QtObject {
     readonly property bool threadLocationsError: root.appSearchModule.threadLocationsError
     property var resultModel: root.appSearchModule.resultModel
     property bool searchInProgress: false
+    property bool searchFailed: false
 
     readonly property Connections appSearchModuleConnections: Connections {
         target: root.appSearchModule
-        function onAppSearchCompleted() {
+        function onAppSearchCompleted(failed) {
+            root.searchFailed = failed
             root.searchInProgress = false
         }
     }
@@ -22,6 +24,7 @@ QtObject {
     function searchMessages(searchTerm) {
         if(!root.appSearchModule)
             return
+        root.searchFailed = false
         root.searchInProgress = searchTerm !== ""
         root.appSearchModule.searchMessages(searchTerm)
     }

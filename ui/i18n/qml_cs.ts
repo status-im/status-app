@@ -2102,6 +2102,10 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Žádné výsledky</translation>
     </message>
     <message>
+        <source>Message search failed. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Search messages in this thread</source>
         <translation>Hledat zprávy v tomto vlákně</translation>
     </message>

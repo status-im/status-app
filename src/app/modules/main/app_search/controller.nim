@@ -70,7 +70,7 @@ proc init*(self: Controller) =
   self.events.on(SIGNAL_SEARCH_MESSAGES_LOADED) do(e:Args):
     let args = SearchMessagesArgs(e)
     if self.searchRequestId.len > 0 and args.requestId == self.searchRequestId:
-      self.delegate.onSearchMessagesDone(args.messages)
+      self.delegate.onSearchMessagesDone(args.messages, args.failed)
 
   self.events.on(SIGNAL_CHAT_THREADS_FOR_CHATS_LOADED) do(e: Args):
     let args = ChatThreadsForChatsLoadedArgs(e)

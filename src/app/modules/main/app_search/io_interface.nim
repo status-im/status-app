@@ -24,7 +24,7 @@ method onActiveChatChange*(self: AccessInterface, sectionId: string, chatId: str
     threadId: string = "") {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method onSearchMessagesDone*(self: AccessInterface, messages: seq[MessageDto]) {.base.} =
+method onSearchMessagesDone*(self: AccessInterface, messages: seq[MessageDto], failed = false) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method viewDidLoad*(self: AccessInterface) {.base.} =

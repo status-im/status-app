@@ -2090,6 +2090,10 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
         <translation>Aucun résultat</translation>
     </message>
     <message>
+        <source>Message search failed. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Search messages in this thread</source>
         <translation>Rechercher des messages dans ce fil</translation>
     </message>
