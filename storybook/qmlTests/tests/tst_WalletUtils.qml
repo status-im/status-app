@@ -58,7 +58,8 @@ TestCase {
             { tag: "group key", key: "eth-native", symbol: "ETH" },
             { tag: "ungrouped token key", key: "1-0xcustom", symbol: "CST" },
             { tag: "grouped token key", key: "1-0x0000000000000000000000000000000000000000", symbol: "ETH" },
-            { tag: "unknown key", key: "1-0xunknown", symbol: undefined }
+            { tag: "unknown key", key: "1-0xunknown", symbol: undefined },
+            { tag: "no key", key: "", symbol: undefined }
         ]
     }
 
@@ -73,6 +74,7 @@ TestCase {
         }
         const token = WalletUtils.tokenForTransactionToast(tokenGroups, data.key, getTokenByKey)
         compare(token?.symbol, data.symbol)
+        verify(!lookups.includes(""), "an empty key is not looked up")
         if (data.symbol)
             compare(token.decimals, data.symbol === "CST" ? 6 : 18)
     }

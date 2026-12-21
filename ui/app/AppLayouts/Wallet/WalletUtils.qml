@@ -417,6 +417,8 @@ QtObject {
 
     // Token named by a transaction event: a group key, or the key of the token on one chain.
     function tokenForTransactionToast(tokenGroupsModel, key, getTokenByKey) {
+        if (!key)
+            return null
         const group = StatusQUtils.ModelUtils.getByKey(tokenGroupsModel, "key", key)
         if (!!group)
             return group
