@@ -113,6 +113,8 @@ Item {
             compare(button.parent, findChild(settings, "defaultViewerTypesHeader").parent)
             verify(findChild(settings, "defaultViewerResetNote").visible)
             mouseClick(button)
+            compare(settings.resets, 0)
+            confirmReset(settings)
             compare(settings.resets, 1)
             compare(settings.types, [])
             verify(!findChild(settings, "defaultViewerTypesHeader").visible)
@@ -123,7 +125,27 @@ Item {
         function test_theButtonWorksWithoutAPointer() {
             const settings = makeSettings({ platform: ["application/pdf"] })
             findChild(settings, "clearDefaultViewerButton").Accessible.pressAction()
+            confirmReset(settings)
             compare(settings.resets, 1)
+        }
+
+        function confirmReset(settings) {
+            const dialog = findChild(settings, "confirmDefaultViewerResetDialog")
+            tryVerify(() => dialog.opened)
+            mouseClick(findChild(dialog, "confirmDefaultViewerResetButton"))
+            tryVerify(() => !dialog.visible)
+        }
+
+        function test_theResetAsksFirstAndNamesEveryFormat() {
+            const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
+            mouseClick(findChild(settings, "clearDefaultViewerButton"))
+            const dialog = findChild(settings, "confirmDefaultViewerResetDialog")
+            tryVerify(() => dialog.opened)
+            verify(dialog.confirmationText.includes("PDFs, PNG images"))
+            mouseClick(findChild(dialog, "confirmationDialogCancelButton"))
+            tryVerify(() => !dialog.visible)
+            compare(settings.resets, 0)
+            compare(settings.types, ["application/pdf", "image/png"])
         }
 
         function test_noResetButtonWhileStatusOpensNoType() {
@@ -141,6 +163,7 @@ Item {
         function test_comingBackFromStopReadsTheTypesAgain() {
             const settings = makeSettings({ platform: ["image/png"] })
             mouseClick(findChild(settings, "clearDefaultViewerButton"))
+            confirmReset(settings)
             settings.platform = ["text/plain"]
             settings.applicationActivated()
             compare(settings.types, ["text/plain"])
