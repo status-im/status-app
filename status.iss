@@ -43,6 +43,7 @@ Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "cs"; MessagesFile: "compiler:Languages\Czech.isl"
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 Name: "ua"; MessagesFile: "compiler:Languages\Ukrainian.isl"
+Name: "bg"; MessagesFile: "compiler:Languages\Bulgarian.isl"
 
 [Files]
 
