@@ -28,6 +28,7 @@ qt6_add_lupdate(
         ${CMAKE_SOURCE_DIR}/qml_fr.ts
         ${CMAKE_SOURCE_DIR}/qml_uk.ts
         ${CMAKE_SOURCE_DIR}/qml_bg.ts
+        ${CMAKE_SOURCE_DIR}/qml_ro.ts
     PLURALS_TS_FILE
         ${CMAKE_SOURCE_DIR}/qml_en.ts
     SOURCES ${COLLECTED_SOURCE_FILES}
@@ -44,6 +45,7 @@ qt6_add_lrelease(
         ${CMAKE_SOURCE_DIR}/qml_fr.ts
         ${CMAKE_SOURCE_DIR}/qml_uk.ts
         ${CMAKE_SOURCE_DIR}/qml_bg.ts
+        ${CMAKE_SOURCE_DIR}/qml_ro.ts
     QM_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}
     MERGE_QT_TRANSLATIONS
     QT_TRANSLATION_CATALOGS qtbase qtmultimedia qtwebengine qtdeclarative
