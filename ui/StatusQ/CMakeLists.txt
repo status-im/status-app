@@ -449,6 +449,8 @@ qt_add_resources(StatusQ "statusq_dictionaries"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/src/assets/dictionaries"
     ${_dict_big}
     FILES
+        src/assets/dictionaries/bg_BG.aff
+        src/assets/dictionaries/bg_BG.dic
         src/assets/dictionaries/cs_CZ.aff
         src/assets/dictionaries/cs_CZ.dic
         src/assets/dictionaries/en_US.aff

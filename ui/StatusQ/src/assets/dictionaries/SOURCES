@@ -1,4 +1,7 @@
 Dictionaries source: https://github.com/LibreOffice/dictionaries/tree/master
+The bg_BG dictionary was taken at commit 79195b017e6d70151337856c59e7d13d311d6630.
+Licenses:
+bg_BG: GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1; Copyright (C) 2001-2010 Radostin Radnev.
 
 Hunspell is fetched at build time from:
 https://github.com/hunspell/hunspell/tree/5497ebc625955d64a8ecc23c25c81405a1f8a309
