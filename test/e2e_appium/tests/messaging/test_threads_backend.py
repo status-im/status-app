@@ -258,10 +258,13 @@ class TestThreadsBackendPeer(PeerChatBase):
             await self.await_on_peer(phone_marker)
             peer_marker = _unique_message("scroll_marker_peer")
             self.send_from_peer(peer_marker)
-            _step(self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's message never reached the chat")
-            if not self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT):
-                # Only the parent chat, with fresh bounds and the row off screen, counts as the expected failure.
-                _step(self.thread_page.is_on_screen(self.thread_page.locators.CHAT_INFO_BUTTON, timeout=2), "The parent chat is not on screen")
+            # A row far below the view may not be built yet, so a delivered message can be missing from the tree.
+            in_tree = self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT)
+            if in_tree and self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT):
+                return
+            # Only the parent chat, with the message delivered but not in view, counts as the expected failure.
+            _step(self.thread_page.is_on_screen(self.thread_page.locators.CHAT_INFO_BUTTON, timeout=2), "The parent chat is not on screen")
+            if in_tree:
                 bounds = chat_page.chat_bounds()
                 _step(bounds is not None, "The chat's toolbar and input could not be found")
                 rects = []
@@ -272,7 +275,10 @@ class TestThreadsBackendPeer(PeerChatBase):
                         continue
                 _step(bool(rects), "The peer's message left the chat")
                 _step(not any(chat_page.rect_within_list(r, *bounds) for r in rects), "The peer's message is in view on a second look")
-                raise NewMessageNotInView(f"The peer's message {peer_marker!r} is in the chat but not in view")
+            else:
+                # The chat did not scroll to it. Swiping to the newest messages shows it was delivered.
+                _step(self.thread_page.reach_message_containing(peer_marker, timeout=60), "The peer's message never reached the chat")
+            raise NewMessageNotInView(f"The peer's message {peer_marker!r} is in the chat but not in view")
 
     @pytest.mark.spec("SC-THRD-04")  # scope: the menus only; a nested thread through the API is not checked here
     @pytest.mark.spec("SC-THRD-25")  # scope: the menus only; a pin through the API is not checked here
