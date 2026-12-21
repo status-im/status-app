@@ -740,13 +740,8 @@ Control {
             selectItem(listView.currentIndex)
         }
 
-        listView.onCountChanged: {
-            Qt.callLater(function () {
-                // the input may be destroyed before the deferred call runs
-                if (suggestionsBox)
-                    suggestionsBox.listView.currentIndex = 0
-            })
-        }
+        // Reset before a key press can move the selection in the updated list.
+        listView.onCountChanged: listView.currentIndex = 0
 
         onClicked: index => selectItem(index)
 
