@@ -9703,10 +9703,6 @@ aplikace: %2</translation>
         <translation>Pro zobrazení a přispívání do kanálu &lt;b&gt;#%1&lt;/b&gt; musíte vlastnit</translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation>Pro moderování v kanálu &lt;b&gt;#%1&lt;/b&gt; musíte vlastnit</translation>
-    </message>
-    <message>
         <source>You don’t have permission to view this channel.</source>
         <translation type="unfinished"></translation>
     </message>

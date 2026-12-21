@@ -9644,10 +9644,6 @@ app: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>You don’t have permission to view this channel.</source>
         <translation type="unfinished"></translation>
     </message>
