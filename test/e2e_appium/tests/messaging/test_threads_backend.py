@@ -276,6 +276,8 @@ class TestThreadsBackendPeer(PeerChatBase):
                 _step(bool(rects), "The peer's message left the chat")
                 _step(not any(chat_page.rect_within_list(r, *bounds) for r in rects), "The peer's message is in view on a second look")
             else:
+                # A message that arrives only after the wait is not this bug, so it fails here.
+                _step(not self.thread_page.has_message_containing(peer_marker, timeout=2), "The peer's message arrived only after the wait")
                 # The chat did not scroll to it. Swiping to the newest messages shows it was delivered.
                 _step(self.thread_page.reach_message_containing(peer_marker, timeout=60), "The peer's message never reached the chat")
             raise NewMessageNotInView(f"The peer's message {peer_marker!r} is in the chat but not in view")
