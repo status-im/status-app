@@ -19996,14 +19996,6 @@ Si una transacción con un nonce más bajo está pendiente, las transacciones co
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Copiar clave de chat</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Copiar enlace al perfil</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
@@ -20020,6 +20012,14 @@ Si una transacción con un nonce más bajo está pendiente, las transacciones co
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20028,16 +20028,16 @@ Si una transacción con un nonce más bajo está pendiente, las transacciones co
         <translation>Siempre en línea</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Inactivo</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Establecer estado automáticamente</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Invitar contactos</translation>
     </message>
 </context>
 <context>

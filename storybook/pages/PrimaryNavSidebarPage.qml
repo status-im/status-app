@@ -167,7 +167,7 @@ SplitView {
                 colorId: 7
                 usesDefaultName: false
                 onlineStatus: Constants.currentUserStatus.automatic
-                bio: "Core developer <john.doe@acme.org> Lorem ipsum dolor sit amet"
+                bio: "Core developer <john.doe@acme.org>\nLorem ipsum dolor sit amet"
             }
 
             getEmojiHashFn: function(pubKey) { // <- root.utilsStore.getEmojiHash(pubKey)
@@ -270,6 +270,11 @@ SplitView {
                 logs.logEvent("onViewProfileRequested", ["pubKey"], arguments) // <- Global.openProfilePopup(pubKey)
             }
             onShareOwnProfileRequested: logs.logEvent("onShareOwnProfileRequested", [], arguments)
+            onSettingsRequested: logs.logEvent("onSettingsRequested")
+            onSetPasswordRequested: logs.logEvent("onSetPasswordRequested")
+            onCreateOrLoginRequested: logs.logEvent("onCreateOrLoginRequested")
+            onSignOutRequested: logs.logEvent("onSignOutRequested")
+            onQuitRequested: logs.logEvent("onQuitRequested")
         }
     }
 
@@ -304,10 +309,6 @@ SplitView {
                     id: ctrlThirdPartyServices
                     text: "Third party services enabled"
                     checked: true
-                }
-                Switch {
-                    id: ctrlSettingsHasNotification
-                    text: "Settings has notification"
                 }
                 Switch {
                     id: ctrlPasswordSetup

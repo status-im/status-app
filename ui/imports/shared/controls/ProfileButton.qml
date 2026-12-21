@@ -129,7 +129,8 @@ StatusIconTabButton {
             signOutAvailable: Qt.binding(() => root.signOutAvailable),
             passwordSetupAvailable: Qt.binding(() => root.passwordSetupAvailable),
             passwordSetupHighlighted: Qt.binding(() => root.passwordSetupHighlighted),
-            currentUserStatus: Qt.binding(() => root.currentUserStatus)
+            currentUserStatus: Qt.binding(() => root.currentUserStatus),
+            linkToProfile: root.getLinkToProfileFn(root.pubKey)
         })
 
         onCreated: menu => {
@@ -137,7 +138,6 @@ StatusIconTabButton {
             menu.viewProfileRequested.connect(() => root.viewProfileRequested(root.pubKey))
             menu.shareOwnProfileRequested.connect(() => root.shareOwnProfileRequested())
             menu.settingsRequested.connect(() => root.settingsRequested())
-            menu.copyLinkRequested.connect(() => ClipboardUtils.setText(root.getLinkToProfileFn(root.pubKey)))
             menu.setCurrentUserStatusRequested.connect(status => root.setCurrentUserStatusRequested(status))
             menu.signOutRequested.connect(() => root.signOutRequested())
             menu.setPasswordRequested.connect(() => root.setPasswordRequested())
