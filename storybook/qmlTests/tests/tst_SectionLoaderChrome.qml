@@ -235,6 +235,7 @@ Item {
         // user's members-panel preference until the decision becomes final.
         function test_rightPanelVisibilityWaitsForDecision(data) {
             appAccountSettingsStore.showUsersList = true
+            appAccountSettingsStore.chatLandingPage = false
             const loader = createLoaderWithStub(data.comp)
             const stub = loader.item
             const chrome = findChild(loader, "sectionChrome")
@@ -247,6 +248,7 @@ Item {
                    "the final chat decision must still be able to hide the members column")
 
             appAccountSettingsStore.showUsersList = false
+            appAccountSettingsStore.chatLandingPage = true
         }
 
         // QML panel incubation alone is insufficient while the backend's
