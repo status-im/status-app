@@ -172,7 +172,7 @@ userContextMenu_ViewMyProfileAction = {"container": statusDesktop_mainWindow_ove
                                        "objectName": "userStatusViewMyProfileAction", "type": "StatusButton",
                                        "visible": True}
 userContextMenu_CopyLinkToProfile = {"container": statusDesktop_mainWindow_overlay,
-                                     "objectName": "userStatusCopyLinkAction", "type": "StatusMenuItem",
+                                     "objectName": "userStatusCopyLinkAction", "type": "CopyButton",
                                      "visible": True}
 userContextMenu_SettingsAction = {"container": statusDesktop_mainWindow_overlay,
                                   "objectName": "userStatusSettingsAction", "type": "StatusMenuItem",
