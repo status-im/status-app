@@ -623,6 +623,9 @@ confirm_delete_message_StatusButton = {"checkable": False, "container": statusDe
                                        "objectName": "chatButtonsPanelConfirmDeleteMessageButton", "text": "Confirm",
                                        "type": "StatusButton", "visible": True}
 confirmationDialog = {"container": statusDesktop_mainWindow_overlay, "objectName": "ConfirmationDialog", "visible": True}
+pairAndSyncConfirmButton = {"container": confirmationDialog, "objectName": "pairAndSyncConfirmButton",
+                            "type": "StatusButton", "visible": True}
+confirmationDialogText = {"container": confirmationDialog, "type": "StatusBaseText", "unnamed": 1, "visible": True}
 confirmationDeleteMessagePopup = {"container": statusDesktop_mainWindow_overlay,
                                   "objectName": "DeleteMessageConfirmationPopup", "type": "PopupItem", "visible": True}
 unpairButton = {"container": statusDesktop_mainWindow_overlay,

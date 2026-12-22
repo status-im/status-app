@@ -76,6 +76,15 @@ continueButton = {"container": statusDesktop_mainWindow_overlay, "objectName": "
 # ProfileSyncingView
 profileSyncedView = {"container": onboardingLayout, "type": "SyncProgressPage", "unnamed": 1, "visible": True}
 profileSyncedViewHeader = {"container": profileSyncedView, "type": "StatusBaseText", "unnamed": 1, "visible": True}
+profileSyncedViewText = {"container": profileSyncedView, "type": "StatusBaseText", "unnamed": 1, "visible": True}
+loginWithRecoveryPhraseButton = {"container": profileSyncedView, "text": "Log in via recovery phrase",
+                                 "type": "StatusButton", "visible": True}
+tryToPairAgainButton = {"container": profileSyncedView, "text": "Try to pair again", "type": "StatusButton",
+                        "visible": True}
+
+# Import local backup (login with recovery phrase)
+importLocalBackupSkipButton = {"container": onboardingLayout, "objectName": "btnSkipImport", "type": "StatusButton",
+                               "visible": True}
 
 # Onboarding import seed phrase view
 onboardingImportSeedPhraseView = {"container": onboardingLayout, "type": "SeedphrasePage", "unnamed": 1, "visible": True}

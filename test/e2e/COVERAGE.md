@@ -22,6 +22,7 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 - **Stay logged in.** With “save password” on, restart opens the app without asking. With it off, restart asks for the password. Signing out always asks again. *Skipped on macOS* (those builds cannot use the system keychain).
 - **Sync a second device during setup** with a code. A messaging setting stays in sync while paired, and stops syncing after unpair. *Critical and smoke.*
 - **Pair a second device later** and turn on message sync. The new device gets the same chat and the same messages. *Smoke.*
+- **Recover a profile after QR pairing fails.** The restoring device logs in with the recovery phrase, the original device verifies the installation ID and chooses Pair and Sync, and both devices show as paired. The request is not sent when recovery restores a different profile, or when login did not follow a failed pairing attempt.
 
 ## Messaging
 

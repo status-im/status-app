@@ -2,6 +2,7 @@ import logging
 
 import allure
 
+import driver
 from gui.components.authenticate_popup import AuthenticatePopup
 from gui.components.settings.resync_from_device_popup import ResyncFromDevicePopup
 from gui.components.settings.sync_new_device_popup import SyncNewDevicePopup
@@ -60,3 +61,10 @@ class SyncingSettingsView(QObject):
         scroll.vertical_scroll_down(self.resync_from_device_button)
         self.resync_from_device_button.click()
         return ResyncFromDevicePopup().wait_until_appears()
+
+    @allure.step('Wait until another paired device is listed')
+    def wait_until_paired_device_listed(self, timeout_msec: int = 30000):
+        assert driver.wait_until(lambda: self.unpair_button.is_visible, timeout_msec), (
+            'Paired device with Unpair action did not appear in Syncing settings'
+        )
+        return self

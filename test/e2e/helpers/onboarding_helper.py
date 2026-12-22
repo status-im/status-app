@@ -13,6 +13,7 @@ from gui.elements.button import Button
 from gui.objects_map import names
 from gui.screens.onboarding import OnboardingWelcomeToStatusView, ReturningLoginView
 from helpers.chat_helper import skip_message_backup_popup_if_visible
+from helpers.settings_helper import open_profile_settings
 from scripts.utils.system_path import SystemPath
 
 
@@ -110,6 +111,17 @@ def import_seed_and_log_in(create_your_profile_view, seed_phrase, user_account):
     create_password_view.create_password(user_account.password)
     splash_screen = SplashScreen().wait_until_appears()
     splash_screen.wait_until_hidden(APP_LOAD_TIMEOUT_MSEC)
+
+
+@allure.step('Import a profile from a seed phrase on the current instance')
+def import_profile_from_seed(main_window, seed_phrase, user_account, display_name: str = None):
+    main_window.prepare()
+    import_seed_and_log_in(open_create_profile_view(), seed_phrase, user_account)
+    skip_post_login_popups_if_visible()
+    if display_name:
+        profile = open_profile_settings(main_window)
+        profile.set_name(display_name)
+        profile.save_changes_button.click()
 
 
 @allure.step('Skip Enable biometrics popup if visible')
