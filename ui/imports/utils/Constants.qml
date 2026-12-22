@@ -1001,6 +1001,7 @@ QtObject {
     readonly property string browserDefaultHomepage: externalStatusLinkWithHttps
     readonly property string communityLinkPrefix: externalStatusLinkWithHttps + '/c/'
     readonly property string userLinkPrefix: externalStatusLinkWithHttps + '/u/'
+    readonly property string userKeyLinkPrefix: externalStatusLinkWithHttps + '/u#'
     readonly property string statusLinkPrefix: 'https://status.im/'
     readonly property string statusHelpLinkPrefix: `https://status.app/help/`
     readonly property string downloadLink: "https://status.im/get"

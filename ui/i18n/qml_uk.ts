@@ -15312,6 +15312,10 @@ to load</source>
         <translation>QR-сканер</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Запит у контакти</translation>
     </message>

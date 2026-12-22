@@ -15311,6 +15311,10 @@ selhalo</translation>
         <translation>QR skener</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Žádost o kontakt</translation>
     </message>

@@ -15234,6 +15234,10 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
         <translation>Scanner de Code QR</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Demande de contact</translation>
     </message>
