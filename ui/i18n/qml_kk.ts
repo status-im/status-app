@@ -1580,22 +1580,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Бұл тармақты ашу мүмкін болмады. Ол қолжетімсіз болуы немесе сізде рұқсат болмауы мүмкін.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Желі комиссиялары өзгерді</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Транзакция жіберілмеді</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Алдыңғы транзакция әлі күтуде. Осы транзакцияны қайта қараңыз.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Ештеңе жіберілмеді. Транзакцияны қайта қараңыз.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>%3 ішінде %1 %2-ге айырбасталуда</translation>
     </message>
@@ -19997,14 +19981,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Чат кілтін көшіру</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Профиль сілтемесін көшіру</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Баптаулар</translation>
     </message>
@@ -20021,6 +19997,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Осы профиль үшін құпиясөз орнату</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Мәліметтер &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Чат кілтіңізден алынған бірегей эмодзи тізбегі: ол басқаларға Status профиліңізді тануға және тексеруге көмектеседі</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Жаңа профиль жасау немесе кіру</translation>
     </message>
@@ -20029,16 +20013,16 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Әрқашан желіде</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Желідегі күй</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Белсенді емес</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Күйді автоматты орнату</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Контактілерді шақыру</translation>
     </message>
 </context>
 <context>
@@ -20773,6 +20757,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>~%1s</source>
         <translation>~%1с</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Транзакция жіберілмеді</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Желі комиссиялары өзгерді</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Алдыңғы транзакция әлі күтуде. Осы транзакцияны қайта қараңыз.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Ештеңе жіберілмеді. Транзакцияны қайта қараңыз.</translation>
     </message>
     <message>
         <source>~%1m</source>

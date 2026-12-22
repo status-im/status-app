@@ -1591,22 +1591,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Не удалось открыть ветку. Возможно, она недоступна или у вас нет доступа.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Комиссии сети изменились</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Транзакция не отправлена</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Предыдущая транзакция ещё в ожидании. Проверьте её ещё раз.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Ничего не отправлено. Проверьте транзакцию ещё раз.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Обмен %1 на %2 в %3</translation>
     </message>
@@ -20087,14 +20071,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Копировать ключ чата</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Копировать ссылку профиля</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
@@ -20111,6 +20087,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Задать пароль для этого профиля</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Подробнее &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Уникальная последовательность эмодзи, полученная из вашего ключа чата, которая помогает другим узнать и проверить ваш профиль Status</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Создать новый профиль или войти</translation>
     </message>
@@ -20119,16 +20103,16 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Всегда в сети</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Статус в сети</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Неактивен</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Автоматический статус</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Пригласить контакты</translation>
     </message>
 </context>
 <context>
@@ -20869,6 +20853,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>~%1s</source>
         <translation>~%1с</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Транзакция не отправлена</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Комиссии сети изменились</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Предыдущая транзакция ещё в ожидании. Проверьте её ещё раз.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Ничего не отправлено. Проверьте транзакцию ещё раз.</translation>
     </message>
     <message>
         <source>~%1m</source>

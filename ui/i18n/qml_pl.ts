@@ -1591,22 +1591,6 @@ z „%1” na „%2”</translation>
         <translation>Nie udało się otworzyć tego wątku. Może być niedostępny lub możesz nie mieć dostępu.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Opłaty sieciowe się zmieniły</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Transakcja nie została wysłana</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Wcześniejsza transakcja wciąż oczekuje. Sprawdź tę ponownie.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Nic nie zostało wysłane. Sprawdź transakcję ponownie.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Wymiana %1 na %2 na koncie %3</translation>
     </message>
@@ -20087,14 +20071,6 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Kopiuj klucz czatu</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Kopiuj link do profilu</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
@@ -20111,6 +20087,14 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
         <translation>Ustaw hasło tego profilu</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Szczegóły &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Unikalna sekwencja emoji utworzona z Twojego klucza czatu, która pomaga innym rozpoznać i zweryfikować Twój profil Status</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Utwórz nowy profil lub zaloguj się</translation>
     </message>
@@ -20119,16 +20103,16 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
         <translation>Zawsze online</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Status online</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Nieaktywność</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Ustawiaj status automatycznie</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Zaproś kontakty</translation>
     </message>
 </context>
 <context>
@@ -20869,6 +20853,22 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
     <message>
         <source>~%1s</source>
         <translation>~%1 s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Transakcja nie została wysłana</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Opłaty sieciowe się zmieniły</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Wcześniejsza transakcja wciąż oczekuje. Sprawdź tę ponownie.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Nic nie zostało wysłane. Sprawdź transakcję ponownie.</translation>
     </message>
     <message>
         <source>~%1m</source>
