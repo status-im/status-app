@@ -1591,22 +1591,6 @@ din „%1” în „%2”</translation>
         <translation>Acest fir nu a putut fi deschis. Este posibil să fie indisponibil sau să nu ai acces.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Taxe de rețea modificate</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Tranzacție netrimisă</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>O tranzacție anterioară este încă în așteptare. Verific-o din nou pe aceasta.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Nu s-a trimis nimic. Verifică din nou tranzacția.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Swap din %1 în %2 pe %3</translation>
     </message>
@@ -2114,8 +2098,8 @@ din „%1” în „%2”</translation>
 <context>
     <name>AppSearch</name>
     <message>
-        <source>No results</source>
-        <translation>Niciun rezultat</translation>
+        <source>Message search failed. Try again.</source>
+        <translation>Căutarea mesajelor a eșuat. Încearcă din nou.</translation>
     </message>
     <message>
         <source>Search messages in this thread</source>
@@ -4509,6 +4493,69 @@ Vei rămâne conectat, iar fraza de recuperare va rămâne în întregime sub co
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Conectează-te sau găsește un utilizator</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Conectează</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation>Scanează codul QR al profilului altui utilizator sau arată-i-l pe al tău pentru a trimite o cerere de contact</translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation>QR-ul meu</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation>Scanează QR</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Găsește</translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation>Caută utilizatori în Status</translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation>Lipește o cheie de chat, un nume ENS sau un link de profil</translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation>Trimite cerere de contact</translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation>Revizuiește cererea de contact</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation>Niciun profil găsit. Verifică datele introduse</translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation>Nu poți trimite o cerere de contact către tine</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation>Utilizator blocat. Deblochează-l ca să trimiți o cerere de contact.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation>Sunteți deja contacte</translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation>Cerere de contact în așteptare</translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -5366,8 +5413,8 @@ Trimite o cerere de contact persoanei cu care vrei să conversezi. Veți putea c
         <translation>Creezi sau te conectezi la alt profil?</translation>
     </message>
     <message>
-        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
-        <translation>Profilul actual și toate datele sale vor fi șterse de pe acest dispozitiv după ce creezi un profil nou sau te conectezi la unul existent.</translation>
+        <source>Continue to create a new profile or log in to an existing one. Note that your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation>Continuă pentru a crea un profil nou sau pentru a te conecta la unul existent. Reține că profilul actual și toate datele sale vor fi șterse de pe acest dispozitiv după ce creezi un profil nou sau te conectezi la unul existent.</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -5403,8 +5450,8 @@ Trimite o cerere de contact persoanei cu care vrei să conversezi. Veți putea c
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create password</source>
-        <translation>Creează parola</translation>
+        <source>Create password for this profile</source>
+        <translation>Creează parola pentru acest profil</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -5418,8 +5465,8 @@ Trimite o cerere de contact persoanei cu care vrei să conversezi. Veți putea c
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create password</source>
-        <translation>Creează parola</translation>
+        <source>Create password for this profile</source>
+        <translation>Creează parola pentru acest profil</translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>
@@ -7077,20 +7124,51 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
 <context>
     <name>EmptyChatPanel</name>
     <message>
-        <source>%1 to connect with or&lt;br&gt;invite your friends to Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;for welcome messages, how-to tips, or just to share feedback or issues.</source>
-        <translation>%1 ca să te conectezi cu prietenii sau&lt;br&gt;să-i inviți în Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;pentru mesaje de bun venit, sfaturi sau feedback și probleme.</translation>
+        <source>Start your
+private chat on Status</source>
+        <translation>Începe-ți
+chatul privat în Status</translation>
     </message>
     <message>
-        <source>Share your profile</source>
-        <translation>Distribuie profilul</translation>
+        <source>End-to-end encrypted. On a decentralised messaging network run by its users. No ads, no tracking, no data collection</source>
+        <translation>Criptare end-to-end. Pe o rețea de mesagerie descentralizată, susținută de utilizatorii săi. Fără reclame, fără urmărire, fără colectare de date</translation>
     </message>
     <message>
-        <source>Chat with the Status Team peer-to-peer bot</source>
-        <translation>Vorbește cu botul peer-to-peer al echipei Status</translation>
+        <source>Invite to Status</source>
+        <translation>Invită în Status</translation>
     </message>
     <message>
-        <source>By proceeding you accept Status %1 and %2</source>
-        <translation>Continuând, accepți %1 și %2 ale Status</translation>
+        <source>Invite people to join you on Status</source>
+        <translation>Invită oameni să ți se alăture în Status</translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Conectează-te sau găsește un utilizator</translation>
+    </message>
+    <message>
+        <source>Connect to or find a user already on Status</source>
+        <translation>Conectează-te cu un utilizator deja în Status sau găsește-l</translation>
+    </message>
+    <message>
+        <source>Chat to Status team bot</source>
+        <translation>Vorbește cu botul echipei Status</translation>
+    </message>
+    <message>
+        <source>Get welcome messages, tips, or share feedback</source>
+        <translation>Primește mesaje de bun venit și sfaturi sau trimite feedback</translation>
+    </message>
+    <message>
+        <source>Start self-notes</source>
+        <translation>Începe notițe personale</translation>
+    </message>
+    <message>
+        <source>A space for your notes, links, ideas, synced across devices</source>
+        <translation>Un spațiu pentru notițe, linkuri și idei, sincronizat pe toate dispozitivele</translation>
+    </message>
+    <message>
+        <source>By proceeding you accept &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 and %2</source>
+        <extracomment>Keep the &lt;b&gt; and &lt;br&gt; tags; %1 and %2 are links</extracomment>
+        <translation>Continuând, accepți&lt;br&gt;%1 și %2 ale &lt;b&gt;Status&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Terms of Use</source>
@@ -9613,6 +9691,39 @@ app: %2</translation>
             <numerusform>Trimite %n invitații</numerusform>
             <numerusform>Trimite %n de invitații</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InviteToStatusDialog</name>
+    <message>
+        <source>Invite to Status</source>
+        <translation>Invită în Status</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Alătură-te mie în Status pentru chaturi private, criptate end-to-end, pe o rețea de mesagerie descentralizată susținută de utilizatorii săi, fără operatori de relay anume și fără rutare centralizată a mesajelor. Fără reclame, fără urmărire, fără colectare de date.
+
+Folosește cheia mea de chat ca să mă găsești și să te conectezi cu mine:
+
+%1
+
+Descarcă Status de la %2</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Alătură-te mie în Status pentru chaturi private, criptate end-to-end, pe o rețea de mesagerie descentralizată susținută de utilizatorii săi, fără operatori de relay anume și fără rutare centralizată a mesajelor. Fără reclame, fără urmărire, fără colectare de date.
+
+Folosește linkul meu de profil ca să descarci Status și să te conectezi cu mine: %1</translation>
     </message>
 </context>
 <context>
@@ -15273,6 +15384,10 @@ a eșuat</translation>
         <translation>Scaner QR</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation>Acesta nu este un cod QR de profil.</translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Cerere de contact</translation>
     </message>
@@ -16160,6 +16275,10 @@ a eșuat</translation>
     <message>
         <source>You already sent a contact request.</source>
         <translation>Ai trimis deja o cerere de contact.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation>Acest utilizator ți-a trimis deja o cerere de contact.</translation>
     </message>
     <message>
         <source>You are already contacts.</source>
@@ -20087,14 +20206,6 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Copiază cheia de chat</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Copiază linkul către profil</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Setări</translation>
     </message>
@@ -20111,6 +20222,14 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
         <translation>Setează o parolă pentru acest profil</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Detalii &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>O secvență unică de emoji derivată din cheia ta de chat, care îi ajută pe ceilalți să recunoască și să verifice profilul tău Status</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Creează un profil nou sau conectează-te</translation>
     </message>
@@ -20119,16 +20238,16 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
         <translation>Întotdeauna online</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Stare online</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Inactiv</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Setează automat starea</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Invită contacte</translation>
     </message>
 </context>
 <context>
@@ -20869,6 +20988,22 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Tranzacție netrimisă</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Taxe de rețea modificate</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>O tranzacție anterioară este încă în așteptare. Verific-o din nou pe aceasta.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Nu s-a trimis nimic. Verifică din nou tranzacția.</translation>
     </message>
     <message>
         <source>~%1m</source>

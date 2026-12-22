@@ -4475,6 +4475,69 @@ La sessione resterà attiva e la frase di recupero sarà interamente nelle tue m
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Connetti o trova utente</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Connetti</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation>Scansiona il codice QR del profilo di un altro utente o mostragli il tuo per avviare una richiesta di contatto</translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation>Il mio QR</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation>Scansiona QR</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Trova</translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation>Cerca utenti su Status</translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation>Incolla una chiave chat, un nome ENS o un link profilo</translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation>Invia richiesta di contatto</translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation>Esamina richiesta di contatto</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation>Nessun profilo corrispondente. Controlla i dati inseriti</translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation>Impossibile inviare una richiesta di contatto a se stessi</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation>Questo utente è bloccato. Sbloccalo per inviare una richiesta di contatto.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation>Siete già contatti</translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation>Richiesta di contatto in attesa</translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -7033,20 +7096,51 @@ coppia di chiavi. La Keycard sarà necessaria per firmare</translation>
 <context>
     <name>EmptyChatPanel</name>
     <message>
-        <source>%1 to connect with or&lt;br&gt;invite your friends to Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;for welcome messages, how-to tips, or just to share feedback or issues.</source>
-        <translation>%1 per connetterti o&lt;br&gt;invitare i tuoi amici su Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;per messaggi di benvenuto, suggerimenti o semplicemente per condividere feedback o problemi.</translation>
+        <source>Start your
+private chat on Status</source>
+        <translation>Inizia la tua
+chat privata su Status</translation>
     </message>
     <message>
-        <source>Share your profile</source>
-        <translation>Condividi il tuo profilo</translation>
+        <source>End-to-end encrypted. On a decentralised messaging network run by its users. No ads, no tracking, no data collection</source>
+        <translation>Crittografia end-to-end. Su una rete di messaggistica decentralizzata gestita dai suoi utenti. Niente pubblicità, niente tracciamento, nessuna raccolta di dati</translation>
     </message>
     <message>
-        <source>Chat with the Status Team peer-to-peer bot</source>
-        <translation>Chatta con il bot peer-to-peer del team Status</translation>
+        <source>Invite to Status</source>
+        <translation>Invita su Status</translation>
     </message>
     <message>
-        <source>By proceeding you accept Status %1 and %2</source>
-        <translation>Procedendo accetti %1 e %2 di Status</translation>
+        <source>Invite people to join you on Status</source>
+        <translation>Invita persone a unirsi a te su Status</translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Connetti o trova utente</translation>
+    </message>
+    <message>
+        <source>Connect to or find a user already on Status</source>
+        <translation>Connettiti o trova un utente già su Status</translation>
+    </message>
+    <message>
+        <source>Chat to Status team bot</source>
+        <translation>Chatta con il bot del team Status</translation>
+    </message>
+    <message>
+        <source>Get welcome messages, tips, or share feedback</source>
+        <translation>Ricevi messaggi di benvenuto e suggerimenti o condividi feedback</translation>
+    </message>
+    <message>
+        <source>Start self-notes</source>
+        <translation>Inizia le note personali</translation>
+    </message>
+    <message>
+        <source>A space for your notes, links, ideas, synced across devices</source>
+        <translation>Uno spazio per note, link e idee, sincronizzato su tutti i dispositivi</translation>
+    </message>
+    <message>
+        <source>By proceeding you accept &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 and %2</source>
+        <extracomment>Keep the &lt;b&gt; and &lt;br&gt; tags; %1 and %2 are links</extracomment>
+        <translation>Procedendo accetti&lt;br&gt;%1 e %2 di &lt;b&gt;Status&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Terms of Use</source>
@@ -9554,6 +9648,39 @@ app: %2</translation>
             <numerusform>Invia %n invito</numerusform>
             <numerusform>Invia %n inviti</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InviteToStatusDialog</name>
+    <message>
+        <source>Invite to Status</source>
+        <translation>Invita su Status</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Unisciti a me su Status per chat private con crittografia end-to-end su una rete di messaggistica decentralizzata gestita dai suoi utenti, senza operatori di relay specifici né instradamento centralizzato dei messaggi. Niente pubblicità, niente tracciamento, nessuna raccolta di dati.
+
+Usa la mia chiave chat per trovarmi e connetterti con me:
+
+%1
+
+Scarica Status su %2</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Unisciti a me su Status per chat private con crittografia end-to-end su una rete di messaggistica decentralizzata gestita dai suoi utenti, senza operatori di relay specifici né instradamento centralizzato dei messaggi. Niente pubblicità, niente tracciamento, nessuna raccolta di dati.
+
+Usa il mio link profilo per scaricare Status e connetterti con me: %1</translation>
     </message>
 </context>
 <context>
@@ -15184,6 +15311,10 @@ caricare</translation>
         <translation>Scanner QR</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation>Questo non è un codice QR di profilo.</translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Richiesta di contatto</translation>
     </message>
@@ -16069,6 +16200,10 @@ caricare</translation>
     <message>
         <source>You already sent a contact request.</source>
         <translation>Hai già inviato una richiesta di contatto.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation>Questo utente ti ha già inviato una richiesta di contatto.</translation>
     </message>
     <message>
         <source>You are already contacts.</source>

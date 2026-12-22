@@ -1591,22 +1591,6 @@ sa „%1“ na „%2“</translation>
         <translation>Nije moguće otvoriti ovu nit. Možda nije dostupna ili nemate pristup.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Mrežne naknade promenjene</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Transakcija nije poslata</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Ranija transakcija je još na čekanju. Ponovo pregledajte ovu transakciju.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Ništa nije poslato. Ponovo pregledajte transakciju.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Zamena %1 za %2 u %3</translation>
     </message>
@@ -2114,8 +2098,8 @@ sa „%1“ na „%2“</translation>
 <context>
     <name>AppSearch</name>
     <message>
-        <source>No results</source>
-        <translation>Nema rezultata</translation>
+        <source>Message search failed. Try again.</source>
+        <translation>Pretraga poruka nije uspela. Pokušajte ponovo.</translation>
     </message>
     <message>
         <source>Search messages in this thread</source>
@@ -4509,6 +4493,69 @@ Ostaćete prijavljeni, a fraza za oporavak biće u potpunosti u vašim rukama.</
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Poveži se ili pronađi korisnika</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Poveži</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation>Skenirajte QR kod profila drugog korisnika ili mu pokažite svoj da biste poslali zahtev za kontakt</translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation>Moj QR</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation>Skeniraj QR</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Pronađi</translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation>Pretražite korisnike na Status-u</translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation>Nalepite ključ za ćaskanje, ENS ime ili link profila</translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation>Pošalji zahtev za kontakt</translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation>Pregledaj zahtev za kontakt</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation>Nema odgovarajućeg profila. Proverite unos</translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation>Ne možete poslati zahtev za kontakt sami sebi</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation>Ovaj korisnik je blokiran. Odblokirajte ga da pošaljete zahtev za kontakt.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation>Već ste kontakti</translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation>Zahtev za kontakt na čekanju</translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -5366,8 +5413,8 @@ Pošaljite zahtev za kontakt osobi sa kojom želite da ćaskate. Moći ćete da 
         <translation>Napraviti drugi profil ili se prijaviti na njega?</translation>
     </message>
     <message>
-        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
-        <translation>Vaš trenutni profil i svi njegovi podaci biće obrisani sa ovog uređaja kada uspešno napravite novi profil ili se prijavite na postojeći.</translation>
+        <source>Continue to create a new profile or log in to an existing one. Note that your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation>Nastavite da biste napravili novi profil ili se prijavili na postojeći. Imajte u vidu da će vaš trenutni profil i svi njegovi podaci biti obrisani sa ovog uređaja kada uspešno napravite novi profil ili se prijavite na postojeći.</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -5403,8 +5450,8 @@ Pošaljite zahtev za kontakt osobi sa kojom želite da ćaskate. Moći ćete da 
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create password</source>
-        <translation>Napravi lozinku</translation>
+        <source>Create password for this profile</source>
+        <translation>Napravi lozinku za ovaj profil</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -5418,8 +5465,8 @@ Pošaljite zahtev za kontakt osobi sa kojom želite da ćaskate. Moći ćete da 
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create password</source>
-        <translation>Napravi lozinku</translation>
+        <source>Create password for this profile</source>
+        <translation>Napravi lozinku za ovaj profil</translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>
@@ -7077,20 +7124,51 @@ par ključeva. Keycard će biti potreban za potpisivanje</translation>
 <context>
     <name>EmptyChatPanel</name>
     <message>
-        <source>%1 to connect with or&lt;br&gt;invite your friends to Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;for welcome messages, how-to tips, or just to share feedback or issues.</source>
-        <translation>%1 da se povežete ili&lt;br&gt;pozovete prijatelje u Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;za poruke dobrodošlice, savete ili povratne informacije i probleme.</translation>
+        <source>Start your
+private chat on Status</source>
+        <translation>Započnite
+privatno ćaskanje na Status-u</translation>
     </message>
     <message>
-        <source>Share your profile</source>
-        <translation>Podelite svoj profil</translation>
+        <source>End-to-end encrypted. On a decentralised messaging network run by its users. No ads, no tracking, no data collection</source>
+        <translation>Šifrovanje s kraja na kraj. Na decentralizovanoj mreži za poruke koju pokreću njeni korisnici. Bez reklama, bez praćenja, bez prikupljanja podataka</translation>
     </message>
     <message>
-        <source>Chat with the Status Team peer-to-peer bot</source>
-        <translation>Ćaskajte sa peer-to-peer botom Status tima</translation>
+        <source>Invite to Status</source>
+        <translation>Pozovi u Status</translation>
     </message>
     <message>
-        <source>By proceeding you accept Status %1 and %2</source>
-        <translation>Nastavkom prihvatate Status %1 i %2</translation>
+        <source>Invite people to join you on Status</source>
+        <translation>Pozovite ljude da vam se pridruže na Status-u</translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Poveži se ili pronađi korisnika</translation>
+    </message>
+    <message>
+        <source>Connect to or find a user already on Status</source>
+        <translation>Povežite se sa korisnikom koji je već na Status-u ili ga pronađite</translation>
+    </message>
+    <message>
+        <source>Chat to Status team bot</source>
+        <translation>Ćaskajte sa botom Status tima</translation>
+    </message>
+    <message>
+        <source>Get welcome messages, tips, or share feedback</source>
+        <translation>Primajte poruke dobrodošlice i savete ili pošaljite povratne informacije</translation>
+    </message>
+    <message>
+        <source>Start self-notes</source>
+        <translation>Započni beleške za sebe</translation>
+    </message>
+    <message>
+        <source>A space for your notes, links, ideas, synced across devices</source>
+        <translation>Prostor za vaše beleške, linkove i ideje, sinhronizovan na svim uređajima</translation>
+    </message>
+    <message>
+        <source>By proceeding you accept &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 and %2</source>
+        <extracomment>Keep the &lt;b&gt; and &lt;br&gt; tags; %1 and %2 are links</extracomment>
+        <translation>Nastavkom prihvatate &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 i %2</translation>
     </message>
     <message>
         <source>Terms of Use</source>
@@ -9613,6 +9691,39 @@ aplikacija: %2</translation>
             <numerusform>Pošalji %n pozivnice</numerusform>
             <numerusform>Pošalji %n pozivnica</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InviteToStatusDialog</name>
+    <message>
+        <source>Invite to Status</source>
+        <translation>Pozovi u Status</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Pridružite mi se na Status-u za privatna ćaskanja sa šifrovanjem s kraja na kraj, na decentralizovanoj mreži za poruke koju pokreću njeni korisnici, bez posebnih operatora releja i centralizovanog usmeravanja poruka. Bez reklama, bez praćenja, bez prikupljanja podataka.
+
+Koristite moj ključ za ćaskanje da me pronađete i povežete se sa mnom:
+
+%1
+
+Preuzmite Status na %2</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Pridružite mi se na Status-u za privatna ćaskanja sa šifrovanjem s kraja na kraj, na decentralizovanoj mreži za poruke koju pokreću njeni korisnici, bez posebnih operatora releja i centralizovanog usmeravanja poruka. Bez reklama, bez praćenja, bez prikupljanja podataka.
+
+Koristite moj link profila da preuzmete Status i povežete se sa mnom: %1</translation>
     </message>
 </context>
 <context>
@@ -15273,6 +15384,10 @@ nije uspelo</translation>
         <translation>QR skener</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation>To nije QR kod profila.</translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Zahtev za kontakt</translation>
     </message>
@@ -16160,6 +16275,10 @@ nije uspelo</translation>
     <message>
         <source>You already sent a contact request.</source>
         <translation>Već ste poslali zahtev za kontakt.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation>Ovaj korisnik vam je već poslao zahtev za kontakt.</translation>
     </message>
     <message>
         <source>You are already contacts.</source>
@@ -20087,14 +20206,6 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Kopiraj ključ za ćaskanje</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Kopiraj link profila</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Podešavanja</translation>
     </message>
@@ -20111,6 +20222,14 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
         <translation>Postavi lozinku za ovaj profil</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Detalji &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Jedinstven niz emodžija izveden iz vašeg ključa za ćaskanje, koji pomaže drugima da prepoznaju i provere vaš Status profil</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Napravi novi profil ili se prijavi</translation>
     </message>
@@ -20119,16 +20238,16 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
         <translation>Uvek na mreži</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Status na mreži</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Neaktivan</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Automatski postavljaj status</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Pozovi kontakte</translation>
     </message>
 </context>
 <context>
@@ -20869,6 +20988,22 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Transakcija nije poslata</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Mrežne naknade promenjene</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Ranija transakcija je još na čekanju. Ponovo pregledajte ovu transakciju.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Ništa nije poslato. Ponovo pregledajte transakciju.</translation>
     </message>
     <message>
         <source>~%1m</source>
