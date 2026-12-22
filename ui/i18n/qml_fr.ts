@@ -4473,6 +4473,69 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation type="unfinished">Connecter</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation type="unfinished">Examiner la demande de contact</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation type="unfinished">Impossible d’envoyer une demande de contact à soi-même</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation type="unfinished">Cet utilisateur est bloqué. Débloquez-le pour envoyer une demande de contact.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -16123,6 +16186,10 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
     <message>
         <source>You already sent a contact request.</source>
         <translation>Vous avez déjà envoyé une demande de contact.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>You are already contacts.</source>

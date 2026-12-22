@@ -37,6 +37,9 @@ Page {
     QtObject {
         id: d
 
+        // Names the lookup under way: the store's answers go to every listener
+        property string lookupId
+
         function createChat() {
             root.createChatPropertiesStore.createChatInitMessage = chatInput.getTextWithPublicKeys()
             root.createChatPropertiesStore.createChatFileUrls = chatInput.fileUrlsAndSources
@@ -124,7 +127,10 @@ Page {
 
                 onDownKeyPressed: contactsList.incrementCurrentIndex()
 
-                onResolveENS: (address) => root.rootStore.contactsStore.resolveENS(address)
+                onResolveENS: (address) => {
+                    d.lookupId = Utils.uuid()
+                    root.rootStore.contactsStore.resolveENS(address, d.lookupId)
+                }
 
                 onPopulateContactDetails: (pubkey) => root.rootStore.contactsStore.populateContactDetails(pubkey)
 
@@ -132,6 +138,9 @@ Page {
                     enabled: membersSelector.visible
                     target: root.rootStore.contactsStore
                     function onResolvedENS(resolvedPubKey: string, resolvedAddress: string, uuid: string) {
+                        if (!d.lookupId || uuid !== d.lookupId)
+                            return
+                        d.lookupId = ""
                         membersSelector.ensResolved(resolvedPubKey, resolvedAddress, uuid);
                     }
                 }

@@ -79,18 +79,15 @@ Loader {
             root.loadSection()
         }
 
-        // The share dialog reads both stores, which come with the session
-        readonly property bool canShareProfile: !!root.contactsStore && !!root.profileStore
-        // Asked for before then
-        property string profileToShare
-
-        property bool inviteToStatusHeld: false
+        // The profile dialogs read both stores, which come with the session
+        readonly property bool hasSessionStores: !!root.contactsStore && !!root.profileStore
+        // The latest dialog asked for before then
+        property var heldOpener: null
 
         // Later, when the loaded popups have the stores too
-        onCanShareProfileChanged: Qt.callLater(() => {
-            d.shareProfile(d.profileToShare)
-            if (d.inviteToStatusHeld)
-                d.inviteToStatus()
+        onHasSessionStoresChanged: Qt.callLater(() => {
+            if (d.heldOpener)
+                d.openWithSessionStores(d.heldOpener)
         })
 
         function flushPending() {
@@ -100,16 +97,15 @@ Loader {
                 calls[i]()
         }
 
-        function inviteToStatus() {
-            d.inviteToStatusHeld = !d.canShareProfile
-            if (d.canShareProfile)
-                root.invoke(() => root.item.openInviteToStatusPopup())
+        function openWithSessionStores(opener) {
+            d.heldOpener = d.hasSessionStores ? null : opener
+            if (d.hasSessionStores)
+                root.invoke(opener)
         }
 
         function shareProfile(publicKey) {
-            d.profileToShare = d.canShareProfile ? "" : publicKey
-            if (d.canShareProfile && publicKey)
-                root.invoke(() => root.item.openShareProfilePopup(publicKey))
+            if (publicKey)
+                d.openWithSessionStores(() => root.item.openShareProfilePopup(publicKey))
         }
     }
 
@@ -192,7 +188,10 @@ Loader {
     // Direct entry points used by AppMain.qml. Other popup paths route via Global signals
     // (declared in the Connections block below).
     function openInviteToStatusPopup() {
-        d.inviteToStatus()
+        d.openWithSessionStores(() => root.item.openInviteToStatusPopup())
+    }
+    function openConnectOrFindUserPopup() {
+        d.openWithSessionStores(() => root.item.openConnectOrFindUserPopup())
     }
     function openProfilePopup(publicKey, parentPopup, cb) {
         invoke(() => root.item.openProfilePopup(publicKey, parentPopup, cb))

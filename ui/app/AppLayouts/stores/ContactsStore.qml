@@ -89,8 +89,9 @@ QtObject {
 //    property var receivedButRejectedContactRequestsModel: contactsModule.receivedButRejectedContactRequestsModel
 //    property var sentButRejectedContactRequestsModel: contactsModule.sentButRejectedContactRequestsModel
 
-    function resolveENS(value) {
-        d.mainModuleInst.resolveENS(value, "")
+    // The answer, resolvedENS, carries the same uuid
+    function resolveENS(value, uuid = "") {
+        d.mainModuleInst.resolveENS(value, uuid)
     }
 
     function joinPrivateChat(pubKey) {

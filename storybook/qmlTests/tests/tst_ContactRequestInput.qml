@@ -35,6 +35,9 @@ Item {
         id: store
         property string myCompressedPublicKey: ""
         property var contactsModel: null
+        property string lookupId
+
+        function resolveENS(value, uuid) { lookupId = uuid }
 
         signal contactInfoRequestFinished(string publicKey, bool ok)
         signal resolvedENS(string resolvedPubKey, string resolvedAddress, string uuid)
@@ -84,8 +87,24 @@ Item {
             dialog.open()
             tryCompare(dialog, "opened", true)
 
-            if (!data.fromProfile)
-                store.resolvedENS("recipient", "", "")
+            if (!data.fromProfile) {
+                const keyEdit = findChild(dialog.contentItem, "SendContactRequestModal_ChatKey_Input")
+                keyEdit.forceActiveFocus()
+                tryCompare(keyEdit, "activeFocus", true)
+                store.lookupId = ""
+                for (const letter of "recipient")
+                    keyClick(letter)
+                tryVerify(() => !!store.lookupId)
+                // Someone else's answer on the same signal
+                store.resolvedENS("stranger", "", "")
+                store.resolvedENS("recipient", "", store.lookupId)
+
+                let keyInput = keyEdit
+                while (keyInput && keyInput.errorMessageCmp === undefined)
+                    keyInput = keyInput.parent
+                verify(!!keyInput)
+                compare(keyInput.errorMessageCmp.visible, false)
+            }
 
             const edit = findChild(dialog.contentItem, data.editName)
             const send = findChild(dialog.footer, data.sendName)

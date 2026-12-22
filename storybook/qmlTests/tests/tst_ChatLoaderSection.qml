@@ -38,6 +38,7 @@ Item {
     property bool sessionStores: true
 
     SignalSpy { id: inviteToStatusSpy; signalName: "inviteToStatusRequested" }
+    SignalSpy { id: connectOrFindSpy; signalName: "connectOrFindRequested" }
     SignalSpy { id: supportBotChatSpy; signalName: "supportBotChatRequested" }
 
     ListModel { id: chatsModel }
@@ -365,6 +366,8 @@ Item {
             secondChatMessages.clear()
             inviteToStatusSpy.target = null
             inviteToStatusSpy.clear()
+            connectOrFindSpy.target = null
+            connectOrFindSpy.clear()
             supportBotChatSpy.target = null
             supportBotChatSpy.clear()
             root.sectionActive = true
@@ -697,7 +700,7 @@ Item {
         }
 
         // The stand-ins are up before the session's stores
-        function test_standInsAskToInviteWithoutTheContactsStore() {
+        function test_standInsAskForTheDialogsWithoutTheContactsStore() {
             root.sessionStores = false
             accountSettingsStoreMock.chatLandingPage = true
             makePortraitChrome(StatusSectionLayout.CentralPanel)
@@ -708,9 +711,13 @@ Item {
             compare(inviteToStatusSpy.count, 1)
             findChild(loader, "centerPanelSkeleton").item.inviteToStatusRequested()
             compare(inviteToStatusSpy.count, 2)
+
+            connectOrFindSpy.target = loader
+            findChild(loader, "centerPanelSkeleton").item.connectOrFindRequested()
+            compare(connectOrFindSpy.count, 1)
         }
 
-        function test_loadedSectionPassesTheInviteRequestUp() {
+        function test_loadedSectionPassesTheDialogRequestsUp() {
             d.buildChats(1)
             d.setActiveChat("")
             harness.active = true
@@ -723,6 +730,12 @@ Item {
             compare(inviteToStatusSpy.count, 1)
             findChild(loader.item.leftPanel, "addMenuButton").parent.inviteToStatusRequested()
             compare(inviteToStatusSpy.count, 2)
+
+            connectOrFindSpy.target = loader
+            mouseClick(findChild(loader.item, "connectOrFindTile"))
+            compare(connectOrFindSpy.count, 1)
+            findChild(loader.item.leftPanel, "addMenuButton").parent.connectOrFindRequested()
+            compare(connectOrFindSpy.count, 2)
         }
 
         function test_standInHoldsTheSupportBotChatUntilTheContactsStoreIsThere() {
