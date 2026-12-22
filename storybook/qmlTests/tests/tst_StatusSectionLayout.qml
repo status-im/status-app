@@ -1,5 +1,6 @@
 import QtCore
 import QtQuick
+import QtQuick.Controls
 import QtTest
 
 import StatusQ.Layout
@@ -111,6 +112,40 @@ Item {
             verify(!!item)
             waitForRendering(item)
             return item
+        }
+
+        function splitViewOf(target) {
+            const splitView = Array.from(target.children).find(child => child instanceof SplitView)
+            verify(!!splitView)
+            return splitView
+        }
+
+        // The handles of the layout's split view, left to right. The panels are
+        // children of its content item, so its other children are the handles.
+        function splitHandles(target) {
+            const splitView = splitViewOf(target)
+            const handles = Array.from(splitView.children).filter(child => child !== splitView.contentItem)
+            compare(handles.length, 2)
+            return handles
+        }
+
+        function isHandleShown(handle) {
+            return handle.visible && handle.width > 0
+        }
+
+        // What opening the Activity Center does to the layout.
+        function expandLeftPanel(target, width) {
+            target.leftPanelWidthOverride = width
+            tryCompare(target, "leftPanelSlotWidth", width)
+            tryCompare(target, "leftColumnAnimating", false)
+            waitForItemPolished(splitViewOf(target))
+        }
+
+        function collapseLeftPanel(target, expectedWidth) {
+            target.leftPanelWidthOverride = 0
+            tryCompare(target, "leftPanelSlotWidth", expectedWidth)
+            tryCompare(target, "leftColumnAnimating", false)
+            waitForItemPolished(splitViewOf(target))
         }
 
         function dragSplitterMouse(target, startX, endX) {
@@ -590,6 +625,92 @@ Item {
             const reloaded = createLandscapeLayout("userTouchPersist", "chat")
             tryCompare(reloaded, "leftPanelSlotWidth", 250)
             tryCompare(reloaded, "rightPanelSlotWidth", 340)
+        }
+
+        // https://github.com/status-im/status-app/issues/23785
+        function test_landscapeNoRightSplitterAfterLeftPanelCollapses() {
+            layout.visible = false
+
+            const item = createLandscapeLayout("userNoRightPanel", "wallet")
+            item.showRightPanel = false
+            waitForItemPolished(splitViewOf(item))
+
+            const [leftHandle, rightHandle] = splitHandles(item)
+            verify(isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+
+            expandLeftPanel(item, 344)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+
+            collapseLeftPanel(item, 300)
+            tryVerify(() => isHandleShown(leftHandle))
+
+            // Pressing a handle with no panel on its right crashes in SplitView
+            mouseClick(item, item.width - 4, item.height / 2)
+            verify(!isHandleShown(rightHandle))
+            compare(item.centerPanelSlotWidth, item.width - 300 - leftHandle.width)
+        }
+
+        function test_landscapeNoSplitterAfterCollapseWithoutLeftPanel() {
+            layout.visible = false
+
+            const item = createLandscapeLayout("userNoLeftPanel", "home")
+            item.leftPanel = null
+            item.showRightPanel = false
+            tryCompare(item, "centerPanelSlotWidth", item.width)
+
+            const [leftHandle, rightHandle] = splitHandles(item)
+            expandLeftPanel(item, 344)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+
+            item.leftPanelWidthOverride = 0
+            tryCompare(item, "centerPanelSlotWidth", item.width)
+            waitForItemPolished(splitViewOf(item))
+            mouseClick(item, item.width - 4, item.height / 2)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+        }
+
+        function test_landscapeSplittersWhileLeftPanelIsExpanded() {
+            layout.visible = false
+
+            const probe = createTemporaryObject(settingsProbeComponent, root, {
+                category: "userExpanded_chat"
+            })
+            verify(!!probe)
+
+            const item = createLandscapeLayout("userExpanded", "chat")
+            const [leftHandle, rightHandle] = splitHandles(item)
+            const handleHalfWidth = 4
+
+            const before = readSplitStateBytes(probe)
+            dragSplitterMouse(item, 300 + handleHalfWidth, 360 + handleHalfWidth)
+            tryCompare(item, "leftPanelSlotWidth", 360)
+            waitForSplitStatePersisted(probe, before)
+
+            // Expanded: the splitters are gone and take no space
+            expandLeftPanel(item, 344)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+            compare(item.centerPanelSlotWidth, item.width - 344 - 300)
+            dragSplitterMouse(item, 344 + handleHalfWidth, 420)
+            dragSplitterMouse(item, 344, 420)
+            compare(item.leftPanelSlotWidth, 344)
+
+            // Collapsed: back to the saved widths, with both splitters working
+            collapseLeftPanel(item, 360)
+            tryVerify(() => isHandleShown(leftHandle))
+            verify(isHandleShown(rightHandle))
+            compare(item.rightPanelSlotWidth, 300)
+            compare(item.centerPanelSlotWidth,
+                    item.width - 360 - 300 - leftHandle.width - rightHandle.width)
+            dragSplitterMouse(item, 360 + handleHalfWidth, 320 + handleHalfWidth)
+            tryCompare(item, "leftPanelSlotWidth", 320)
+            const rightHandleX = item.width - 300 - handleHalfWidth
+            dragSplitterMouse(item, rightHandleX, rightHandleX + 60)
+            tryCompare(item, "rightPanelSlotWidth", 240)
         }
     }
 }
