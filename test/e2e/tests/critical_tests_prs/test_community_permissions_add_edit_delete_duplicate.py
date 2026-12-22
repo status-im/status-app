@@ -1,12 +1,10 @@
 import random
 
-import allure
 import pytest
 from allure_commons._allure import step
 
 import configs
 import driver
-from configs import get_platform
 from constants import permission_data, RandomCommunity
 from constants.community import PermissionsElements
 from gui.components.changes_detected_popup import PermissionsChangesDetectedToastMessage
@@ -14,7 +12,7 @@ from gui.main_window import MainWindow
 from gui.screens.community_settings import PermissionsIntroView
 
 @pytest.mark.critical
-# TODO: https://github.com/status-im/status-desktop/issues/19285
+# TODO: https://github.com/status-im/status-app/issues/19285
 def test_add_edit_remove_duplicate_permissions(main_screen: MainWindow):
     with step('Create community and select it'):
         community = RandomCommunity()

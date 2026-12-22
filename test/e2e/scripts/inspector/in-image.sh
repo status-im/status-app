@@ -22,8 +22,17 @@ fluxbox > /tmp/fluxbox.log 2>&1 &
 cd /work/test/e2e
 [ -e configs/_local.py ] || cp configs/_local.ci.py configs/_local.py
 
-export STATUS_RUNTIME_HTTP_API=False STATUS_RUNTIME_WS_API=False
-export QML_DISABLE_CACHE=1 QT_QPA_PLATFORM=linuxfb QT_LOGGING_RULES='*.warning=true'
+# The WalletConnect tests start a dApp that needs these packages. A failed install fails those tests only.
+dapp=scripts/wallet_connect_dapp
+if [ ! -f "$dapp/node_modules/@walletconnect/sign-client/package.json" ]; then
+  (cd "$dapp" && npm ci --no-audit --no-fund) > /tmp/npm-ci.log 2>&1 || {
+    echo "in-image: npm ci failed in $dapp" >&2
+    tail -n 20 /tmp/npm-ci.log >&2
+  }
+fi
+
+export QML_DISABLE_CACHE=1 QT_QPA_PLATFORM=xcb QT_LOGGING_RULES='*.warning=true'
+export QTWEBENGINE_CHROMIUM_FLAGS="${QTWEBENGINE_CHROMIUM_FLAGS:---disable-gpu}"
 export STATUS_RUNTIME_TEST_MODE=1 STATUS_NO_DESKTOP_INTEGRATION=1 LIBGL_ALWAYS_SOFTWARE=1
 export E2E_LOCAL_WAKU_FLEET=1 STATUS_FLEET=status-app.test
 export STATUS_FLEET_CONFIG_FILE=/work/assets/local-waku-fleets-config.json

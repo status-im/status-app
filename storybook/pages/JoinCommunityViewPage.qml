@@ -47,7 +47,6 @@ Nemo enim 😋 ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit,
         property var communityHoldingsModel: PermissionsModel.shortPermissionsModel
         property var viewOnlyHoldingsModel: PermissionsModel.shortPermissionsModel
         property var viewAndPostHoldingsModel: PermissionsModel.shortPermissionsModel
-        property var moderateHoldingsModel: PermissionsModel.shortPermissionsModel
         property var assetsModel: AssetsModel {}
         property var collectiblesModel: CollectiblesModel {}
 
@@ -139,7 +138,6 @@ Nemo enim 😋 ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit,
                 communityHoldingsModel: d.communityHoldingsModel
                 viewOnlyHoldingsModel: d.viewOnlyHoldingsModel
                 viewAndPostHoldingsModel: d.viewAndPostHoldingsModel
-                moderateHoldingsModel: d.moderateHoldingsModel
                 assetsModel: d.assetsModel
                 collectiblesModel: d.collectiblesModel
 
@@ -275,7 +273,6 @@ Nemo enim 😋 ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit,
                     onCommunityHoldingsModelChanged: d.communityHoldingsModel = communityHoldingsModel
                     onViewOnlyHoldingsModelChanged: d.viewOnlyHoldingsModel = viewOnlyHoldingsModel
                     onViewAndPostHoldingsModelChanged: d.viewAndPostHoldingsModel = viewAndPostHoldingsModel
-                    onModerateHoldingsModelChanged: d.moderateHoldingsModel = moderateHoldingsModel
                 }
             }
         }

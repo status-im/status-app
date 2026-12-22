@@ -131,40 +131,16 @@ ItemDelegate {
     QtObject {
         id: d
 
-        readonly property real spacing: Math.max(root.Theme.halfPadding, 8)
         readonly property real minDetailsWidth: 120
 
         readonly property bool wrapped: componentsRow.visible &&
                                         componentsRow.implicitWidth > 0 &&
                                         componentsRow.implicitWidth + root.icon.width + 4 * spacing + minDetailsWidth > root.width
-
-        // Subtitle composition:
-        function composeSubtitle() {
-            var compose = ""
-            if(root.userName !== "" && root.nickName !== "")
-                compose = "(" + root.userName + ")"
-
-            if(compose !== "" && root.pubKey !== "")
-                // Composition
-                compose += " • " + composeShortKeyChat(root.pubKey)
-
-            else if(root.pubKey !== "")
-                compose = composeShortKeyChat(root.pubKey)
-
-            return compose
-        }
-
-        // Short keychat composition:
-        function composeShortKeyChat(pubKey) {
-            if (!pubKey)
-                return ""
-            return Utils.elideText(pubKey, 3, 6)
-        }
     }
 
     horizontalPadding: Theme.halfPadding
     verticalPadding: 12
-    spacing: Theme.halfPadding
+    spacing: Math.max(Theme.halfPadding, 8)
 
     icon.width: 32
     icon.height: 32
@@ -210,7 +186,7 @@ ItemDelegate {
 
         StatusUserImage {
             Layout.alignment: Qt.AlignVCenter
-            Layout.leftMargin: d.spacing
+            Layout.leftMargin: root.spacing
             name: root.nickName || root.userName
             usesDefaultName: root.usesDefaultName
             userColor: root.icon.color
@@ -238,14 +214,13 @@ ItemDelegate {
                     font.weight: Font.Medium
                     color: Theme.palette.directColor4
 
-                    HoverHandler {
-                        id: primaryTextHandler
-                    }
-
-                    StatusToolTip {
-                        text: parent.text
+                    StatusLazyToolTip {
+                        textProvider: () => {
+                            if (!parent.truncated)
+                                return ""
+                            return parent.text
+                        }
                         delay: 50
-                        visible: parent.truncated && primaryTextHandler.hovered
                     }
                 }
                 Loader {
@@ -256,20 +231,20 @@ ItemDelegate {
             }
             StatusBaseText {
                 Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: d.composeSubtitle()
+                elide: Text.ElideMiddle
+                text: !!root.userName && !!root.nickName && !!root.pubKey ? "(%1) • %2".arg(root.userName).arg(Utils.elideText(root.pubKey, 3, 6))
+                                                                          : !!root.pubKey ? Utils.elideText(root.pubKey, 3, 6) : ""
                 font.pixelSize: Theme.asideTextFontSize
                 color: Theme.palette.baseColor1
                 visible: !!text
 
-                HoverHandler {
-                    id: secondaryTextHandler
-                }
-
-                StatusToolTip {
-                    text: parent.text
+                StatusLazyToolTip {
+                    textProvider: () => {
+                        if (!parent.truncated)
+                            return ""
+                        return parent.text
+                    }
                     delay: 50
-                    visible: parent.truncated && secondaryTextHandler.hovered
                 }
             }
         }
@@ -281,9 +256,10 @@ ItemDelegate {
             Layout.columnSpan: d.wrapped ? 3 : 1
             Layout.alignment: d.wrapped ? Qt.AlignLeft : (Qt.AlignVCenter | Qt.AlignRight)
             Layout.fillWidth: d.wrapped
-            Layout.leftMargin: d.wrapped ? 0 : d.spacing
-            Layout.rightMargin: d.spacing
-            spacing: d.spacing
+            Layout.leftMargin: d.wrapped ? 0 : root.spacing
+            Layout.rightMargin: root.spacing
+            spacing: root.spacing
+            visible: root.components.length > 0 && componentsRow.implicitWidth > 0
         }
 
         Loader {
@@ -291,6 +267,7 @@ ItemDelegate {
             Layout.column: 3
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
             active: root.isOwner
+            visible: active
             sourceComponent: StatusIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "crown"

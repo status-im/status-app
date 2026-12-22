@@ -34,7 +34,25 @@ ChatTextItem {
     persistentSelection: !root.clearSelectionOnLostFocus
 
     edited: root.isEdited
-    segments: MarkdownUtils.toChatTextSegments(root.messageDetails.unparsedText, root.messageDetails.mentionsMap)
+    segments: inlineLinkSupport.item ? inlineLinkSupport.item.segments : d.sourceSegments
+
+    QtObject {
+        id: d
+
+        readonly property list<chatTextSegment> sourceSegments: root.messageDetails.textSegments
+        readonly property var inlineLinks: root.messageDetails.inlineLinks
+    }
+
+    Loader {
+        id: inlineLinkSupport
+        objectName: "StatusTextMessage_inlineLinkSupport"
+        active: Object.keys(d.inlineLinks).length > 0
+        sourceComponent: StatusInlineLinkSupport {
+            textItem: root
+            sourceSegments: d.sourceSegments
+            links: d.inlineLinks
+        }
+    }
 
     // Profile mentions use //<pubkey>; URLs and wallet intents keep their href.
     onLinkActivated: href => {

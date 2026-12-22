@@ -75,7 +75,7 @@ Item {
         function test_addRemoveSession() {
             const newSession = buildSession("https://example.com", "Example", "https://example.com/icon.png", "123", "0x123", ["1"])
             componentUnderTest.sdk.activeSessions["https://example.com"] = newSession
-            componentUnderTest.sdk.approveSessionResult("requestID", newSession, null)
+            componentUnderTest.sdk.approveSessionResult("requestID", newSession, "")
 
             compare(componentUnderTest.connectedSpy.count, 1, "Connected signal should be emitted once")
             compare(componentUnderTest.connectedSpy.signalArguments[0][0], "requestID", "Connected signal should have correct proposalId")

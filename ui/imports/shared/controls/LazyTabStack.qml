@@ -2,6 +2,7 @@ import QtQuick
 
 /// One loader per tab: a view is created when its tab is first selected and
 /// kept alive, so switching back to it only toggles visibility.
+/// A tab is a Component or a DeferredComponent.
 Item {
     id: root
 
@@ -32,22 +33,46 @@ Item {
 
             required property int index
             readonly property bool current: root.currentIndex === loader.index
+            readonly property var tab: root.tabComponents[loader.index]
+            readonly property bool deferred: typeof loader.tab?.adopt === "function"
             property bool activated: false
+
+            // a tab named by module + typeName has no URL until its type is loaded
+            property Component typeComponent: null
+            readonly property url typeUrl: loader.typeComponent?.status === Component.Ready
+                                           ? loader.typeComponent.url : ""
 
             anchors.fill: parent
             asynchronous: root.asynchronous
             active: loader.activated
             visible: loader.current && loader.status === Loader.Ready
-            sourceComponent: root.tabComponents[loader.index]
+            sourceComponent: loader.deferred ? undefined : loader.tab
 
             function takeOver() {
                 if (!loader.current)
                     return
+                if (loader.deferred && !loader.activated)
+                    loadDeferred()
                 loader.activated = true
                 d.currentLoader = loader
             }
 
+            function loadDeferred() {
+                if (loader.tab.source.toString() !== "")
+                    loader.setSource(loader.tab.source, loader.tab.properties)
+                else
+                    loader.typeComponent = loader.tab.component(Component.Asynchronous)
+            }
+
             onCurrentChanged: takeOver()
+            onTypeUrlChanged: {
+                if (loader.typeUrl.toString() !== "")
+                    loader.setSource(loader.typeUrl, loader.tab.properties)
+            }
+            onLoaded: {
+                if (loader.deferred)
+                    loader.tab.adopt(loader.item)
+            }
             Component.onCompleted: takeOver()
         }
     }

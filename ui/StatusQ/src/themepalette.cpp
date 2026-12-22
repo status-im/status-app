@@ -228,6 +228,11 @@ std::unique_ptr<ThemePalette> createDarkThemePalette(QObject* parent)
     t->privacyColors.tertiaryOpaque = alpha(StatusColors::white, 0.3);
     t->privacyColors.iconColor = alpha(StatusColors::white, 0.5);
 
+    // Splash colors
+    t->splash.contentColor = QColor(0xF5, 0xF6, 0xF8); // #F5F6F8
+    t->splash.loaderFillColor = QColor(0xDC, 0xE0, 0xE5); // #DCE0E5
+    t->splash.loaderTrackColor = QColor(0x35, 0x38, 0x3D); // #35383D
+
     // Customisation colors
     t->customisationColors.blue      = QColor(0x22, 0x3B, 0xC4); // #223BC4
     t->customisationColors.purple    = QColor(0x5A, 0x33, 0xCA); // #5A33CA
@@ -424,6 +429,11 @@ std::unique_ptr<ThemePalette> createLightThemePalette(QObject* parent)
     t->privacyColors.tertiaryOpaque = QColor(0x20, 0x1C, 0x76, 0.3*255);
     t->privacyColors.iconColor = QColor(0x64, 0x70, 0x84);
 
+    // Splash colors
+    t->splash.contentColor = QColor(0x09, 0x10, 0x1C); // #09101C
+    t->splash.loaderFillColor = t->primaryColor1;
+    t->splash.loaderTrackColor = QColor(0xE7, 0xEA, 0xEE); // #E7EAEE
+
     // Customisation colors
     t->customisationColors.blue      = QColor(0x2A, 0x4A, 0xF5); // #2A4AF5
     t->customisationColors.purple    = QColor(0x71, 0x40, 0xFD); // #7140FD
@@ -475,6 +485,7 @@ void registerThemePaletteType()
     qmlRegisterUncreatableType<StatusMessage>("StatusQ.Core.Theme", 1, 0, "StatusMessage", "");
     qmlRegisterUncreatableType<CustomisationColors>("StatusQ.Core.Theme", 1, 0, "CustomisationColors", "");
     qmlRegisterUncreatableType<PrivacyColors>("StatusQ.Core.Theme", 1, 0, "PrivacyColors", "");
+    qmlRegisterUncreatableType<SplashColors>("StatusQ.Core.Theme", 1, 0, "SplashColors", "");
 
     qmlRegisterUncreatableType<ThemePalette>("StatusQ.Core.Theme", 1, 0, "ThemePalette", "");
 }

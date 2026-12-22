@@ -3,7 +3,6 @@ import pytest
 
 from configs.timeouts import APP_LOAD_TIMEOUT_MSEC
 from constants import (
-    DEFAULT_PIN,
     KEYCARD_ON_DEVICE_LABEL,
     KEYCARD_ON_KEYCARD_LABEL,
     KEYCARD_PROFILE_MOVED_TO_STATUS_TITLE,

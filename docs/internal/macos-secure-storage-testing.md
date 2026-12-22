@@ -63,7 +63,7 @@ binary and erases the signature):
 
 ```bash
 # Storybook (the SecureStorage page is the quickest manual test surface):
-scripts/sign-macos-dev.sh storybook/build/Qt6.11.0/bin/Storybook.app \
+scripts/sign-macos-dev.sh storybook/build/Qt6.12.1/bin/Storybook.app \
     8B5X2M6H2Y im.status.storybook ~/.status-dev/status-team-mac.provisionprofile
 ```
 
@@ -87,7 +87,8 @@ make run-macos-signed          # launches WITHOUT rebuilding (ARGS=... works as 
 ```
 
 After any rebuild, repeat the sign + `run-macos-signed` pair (`run-macos-signed`
-refuses to start while the binary is still a symlink, i.e. unsigned).
+refuses to start while the binary is still a symlink, i.e. not signed
+with a team identity).
 
 Dev builds derive their data dir from the executable location (`<repo>/Status/` for
 `make run`); since the signed bundle holds a copy of the binary, `run-macos-signed`

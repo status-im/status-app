@@ -1,5 +1,9 @@
 from allure_commons._allure import step
+import pytest
 
+from configs.system import get_platform
+from driver.aut import AUT
+from gui.main_window import MainWindow
 from gui.screens.onboarding import ReturningLoginView
 from helpers.onboarding_helper import (
     open_create_password_view,
@@ -11,11 +15,16 @@ from helpers.onboarding_helper import (
 
 from . import marks
 
-pytestmark = marks
+pytestmark = [
+    marks,
+    pytest.mark.skipif(
+        get_platform() == 'Darwin',
+        reason='Ad-hoc macOS builds have no keychain; stayLoggedInAvailable is false',
+    ),
+]
 
 
-def test_stay_logged_in_opt_in_survives_sign_out(main_window_without_test_mode, user_account):
-    aut, main_window = main_window_without_test_mode
+def test_stay_logged_in_opt_in_survives_sign_out(aut: AUT, main_window: MainWindow, user_account):
 
     with step('Create a profile with save password left on'):
         password_view = open_create_password_view()
@@ -43,8 +52,7 @@ def test_stay_logged_in_opt_in_survives_sign_out(main_window_without_test_mode, 
         wait_until_auto_logged_in(main_window)
 
 
-def test_stay_logged_in_opt_out_requires_password_after_restart(main_window_without_test_mode, user_account):
-    aut, main_window = main_window_without_test_mode
+def test_stay_logged_in_opt_out_requires_password_after_restart(aut: AUT, main_window: MainWindow, user_account):
 
     with step('Create a profile with save password turned off'):
         password_view = open_create_password_view()

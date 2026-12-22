@@ -1,4 +1,5 @@
 import QtQml
+import QtQml.Models
 
 import StatusQ.Core.Utils
 
@@ -17,18 +18,21 @@ import SortFilterProxyModel
   * Expected source roles: canPost (bool), lastOwnMessageTimestamp (int),
   * lastMessageTimestamp (int) plus whatever display roles the consumer needs
   * — all source roles pass through. Consumed by the share-flow destination
-  * picker.
+  * picker. Threads are inserted after their postable parent in source order.
   */
 QObject {
     id: root
 
-    property alias sourceModel: proxyModel.sourceModel
+    property alias sourceModel: rankedChats.sourceModel
+    property var threadModel: null
 
     /* Chat id never offered as a destination (the user's own 1-1 chat) */
     property string excludedChatId: ""
 
-    readonly property SortFilterProxyModel model: SortFilterProxyModel {
-        id: proxyModel
+    readonly property var model: root.threadModel ? destinations : rankedChats
+
+    readonly property SortFilterProxyModel rankedChats: SortFilterProxyModel {
+        id: rankedChats
 
         filters: [
             ValueFilter {
@@ -58,4 +62,65 @@ QObject {
             }
         ]
     }
+    readonly property ListModel destinations: ListModel {
+        id: destinations
+    }
+
+    function updateDestinations() {
+        if (!root.threadModel)
+            return
+
+        const threadsByChat = new Map()
+        ModelUtils.forEach(root.threadModel, thread => {
+            if (!thread.threadId || thread.archived)
+                return
+            if (!threadsByChat.has(thread.chatId))
+                threadsByChat.set(thread.chatId, [])
+            threadsByChat.get(thread.chatId).push(thread)
+        })
+
+        const rows = []
+        ModelUtils.forEach(rankedChats, chat => {
+            rows.push(Object.assign({}, chat, { threadId: "", parentChatName: "" }))
+            for (const thread of threadsByChat.get(chat.chatId) ?? []) {
+                rows.push(Object.assign({}, chat, { name: thread.name, threadId: thread.threadId,
+                                                   parentChatName: chat.name }))
+            }
+        })
+
+        // Keep the existing delegate and scroll position when rows are updated.
+        for (let index = 0; index < rows.length; ++index) {
+            const row = rows[index]
+            let previousIndex = index
+            for (; previousIndex < destinations.count; ++previousIndex) {
+                const previous = destinations.get(previousIndex)
+                if (previous.chatId === row.chatId && previous.threadId === row.threadId)
+                    break
+            }
+            if (previousIndex === destinations.count) {
+                destinations.insert(index, row)
+            } else {
+                if (previousIndex !== index)
+                    destinations.move(previousIndex, index, 1)
+                destinations.set(index, row)
+            }
+        }
+        if (destinations.count > rows.length)
+            destinations.remove(rows.length, destinations.count - rows.length)
+    }
+
+    onThreadModelChanged: Qt.callLater(updateDestinations)
+
+    component ModelChanges: Connections {
+        function onRowsInserted() { Qt.callLater(root.updateDestinations) }
+        function onRowsRemoved() { Qt.callLater(root.updateDestinations) }
+        function onRowsMoved() { Qt.callLater(root.updateDestinations) }
+        function onLayoutChanged() { Qt.callLater(root.updateDestinations) }
+        function onModelReset() { Qt.callLater(root.updateDestinations) }
+        function onDataChanged() { Qt.callLater(root.updateDestinations) }
+    }
+
+    property Connections rankedChatChanges: ModelChanges { target: rankedChats }
+    property Connections threadChanges: ModelChanges { target: root.threadModel }
+
 }

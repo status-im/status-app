@@ -26,7 +26,6 @@ SplitView {
             showWalletEntries: ctrlShowWalletEntries.checked
             showBackUpSeed: ctrlShowBackUpSeed.checked
             showPassword: ctrlShowPassword.checked
-            syncingBadgeCount: ctrlSyncingBadgeCount.value
             messagingBadgeCount: ctrlMessagingBadgeCount.value
             localBackupEnabled: ctrlLocalBackupEnabled.checked
         }
@@ -50,15 +49,6 @@ SplitView {
             spacing: 20
             Layout.fillHeight: true
 
-            RowLayout {
-                Label { text: "Syncing badge count:" }
-                SpinBox {
-                    id: ctrlSyncingBadgeCount
-                    value: 1
-                    from: 0
-                    to: 999
-                }
-            }
             RowLayout {
                 Label { text: "Messaging badge count:" }
                 SpinBox {

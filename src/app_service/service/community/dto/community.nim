@@ -302,7 +302,7 @@ proc toTokenCriteriaDto*(jsonObj: JsonNode): TokenCriteriaDto =
   if jsonObj.hasKey("key"):
     if result.`type` == TokenType.ENS:
       discard jsonObj.getProp("key", result.ensPattern)
-    else:
+    elif result.`type` != TokenType.ERC20:
       var tmpSymbol = ""
       discard jsonObj.getProp("key", tmpSymbol)
       if not isContractID(tmpSymbol):

@@ -6,7 +6,7 @@ import allure
 
 import configs
 import driver
-from driver.objects_access import walk_children
+from driver.objects_access import find_descendant_by_object_name, walk_children
 from gui.components.messaging.mention_suggestions_popup import MentionSuggestionsPopup
 from gui.components.messaging.thread_header_context_menu import ThreadHeaderMenu
 from gui.elements.button import Button
@@ -104,7 +104,7 @@ class ThreadPanel:
 
     def _wait_until_draft_created(self):
         draft_field = TextEdit(messaging_names.newThreadMessageInputField)
-        timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000
+        timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
         assert driver.wait_until(lambda: not draft_field.is_visible, timeout_msec), (
             'New thread draft did not finish after the first reply'
         )
@@ -155,7 +155,7 @@ class ThreadPanel:
                     return True
             return False
 
-        timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000
+        timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
         if not driver.wait_until(message_found, timeout_msec):
             raise LookupError(f'Thread message not found within {timeout_msec} ms: {message_text!r}')
         return found
@@ -206,18 +206,23 @@ def rename_open_thread(new_name: str):
     field.wait_until_appears()
     field.set_text_property(new_name)
     driver.type_text(field.object, '<Return>')
-    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000
+    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
     assert driver.wait_until(lambda: not field.is_visible, timeout_msec), (
         f'Thread name field did not close after submitting {new_name!r}'
     )
 
 
+@allure.step('Start a thread from a message and reply in the side panel')
+def start_thread_with_reply(
+        messages_screen, parent_message: str, reply_message: str, thread_panel: ThreadPanel):
+    messages_screen.chat.find_message_by_text(parent_message, 0).open_context_menu().create_thread()
+    assert thread_panel.is_open, 'New thread panel did not open'
+    thread_panel.send_message(reply_message)
+
+
 @allure.step('Start thread from parent message with reply in side panel')
 def start_thread_from_message(messages_screen, parent_message: str, reply_message: str, thread_panel: ThreadPanel):
-    parent = messages_screen.chat.find_message_by_text(parent_message, 0)
-    parent.open_context_menu().create_thread()
-    assert thread_panel.is_open
-    thread_panel.send_message(reply_message)
+    start_thread_with_reply(messages_screen, parent_message, reply_message, thread_panel)
     thread_panel.find_message(reply_message)
     thread_panel.close()
 
@@ -228,9 +233,140 @@ def open_thread_from_list(messages_screen, thread_title: str):
     wait_for_chat_header(thread_title)
 
 
+@allure.step('Wait until thread card on {message_text!r} shows {thread_title!r}')
+def wait_for_thread_card_on_message(
+        chat,
+        message_text: str,
+        thread_title: str,
+        *,
+        preview: str | None = None,
+        count_contains: str | None = None,
+):
+    message = chat.find_message_by_text(message_text, 0)
+    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
+
+    def card_ready() -> bool:
+        try:
+            if message.thread_card_title() != thread_title:
+                return False
+            if preview is not None and message.thread_card_preview() != preview:
+                return False
+            if count_contains is not None and count_contains not in message.thread_card_count():
+                return False
+            return True
+        except LookupError:
+            return False
+
+    assert driver.wait_until(card_ready, timeout_msec), (
+        f'Thread card on {message_text!r} did not match title={thread_title!r}'
+        f'{f", preview={preview!r}" if preview else ""}'
+    )
+
+
+def _message_with_thread_title(chat, thread_title: str):
+    for message in chat.messages(0):
+        try:
+            if message.thread_card_title() == thread_title:
+                return message
+        except LookupError:
+            continue
+    return None
+
+
+def _parent_root_ready(message, root_text: str | None, preview: str | None) -> bool:
+    if root_text is not None:
+        body = find_descendant_by_object_name(message.object, 'StatusTextMessage_chatText')
+        if body is None or not body.visible or root_text not in str(body.text):
+            return False
+    if preview is not None and message.thread_card_preview() != preview:
+        return False
+    header = find_descendant_by_object_name(message.object, 'StatusMessage_header')
+    if header is None or not header.visible:
+        return False
+    return find_descendant_by_object_name(message.object, 'StatusMessage_imageAlbum') is None
+
+
+@allure.step('Wait for new-thread root {thread_title!r} in the main chat')
+def wait_for_new_thread_root_in_main_chat(
+        chat,
+        thread_title: str,
+        *,
+        root_text: str | None = None,
+        preview: str | None = None,
+):
+    """Card title, visible sender header, no inline album. root_text is the opening text when the root has one."""
+    if preview is None and root_text is not None:
+        preview = root_text
+    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
+
+    def ready() -> bool:
+        try:
+            message = (
+                chat.find_message_by_text(root_text, 0)
+                if root_text is not None
+                else _message_with_thread_title(chat, thread_title)
+            )
+        except LookupError:
+            return False
+        if message is None:
+            return False
+        try:
+            if message.thread_card_title() != thread_title:
+                return False
+            return _parent_root_ready(message, root_text, preview)
+        except LookupError:
+            return False
+
+    assert driver.wait_until(ready, timeout_msec), (
+        f'New-thread root {thread_title!r} did not appear in the main chat'
+    )
+
+
+def _wait_for_album_images_on_message(message, image_count: int, timeout_msec: int):
+    def album_images_ready() -> bool:
+        for index in range(image_count):
+            slot = find_descendant_by_object_name(message.object, f'album_image_loader_{index}')
+            if slot is None or not slot.imageLoaded:
+                return False
+        return True
+
+    assert driver.wait_until(album_images_ready, timeout_msec), (
+        f'{image_count} album images did not load on message'
+    )
+
+
+@allure.step('Verify new thread album via card and side panel')
+def verify_new_thread_album_via_card(
+        chat,
+        thread_panel: ThreadPanel,
+        root_text: str,
+        thread_title: str,
+        preview: str,
+        image_count: int,
+        *,
+        send_reply: bool = False,
+        reply_text: str = '',
+):
+    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
+    wait_for_new_thread_root_in_main_chat(
+        chat, thread_title, root_text=root_text, preview=preview,
+    )
+    chat.find_message_by_text(root_text, 0).open_thread_from_card()
+    assert thread_panel.is_open
+    _wait_for_album_images_on_message(thread_panel.find_message(root_text), image_count, timeout_msec)
+    if send_reply:
+        thread_panel.send_message(reply_text)
+        thread_panel.find_message(reply_text)
+    thread_panel.close()
+    if send_reply:
+        wait_for_new_thread_root_in_main_chat(
+            chat, thread_title, root_text=root_text, preview=reply_text,
+        )
+
+
 @allure.step('Wait until thread row {thread_title!r} listed={present}')
 def wait_for_thread_list_row(messages_screen, thread_title: str, present: bool):
-    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000
+    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
 
     def listed() -> bool:
         return (thread_title in messages_screen.left_panel.get_chats_names) is present
@@ -269,7 +405,7 @@ def wait_for_chat_header(expected: str, timeout_msec: int = configs.timeouts.UI_
 
 @allure.step('Wait until reply is absent from main chat transcript')
 def wait_until_reply_not_in_main_chat(chat, reply_text: str):
-    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000
+    timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_MSEC
     assert driver.wait_until(
         lambda: not chat_contains_message_text(chat, reply_text),
         timeout_msec,
@@ -281,7 +417,7 @@ def wait_for_notifications_count(
         drop_area_real_name: dict,
         item_name: str,
         min_count: int,
-        timeout_msec: int = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000,
+        timeout_msec: int = configs.timeouts.MESSAGING_TIMEOUT_MSEC,
 ) -> int:
     last_count: typing.Optional[int] = None
 
@@ -353,7 +489,7 @@ def messages_list_row_muted(chat_list_item_real_name: dict, item_name: str) -> b
 def wait_for_messages_list_row_muted(
         chat_list_item_real_name: dict,
         item_name: str,
-        timeout_msec: int = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000,
+        timeout_msec: int = configs.timeouts.MESSAGING_TIMEOUT_MSEC,
 ) -> bool:
     def _muted() -> bool:
         try:

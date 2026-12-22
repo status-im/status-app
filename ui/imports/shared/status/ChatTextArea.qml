@@ -2,14 +2,17 @@ import QtQuick
 import QtQuick.Controls
 
 import StatusQ
+import StatusQ.Components
 import StatusQ.Controls
 import StatusQ.Core.Theme
 import StatusQ.Core.Utils
 import StatusQ.Internal
 
+import utils as AppUtils
+
 // Self-contained chat text input: a text area driving live, simplified-markdown
-// syntax highlighting, with quote-block vertical bars and mention pills rendered on
-// top, plus chat-specific key handling (triple-backtick fence completion and an
+// syntax highlighting, with quote-block vertical bars, mention pills and inline
+// links rendered on top, plus chat-specific key handling (triple-backtick fence completion and an
 // undo/redo loop that absorbs format-only edit steps).
 StatusTextArea {
     id: root
@@ -25,7 +28,7 @@ StatusTextArea {
     property alias quoteTextColor: highlighter.quoteTextColor
     property alias spellCheckUnderlineColor: highlighter.spellCheckUnderlineColor
     property bool spellCheckEnabled: true
-    property var spellCheckLanguages: ["en_US"]
+    property var spellCheckLanguages: [LanguageService.defaultSpellcheckLanguageCode]
     property string spellCheckDictsDir
     property bool spellCheckSkipCapitalizedWords: true
     readonly property alias spellChecker: highlighter.spellChecker
@@ -53,7 +56,7 @@ StatusTextArea {
     // Background color needed for proper rendering of quote block's vertical line.
     property color backgroundColor: Theme.palette.background
 
-    // Hard cap on the document length (in characters; a mention pill counts as 1).
+    // Hard cap on the document length (in characters; a mention pill or inline link counts as 1).
     // Regular typing and paste that would exceed it are blocked before insertion.
     // Any overflow that slips past them is trimmed by the onTextChanged
     // backstop below. Every rejected attempt emits attemptToExceedHardLimit.
@@ -68,8 +71,48 @@ StatusTextArea {
     // what to do (e.g. read ClipboardUtils.imageBase64 and add it to the input's image area).
     signal pasteImageRequested()
 
+    // When false, "@" is plain text: no mention is ever entered, and neither paste nor
+    // loadText() turns anything into a mention pill. Inline links are unaffected.
+    property bool mentionsEnabled: true
+
     readonly property alias linksModel: highlighter.linksModel
     readonly property alias mentionsModel: highlighter.mentionsModel
+    readonly property alias inlineLinksModel: highlighter.inlineLinksModel
+
+    // Resolved Status links, URL -> link as InlineLinkUtils.definition() takes it
+    // (InlineLinkResolver.links). A bare link among them becomes an inline link that looks
+    // like it does in a sent message: a pasted or loaded link at once, a typed one
+    // once the caret leaves it. An inline link turned back into its URL, by undo or a
+    // double-click, stays text. An inline link stays when its link drops out of the map, with the
+    // label it had. The inline link is sent as its URL.
+    property var inlineLinks: ({})
+    // Inline links are shown: a Status link pasted on its own gets a space on
+    // either side.
+    property bool inlineLinksEnabled: false
+
+    // An inline link was clicked. A double-click edits it instead (expandInlineLink()).
+    signal inlineLinkClicked(string url)
+
+    // The URL of the inline link at `pos`, or "" when there is none.
+    function inlineLinkAt(pos) {
+        return highlighter.inlineLinkAt(pos)
+    }
+
+    // Turns the inline link at `pos` back into its URL and selects it, for editing.
+    // Returns false if the chip cannot be expanded.
+    function expandInlineLink(pos) {
+        if (root.readOnly)
+            return false
+        const url = highlighter.inlineLinkAt(pos)
+        const end = highlighter.expandInlineLink(pos, root.characterLimit)
+        if (end === -2)
+            root.attemptToExceedHardLimit()
+        if (end < 0)
+            return false
+        d.declinedLinks[url] = true
+        root.select(pos, end)
+        return true
+    }
 
     // True when the caret is in the middle of typing a mention: an "@" at line/text start
     // or right after whitespace, followed only by non-whitespace up to the caret, and not
@@ -102,17 +145,35 @@ StatusTextArea {
         highlighter.replaceText(match.start, root.cursorPosition, match.emoji)
     }
 
+    // True when `text` inserted at `pos` would be glued to the mention before it. A mention directly
+    // followed by a letter or a digit is sent as the raw key, so a space has to go in between.
+    function needsSpaceAfterMention(pos, text) {
+        return highlighter.needsSpaceAfterMention(pos, text)
+    }
+
     function insertMention(pos, name, pubKey) {
         highlighter.insertMention(pos, name, pubKey)
     }
-    // Returns the content as plain text with mention pills as their "@"+pubKey wire form.
+    // Returns the content as the plain text it is sent as: mention pills as "@"+pubKey,
+    // inline links as their URLs and paragraph separators as '\n'.
     // (Named to avoid shadowing TextArea's built-in getText(start, end).)
-    function textWithMentions() {
-        return highlighter.textWithMentions()
+    function sendableText() {
+        return highlighter.sendableText()
     }
     // Loads `text`, converting textual mentions ("@0x…", "@0x00001") into pills. `names` maps
     // pubKey → display name.
     function loadText(text, names) {
+        // A new text (another chat's draft, a message to edit): the links
+        // declined or pasted in the previous one say nothing about it.
+        d.declinedLinks = {}
+        d.loadedLinks = {}
+        // Only the labels resolved now carry over.
+        d.keptDefinitions = Object.assign({}, d.resolvedDefinitions)
+        d.lastPaste = null
+        if (AppUtils.Utils.mayContainStatusLink(text)) {
+            for (const link of highlighter.parseLinks(text))
+                d.loadedLinks[link.text] = true
+        }
         highlighter.setTextWithMentions(text, names || ({}))
     }
     function parseQuoteBlocks(text) {
@@ -160,7 +221,7 @@ StatusTextArea {
         return highlighter.inUnclosedCodeFence(pos)
     }
 
-    // Custom copy/cut/paste preserving mention pills via a private clipboard MIME.
+    // Custom copy/cut/paste preserving mention pills and inline links via a private clipboard MIME.
     // Exposed so the external context menu and the Ctrl+C/X/V shortcuts
     // share the exact same logic.
 
@@ -171,14 +232,13 @@ StatusTextArea {
         highlighter.copySelectionToClipboard(root.selectionStart, root.selectionEnd)
     }
 
-    // Copy the selection then delete it as one joinable, mention-aware edit
+    // Copy the selection then delete it as one joinable, object-aware edit
     // (deleteRange, not remove). No-op when there is no selection.
     function cutSelection() {
         if (root.selectionStart === root.selectionEnd)
             return
         highlighter.copySelectionToClipboard(root.selectionStart, root.selectionEnd)
-        TextDocumentUtils.deleteRange(root.textDocument,
-                                      root.selectionStart, root.selectionEnd)
+        d.deleteRange(root.selectionStart, root.selectionEnd)
     }
 
     // Paste clipboard text at the caret/selection, restoring pills and enforcing
@@ -200,18 +260,12 @@ StatusTextArea {
                 && highlighter.isSingleUrl(url)
                 && highlighter.isPlainTextRange(root.selectionStart, root.selectionEnd)
 
-        // The clipboard's plain text length is the character count; for an internal
-        // mention paste this slightly over-counts (names vs 1-char pills), erring
-        // toward stricter blocking. When wrapping, the selection is kept as the label, so the
-        // added length is the wrapping syntax ("[", "](", ")") plus the url — not url − selection.
-        const newLength = wrapAsLink ? root.length + 4 + url.length
-                                     : root.length - selLen + ClipboardUtils.text.length
-        if (newLength > root.characterLimit) {
-            root.attemptToExceedHardLimit()
-            return
-        }
-
         if (wrapAsLink) {
+            // The selection stays as the label with four markdown delimiters.
+            if (root.length + 4 + url.length > root.characterLimit) {
+                root.attemptToExceedHardLimit()
+                return
+            }
             const start = root.selectionStart
             highlighter.wrapSelectionInLink(start, root.selectionEnd, url)
             root.cursorPosition = start + selLen + url.length + 4 // just after the closing ")"
@@ -219,8 +273,17 @@ StatusTextArea {
             return
         }
 
-        highlighter.pasteFromClipboard(root.selectionStart, root.selectionEnd,
-                                       root.cursorPosition)
+        const start = selLen ? root.selectionStart : root.cursorPosition
+        const end = selLen ? root.selectionEnd : start
+        const enabled = root.inlineLinksEnabled
+        const insertedLength = highlighter.pasteFromClipboard(start, end, root.characterLimit,
+                                     enabled && AppUtils.Utils.isStatusDeepLink(url), enabled)
+        if (insertedLength < 0) {
+            root.attemptToExceedHardLimit()
+            return
+        }
+        if (enabled && insertedLength > 0)
+            d.lastPaste = {start, end: start + insertedLength, text: root.text}
         d.ensureCursorRectanglePosition()
     }
 
@@ -241,9 +304,21 @@ StatusTextArea {
             if (snapped !== root.cursorPosition)
                 root.cursorPosition = snapped
         }
+        // A typed link becomes an inline link once the caret leaves it.
+        d.scheduleLinkConversion()
     }
 
+    onInlineLinksChanged: {
+        d.updateDefinitions()
+        d.scheduleLinkConversion()
+    }
+
+    onInlineLinksEnabledChanged: d.scheduleLinkConversion()
+
     onTextChanged: {
+        // Syntax highlighting can emit textChanged without changing the text.
+        if (d.lastPaste && d.lastPaste.text !== root.text)
+            d.lastPaste = null
         // Belt-and-suspenders backstop to the pre-emptive guards in Keys.onPressed. A few inputs
         // can't be blocked before insertion: IME/preedit commits (they arrive via inputMethodEvent,
         // not key events) and editor-driven inserts (e.g. the "> " quote continuation). If the
@@ -261,6 +336,7 @@ StatusTextArea {
         id: highlighter
 
         quickTextDocument: root.textDocument
+        mentionsEnabled: root.mentionsEnabled
         textColor: root.color
         delimiterColor: root.Theme.palette.baseColor1
         linkColor: root.Theme.palette.primaryColor1
@@ -275,6 +351,14 @@ StatusTextArea {
             composing: root.preeditText.length > 0
         }
         spellCheckUnderlineColor: root.Theme.palette.dangerColor1
+
+        onLinksRefreshed: d.onLinksRefreshed()
+    }
+
+    // The inline link style of sent messages.
+    MessageTextAppearance {
+        id: inlineLinkAppearance
+        theme: root.Theme
     }
 
     // Mobile quote-block continuation. The OSK new-line button commits "\n" via
@@ -296,7 +380,8 @@ StatusTextArea {
             // verbatim and break out of the quote, so route it through the same quote-aware paste
             // path (pasteText → pasteFromClipboard) and consume the event to suppress the raw
             // insertion. The committed text equals the clipboard for an OSK paste, so pasteText's
-            // ClipboardUtils-based logic (char limit, mention restore, "> " prefixing) applies.
+            // ClipboardUtils-based logic (char limit, mention and inline link restore, "> "
+            // prefixing) applies.
             if (imeEvent.commitString.length > 1 && imeEvent.commitString.includes("\n")
                     && highlighter.isInQuoteBlock(root.cursorPosition)) {
                 root.pasteText()
@@ -312,12 +397,98 @@ StatusTextArea {
                     && highlighter.isSingleUrl(imeEvent.commitString)) {
                 root.pasteText()
                 imeEvent.accept()
+                return
+            }
+
+            // The event replaces the selection or, without one, a range given relative to the caret.
+            const hasSelection = root.selectionStart !== root.selectionEnd
+            const from = hasSelection ? root.selectionStart
+                                      : root.cursorPosition + imeEvent.replacementStart
+            if (imeEvent.commitString.length > 0) {
+                d.separateFromMention(from, imeEvent.commitString)
+            } else if (!hasSelection && imeEvent.replacementLength > 0
+                       && d.deleteKeepingMentionApart(from, from + imeEvent.replacementLength)) {
+                // An OSK (e.g. on Android) can deliver its backspace like this.
+                imeEvent.accept()
             }
         }
     }
 
     QtObject {
         id: d
+
+        // Where the overlay of the embedded object (mention or inline link) at
+        // `position` goes. Its width is measured on the object's own line: the
+        // next position can be on the next line when the text wraps right after
+        // the object. Kept within the text area, so an object filling a whole
+        // line doesn't overflow. Reads what the layout depends on, so a binding
+        // that calls it follows layout changes.
+        function objectOverlayRect(position) {
+            root.leftPadding; root.topPadding; root.contentHeight; root.width
+            highlighter.layoutRevision
+            const r = root.positionToRectangle(Math.min(position, root.length))
+            const width = Math.max(0, Math.min(highlighter.objectWidthAt(position), root.width - r.x))
+            return Qt.rect(r.x, r.y, width, r.height)
+        }
+
+        function isSelected(position) {
+            return root.selectionStart <= position && position < root.selectionEnd
+        }
+
+        // Inserts a space at `pos` when `text`, about to be inserted there, would otherwise be
+        // glued to the mention before it.
+        function separateFromMention(pos, text) {
+            if (!root.readOnly && highlighter.needsSpaceAfterMention(pos, text))
+                root.insert(pos, " ")
+        }
+
+        // Removes [from, to) when that would glue the text after it to a mention, but leaves a
+        // space between them: a lone space stays. The caret ends up right after the mention, so
+        // the next Backspace removes the mention. Returns false, doing nothing, for any other range.
+        function deleteKeepingMentionApart(from, to) {
+            if (root.readOnly || !highlighter.removalGluesToMention(from, to))
+                return false
+            if (root.getText(from, to) !== " ")
+                highlighter.replaceText(from, to, " ")
+            root.cursorPosition = from
+            return true
+        }
+
+        function deleteRange(from, to) {
+            if (!d.deleteKeepingMentionApart(from, to))
+                TextDocumentUtils.deleteRange(root.textDocument, from, to)
+        }
+
+        // {from, to} of the text a deletion key is about to remove, or null for any other key.
+        function deletionRange(event) {
+            const caret = root.cursorPosition
+            const startOfWord = event.matches(StandardKey.DeleteStartOfWord)
+            const endOfWord = event.matches(StandardKey.DeleteEndOfWord)
+            const plain = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            const backspace = plain && event.key === Qt.Key_Backspace
+            const del = plain && event.key === Qt.Key_Delete
+            if (!startOfWord && !endOfWord && !backspace && !del)
+                return null
+
+            if (root.selectionStart !== root.selectionEnd)
+                return { from: root.selectionStart, to: root.selectionEnd }
+            if (startOfWord || backspace) {
+                // Removes only the "> " prefix, see Keys.onPressed.
+                if (caret === 0 || highlighter.isQuoteContentStart(caret))
+                    return null
+                if (startOfWord)
+                    return { from: highlighter.deletionTarget(caret, StandardKey.DeleteStartOfWord), to: caret }
+                const clusterStart = TextDocumentUtils.previousEmojiClusterStart(root.textDocument, caret)
+                if (clusterStart < caret)
+                    return { from: clusterStart, to: caret }
+                const isPair = /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(root.getText(caret - 2, caret))
+                return { from: caret - (isPair ? 2 : 1), to: caret }
+            }
+            if (highlighter.isLineEndBeforeQuoteBlock(caret))
+                return { from: caret, to: caret + (highlighter.isBlockEmpty(caret) ? 1 : 3) }
+            return { from: caret, to: highlighter.deletionTarget(
+                        caret, endOfWord ? StandardKey.DeleteEndOfWord : StandardKey.Delete) }
+        }
 
         // Quote-block continuation shared by the desktop key handler (Enter/Shift+Enter) and the
         // mobile IME handler (OSK new-line). When the caret is inside a quote block, start a new
@@ -347,6 +518,7 @@ StatusTextArea {
             root.text
             root.cursorPosition
             root.preeditText
+            root.mentionsEnabled
             return d.computeMentionContext()
         }
 
@@ -369,6 +541,8 @@ StatusTextArea {
         function computeMentionContext() {
             const { text, caret, cursor } = d.composeWithPreedit()
             const none = { entering: false, filter: "" }
+            if (!root.mentionsEnabled)
+                return none
 
             // Walk back from the caret: only non-whitespace may precede it, and we must
             // reach an "@". Whitespace before any "@" means no mention in progress.
@@ -466,6 +640,143 @@ StatusTextArea {
             return null
         }
 
+        // ── inline links ──
+        // URL -> inline link label, as InlineLinkUtils.definition() builds it,
+        // for the links resolved now: only these convert.
+        property var resolvedDefinitions: ({})
+        readonly property bool hasResolvedDefinitions: Object.keys(d.resolvedDefinitions).length > 0
+        // Every label resolved since the text was loaded, so an inline link
+        // keeps its label when its link is no longer resolved: once it's
+        // deleted (the resolver drops its URL), then brought back by undo or
+        // paste. loadText() drops the others, so labels don't carry across drafts.
+        property var keptDefinitions: ({})
+        property var declinedLinks: ({})
+        property var loadedLinks: ({})
+        // Document range inserted by the last paste, cleared on the next text edit.
+        property var lastPaste: null
+        // False once the input tears down: a queued convertLinks() can still run
+        // then, but no QML function here can be looked up any more.
+        property bool alive: true
+        Component.onDestruction: d.alive = false
+
+        // Takes root.inlineLinks into resolvedDefinitions and keptDefinitions.
+        // An unchanged label keeps its object, and an unchanged set its map,
+        // so a resolver update doesn't rebuild and re-measure every inline link.
+        function updateDefinitions() {
+            const resolved = {}
+            let changed = false
+            let kept = null
+            for (const url of Object.keys(root.inlineLinks ?? {})) {
+                const definition = InlineLinkUtils.definition(root.inlineLinks[url])
+                if (!definition)
+                    continue
+                const previous = d.keptDefinitions[url]
+                const same = !!previous && JSON.stringify(previous) === JSON.stringify(definition)
+                resolved[url] = same ? previous : definition
+                if (!same) {
+                    kept = kept ?? Object.assign({}, d.keptDefinitions)
+                    kept[url] = definition
+                }
+                changed = changed || d.resolvedDefinitions[url] !== resolved[url]
+            }
+            changed = changed || Object.keys(resolved).length !== Object.keys(d.resolvedDefinitions).length
+            if (kept)
+                d.keptDefinitions = kept
+            if (changed)
+                d.resolvedDefinitions = resolved
+        }
+
+        function scheduleLinkConversion() {
+            if (root.inlineLinksEnabled && d.hasResolvedDefinitions)
+                Qt.callLater(d.convertLinks)
+        }
+
+        function onLinksRefreshed() {
+            if (root.length === 0) {
+                d.declinedLinks = {}
+                d.loadedLinks = {}
+            }
+            d.scheduleLinkConversion()
+        }
+
+        function isInPaste(link, paste) {
+            return paste && link.start >= paste.start && link.start + link.length <= paste.end
+        }
+
+        // URL -> number of its inline links in the input.
+        function inlineLinkCounts() {
+            const counts = {}
+            for (const url of ModelUtils.modelToFlatArray(highlighter.inlineLinksModel, "url"))
+                counts[url] = (counts[url] || 0) + 1
+            return counts
+        }
+
+        // Undoes the last edit that changed the text. It's necessary to undo in
+        // a loop in order to skip formatting changes of text blocks, detected as
+        // changes not changing the actual text (like indentation of quote blocks).
+        // An inline link the undo turned back into its URL is declined, so it
+        // stays text.
+        function undo() {
+            const before = d.inlineLinkCounts()
+            let text = ""
+            do {
+                if (!root.canUndo)
+                    break
+                text = root.text
+                root.undo()
+            } while (text === root.text)
+
+            const after = d.inlineLinkCounts()
+            const lost = Object.keys(before).filter(url => (after[url] || 0) < before[url])
+            if (!lost.length)
+                return
+            const bare = highlighter.currentLinks().filter(link => d.isBare(link)).map(link => link.text)
+            for (const url of lost) {
+                if (bare.includes(url))
+                    d.declinedLinks[url] = true
+            }
+        }
+
+        function isBare(link) {
+            return root.getText(link.start, link.start + link.length) === link.text
+        }
+
+        // A bare link becomes an inline link when it is resolved and wasn't
+        // declined, the caret is outside it (or it was pasted or loaded), and
+        // no selection overlaps it.
+        function shouldConvert(link) {
+            if (!d.resolvedDefinitions[link.text] || d.declinedLinks[link.text])
+                return false
+            const end = link.start + link.length
+            const caretInLink = root.cursorPosition >= link.start && root.cursorPosition <= end
+            const selectionOverlaps = root.selectionStart !== root.selectionEnd
+                    && root.selectionStart < end && root.selectionEnd > link.start
+            return (d.loadedLinks[link.text] || d.isInPaste(link, d.lastPaste) || !caretInLink) && !selectionOverlaps
+        }
+
+        function convertLinks() {
+            if (!d.alive || !root.inlineLinksEnabled || root.readOnly || root.preeditText.length > 0)
+                return
+            const links = highlighter.currentLinks().filter(d.shouldConvert)
+            if (!links.length)
+                return
+
+            // The links of a paste that nothing has changed the text after yet
+            // become part of that paste, so undo takes the whole paste back.
+            // Any other links convert on the next pass, as a step of their own.
+            const paste = d.lastPaste
+            const pasted = links.filter(link => d.isInPaste(link, paste))
+            if (pasted.length) {
+                const before = root.length
+                highlighter.insertInlineLinks(pasted, root.cursorPosition, true)
+                d.lastPaste = {start: paste.start, end: paste.end + root.length - before, text: root.text}
+                return
+            }
+
+            // One edit, so one undo step brings all of them back.
+            highlighter.insertInlineLinks(links, root.cursorPosition)
+        }
+
         // Triggers repainting the caret at the right place after an out-of-band
         // document edit (paste, or removing formatting). The highlighter mutates
         // the document and re-applies char formats as part of the same change —
@@ -541,29 +852,53 @@ StatusTextArea {
             objectName: "chatTextAreaMentionPill"
             readonly property int position: model.position
 
-            selected: root.selectionStart <= position && position < root.selectionEnd
+            selected: d.isSelected(position)
 
-            readonly property rect _r: {
-                root.leftPadding; root.topPadding // recompute on layout change
-                root.contentHeight; root.width
-                return root.positionToRectangle(Math.min(position, root.length))
-            }
-            readonly property real mentionWidth:
-                root.positionToRectangle(
-                    Math.min(position + 1, root.length)).x - _r.x
-
-            x: _r.x
-            y: _r.y
-
-            // Math.min so a mention occupying the whole line doesn't overflow
-            width: Math.min(mentionWidth, root.width - x)
-            height: _r.height
+            readonly property rect overlayRect: d.objectOverlayRect(position)
+            x: overlayRect.x
+            y: overlayRect.y
+            width: overlayRect.width
+            height: overlayRect.height
 
             name: model.name
             pubKey: model.pubKey
 
             font.family: root.font.family
             font.pixelSize: root.font.pixelSize
+        }
+    }
+
+    // Inline links, rendered on top of the embedded objects.
+    Repeater {
+        model: highlighter.inlineLinksModel
+
+        delegate: ChatTextAreaInlineLinkPill {
+            objectName: "chatTextAreaInlineLinkPill"
+            readonly property int position: model.position
+
+            url: model.url
+            definition: d.keptDefinitions[url] ?? null
+            appearance: inlineLinkAppearance
+            selected: d.isSelected(position)
+
+            readonly property rect overlayRect: d.objectOverlayRect(position)
+            x: overlayRect.x
+            y: overlayRect.y
+            width: overlayRect.width
+            height: overlayRect.height
+
+            font.family: root.font.family
+            font.pixelSize: root.font.pixelSize
+
+            // The object reserves the width the whole label needs.
+            onFullWidthChanged: highlighter.setInlineLinkWidth(url, fullWidth)
+            Component.onCompleted: highlighter.setInlineLinkWidth(url, fullWidth)
+            onClicked: root.inlineLinkClicked(url)
+            // Expanding removes this pill, so not from inside its own tap.
+            onDoubleClicked: {
+                const pos = position
+                Qt.callLater(() => root.expandInlineLink(pos))
+            }
         }
     }
 
@@ -585,6 +920,18 @@ StatusTextArea {
                 root.attemptToExceedHardLimit()
                 return
             }
+        }
+
+        // Put a space between a mention and a letter or a digit typed right after it. Not limited
+        // to `inserts`: Alt (macOS) and AltGr (Ctrl+Alt on Windows) type letters too.
+        if ((!(event.modifiers & Qt.ControlModifier) || (event.modifiers & Qt.AltModifier))
+                && highlighter.needsSpaceAfterMention(root.selectionStart, event.text)) {
+            if (root.length - (root.selectionEnd - root.selectionStart) + 2 > root.characterLimit) {
+                event.accepted = true
+                root.attemptToExceedHardLimit()
+                return
+            }
+            d.separateFromMention(root.selectionStart, event.text)
         }
 
         // Convert the ASCII emoticon completed by this key before its own insertion happens, so
@@ -654,6 +1001,13 @@ StatusTextArea {
             return
         }
 
+        // A deletion never glues the text after it to a mention.
+        const deletion = d.deletionRange(event)
+        if (deletion && d.deleteKeepingMentionApart(deletion.from, deletion.to)) {
+            event.accepted = true
+            return
+        }
+
         // macOS: Cmd+Backspace / Cmd+Delete remove from the caret to the start / end of the
         // visual line (or the selection). Qt binds neither there. At the line edge nothing
         // is removed and the key falls through. Keyed on the platform plugin because that
@@ -675,7 +1029,7 @@ StatusTextArea {
             }
             if (from < to) {
                 event.accepted = true
-                TextDocumentUtils.deleteRange(root.textDocument, from, to)
+                d.deleteRange(from, to)
                 return
             }
         }
@@ -753,21 +1107,10 @@ StatusTextArea {
             }
         }
 
-        // It's necessary to handle undo/redo in a loop in order to
-        // handle formatting changes of text blocks, detected as changes
-        // not changing the actual text (like indentation of quote blocks).
+        // Undo/redo skip formatting-only steps; see d.undo().
         if (event.matches(StandardKey.Undo)) {
-            let text = ""
             event.accepted = true
-
-            do {
-                if (!root.canUndo)
-                    return
-
-                text = root.text
-                root.undo()
-            } while (text === root.text)
-
+            d.undo()
         } else if (event.matches(StandardKey.Redo)) {
             let text = ""
             event.accepted = true

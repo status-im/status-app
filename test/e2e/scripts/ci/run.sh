@@ -25,10 +25,16 @@ native_tests() { # <app> <python of the venv> <pytest arguments>
     cp configs/_local.ci.py configs/_local.py
     uv venv --quiet --python 3.14 .venv
     uv pip install --quiet --python "$python" -r requirements.txt
+    # The WalletConnect tests start a dApp that needs these packages; on Linux in-image.sh installs them.
+    # A failed install fails those tests only.
+    (cd scripts/wallet_connect_dapp && npm ci --no-audit --no-fund) > "$tmp/npm-ci.log" 2>&1 || {
+        echo "run.sh: npm ci failed in scripts/wallet_connect_dapp" >&2
+        tail -n 20 "$tmp/npm-ci.log" >&2
+    }
     AUT_PATH=$(native "$app")
     INSPECTOR_PLUGINS=$(native "$plugins")
     export AUT_PATH INSPECTOR_PLUGINS
-    export STATUS_RUNTIME_HTTP_API=False STATUS_RUNTIME_WS_API=False STATUS_RUNTIME_TEST_MODE=1
+    export STATUS_RUNTIME_TEST_MODE=1
     export E2E_LOCAL_WAKU_FLEET=1
     "$python" -m pytest -p no:cacheprovider "$@"
 }

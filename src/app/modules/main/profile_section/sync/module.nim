@@ -5,8 +5,6 @@ import view, controller
 
 import app/core/eventemitter
 import app_service/service/general/service as general_service
-import app_service/service/settings/service as settings_service
-import app_service/service/node_configuration/service as node_configuration_service
 import app_service/service/devices/service as devices_service
 
 export io_interface
@@ -25,8 +23,6 @@ type
 proc newModule*(
     delegate: delegate_interface.AccessInterface,
     events: EventEmitter,
-    settingsService: settings_service.Service,
-    nodeConfigurationService: node_configuration_service.Service,
     generalService: general_service.Service,
     devicesService: devices_service.Service,
   ): Module =
@@ -34,7 +30,7 @@ proc newModule*(
   result.delegate = delegate
   result.view = view.newView(result)
   result.viewVariant = newQVariant(result.view)
-  result.controller = controller.newController(result, events, settingsService, nodeConfigurationService, generalService, devicesService)
+  result.controller = controller.newController(result, events, generalService, devicesService)
   result.moduleLoaded = false
 
 method delete*(self: Module) =
@@ -55,13 +51,6 @@ method viewDidLoad*(self: Module) =
 
 method getModuleAsVariant*(self: Module): QVariant =
   return self.viewVariant
-
-method getUseMailservers*(self: Module): bool =
-  return self.controller.getUseMailservers()
-
-method setUseMailservers*(self: Module, value: bool) =
-  if self.controller.setUseMailservers(value):
-    self.view.useMailserversChanged()
 
 method performLocalBackup*(self: Module) =
   self.controller.performLocalBackup()

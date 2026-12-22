@@ -35,7 +35,7 @@ cp -P vendor/status-go/build/libsds.so tmp/linux/flatpak/in/
 
 # Qt location for the in-sandbox copy step, handed across via qt.env (the
 # sandbox can't read our env). Override: QT_DIR=/path/to/Qt/6.x/gcc_64 make flatpak
-QT_DIR="${QT_DIR:-/opt/qt/6.11.0/gcc_64}"
+QT_DIR="${QT_DIR:-/opt/qt/6.12.1/gcc_64}"
 [[ -d "$QT_DIR" ]] || { echo "ERROR: Qt not found at QT_DIR=$QT_DIR. Set QT_DIR to your Qt 6 gcc_64 dir."; exit 1; }
 printf 'QT_DIR=%q\n' "$QT_DIR" > tmp/linux/flatpak/in/qt.env
 

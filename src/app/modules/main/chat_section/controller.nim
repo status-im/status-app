@@ -162,6 +162,10 @@ proc init*(self: Controller) =
     let args = message_service.ThreadFollowFinishedArgs(e)
     self.delegate.onThreadFollowFinished(args.chatId, args.threadId, args.followed, args.error)
 
+  self.events.on(chat_service.SIGNAL_THREADS_COLLAPSE_SAVED) do(e: Args):
+    let args = chat_service.ThreadsCollapseSavedArgs(e)
+    self.delegate.onThreadsCollapseSaved(args.chatId, args.collapsed)
+
   self.events.on(message_service.SIGNAL_CHAT_THREADS_LOADING_FAILED) do(e: Args):
     let args = message_service.ChatThreadsLoadingFailedArgs(e)
     self.delegate.onChatThreadsLoadingFailed(args.chatId, args.summariesRequested)
@@ -404,6 +408,11 @@ proc init*(self: Controller) =
     var args = TrustArgs(e)
     self.delegate.onContactDetailsUpdated(args.publicKey)
 
+  self.events.on(SIGNAL_CONTACT_INFO_REQUEST_FINISHED) do(e: Args):
+    let args = ContactInfoRequestArgs(e)
+    if args.ok and self.isCommunitySection:
+      self.delegate.onContactDetailsUpdated(args.publicKey)
+
   self.events.on(SIGNAL_CHAT_RENAMED) do(e: Args):
     var args = ChatRenameArgs(e)
     self.delegate.onChatRenamed(args.id, args.newName)
@@ -436,6 +445,12 @@ proc init*(self: Controller) =
           continue
         self.delegate.onCommunityMemberMessagesDeleted(messagesIds)
 
+  self.events.on(SIGNAL_LOGGEDIN_USER_NAME_CHANGED) do(e: Args):
+    self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
+
+  self.events.on(SIGNAL_LOGGEDIN_USER_IMAGE_CHANGED) do(e: Args):
+    self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
+
   if self.isCommunitySection:
     self.events.on(SIGNAL_COMMUNITY_ROSTER_LOADED) do(e: Args):
       let args = CommunityRosterLoadedArgs(e)
@@ -455,12 +470,6 @@ proc init*(self: Controller) =
     self.events.on(SignalType.MediaServerStarted.event) do(e: Args):
       self.delegate.onRosterMediaServerStarted()
 
-    self.events.on(SIGNAL_LOGGEDIN_USER_NAME_CHANGED) do(e: Args):
-      self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
-
-    self.events.on(SIGNAL_LOGGEDIN_USER_IMAGE_CHANGED) do(e: Args):
-      self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
-
     when constants.IS_MOBILE:
       self.events.on(SIGNAL_APP_BACKGROUNDED) do(e: Args):
         self.delegate.onAppBackgrounded()
@@ -477,8 +486,8 @@ proc loadCommunityRoster*(self: Controller, orderInputs: proc(): RosterOrderInpu
 proc onlinePubKeys*(self: Controller): seq[string] =
   self.contactService.onlinePubKeys()
 
-proc namedContactKeys*(self: Controller): seq[string] =
-  self.contactService.namedContactKeys()
+proc statusGoContactKeys*(self: Controller): seq[string] =
+  self.contactService.statusGoContactKeys()
 
 proc releaseCommunityRoster*(self: Controller) =
   self.communityService.releaseCommunityRoster(self.sectionId)

@@ -148,6 +148,14 @@ Item {
         signalName: "reevaluateSwapCalled"
     }
 
+    Component {
+        id: openPopupSpyComponent
+        SignalSpy {
+            target: Global
+            signalName: "openPopupRequested"
+        }
+    }
+
     TestCase {
         name: "SwapModal"
         when: windowShown
@@ -2991,6 +2999,137 @@ Item {
             verify(!!signButton)
             tryCompare(signButton, "text", expectedConfirmText())
 
+            closeAndVerfyModal()
+        }
+
+        readonly property string approvalHash: "0x877ffe47fc29340312611d4e833ab189fe4f4152b01cc9a05bb4125b81b2a89a"
+
+        function openWithPendingApproval(props) {
+            openWithRelayRoute(props)
+            root.swapAdaptor.sendApproveTx()
+            root.swapStore.transactionSent(root.swapAdaptor.uuid, root.swapFormData.selectedNetworkChainId, true, approvalHash, "")
+            verify(root.swapAdaptor.approvalPending)
+        }
+
+        function test_pendingApprovalLocksTheForm() {
+            openWithPendingApproval({ routeOrderEnabled: true })
+            const inputs = ["payPanel", "receivePanel", "swapExchangeButton", "amountSlider", "slippageButton", "routeOrderMouseArea"]
+                .map(name => findChild(controlUnderTest, name))
+            for (const input of inputs)
+                verify(!input.enabled, input.objectName)
+
+            root.swapStore.transactionSendingComplete(approvalHash, "Failed")
+            for (const input of inputs)
+                tryCompare(input, "enabled", true)
+            closeAndVerfyModal()
+        }
+
+        function test_amountLosesFocusOnceApprovalIsSigned() {
+            const popupSpy = createTemporaryObject(openPopupSpyComponent, root)
+            openWithRelayRoute()
+            const payPanel = findChild(controlUnderTest, "payPanel")
+            const focusInPayPanel = () => {
+                let item = controlUnderTest.contentItem.Window.activeFocusItem
+                while (!!item && item !== payPanel)
+                    item = item.parent
+                return !!item
+            }
+            payPanel.forceActiveFocus()
+            verify(focusInPayPanel())
+
+            findChild(controlUnderTest, "signButton").clicked()
+            compare(popupSpy.count, 1)
+            const approvePopup = popupSpy.signalArguments[0][0].createObject(root)
+            approvePopup.open()
+            tryCompare(approvePopup, "opened", true)
+            approvePopup.accept()
+            root.swapStore.transactionSent(root.swapAdaptor.uuid, root.swapFormData.selectedNetworkChainId, true, approvalHash, "")
+            tryVerify(() => !approvePopup || !approvePopup.visible)
+
+            // or Android's Back stops working
+            const scrollView = findChild(controlUnderTest, "swapModalScrollView")
+            tryVerify(() => scrollView.activeFocus)
+            verify(!focusInPayPanel())
+
+            root.swapStore.transactionSendingComplete(approvalHash, "Failed")
+            tryCompare(payPanel, "enabled", true)
+            verify(!focusInPayPanel())
+            verify(scrollView.activeFocus)
+            closeAndVerfyModal()
+        }
+
+        function test_openedLinkClosesTheModal_data() {
+            return [
+                { tag: "Status browser", approvalPending: false, inStatus: true, closes: true },
+                { tag: "system browser", approvalPending: false, inStatus: false, closes: true },
+                { tag: "Status browser, approval pending", approvalPending: true, inStatus: true, closes: true },
+                { tag: "system browser, approval pending", approvalPending: true, inStatus: false, closes: false },
+            ]
+        }
+
+        function test_openedLinkClosesTheModal(data) {
+            if (data.approvalPending)
+                openWithPendingApproval()
+            else
+                openWithRelayRoute()
+            Global.linkOpenedExternally("https://optimistic.etherscan.io", data.inStatus)
+            compare(controlUnderTest.opened, !data.closes)
+            compare(root.swapAdaptor.approvalPending, data.approvalPending)
+            closeAndVerfyModal()
+        }
+
+        function test_slowApprovalCanBeDropped() {
+            openWithPendingApproval()
+            const refreshButton = findChild(controlUnderTest, "refreshQuoteButton")
+            const payPanel = findChild(controlUnderTest, "payPanel")
+            verify(!refreshButton.enabled)
+
+            controlUnderTest.approvalSlowInterval = 50
+            root.swapStore.transactionSent(root.swapAdaptor.uuid, root.swapFormData.selectedNetworkChainId, true, "0xb", "")
+            tryCompare(refreshButton, "enabled", true)
+            verify(!payPanel.enabled)
+
+            fetchSuggestedRoutesCalled.clear()
+            refreshButton.clicked()
+            verify(!root.swapAdaptor.approvalPending)
+            verify(payPanel.enabled)
+            verify(!findChild(controlUnderTest, "slowApprovalWarning").visible)
+            fetchSuggestedRoutesCalled.wait()
+            closeAndVerfyModal()
+        }
+
+        function test_slowApprovalIsExplained() {
+            openWithRelayRoute()
+            compare(controlUnderTest.approvalSlowInterval, 60 * 1000)
+            const warning = findChild(controlUnderTest, "slowApprovalWarning")
+            verify(!!warning)
+            const timer = findChild(controlUnderTest, "approvalSlowTimer")
+            verify(!!timer)
+            const timePasses = () => {
+                controlUnderTest.approvalSlowInterval = 1
+                tryCompare(warning, "visible", true)
+                controlUnderTest.approvalSlowInterval = 60 * 1000
+            }
+
+            root.swapAdaptor.sendApproveTx()
+            verify(!timer.running, "nothing was sent yet")
+
+            const approvalSent = () => root.swapStore.transactionSent(
+                                   root.swapAdaptor.uuid, root.swapFormData.selectedNetworkChainId, true, approvalHash, "")
+            approvalSent()
+            verify(!warning.visible)
+            timePasses()
+            compare(warning.text, "Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it's confirmed in History")
+
+            root.swapStore.transactionSendingComplete(approvalHash, "Failed")
+            verify(!warning.visible)
+            root.swapAdaptor.sendApproveTx()
+            approvalSent()
+            verify(!warning.visible)
+            timePasses()
+
+            root.swapStore.transactionSendingComplete(approvalHash, "Success")
+            verify(!warning.visible)
             closeAndVerfyModal()
         }
     }

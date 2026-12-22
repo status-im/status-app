@@ -34,7 +34,6 @@ SplitView {
                 channelName: editor.channelName
                 viewOnlyHoldingsModel: editor.viewOnlyHoldingsModel
                 viewAndPostHoldingsModel: editor.viewAndPostHoldingsModel
-                moderateHoldingsModel: editor.moderateHoldingsModel
 
                 assetsModel: AssetsModel {}
                 collectiblesModel: CollectiblesModel {}

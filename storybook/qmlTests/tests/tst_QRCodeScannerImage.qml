@@ -108,6 +108,27 @@ Item {
             compare(controlUnderTest.state, StatusQrCodeScanner.State.Success)
         }
 
+        function test_pausingIgnoresImageAndCancelsPendingDecode_data() {
+            return [{ tag: "already paused", pauseBeforeScan: true },
+                    { tag: "decode pending", pauseBeforeScan: false }]
+        }
+
+        function test_pausingIgnoresImageAndCancelsPendingDecode(data) {
+            const path = file("paused.png")
+            verify(fake.writeQrImage(path, root.address))
+            if (data.pauseBeforeScan)
+                controlUnderTest.scanningEnabled = false
+            scan(path)
+            controlUnderTest.scanningEnabled = false
+            wait(500)
+            compare(tagSpy.count, 0)
+            controlUnderTest.scanningEnabled = true
+            wait(500)
+            compare(tagSpy.count, 0)
+            scan(path)
+            tryCompare(tagSpy, "count", 1, 5000)
+        }
+
         function test_jpegImageFound() {
             verify(fake.writeQrImage(file("valid.jpg"), root.address, "JPG"))
             scan(file("valid.jpg"))

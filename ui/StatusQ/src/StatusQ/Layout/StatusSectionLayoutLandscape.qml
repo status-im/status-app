@@ -56,8 +56,10 @@ Control {
     // Keep same “API surface” used by StatusSectionLayout.qml
     property Component handle: Component {
         Item {
-            implicitWidth: 8 // make the resize target wider than the actual rect below
-            visible: d.showLeftSplitter
+            // Don't bind `visible`: SplitView sets it to hide a handle with no panel on its
+            // right, and crashes when such a handle is shown again and pressed.
+            implicitWidth: d.showLeftSplitter ? 8 : 0 // resize target wider than the actual rect below
+            onImplicitWidthChanged: width = implicitWidth // SplitView doesn't follow its changes
             Rectangle {
                 id: outerHandle
                 width: parent.width/4

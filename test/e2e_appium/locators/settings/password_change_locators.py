@@ -13,6 +13,16 @@ class PasswordChangeLocators(BaseLocators):
     CHANGE_PASSWORD_BUTTON = BaseLocators.resource_id_contains(
         "changePasswordModalSubmitButton"
     )
+    STAY_LOGGED_IN_SWITCH = BaseLocators.tid("stayLoggedInSwitch")
+    STAY_LOGGED_IN_INFO_BUTTON = BaseLocators.tid("stayLoggedInInfoButton")
+
+
+class AuthenticationPopupLocators(BaseLocators):
+    POPUP = BaseLocators.resource_id_contains("AuthenticationPopup")
+    PASSWORD_INPUT = BaseLocators.tid("authenticationPasswordInput")
+    SUBMIT_BUTTON = BaseLocators.tid("keycardPopupBaseSubmitButton")
+    # StatusDialog header, StatusHeaderActions.qml
+    CLOSE_BUTTON = BaseLocators.tid("headerActionsCloseButton")
 
 
 class ChangePasswordModalLocators(BaseLocators):

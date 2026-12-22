@@ -1,4 +1,7 @@
 Contact 1.0 Contact.qml
+ChatInputInlineLinks 1.0 ChatInputInlineLinks.qml
+InlineLinkResolver 1.0 InlineLinkResolver.qml
+MessageStoreLinkResolver 1.0 MessageStoreLinkResolver.qml
 PinnedMessagesList 1.0 PinnedMessagesList.qml
 ThreadCard 1.0 ThreadCard.qml
 ThreadHeader 1.0 ThreadHeader.qml

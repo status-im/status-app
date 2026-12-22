@@ -5,6 +5,7 @@ import ../../../app/global/global_singleton
 import backend/network as backend
 import ../settings/service as settings_service
 import ./network_item
+import ./enabled_fallback
 
 import types
 export types
@@ -52,9 +53,6 @@ proc fetchNetworks(self: Service) =
 proc init*(self: Service) =
   self.fetchNetworks()
 
-proc resetNetworks*(self: Service) =
-  self.fetchNetworks()
-
 proc getFlatNetworks*(self: Service): var seq[NetworkItem] =
   return self.flatNetworks
 
@@ -81,13 +79,6 @@ proc getOtherModeChainIds*(self: Service): seq[int] =
 proc getEnabledChainIds*(self: Service): seq[int] =
   return self.getCurrentNetworks().filter(n => n.isEnabled).map(n => n.chainId)
 
-proc upsertNetwork*(self: Service, network: NetworkItem): bool =
-  let response = backend.addEthereumChain(networkItemToDto(network))
-  return response.error == nil
-
-proc deleteNetwork*(self: Service, network: NetworkItem) =
-  discard backend.deleteEthereumChain(network.chainId)
-
 proc getNetworkByChainId*(self: Service, chainId: int): NetworkItem =
   if self.flatNetworks.len == 0:
     self.fetchNetworks()
@@ -110,6 +101,10 @@ proc setNetworkActive*(self: Service, chainId: int, active: bool) =
   let changed = not network.isNil and network.isActive != active
   if changed:
     discard backend.setChainActive(chainId, active)
+    if not active:
+      let remaining = self.flatNetworks.filterIt(it.chainId != chainId)
+      for id in chainIdsToReEnable(remaining, network.isTest):
+        discard backend.setChainEnabled(id, true)
   self.fetchNetworks()
   if changed:
     self.events.emit(SIGNAL_NETWORK_ACTIVE_UPDATED, Args())

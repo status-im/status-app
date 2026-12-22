@@ -57,6 +57,8 @@ Menu {
                 return root.Theme.palette.dangerColor1
             if (root.type === StatusAction.Type.Success)
                 return root.Theme.palette.successColor1
+            if (root.type === StatusAction.Type.Warning)
+                return root.Theme.palette.indirectColor1
             return root.defaultIconColor
         }
     }
@@ -119,6 +121,9 @@ Menu {
         visualizeShortcuts: root.visualizeShortcuts
         rippleOrigin: root.rippleOrigin
     }
+
+    // True while a pointer is anywhere over the menu, its items and padding included.
+    readonly property bool pointerHovered: !!root.contentItem?.parent?.hovered
 
     contentItem: StatusScrollView {
         id: scrollView

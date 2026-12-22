@@ -43,17 +43,37 @@ function Get-Python314 {
     return $found
 }
 
+# Downloads the plugin from the release that inspector\versions.env names, as inspector/download-plugin.sh does.
+function Get-ReleasedPlugin([string]$OutDir) {
+    $inspector = Join-Path $PSScriptRoot 'inspector'
+    $versions = @{}
+    Get-Content (Join-Path $inspector 'versions.env') | Where-Object { $_ -match '^(\w+)=(.*)$' } |
+        ForEach-Object { $versions[$Matches[1]] = $Matches[2].Trim() }
+    $asset = "qmlinspector-qt$($versions.QT_VERSION)-windows-x86_64.dll"
+    $line = Get-Content (Join-Path $inspector 'plugin.sha256') |
+        Where-Object { ($_.Trim() -split '\s+')[1] -eq $asset } | Select-Object -First 1
+    if (-not $line) { Fail "no checksum for $asset in inspector\plugin.sha256" }
+    $sum = ($line.Trim() -split '\s+')[0]
+    $dir = Join-Path $OutDir 'plugins\generic'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $file = Join-Path $dir 'qmlinspector.dll'
+    Invoke-WebRequest -UseBasicParsing -OutFile $file `
+        -Uri "https://github.com/status-im/status-qml-inspector/releases/download/$($versions.PLUGIN_RELEASE)/$asset"
+    if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $sum) { Fail "wrong checksum of $asset" }
+}
+
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'install git' }
-if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { Fail 'install CMake' }
-$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-if (-not (Test-Path $vswhere)) { Fail 'install Visual Studio 2022 with the C++ workload' }
-$vs = & $vswhere -products * -latest -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-if (-not $vs) { Fail 'install Visual Studio 2022 with the C++ workload' }
 
 $python = Get-Python314
 $out = if ($env:SETUP_PLUGIN_OUT) { $env:SETUP_PLUGIN_OUT } else { Join-Path $env:LOCALAPPDATA 'status-e2e-qt\qmlinspector' }
-$env:SETUP_PYTHON = $python
-& (Join-Path $PSScriptRoot 'inspector\build-plugin-windows.ps1') $out
+# The plugin comes from its release. It is built from source, with Visual Studio and CMake,
+# for your own checkout of it (PLUGIN_SRC) and for an app that runs on your own Qt (QT_PREFIX).
+if ($env:PLUGIN_SRC -or $env:QT_PREFIX) {
+    $env:SETUP_PYTHON = $python
+    & (Join-Path $PSScriptRoot 'inspector\build-plugin-windows.ps1') $out
+} else {
+    Get-ReleasedPlugin $out
+}
 
 Ensure-Uv
 if (Test-Path (Join-Path $Root '.venv')) { Remove-Item -Recurse -Force (Join-Path $Root '.venv') }

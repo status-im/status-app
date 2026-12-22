@@ -23,6 +23,7 @@ Column {
     property string chatName: ""
     property string chatId: ""
     property int chatType: -1
+    property bool isSelfChat: false
     property string chatColor: ""
     property string chatEmoji: ""
     property string chatIcon: ""
@@ -47,7 +48,7 @@ Column {
         objectName: "channelIdentifierNameText"
         width: parent.width
         wrapMode: Text.Wrap
-        text: root.chatName
+        text: root.isSelfChat ? qsTr("%1 (You)").arg(root.chatName) : root.chatName
         font.weight: Font.Bold
         font.pixelSize: Theme.fontSize(22)
         color: Theme.palette.textColor
@@ -66,6 +67,8 @@ Column {
                 case Constants.chatType.communityChat:
                     return qsTr("Welcome to the beginning of the <span style='color: %1'>#%2</span> channel!").arg(Theme.palette.textColor).arg(root.chatName);
                 case Constants.chatType.oneToOne:
+                    if (root.isSelfChat)
+                        return qsTr("This is a private chat with yourself. Only you can read the messages you send here.")
                     return qsTr("Any messages you send here are encrypted and can only be read by you and <span style='color: %1'>%2</span>").arg(Theme.palette.textColor).arg(root.chatName)
                 default: return "";
             }

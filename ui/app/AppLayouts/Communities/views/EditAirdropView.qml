@@ -454,11 +454,7 @@ StatusScrollView {
                 selectedKeysFilter.keys = new Set([...selectedKeysFilter.keys])
             }
 
-            onAddAddressesRequested: (addresses_) => {
-                addresses.addAddressesFromString(addresses_)
-                airdropRecipientsSelector.clearAddressesInput()
-                airdropRecipientsSelector.positionAddressesListAtEnd()
-            }
+            onAddAddressesRequested: (acceptedAddresses) => addresses.addAddresses(acceptedAddresses)
 
             onRemoveAddressRequested: addresses.remove(index)
 
@@ -475,16 +471,10 @@ StatusScrollView {
                         if (existing.has(address))
                             return
 
+                        existing.add(address)
                         const valid = Utils.isValidAddress(address)
                         append({ valid, address })
                     })
-                }
-
-                function addAddressesFromString(addressesString) {
-                    const words = addressesString.trim().split(/[\s+,]/)
-                    const wordsNonEmpty = words.filter(word => !!word)
-
-                    addAddresses(wordsNonEmpty)
                 }
             }
 
@@ -499,13 +489,22 @@ StatusScrollView {
             RecipientTypeSelectionDropdown {
                 id: recipientTypeSelectionDropdown
 
+                property bool focusAddressInputOnClose: false
+
                 directParent: airdropRecipientsSelector.addButton
                 relativeX: airdropRecipientsSelector.addButton.width
 
                 onEthAddressesSelected: {
                     airdropRecipientsSelector.showAddressesInputWhenEmpty = true
-                    airdropRecipientsSelector.forceInputFocus()
+                    focusAddressInputOnClose = true
                     recipientTypeSelectionDropdown.close()
+                }
+
+                onClosed: {
+                    if (focusAddressInputOnClose) {
+                        focusAddressInputOnClose = false
+                        airdropRecipientsSelector.forceInputFocus()
+                    }
                 }
 
                 onCommunityMembersSelected: {

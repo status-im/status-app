@@ -28,6 +28,10 @@ QtObject:
   proc onSigningResult*(self: View, signature: string) {.slot.} =
     self.communityTokensModule.onSigningResult(signature)
 
+  proc routeReviewRequired*(self: View, uuid: string) {.signal.}
+  proc emitRouteReviewRequired*(self: View, uuid: string) =
+    self.routeReviewRequired(uuid)
+
   proc transactionError*(self: View, error: string) {.signal.}
   proc emitTransactionError*(self: View, error: string) =
     self.transactionError(error)
@@ -103,7 +107,10 @@ QtObject:
     costPerPath: string, errCode: string, errDescription: string) {.signal.}
   proc emitSuggestedRoutesReadySignal*(self: View, uuid: string, nativeCryptoCurrency: CurrencyAmount, fiatCurrency: CurrencyAmount,
     costPerPath: JsonNode, errCode: string, errDescription: string) =
-    self.suggestedRoutesReady(uuid, newQVariant(nativeCryptoCurrency), newQVariant(fiatCurrency),
+    # A failed fee calculation arrives without amounts; QML gets empty ones next to the error.
+    let native = if nativeCryptoCurrency.isNil: newCurrencyAmount() else: nativeCryptoCurrency
+    let fiat = if fiatCurrency.isNil: newCurrencyAmount() else: fiatCurrency
+    self.suggestedRoutesReady(uuid, newQVariant(native), newQVariant(fiat),
       $costPerPath, errCode, errDescription)
 
   proc stopUpdatesForSuggestedRoute*(self: View) {.slot.} =

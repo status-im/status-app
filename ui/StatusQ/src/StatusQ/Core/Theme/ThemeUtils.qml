@@ -3,6 +3,7 @@ pragma Singleton
 import QtQml
 import QtQuick
 
+import StatusQ.Core
 import StatusQ.Core.Theme
 
 QtObject {
@@ -60,8 +61,7 @@ QtObject {
             target.Theme.style = Theme.Style.Dark
             break
         case ThemeUtils.Style.System:
-            target.Theme.style = Qt.binding(() => Application.styleHints.colorScheme === Qt.ColorScheme.Dark
-                                            ? Theme.Style.Dark : Theme.Style.Light)
+            target.Theme.style = Qt.binding(() => SystemUtils.systemColorSchemeIsDark ? Theme.Style.Dark : Theme.Style.Light)
             break
         default:
             console.warn('Unknown theme. Valid themes are "light" and "dark"')

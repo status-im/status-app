@@ -26,6 +26,14 @@ Item {
     property string lastSelectedProfileKeyUid
     property bool biometricFlowPending
 
+    // The profile a silent login at start targets
+    readonly property string autoLoginKeyUid: root.onboardingStore.zeroOnboardedKeyUid
+                                              || root.lastSelectedProfileKeyUid
+
+    // Heading to the app without user input: the silent attempt's loading screen is up
+    readonly property bool silentStartupPending: onboardingLayout.silentStartupPending
+                                                 && onboardingLayout.currentPageName === "StartupLoadingScreen"
+
     // Injectable for tests; the default instance is backed by the onboarding module
     // context property, exactly as before.
     property var onboardingStore: defaultOnboardingStore
@@ -50,21 +58,50 @@ Item {
         id: d
 
         property bool loginRequestSent: false
+        property bool removingCredentials: false
+
+        // Without a login error: a silent attempt has no failure left to come
+        function abandonToLoginScreen() : void {
+            onboardingLayout.dropAutoLoginAttempt()
+            onboardingLayout.unwindToLoginScreen()
+        }
+
+        // Also run at creation: the start-up removal happens before main.qml exists
+        function removeZeroOnboardedCredentials() : void {
+            const keyUids = root.onboardingStore.zeroOnboardedCredentialsToRemove
+            // Each confirmation changes the list, which calls back in here
+            if (d.removingCredentials || !root.secureStorage || !keyUids || keyUids.length === 0)
+                return
+            d.removingCredentials = true
+            for (const keyUid of keyUids) {
+                const status = root.secureStorage.deleteCredential(keyUid)
+                if (status === SecureStorage.StatusSuccess || status === SecureStorage.StatusNotFound
+                        || status === SecureStorage.StatusNotSupported)
+                    root.onboardingStore.confirmZeroOnboardedCredentialRemoved(keyUid)
+                else
+                    console.warn("zero-onboarding: removing the credential of", keyUid, "failed (status:", status + ")")
+            }
+            d.removingCredentials = false
+        }
     }
+
+    onSecureStorageChanged: d.removeZeroOnboardedCredentials()
+    Component.onCompleted: d.removeZeroOnboardedCredentials()
 
     Component {
         id: splashScreenV2
-        DidYouKnowSplashScreen {
+        StartupLoadingScreen {
             objectName: "splashScreenV2"
             readonly property bool backAvailableHint: false
-            property bool runningProgressAnimation
-            messagesEnabled: true
-            infiniteLoading: runningProgressAnimation
         }
     }
 
     Connections {
         target: root.onboardingStore
+
+        function onZeroOnboardedCredentialsToRemoveChanged() {
+            d.removeZeroOnboardedCredentials()
+        }
 
         function onAppLoaded() {
             root.appReady()
@@ -91,8 +128,11 @@ Item {
             // fresh credential. Consume-once with the RECORDED key UID: a later
             // manual-login error (possibly on another profile) finds nothing to
             // delete.
+            // The silent profile's credential is its only key, and a wrong key looks like a
+            // corrupted database: keep both for the next start.
             const staleAutoLoginKeyUid = onboardingLayout.consumeAutoLoginFailure()
-            if (staleAutoLoginKeyUid !== "" && root.secureStorage)
+            if (staleAutoLoginKeyUid !== "" && root.secureStorage
+                    && staleAutoLoginKeyUid !== root.onboardingStore.zeroOnboardedKeyUid)
                 root.secureStorage.deleteCredential(staleAutoLoginKeyUid)
 
             // Return to the existing login screen by popping whatever is above it
@@ -136,6 +176,8 @@ Item {
             // A non-empty credential is only sent when the preference is ON or the
             // onboarding opt-in was taken (enforced Nim-side).
             const status = root.secureStorage.setCredential(account, credential)
+            if (status !== SecureStorage.StatusSuccess)
+                console.warn("stay logged in: saving the credential for", account, "failed (status:", status + ")")
             if (!enablePreference)
                 return
             if (status === SecureStorage.StatusSuccess) {
@@ -168,9 +210,9 @@ Item {
                 // Show the splash screen if it's not already on top (on mobile it's pushed as soon as the login is requested)
                 const currentItem = onboardingLayout.stack.currentItem
                 if (!currentItem || currentItem.objectName !== "splashScreenV2")
-                    onboardingLayout.stack.push(splashScreenV2, { runningProgressAnimation: true }, StackView.Immediate)
+                    onboardingLayout.stack.push(splashScreenV2, {}, StackView.Immediate)
             } else if (root.onboardingStore.keycardState === Onboarding.KeycardState.Cancelled) {
-                onboardingLayout.unwindToLoginScreen()
+                d.abandonToLoginScreen()
             }
         }
     }
@@ -192,6 +234,7 @@ Item {
 
         keychain: root.keychain
         secureStorage: root.secureStorage
+        loadingScreen: splashScreenV2
         autoLoginEnabled: root.autoLoginEnabled
 
         privacyModeFeatureEnabled: root.featureFlagsStore.privacyModeFeatureEnabled
@@ -205,9 +248,9 @@ Item {
             }
 
             if (flow === Onboarding.OnboardingFlow.LoginWithLostKeycardSeedphrase) {
-                onboardingLayout.stack.push(convertingKeycardAccountPage)
+                convertingKeycardAccountPage.adopt(onboardingLayout.stack.push(convertingKeycardAccountPage.component(), convertingKeycardAccountPage.properties))
             } else {
-                onboardingLayout.stack.push(splashScreenV2, {runningProgressAnimation: true})
+                onboardingLayout.stack.push(splashScreenV2, {}, StackView.Immediate)
             }
         }
 
@@ -222,17 +265,18 @@ Item {
 
         onNewProfileFlowStarted: root.onboardingStore.selectLoginAccount("")
 
+
         onLoginRequested: function (keyUid, method, data) {
-            let selectedProfile = SQUtils.ModelUtils.getByKey(root.onboardingStore.loginAccountsModel, "keyUid", keyUid)
-            if (!selectedProfile) {
+            if (!root.onboardingStore.canLogIn(keyUid)) {
                 console.error("cannot resolve selected profile")
+                onboardingLayout.dropAutoLoginAttempt()
                 return
             }
 
             // Keycard login on desktop blocks until a card is inserted. The splash screen is pushed from onKeycardStateChanged
             // once the card is read. On mobile the OS NFC prompts for the card, so the splash is pushed right away.
             if (method !== Onboarding.LoginMethod.Keycard || SQUtils.Utils.isMobile)
-                onboardingLayout.stack.push(splashScreenV2, { runningProgressAnimation: true }, StackView.Immediate)
+                onboardingLayout.stack.push(splashScreenV2, {}, StackView.Immediate)
 
             d.loginRequestSent = true
             root.onboardingStore.loginRequested(keyUid, method, data)
@@ -246,17 +290,22 @@ Item {
             root.contentLoaded()
         }
 
-        Component {
+        SQUtils.DeferredComponent {
             id: convertingKeycardAccountPage
 
-            ConvertKeycardAccountPage {
-                convertKeycardAccountState: root.onboardingStore.convertKeycardAccountState
-                restartRequired: root.onboardingStore.convertKeycardAccountRestartRequired
-                onNewSessionRequested: root.newSessionRequested()
-                onBackToLoginRequested: {
+            module: "AppLayouts.Onboarding.pages"
+            typeName: "ConvertKeycardAccountPage"
+            properties: ({
+                convertKeycardAccountState: Qt.binding(() => root.onboardingStore.convertKeycardAccountState),
+                restartRequired: Qt.binding(() => root.onboardingStore.convertKeycardAccountRestartRequired)
+            })
+
+            onCreated: page => {
+                page.newSessionRequested.connect(root.newSessionRequested)
+                page.backToLoginRequested.connect(() => {
                     d.loginRequestSent = false
-                    onboardingLayout.unwindToLoginScreen()
-                }
+                    d.abandonToLoginScreen()
+                })
             }
         }
     }

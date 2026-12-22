@@ -133,14 +133,15 @@ Item {
         }
 
         function test_switchingProfilesPreservesAvailableDictionaries() {
+            const defaultLang = LanguageService.defaultSpellcheckLanguageCode
             LanguageService.toggleSpellcheckLanguage("cs_CZ", true)
             LanguageService.userUID = originalUID + "-other"
-            verify(LanguageService.availableSpellcheckLanguages.includes("en_US"))
+            verify(LanguageService.availableSpellcheckLanguages.includes(defaultLang))
             verify(LanguageService.availableSpellcheckLanguages.includes("cs_CZ"))
-            verify(LanguageService.activeSpellcheckLanguages.includes("en_US"))
+            verify(LanguageService.activeSpellcheckLanguages.includes(defaultLang))
             verify(!LanguageService.activeSpellcheckLanguages.includes("cs_CZ"))
             LanguageService.userUID = originalUID
-            verify(LanguageService.activeSpellcheckLanguages.includes("en_US"))
+            verify(LanguageService.activeSpellcheckLanguages.includes(defaultLang))
             verify(LanguageService.activeSpellcheckLanguages.includes("cs_CZ"))
         }
 

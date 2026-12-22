@@ -159,6 +159,15 @@ public:
     QColor primary, secondary, tertiary, tertiaryOpaque, iconColor;
 };
 
+class SplashColors {
+    Q_GADGET
+    Q_PROPERTY(QColor contentColor MEMBER contentColor CONSTANT)
+    Q_PROPERTY(QColor loaderFillColor MEMBER loaderFillColor CONSTANT)
+    Q_PROPERTY(QColor loaderTrackColor MEMBER loaderTrackColor CONSTANT)
+public:
+    QColor contentColor, loaderFillColor, loaderTrackColor;
+};
+
 // Main ThemePalette class
 class ThemePalette : public QObject {
     Q_OBJECT
@@ -288,6 +297,7 @@ class ThemePalette : public QObject {
     Q_PROPERTY(StatusMessage statusMessage MEMBER statusMessage CONSTANT)
     Q_PROPERTY(CustomisationColors customisationColors MEMBER customisationColors CONSTANT)
     Q_PROPERTY(PrivacyColors privacyColors MEMBER privacyColors CONSTANT)
+    Q_PROPERTY(SplashColors splash MEMBER splash CONSTANT)
 
 public:
     explicit ThemePalette(QObject* parent = nullptr);
@@ -350,6 +360,7 @@ public:
     StatusMessage statusMessage;
     CustomisationColors customisationColors;
     PrivacyColors privacyColors;
+    SplashColors splash;
 };
 
 std::unique_ptr<ThemePalette> createDarkThemePalette(QObject* parent = nullptr);

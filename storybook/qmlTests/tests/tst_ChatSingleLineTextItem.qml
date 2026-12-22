@@ -347,6 +347,136 @@ Item {
             verify(colorPixels(image, Qt.color("magenta")) > 2)
             verify(colorPixels(image, Qt.color("yellow")) > 20)
         }
+        // An inline link's label takes the inline link colours, a mention the
+        // mention ones, so a quote shows an inline link as its message does.
+        function test_inlineLinkColorsApartFromMentions() {
+            const item = create("", {width: 400, mentionColor: "black", mentionBackground: "lime",
+                                     inlineLinkColor: "black", inlineLinkBackground: "red"})
+            item.segments = [{text: "@alice", href: "//0xabc", mention: true}, {text: " "},
+                             {text: "Status", href: "https://status.app/cc/x", mention: true, inlineIconOffsets: [0]}]
+            let image = grabImage(item)
+            verify(colorPixels(image, Qt.color("lime")) > 20)
+            verify(colorPixels(image, Qt.color("red")) > 20)
+            item.appearance.inlineLinkBackground = "blue"
+            image = grabImage(item)
+            compare(colorPixels(image, Qt.color("red")), 0)
+            verify(colorPixels(image, Qt.color("blue")) > 20)
+            verify(colorPixels(image, Qt.color("lime")) > 20)
+        }
+
+        // An inline link's background is the item's own, rounded where the
+        // link starts and ends, as ChatTextItem paints it.
+        readonly property string pillLabel: "Status \u203a general"
+        function pill(href) {
+            return {text: pillLabel, href: href ?? "https://status.app/cc/x", mention: true,
+                    inlineIconOffsets: [0]}
+        }
+
+        function test_inlineLinkBackground() {
+            const item = create("", {width: 400})
+            item.segments = [{text: "See "}, pill(), {text: " now"}]
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 1)
+            const background = rects[0].rect
+            compare(rects[0].href, "https://status.app/cc/x")
+            verify(rects[0].roundLeft)
+            verify(rects[0].roundRight)
+            // The whole link, its icon included.
+            const icon = item.inlineIconRects[0].rect
+            verify(background.x < icon.x)
+            verify(background.x + background.width > icon.x + icon.width + 20)
+            verify(background.y <= icon.y)
+            verify(background.y + background.height >= icon.y + icon.height)
+            verify(background.y + background.height <= item.height + 0.5)
+            // The label before it isn't covered.
+            verify(background.x > 10)
+        }
+
+        function test_mentionKeepsItsBackground() {
+            const item = create("", {width: 400})
+            item.segments = [{text: "@alice", href: "//0xabc", mention: true}]
+            compare(item.inlineLinkRects().length, 0)
+        }
+
+        function test_inlineLinkBackgroundSquareWhereCut() {
+            const item = create("", {width: 900})
+            item.segments = [{text: "See "}, pill()]
+            const whole = item.inlineLinkRects()[0].rect
+            item.width = whole.x + whole.width / 2
+            verify(item.truncated)
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 1)
+            verify(rects[0].roundLeft)
+            verify(!rects[0].roundRight, "cut by the elision")
+            verify(rects[0].rect.width < whole.width)
+            // Cut before the link: none.
+            item.width = whole.x / 2
+            compare(item.inlineLinkRects().length, 0)
+        }
+
+        function test_inlineLinkBackgroundSquareWhereCapped_data() {
+            return [{tag: "one line", maximumLineCount: 1},
+                    {tag: "lines", maximumLineCount: 20}]
+        }
+
+        function test_inlineLinkBackgroundSquareWhereCapped(data) {
+            // A label past the preview length: the cut is no end of the link,
+            // even where all that is kept fits.
+            const item = create("", {width: 20000, maximumLineCount: data.maximumLineCount})
+            const long = Object.assign(pill(), {text: "abcd ".repeat(150)})
+            item.segments = [{text: "See "}, long]
+            verify(item.truncated)
+            const rects = item.inlineLinkRects()
+            verify(rects.length > 0)
+            verify(rects[0].roundLeft)
+            verify(!rects[rects.length - 1].roundRight, "cut by the preview length")
+        }
+
+        function test_inlineLinkBackgroundRightToLeft() {
+            const item = create("", {width: 400})
+            item.segments = [{text: "\u05e9\u05dc\u05d5\u05dd "}, pill()]
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 1)
+            verify(rects[0].roundLeft)
+            verify(rects[0].roundRight)
+            verify(rects[0].rect.x > 100, "at the right edge")
+        }
+
+        function test_inlineLinkBackgroundOnWrappedLines() {
+            const item = create("", {width: 900, maximumLineCount: 3})
+            item.segments = [{text: "See "}, pill()]
+            const whole = item.inlineLinkRects()[0].rect
+            // The link wraps after its first word.
+            item.width = whole.x + whole.width * 0.6
+            verify(!item.truncated)
+            const rects = item.inlineLinkRects()
+            compare(rects.length, 2)
+            verify(rects[0].roundLeft)
+            verify(!rects[0].roundRight, "cut by the line break")
+            verify(!rects[1].roundLeft, "cut by the line break")
+            verify(rects[1].roundRight)
+            verify(rects[1].rect.y >= rects[0].rect.y + rects[0].rect.height - 0.5)
+            compare(rects[1].rect.x, 0)
+            // Not over the space before the break.
+            verify(rects[0].rect.x + rects[0].rect.width <= item.width)
+        }
+
+        // In wrapped lines the background takes the appearance's line height,
+        // centred on the text, and the link's ends are padded as much: its
+        // first icon has the same room on every side.
+        function test_inlineLinkPaddingOnWrappedLines() {
+            const lineHeight = create("hello").contentHeight + 12
+            const item = create("", {width: 900, maximumLineCount: 3, lineHeight: lineHeight})
+            item.segments = [{text: "See "}, pill()]
+            const background = item.inlineLinkRects()[0].rect
+            const icon = item.inlineIconRects[0].rect
+            fuzzyCompare(background.height, lineHeight, 1)
+            const above = icon.y - background.y
+            const below = background.y + background.height - icon.y - icon.height
+            fuzzyCompare(above, below, 1)
+            fuzzyCompare(icon.x - background.x, above, 1.5)
+        }
+
         // The horizontal extent of the painted text, in item coordinates.
         function inkExtent(item) {
             const image = grabImage(item)
@@ -593,6 +723,191 @@ Item {
             const item = create("😎😎")
             verify(item.contentHeight < 40)
         }
+        // An inline link's label reserves room for its icons, and reports
+        // where they sit for QML to place them.
+        function test_inlineLinkIcons() {
+            const item = create("")
+            const label = "Status \u203a general"
+            item.segments = [{text: "See "},
+                             {text: label, href: "https://status.app/cc/x", mention: true,
+                              inlineIconOffsets: [0, label.length]},
+                             {text: " now"}]
+            compare(item.text, "See " + label + " now")
+            compare(item.inlineIconCount, 2)
+            const rects = item.inlineIconRects
+            compare(rects[0].href, "https://status.app/cc/x")
+            compare(rects[0].iconIndex, 0)
+            compare(rects[1].iconIndex, 1)
+            for (const placement of rects) {
+                verify(placement.rect.width > 0)
+                compare(placement.rect.width, placement.rect.height)
+                verify(placement.rect.y >= 0)
+                verify(placement.rect.y + placement.rect.height <= item.height + 0.5)
+            }
+            verify(rects[1].rect.x > rects[0].rect.x + rects[0].rect.width)
+            // The icon room widens the label.
+            const plain = create("See " + label + " now")
+            verify(item.implicitWidth > plain.implicitWidth + 2 * rects[0].rect.width - 1)
+
+            // An icon the elision cuts off is left out, and comes back.
+            item.width = rects[1].rect.x
+            compare(item.inlineIconCount, 1)
+            item.width = 900
+            compare(item.inlineIconCount, 2)
+
+            item.segments = MarkdownUtils.toChatTextSegments("plain", {})
+            compare(item.inlineIconCount, 0)
+        }
+
+        function test_inlineLinkIconsFollowRightToLeftAlignment() {
+            const item = create("")
+            item.segments = [{text: "\u05e9\u05dc\u05d5\u05dd "},
+                             {text: "Status", href: "https://status.app/cc/x", mention: true, inlineIconOffsets: [0]}]
+            compare(item.inlineIconCount, 1)
+            const x = item.inlineIconRects[0].rect.x
+            item.width = 600
+            tryCompare(item, "inlineIconCount", 1)
+            fuzzyCompare(item.inlineIconRects[0].rect.x, x - 300, 1)
+        }
+
+        // maximumLineCount wraps the text into a few lines, as the chat
+        // input's reply preview shows it, and elides the last one.
+        readonly property string longText: "The quick brown fox jumps over the lazy dog. ".repeat(12)
+
+        function test_linesShortTextStaysOnOneLine() {
+            const oneLine = create("hello world")
+            const item = create("hello world", {maximumLineCount: 3})
+            verify(!item.truncated)
+            compare(item.displayedText, "hello world")
+            compare(item.contentHeight, oneLine.contentHeight)
+        }
+
+        function test_linesWrapAndElideTheLast() {
+            const oneLine = create("hello").contentHeight
+            const item = create(longText, {width: 300, maximumLineCount: 3})
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026"))
+            // Far more than one line holds, far less than the whole text.
+            verify(item.displayedText.length > 2 * create(longText, {width: 300}).displayedText.length)
+            verify(item.displayedText.length < longText.length)
+            fuzzyCompare(item.contentHeight, 3 * oneLine, 2)
+            compare(item.implicitHeight, item.contentHeight)
+        }
+
+        function test_linesFollowTheWidth() {
+            const oneLine = create("hello").contentHeight
+            const text = "The quick brown fox jumps over the lazy dog"
+            const item = create(text, {width: 900, maximumLineCount: 3})
+            compare(item.contentHeight, oneLine)
+            item.width = item.implicitWidth * 0.6
+            verify(!item.truncated)
+            fuzzyCompare(item.contentHeight, 2 * oneLine, 2)
+            item.width = 30
+            verify(item.truncated)
+            fuzzyCompare(item.contentHeight, 3 * oneLine, 2)
+            item.width = 900
+            verify(!item.truncated)
+            compare(item.displayedText, text)
+            compare(item.contentHeight, oneLine)
+        }
+
+        function test_linesTakeTheAppearanceLineHeight() {
+            const oneLine = create("hello").contentHeight
+            const item = create(longText, {width: 300, maximumLineCount: 2, lineHeight: oneLine + 10})
+            fuzzyCompare(item.contentHeight, 2 * (oneLine + 10), 2)
+            item.appearance.lineHeight = oneLine + 20
+            fuzzyCompare(item.contentHeight, 2 * (oneLine + 20), 2)
+        }
+
+        function test_linesOfALongTextAreCut() {
+            const item = create("word ".repeat(400), {width: 2000, maximumLineCount: 3})
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026"))
+        }
+
+        function test_linesStartAtTheRightWhenRightToLeft() {
+            const item = create("هذا رد طويل بما يكفي بحيث يجب على المعاينة قطعه وإضافة علامة الحذف في نهايته ".repeat(3),
+                                {width: 240, color: "red", maximumLineCount: 3})
+            verify(item.truncated)
+            const ink = inkExtent(item)
+            verify(ink.right > item.width - 6, `right edge ${ink.right}`)
+        }
+
+        function test_linesPlaceInlineLinkIcons() {
+            const label = "Status \u203a general"
+            const link = {text: label, href: "https://status.app/cc/x", mention: true, inlineIconOffsets: [0]}
+            const item = create("", {width: 300, maximumLineCount: 3})
+            item.segments = [link, {text: " " + "filler ".repeat(6)}, link]
+            verify(!item.truncated)
+            compare(item.inlineIconCount, 2)
+            const rects = item.inlineIconRects
+            // The first on the first line, the second lines below.
+            verify(rects[0].rect.y < create("hello").contentHeight)
+            verify(rects[1].rect.y > rects[0].rect.y + rects[0].rect.height)
+            for (const placement of rects)
+                verify(placement.rect.y + placement.rect.height <= item.height + 0.5)
+
+            // Cut off with the line it is on, and back.
+            const line = Math.floor(rects[1].rect.y / create("hello").contentHeight)
+            verify(line >= 1)
+            item.maximumLineCount = line
+            verify(item.truncated)
+            compare(item.inlineIconCount, 1)
+            item.maximumLineCount = 3
+            compare(item.inlineIconCount, 2)
+        }
+
+        function test_linesBackToOne() {
+            const item = create(longText, {width: 300, maximumLineCount: 3})
+            const lines = item.contentHeight
+            item.maximumLineCount = 1
+            verify(item.contentHeight < lines / 2)
+            compare(item.contentHeight, create(longText, {width: 300}).contentHeight)
+            compare(item.displayedText, create(longText, {width: 300}).displayedText)
+        }
+
+        // The trailing text is never elided: the ellipsis goes before it.
+        function test_trailingText_data() {
+            return [{tag: "one line", lines: 1}, {tag: "three lines", lines: 3}]
+        }
+
+        function test_trailingText(data) {
+            const item = create("hello", {maximumLineCount: data.lines, trailingText: "2 Images"})
+            verify(!item.truncated)
+            compare(item.displayedText, "hello 2 Images")
+            compare(item.text, "hello 2 Images")
+
+            item.segments = MarkdownUtils.toChatTextSegments(longText, {})
+            item.width = 300
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026 2 Images"), item.displayedText)
+            verify(item.text.endsWith(" 2 Images"))
+
+            item.segments = []
+            compare(item.displayedText, "2 Images")
+            compare(item.text, "2 Images")
+
+            item.trailingText = ""
+            compare(item.displayedText, "")
+        }
+
+        function test_trailingTextAfterTheEditedMarker() {
+            const item = create("hello", {edited: true, trailingText: "Sticker"})
+            compare(item.displayedText, "hello (edited) Sticker")
+        }
+
+        function test_trailingTextInTheMarkerColour() {
+            const item = create("", {width: 300, color: "black", editedMarkerColor: "red"})
+            item.trailingText = "WWWW"
+            verify(colorPixels(grabImage(item), Qt.color("red")) > 2)
+        }
+
+        function test_trailingTextAfterACutText() {
+            const item = create("word ".repeat(400), {width: 2000, trailingText: "Sticker"})
+            verify(item.truncated)
+            verify(item.displayedText.endsWith("\u2026 Sticker"))
+        }
+
         function test_continuousResize() {
             const item = create("**Bold text** with a 👨‍👩‍👧‍👦 family and `code`, plus a long ending")
             for (const direction of [1, -1]) {

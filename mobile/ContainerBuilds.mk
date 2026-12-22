@@ -1,5 +1,5 @@
 MAKEFILE_DIR := $(realpath $(dir $(lastword $(MAKEFILE_LIST))))
-QT_VERSION?=6.11.0
+QT_VERSION?=6.12.1
 QT_MAJOR=$(shell echo $(QT_VERSION) | cut -d. -f1)
 
 -include $(MAKEFILE_DIR)/scripts/Common.mk
@@ -12,7 +12,7 @@ QT_MAJOR=$(shell echo $(QT_VERSION) | cut -d. -f1)
 ARCH?=arm64
 
 # Use the same pre-built Docker image as CI (see ci/Jenkinsfile.android)
-DOCKER_IMAGE := harbor.status.im/status-im/status-desktop-build:1.0.3-qt$(QT_VERSION)-android
+DOCKER_IMAGE := harbor.status.im/status-im/status-desktop-build:20261203-qt$(QT_VERSION)-android
 
 # Map architecture to Android ABI
 ifeq ($(ARCH), arm64)

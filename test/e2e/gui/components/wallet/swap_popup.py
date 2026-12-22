@@ -140,10 +140,15 @@ class SwapPopup(QObject):
         rows = []
 
         def selectable_asset_found():
-            rows[:] = [
-                item for item in driver.find_all(self._asset_row(side).real_name)
-                if str(getattr(item, 'symbol', '')) == symbol and item.enabled
-            ]
+            try:
+                rows[:] = [
+                    item for item in driver.find_all(self._asset_row(side).real_name)
+                    if str(getattr(item, 'symbol', '')) == symbol and item.enabled
+                ]
+            except driver.InspectorError as err:
+                if 'Object not found' not in str(err):
+                    raise
+                return False
             return bool(rows)
 
         assert driver.wait_until(

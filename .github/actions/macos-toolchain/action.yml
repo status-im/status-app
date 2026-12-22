@@ -56,7 +56,8 @@ runs:
         QT_IOS_MODULES: ${{ inputs.qt-ios-modules }}
       run: |
         HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ccache
-        pipx install aqtinstall==3.3.0
+        # FIXME: back to a PyPI aqtinstall once a release supports Qt 6.12 extensions and iOS arches.
+        pipx install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
         # shellcheck disable=SC2086
         aqt install-qt mac desktop "$QT_VERSION" clang_64 -m $QT_MODULES -O "$RUNNER_TEMP/qt"
         qt="$RUNNER_TEMP/qt/$QT_VERSION/macos"
@@ -65,8 +66,8 @@ runs:
           echo "QT_HOST_PATH=$qt" >> "$GITHUB_ENV"
           echo "$qt/bin" >> "$GITHUB_PATH"
           # shellcheck disable=SC2086
-          aqt install-qt mac ios "$QT_VERSION" ios -m $QT_IOS_MODULES -O "$RUNNER_TEMP/qt"
-          qt="$RUNNER_TEMP/qt/$QT_VERSION/ios"
+          aqt install-qt mac ios "$QT_VERSION" ios_device -m $QT_IOS_MODULES -O "$RUNNER_TEMP/qt"
+          qt="$RUNNER_TEMP/qt/$QT_VERSION/ios_device"
         fi
         {
           echo "QMAKE=$qt/bin/qmake"

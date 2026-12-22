@@ -162,9 +162,9 @@ QtObject {
                 d.feesBroker.response(uuid, { nativeCryptoCurrency: nativeCryptoCurrency, fiatCurrency: fiatCurrency, fees: jsonFees, error: err })
             }
 
-
-
-
+            function onRouteReviewRequired(uuid) {
+                d.feesBroker.refresh(uuid)
+            }
         }
 
         function computeFee(subscriptionId, topic) {

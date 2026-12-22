@@ -12,6 +12,7 @@ import ../chat/service as chat_service
 import ../token/service as token_service
 import ../network/service as network_service
 import ../wallet_account/service as wallet_account_service
+import ../devices/service as devices_service
 import ./dto/message as message_dto
 import ./dto/pinned_message as pinned_msg_dto
 import ./dto/reaction as reaction_dto
@@ -21,6 +22,8 @@ import ./dto/pinned_message_update as pinned_msg_update_dto
 import ./dto/removed_message as removed_msg_dto
 import ./dto/urls_unfurling_plan
 import ./dto/link_preview
+import std/[monotimes, options]
+from seaqt/qtimer import QTimer, create, setSingleShot, onTimeout, start, stop
 import ./message_cursor
 import ./payment_request_tokens
 import ./mention_names
@@ -42,9 +45,13 @@ logScope:
 
 const MESSAGES_PER_PAGE* = 20
 const MESSAGES_PER_PAGE_MAX* = 40
+const InlineLinkCacheLimit* = 256
+const InlineLookupPendingLimit = 16
+const InlineLookupRetryDelay = initDuration(seconds = 5)
 
 # Signals which may be emitted by this service:
 const SIGNAL_MESSAGES_LOADED* = "messagesLoaded"
+const SIGNAL_INLINE_MESSAGE_DATA_CHANGED* = "inlineMessageDataChanged"
 const SIGNAL_CHAT_THREADS_FOR_CHATS_LOADED* = "chatThreadsForChatsLoaded"
 const SIGNAL_CHAT_THREADS_LOADING_FAILED* = "chatThreadsLoadingFailed"
 const SIGNAL_CHAT_THREADS_INVALIDATED* = "chatThreadsInvalidated"
@@ -72,6 +79,7 @@ const SIGNAL_MESSAGE_EDITED* = "messageEdited"
 const SIGNAL_ENVELOPE_SENT* = "envelopeSent"
 const SIGNAL_ENVELOPE_EXPIRED* = "envelopeExpired"
 const SIGNAL_RELOAD_MESSAGES* = "reloadMessages"
+const SIGNAL_MESSAGE_HISTORY_INVALIDATED* = "messageHistoryInvalidated"
 const SIGNAL_URLS_UNFURLED* = "urlsUnfurled"
 const SIGNAL_GET_MESSAGE_FINISHED* = "getMessageFinished"
 const SIGNAL_URLS_UNFURLING_PLAN_READY* = "urlsUnfurlingPlanReady"
@@ -239,11 +247,17 @@ QtObject:
     tokenService: token_service.Service
     walletAccountService: wallet_account_service.Service
     networkService: network_service.Service
+    inlineMessageThreads: OrderedTable[string, tuple[chatId, threadId: string, retryAt: Option[MonoTime], unavailable: bool]]
+    inlineMessageRetryTimer: QTimer
+    inlineMessageRetryTarget: ref Service
+    inlineMessageRequests: Table[UUID, tuple[key, chatId, messageId: string, superseded: bool]]
+    inlineMessageWaitingChats: HashSet[string]
     msgCursor: Table[string, MessageCursor]
     threadMsgCursor: Table[string, MessageCursor]
     pinnedMsgCursor: Table[string, MessageCursor]
+    historyGeneration: int
     numOfPinnedMessagesPerChat: Table[string, int] # [chat_id, num_of_pinned_messages]
-    chatThreadsByParentIdByChat: Table[string, Table[string, ThreadDto]]
+    chatThreadsByParentIdByChat: Table[string, OrderedTable[string, ThreadDto]]
     chatThreadListsLoadedChats: HashSet[string]
     chatThreadListsLoadingChats: HashSet[string]
     chatThreadSummariesLoadedChats: HashSet[string]
@@ -282,7 +296,7 @@ QtObject:
     result.msgCursor = initTable[string, MessageCursor]()
     result.threadMsgCursor = initTable[string, MessageCursor]()
     result.pinnedMsgCursor = initTable[string, MessageCursor]()
-    result.chatThreadsByParentIdByChat = initTable[string, Table[string, ThreadDto]]()
+    result.chatThreadsByParentIdByChat = initTable[string, OrderedTable[string, ThreadDto]]()
     result.chatThreadListsLoadedChats = initHashSet[string]()
     result.chatThreadListsLoadingChats = initHashSet[string]()
     result.chatThreadSummariesLoadedChats = initHashSet[string]()
@@ -331,23 +345,30 @@ QtObject:
         self.chatThreadsByParentIdByChat[chatId][thread.parentMessageId], thread)
 
   proc replaceChatThreadsCache(self: Service, chatId: string, threads: seq[ThreadDto]): seq[ThreadDto] =
-    var threadsByParentId = initTable[string, ThreadDto]()
+    var snapshot = initOrderedTable[string, ThreadDto]()
     for thread in threads:
       if thread.parentMessageId.len > 0:
-        let merged = self.mergeCachedThread(chatId, thread)
-        threadsByParentId[thread.parentMessageId] = merged
-        result.add(merged)
-    # A snapshot started before deletion may omit the thread altogether.
-    # Keep tombstones independently of the current list contents.
+        snapshot[thread.parentMessageId] = self.mergeCachedThread(chatId, thread)
+
+    # The chat list appends new threads after existing siblings. Preserve that
+    # order when refreshing the cache so the share picker can use it too.
+    var threadsByParentId = initOrderedTable[string, ThreadDto]()
     for parentId, existing in self.chatThreadsByParentIdByChat.getOrDefault(chatId):
-      if existing.deleted and not threadsByParentId.hasKey(parentId):
+      if snapshot.hasKey(parentId):
+        threadsByParentId[parentId] = snapshot[parentId]
+      elif existing.deleted:
+        # A snapshot started before deletion may omit the tombstone.
         threadsByParentId[parentId] = existing
-        result.add(existing)
+    for parentId, thread in snapshot:
+      if not threadsByParentId.hasKey(parentId):
+        threadsByParentId[parentId] = thread
+
+    result = toSeq(threadsByParentId.values)
     self.chatThreadsByParentIdByChat[chatId] = threadsByParentId
 
   proc cacheThreads(self: Service, chatId: string, threads: seq[ThreadDto]) =
     if not self.chatThreadsByParentIdByChat.hasKey(chatId):
-      self.chatThreadsByParentIdByChat[chatId] = initTable[string, ThreadDto]()
+      self.chatThreadsByParentIdByChat[chatId] = initOrderedTable[string, ThreadDto]()
 
     for thread in threads:
       if thread.parentMessageId.len > 0:
@@ -368,6 +389,7 @@ QtObject:
     self.chatThreadListsLoadingChats.excl(chatId)
     self.chatThreadSummariesLoadedChats.excl(chatId)
     self.chatThreadSummariesLoadingChats.excl(chatId)
+    self.inlineMessageThreads.del(chatId & ":")
     self.chatThreadSummariesPendingUpdates.del(chatId)
     self.chatThreadListsPendingUpdates.del(chatId)
     self.chatThreadsRevision[chatId] = self.chatThreadsRevision.getOrDefault(chatId) + 1
@@ -489,6 +511,11 @@ QtObject:
     self.threadMsgCursor = initTable[string, MessageCursor]()
     self.pinnedMsgCursor = initTable[string, MessageCursor]()
 
+  proc invalidateResyncedHistory(self: Service) =
+    inc self.historyGeneration
+    self.resetAllMessageCursors()
+    self.events.emit(SIGNAL_MESSAGE_HISTORY_INVALIDATED, Args())
+
   proc getThreadMessageCursorKey(self: Service, chatId: string, threadId: string): string =
     return chatId & ":" & threadId
 
@@ -565,6 +592,7 @@ QtObject:
       slot: "onAsyncLoadMoreMessagesForChat",
       chatId: chatId,
       msgCursor: msgCursorValue,
+      historyGeneration: self.historyGeneration,
       limit: if(limit <= MESSAGES_PER_PAGE_MAX): limit else: MESSAGES_PER_PAGE_MAX
     )
 
@@ -588,15 +616,22 @@ QtObject:
 
     self.threadpool.startLocalRead(arg)
 
-  proc asyncLoadChatThreadSummaries*(self: Service, chatId: string, forceReload: bool = false) =
+  proc asyncLoadChatThreadSummaries*(self: Service, chatId: string, forceReload: bool = false,
+      notifyIfCached: bool = true) =
     if not THREADS_ENABLED or chatId.len == 0 or chatId in self.chatThreadSummariesLoadingChats:
       return
     if not forceReload and chatId in self.chatThreadSummariesLoadedChats:
+      if not notifyIfCached:
+        return
       var threads: seq[ThreadDto]
       for _, thread in self.chatThreadsByParentIdByChat.getOrDefault(chatId):
         threads.add(thread)
       self.events.emit(SIGNAL_CHAT_THREADS_FOR_CHATS_LOADED,
         ChatThreadsForChatsLoadedArgs(threads: threads, completedChatIds: @[chatId], summariesLoaded: true))
+      return
+    # Empty message IDs reserve a cache entry for per-chat summary retries.
+    let retryAt = self.inlineMessageThreads.getOrDefault(chatId & ":").retryAt
+    if not forceReload and retryAt.isSome and getMonoTime() < retryAt.get:
       return
     self.chatThreadSummariesLoadingChats.incl(chatId)
     self.threadpool.startLocalRead(AsyncFetchChatThreadsForChatsTaskArg(
@@ -634,6 +669,7 @@ QtObject:
       threadId: threadId,
       parentMessageId: threadId,
       msgCursor: msgCursorValue,
+      historyGeneration: self.historyGeneration,
       limit: if(limit <= MESSAGES_PER_PAGE_MAX): limit else: MESSAGES_PER_PAGE_MAX,
     )
 
@@ -769,6 +805,7 @@ QtObject:
       slot: "onAsyncLoadPinnedMessagesForChat",
       chatId: chatId,
       msgCursor: pinnedMsgCursorValue,
+      historyGeneration: self.historyGeneration,
       limit: MESSAGES_PER_PAGE_MAX
     )
 
@@ -954,7 +991,113 @@ QtObject:
     self.events.emit(SIGNAL_MESSAGES_MARKED_AS_READ, data)
     checkAndEmitACNotificationsFromResponse(self.events, activityCenterNotifications)
 
+  proc armInlineMessageRetry(self: Service)
+
+  proc onInlineMessageRetry(self: Service) =
+    let now = getMonoTime()
+    var expired: seq[string]
+    var chats: HashSet[string]
+    for key, cached in self.inlineMessageThreads:
+      if cached.retryAt.isSome and cached.retryAt.get <= now:
+        expired.add(key)
+        chats.incl(cached.chatId)
+    for key in expired:
+      self.inlineMessageThreads.del(key)
+    self.armInlineMessageRetry()
+    for chatId in chats:
+      self.events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: chatId))
+
+  proc armInlineMessageRetry(self: Service) =
+    var nextRetry = none(MonoTime)
+    for cached in self.inlineMessageThreads.values:
+      if cached.retryAt.isSome and (nextRetry.isNone or cached.retryAt.get < nextRetry.get):
+        nextRetry = cached.retryAt
+    if nextRetry.isNone:
+      if not self.inlineMessageRetryTimer.h.isNil:
+        self.inlineMessageRetryTimer.stop()
+      return
+    if self.inlineMessageRetryTimer.h.isNil:
+      self.inlineMessageRetryTimer = QTimer.create()
+      self.inlineMessageRetryTimer.setSingleShot(true)
+      new(self.inlineMessageRetryTarget)
+      let target = self.inlineMessageRetryTarget
+      target[] = self
+      self.inlineMessageRetryTimer.onTimeout(proc() {.closure, raises: [].} =
+        let service = target[]
+        if service.isNil:
+          return
+        try:
+          service.onInlineMessageRetry()
+        except Exception as e:
+          error "inline message retry failed", msg = e.msg)
+    let delayMs = max(1'i64, (nextRetry.get - getMonoTime()).inMilliseconds + 1)
+    self.inlineMessageRetryTimer.start(delayMs.cint)
+
+  proc cacheInlineMessage(self: Service, key, chatId, threadId: string, retryAt: Option[MonoTime] = none(MonoTime),
+      unavailable = false) =
+    var retryChanged = retryAt.isSome or self.inlineMessageThreads.getOrDefault(key).retryAt.isSome
+    self.inlineMessageThreads.del(key)
+    if self.inlineMessageThreads.len >= InlineLinkCacheLimit:
+      var oldest: string
+      for candidate in self.inlineMessageThreads.keys:
+        oldest = candidate
+        break
+      retryChanged = retryChanged or self.inlineMessageThreads[oldest].retryAt.isSome
+      self.inlineMessageThreads.del(oldest)
+    self.inlineMessageThreads[key] = (chatId, threadId, retryAt, unavailable)
+    if retryChanged: self.armInlineMessageRetry()
+
+  proc updateInlineMessageThreads(self: Service, chatId: string, messages: seq[MessageDto]) =
+    if self.inlineMessageThreads.len == 0 and self.inlineMessageRequests.len == 0:
+      return
+    var changed = false
+    for message in messages:
+      let key = chatId & ":" & message.id
+      var pending: seq[UUID]
+      for requestId, request in self.inlineMessageRequests:
+        if request.key == key:
+          pending.add(requestId)
+      for requestId in pending:
+        self.inlineMessageRequests[requestId].superseded = true
+      if self.inlineMessageThreads.hasKey(key) or pending.len > 0:
+        let cached = self.inlineMessageThreads.getOrDefault(key)
+        if not self.inlineMessageThreads.hasKey(key) or cached.retryAt.isSome or cached.threadId != message.threadId or
+            cached.unavailable != (message.deleted or message.deletedForMe):
+          self.cacheInlineMessage(key, chatId, message.threadId, unavailable = message.deleted or message.deletedForMe)
+          changed = true
+    if changed:
+      self.events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: chatId))
+
+  proc inlineMessageUnavailable*(self: Service, chatId, messageId: string): bool =
+    # An unset cache entry is still pending, not unavailable.
+    let cached = self.inlineMessageThreads.getOrDefault(chatId & ":" & messageId)
+    return cached.unavailable or cached.retryAt.isSome
+
+  proc inlineThreadUnavailable*(self: Service, chatId, threadId: string): bool =
+    let thread = self.getThreadById(chatId, threadId)
+    return thread.deleted or
+      ((chatId in self.chatThreadSummariesLoadedChats or self.inlineMessageUnavailable(chatId, "")) and
+        thread.threadId.len == 0)
+
   proc init*(self: Service) =
+    self.events.on(SIGNAL_MESSAGES_LOADED) do(e: Args):
+      let args = MessagesLoadedArgs(e)
+      self.updateInlineMessageThreads(args.chatId, args.messages)
+    self.events.on(SIGNAL_NEW_MESSAGE_RECEIVED) do(e: Args):
+      let args = MessagesArgs(e)
+      self.updateInlineMessageThreads(args.chatId, args.messages)
+    self.events.on(SIGNAL_MESSAGE_EDITED) do(e: Args):
+      let args = MessageEditedArgs(e)
+      self.updateInlineMessageThreads(args.chatId, @[args.message])
+
+    self.events.on(SIGNAL_MESSAGE_REMOVED) do(e: Args):
+      let args = MessageRemovedArgs(e)
+      self.updateInlineMessageThreads(args.chatId, @[MessageDto(id: args.messageId, deleted: true)])
+    self.events.on(SIGNAL_MESSAGES_DELETED) do(e: Args):
+      let args = MessagesDeletedArgs(e)
+      for chatId, messageIds in args.deletedMessages:
+        self.updateInlineMessageThreads(chatId, messageIds.mapIt(MessageDto(id: it, deleted: true)))
+
     self.events.on(chat_service.SIGNAL_CHAT_THREADS_UPDATED) do(e: Args):
       let args = chat_service.ChatThreadsUpdatedArgs(e)
       self.handleThreadsUpdate(args.threads)
@@ -1046,6 +1189,9 @@ QtObject:
     self.events.on(SignalType.LocalMessageBackupDone.event) do(e: Args):
       self.resetAllMessageCursors()
 
+    self.events.on(devices_service.SIGNAL_DEVICE_RESYNC_COMPLETED) do(e: Args):
+      self.invalidateResyncedHistory()
+
   proc getTransactionDetails*(self: Service, message: MessageDto): (string, string) =
     let chainIds = self.networkService.getCurrentNetworksChainIds()
     var token = self.tokenService.getTokenByChainAddress(chainIds[0], ZERO_ADDRESS)
@@ -1075,6 +1221,9 @@ QtObject:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "load pinned messages response is not a json object")
+
+      if responseObj{"historyGeneration"}.getInt() != self.historyGeneration:
+        return
 
       let errorString = responseObj{"error"}.getStr()
       if errorString != "":
@@ -1123,6 +1272,9 @@ QtObject:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "load more messages response is not a json object")
+
+      if responseObj{"historyGeneration"}.getInt() != self.historyGeneration:
+        return
 
       # before the error: a failed request is answered for its chat too
       discard responseObj.getProp("chatId", chatId)
@@ -1224,7 +1376,7 @@ QtObject:
 
       # Updates received after the request began take precedence over its snapshot.
       for chatId in chatIds:
-        var merged = initTable[string, ThreadDto]()
+        var merged = initOrderedTable[string, ThreadDto]()
         for thread in threadsByChat.getOrDefault(chatId):
           merged[thread.parentMessageId] = thread
         let pending = if includeSummaries: self.chatThreadSummariesPendingUpdates.getOrDefault(chatId)
@@ -1246,6 +1398,8 @@ QtObject:
           self.chatThreadSummariesLoadingChats.excl(chatId)
           self.chatThreadSummariesPendingUpdates.del(chatId)
           self.chatThreadSummariesLoadedChats.incl(chatId)
+          self.inlineMessageThreads.del(chatId & ":")
+          self.armInlineMessageRetry()
         else:
           self.chatThreadListsLoadingChats.excl(chatId)
           self.chatThreadListsPendingUpdates.del(chatId)
@@ -1257,6 +1411,8 @@ QtObject:
       for chatId in chatIds:
         if includeSummaries:
           self.chatThreadSummariesLoadingChats.excl(chatId)
+          self.chatThreadSummariesLoadedChats.excl(chatId)
+          self.cacheInlineMessage(chatId & ":", chatId, "", some(getMonoTime() + InlineLookupRetryDelay))
           self.chatThreadSummariesPendingUpdates.del(chatId)
         else:
           self.chatThreadListsLoadingChats.excl(chatId)
@@ -1272,6 +1428,9 @@ QtObject:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(CatchableError, "load thread messages response is not a json object")
+
+      if responseObj{"historyGeneration"}.getInt() != self.historyGeneration:
+        return
 
       discard responseObj.getProp("chatId", chatId)
       discard responseObj.getProp("threadId", threadId)
@@ -1673,29 +1832,49 @@ QtObject:
       result.error = e.msg
       error "error: ", procName="getMessageByMessageId", errName = e.name, errDesription = e.msg
 
+  proc finishInlineMessageRead(self: Service, data: GetMessageResult) =
+    if not self.inlineMessageRequests.hasKey(data.requestId):
+      return
+    let target = self.inlineMessageRequests[data.requestId]
+    self.inlineMessageRequests.del(data.requestId)
+    if not target.superseded:
+      let valid = data.error.len == 0 and data.message.localChatId == target.chatId and data.message.id == target.messageId
+      if valid:
+        self.cacheInlineMessage(target.key, target.chatId, data.message.threadId,
+          unavailable = data.message.deleted or data.message.deletedForMe)
+      else:
+        self.cacheInlineMessage(target.key, target.chatId, "", some(getMonoTime() + InlineLookupRetryDelay))
+    if not target.superseded or not self.inlineMessageThreads.hasKey(target.key):
+      self.events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: target.chatId))
+    # Copy before emitting: callbacks may register interest again.
+    let waiting = toSeq(self.inlineMessageWaitingChats)
+    self.inlineMessageWaitingChats.clear()
+    for chatId in waiting:
+      self.events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: chatId))
+
   proc onAsyncGetMessageById*(self: Service, response: string) {.slot.} =
+    var requestId: UUID
     try:
       let responseObj = response.parseJson
       if responseObj.kind != JObject:
         raise newException(RpcException, "getMessageById response is not an json object")
-
+      requestId = parseUUID(responseObj["requestId"].getStr)
       var signalData = GetMessageResult(
-        requestId: parseUUID(responseObj["requestId"].getStr),
+        requestId: requestId,
         messageId: responseObj["messageId"].getStr,
         error: responseObj["error"].getStr,
       )
-
       if signalData.error == "":
         signalData.message = responseObj["message"].toMessageDto()
-
       if signalData.message.id.len == 0:
         signalData.error = "message doesn't exist"
-
+      self.finishInlineMessageRead(signalData)
       self.events.emit(SIGNAL_GET_MESSAGE_FINISHED, signalData)
-
     except Exception as e:
       error "response processing failed", procName="asyncGetMessageByMessageId", errName = e.name, errDesription = e.msg
-      self.events.emit(SIGNAL_GET_MESSAGE_FINISHED, GetMessageResult( error: e.msg ))
+      let failed = GetMessageResult(requestId: requestId, error: e.msg)
+      self.finishInlineMessageRead(failed)
+      self.events.emit(SIGNAL_GET_MESSAGE_FINISHED, failed)
 
   proc asyncGetMessageById*(self: Service, messageId: string): UUID =
     let requestId = genUUID()
@@ -1708,6 +1887,31 @@ QtObject:
     )
     self.threadpool.startLocalRead(arg)
     return requestId
+
+  proc inlineMessageThreadId*(self: Service, chatId, messageId: string): string =
+    if chatId.len == 0 or messageId.len == 0:
+      return ""
+    let key = chatId & ":" & messageId
+    let now = getMonoTime()
+    if self.inlineMessageThreads.hasKey(key):
+      let cached = self.inlineMessageThreads[key]
+      if cached.retryAt.isNone:
+        self.cacheInlineMessage(key, chatId, cached.threadId, unavailable = cached.unavailable)
+        return cached.threadId
+      if now < cached.retryAt.get:
+        return ""
+    for request in self.inlineMessageRequests.values:
+      if request.key == key:
+        return ""
+    if self.inlineMessageRequests.len >= InlineLookupPendingLimit:
+      if self.inlineMessageWaitingChats.len < InlineLinkCacheLimit:
+        self.inlineMessageWaitingChats.incl(chatId)
+      return ""
+    try:
+      let requestId = self.asyncGetMessageById(messageId)
+      self.inlineMessageRequests[requestId] = (key, chatId, messageId, false)
+    except CatchableError:
+      self.cacheInlineMessage(key, chatId, "", some(now + InlineLookupRetryDelay))
 
   proc onAsyncSearchMessages*(self: Service, response: string) {.slot.} =
     var chatId = ""
@@ -2173,4 +2377,10 @@ proc deleteCommunityMemberMessages*(self: Service, communityId: string, memberPu
     error "error: ", procName="deleteCommunityMemberMessages", errName = e.name, errDesription = e.msg
 
 proc delete*(self: Service) =
+  if not self.inlineMessageRetryTimer.h.isNil:
+    # Invalidate any pending callback before releasing the timer.
+    self.inlineMessageRetryTarget[] = nil
+    self.inlineMessageRetryTarget = nil
+    self.inlineMessageRetryTimer.stop()
+    self.inlineMessageRetryTimer = default(QTimer)
   self.QObject.delete

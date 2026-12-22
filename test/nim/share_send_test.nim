@@ -29,6 +29,30 @@ suite "share send - destinations":
     check(dests[0].chatId == "0x04a")
     check(dests[1].chatId == "ch1")
 
+  test "a parent chat and its threads are separate destinations":
+    let dests = parseShareDestinations("""[
+      {"sectionId":"p","chatId":"group","threadId":"first"},
+      {"sectionId":"p","chatId":"group"},
+      {"sectionId":"p","chatId":"group","threadId":"second"},
+      {"sectionId":"p","chatId":"group","threadId":"first"}
+    ]""")
+    check(dests.mapIt((it.chatId, it.threadId)) ==
+      @[("group", "first"), ("group", ""), ("group", "second")])
+    check(textSendPlan(dests, @[]).mapIt(it.threadId) == @["first", "", "second"])
+
+    let paths = @["/cache/a.png", "/cache/b.png"]
+    var queue = @[PendingShare(imageSends: imageSendPlan(dests, paths, "token", perMessage = 1))]
+    check(takeNextImageDispatch(queue).get().threadId == "first")
+    check(not matchesActiveImageSend(queue, "group", "token-0", "second"))
+    check(matchesActiveImageSend(queue, "group", "token-0", "first"))
+    check(takeNextImageDispatch(queue).get().threadId == "first")
+    check(takeNextImageDispatch(queue).get().threadId == "")
+    check(takeNextImageDispatch(queue).get().threadId == "")
+    check(takeNextImageDispatch(queue).get().threadId == "second")
+    let final = takeNextImageDispatch(queue).get()
+    check(final.threadId == "second")
+    check(final.releaseCachedFiles)
+
   test "duplicates do not count towards SHARE_MAX_DESTINATIONS":
     var entries: seq[string] = @["""{"sectionId":"p","chatId":"chat-0"}"""]
     for i in 0 ..< SHARE_MAX_DESTINATIONS:

@@ -11,12 +11,11 @@ from gui.components.splash_screen import SplashScreen
 from gui.main_window import MainWindow
 from gui.screens.onboarding import (
     OnboardingProfileSyncedView,
-    OnboardingWelcomeToStatusView,
     SyncResultView,
 )
 from helpers.chat_helper import get_visible_message_texts, skip_message_backup_popup_if_visible
 from helpers.multiple_instances_helper import switch_to_aut
-from helpers.onboarding_helper import skip_biometrics_popup_if_visible
+from helpers.onboarding_helper import open_welcome_screen, skip_biometrics_popup_if_visible
 from scripts.utils.generators import random_text_message
 
 from . import marks
@@ -65,7 +64,7 @@ def test_local_pairing_with_message_sync(multiple_instances, user_data, user_acc
             with step(f'Pair fresh instance {aut_paired.aut_id} using sync code'):
                 aut_paired.attach()
                 main_window.prepare()
-                welcome_screen = OnboardingWelcomeToStatusView().wait_until_appears()
+                welcome_screen = open_welcome_screen()
                 sync_view = welcome_screen.sync_existing_user()
 
                 sync_start = sync_view.open_enter_sync_code_form()

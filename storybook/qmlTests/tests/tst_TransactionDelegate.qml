@@ -34,32 +34,33 @@ Item {
         }
     }
 
-    QtObject {
-        id: tx
+    Component {
+        id: txComponent
 
-        readonly property string id: "0xdeadbeef"
-        readonly property int timestamp: 1714059810
-        readonly property int status: Constants.TransactionStatus.Complete
-        readonly property double amount: 1
-        readonly property double inAmount: 1
-        readonly property double outAmount: 1
-        readonly property string symbol: "ETH"
-        readonly property string inSymbol: "ETH"
-        readonly property string outSymbol: "ETH"
-        readonly property bool isMultiTransaction: false
-        readonly property int txType: Constants.TransactionType.Send
-        readonly property string sender: root.sender
-        readonly property string recipient: root.recipient
-        readonly property bool isNFT: false
-        readonly property string communityId: ""
-        readonly property string tokenAddress: "0x0000000000000000000000000000000000000000"
-        readonly property string tokenInAddress: ""
-        readonly property string tokenOutAddress: ""
-        readonly property int chainId: 1
-        readonly property int chainIdIn: 1
-        readonly property int chainIdOut: 1
-        readonly property string interactedContractAddress: ""
-        readonly property string approvalSpender: ""
+        QtObject {
+            readonly property string id: "0xdeadbeef"
+            readonly property int timestamp: 1714059810
+            readonly property int status: Constants.TransactionStatus.Complete
+            property double amount: 1
+            readonly property double inAmount: 1
+            property double outAmount: 1
+            readonly property string symbol: "ETH"
+            readonly property string inSymbol: "ETH"
+            readonly property string outSymbol: "ETH"
+            property int txType: Constants.TransactionType.Send
+            readonly property string sender: root.sender
+            readonly property string recipient: root.recipient
+            readonly property bool isNFT: false
+            readonly property string communityId: ""
+            readonly property string tokenAddress: "0x0000000000000000000000000000000000000000"
+            readonly property string tokenInAddress: ""
+            readonly property string tokenOutAddress: ""
+            readonly property int chainId: 1
+            property int chainIdIn: 1
+            readonly property int chainIdOut: 1
+            readonly property string interactedContractAddress: ""
+            readonly property string approvalSpender: ""
+        }
     }
 
     Component {
@@ -67,7 +68,6 @@ Item {
 
         TransactionDelegate {
             width: 600
-            modelData: tx
             flatNetworks: NetworksModel.flatNetworks
             activityStore: activity
             currenciesStore: SharedStores.CurrenciesStore {
@@ -88,15 +88,56 @@ Item {
         name: "TransactionDelegate"
         when: windowShown
 
+        function createDelegate(txProperties = {}) {
+            const tx = createTemporaryObject(txComponent, root, txProperties)
+            const delegate = createTemporaryObject(delegateComponent, root, { modelData: tx })
+            waitForRendering(delegate)
+            return delegate
+        }
+
         function test_toAddress_usesAccountNameOrCompactAddress() {
             root.nameRecipient = true
-            const delegate = createTemporaryObject(delegateComponent, root)
-            waitForRendering(delegate)
+            const delegate = createDelegate()
 
             compare(delegate.toAddress, "Account 1")
 
             root.nameRecipient = false
             compare(delegate.toAddress, Utils.compactAddress(root.recipient, 4))
+        }
+
+        function test_sameChainSend_namesOneNetwork() {
+            root.nameRecipient = true
+            const delegate = createDelegate()
+
+            compare(delegate.subTitle, "1 ETH to Account 1 on Mainnet")
+        }
+
+        function test_twoChainIdsOutsideBridge_nameOneNetwork_data() {
+            return [
+                { tag: "send", txType: Constants.TransactionType.Send, subTitle: "1 ETH to Account 1 on Mainnet" },
+                { tag: "receive", txType: Constants.TransactionType.Receive,
+                  subTitle: "1 ETH from %1 on Mainnet".arg(Utils.compactAddress(root.sender, 4)) }
+            ]
+        }
+
+        function test_twoChainIdsOutsideBridge_nameOneNetwork(data) {
+            root.nameRecipient = true
+            const delegate = createDelegate({ txType: data.txType, chainIdIn: NetworksModel.optChainId })
+
+            compare(delegate.subTitle, data.subTitle)
+        }
+
+        function test_bridge_showsBothNetworksAndSentAmount() {
+            const delegate = createDelegate({
+                txType: Constants.TransactionType.Bridge,
+                amount: 0.002,
+                outAmount: 0.002,
+                chainIdIn: NetworksModel.optChainId
+            })
+
+            compare(delegate.subTitle, "0.002 ETH from Mainnet to Optimism")
+            compare(findChild(delegate, "cryptoValueText").text, "−0.002 ETH")
+            compare(findChild(delegate, "fiatValueText").text, "−0.002 USD")
         }
     }
 }

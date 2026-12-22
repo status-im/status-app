@@ -45,7 +45,7 @@ CommonContactAdaptiveDialog {
         readonly property int maxMsgLength: 280
         readonly property int minMsgLength: 1
         readonly property int msgHeight: 152
-        property bool messageValid: false
+        readonly property StatusInput messageInput: root.hostedItem?.bodyItem?.requestInput ?? null
     }
 
     readonly property var _conn: Connections {
@@ -61,6 +61,8 @@ CommonContactAdaptiveDialog {
     }
 
     bodyComponent: ColumnLayout {
+        readonly property alias requestInput: messageInput
+
         spacing: Theme.halfPadding
 
         StatusBaseText {
@@ -96,12 +98,6 @@ CommonContactAdaptiveDialog {
                     messageInput.validate(true)
                 }
             }
-
-            Binding {
-                target: d
-                property: "messageValid"
-                value: messageInput.valid
-            }
         }
     }
 
@@ -112,10 +108,13 @@ CommonContactAdaptiveDialog {
         }
         StatusButton {
             objectName: "ProfileSendContactRequestModal_sendContactRequestButton"
-            enabled: d.messageValid
+            enabled: !!d.messageInput
+                     && (d.messageInput.valid || d.messageInput.composing)
+            focusPolicy: Qt.TabFocus
             text: root.buttonText
             onClicked: {
-                root.accept()
+                if (d.messageInput?.commitAndValidate())
+                    root.accept()
             }
         }
     }

@@ -376,9 +376,21 @@ QtObject {
         return matches[0].substring(3)
     }
 
+    function canonicalStatusUrl(link) {
+        const url = String(link || "")
+        const webPrefix = Constants.externalStatusLinkWithHttps + "/"
+        const httpPrefix = "http://" + Constants.externalStatusLink + "/"
+        const lowerUrl = url.toLowerCase()
+        for (const prefix of [Constants.deepLinkPrefix, httpPrefix, webPrefix]) {
+            if (lowerUrl.startsWith(prefix))
+                return webPrefix + url.slice(prefix.length)
+        }
+        return url
+    }
+
     function isStatusDeepLink(link) {
         const linkString = String(link || "")
-        if (linkString.startsWith(Constants.deepLinkPrefix)) {
+        if (linkString.toLowerCase().startsWith(Constants.deepLinkPrefix)) {
             return true
         }
 
@@ -389,6 +401,34 @@ QtObject {
         } catch (error) {
             return false
         }
+    }
+
+    // A cheap check before any parsing: false when the text holds no Status
+    // deep link. The resolvers pick the links precisely.
+    function mayContainStatusLink(text) {
+        return /status(?:\.app\/|-app:\/\/)/i.test(text)
+    }
+
+    // The Status deep link a message's text segments hold and nothing else,
+    // or "". Such a link keeps its preview card under its inline link.
+    function standaloneStatusUrl(segments) {
+        const link = segments.find(segment => !!segment.href)
+        if (!link || segments.map(segment => segment.text).join("").trim() !== link.href)
+            return ""
+        return bareStatusUrls(segments)[0] === link.href ? link.href : ""
+    }
+
+    // The bare Status deep links outside code in text segments, each once, in
+    // order: the links shown inline, in messages and in the chat input.
+    function bareStatusUrls(segments) {
+        const urls = new Set()
+        for (const segment of segments) {
+            const url = segment.href
+            if (url && !segment.explicitLink && !segment.code && !segment.codeBlock
+                    && segment.text === url && isStatusDeepLink(url))
+                urls.add(url)
+        }
+        return Array.from(urls)
     }
 
     function removeGifUrls(message) {
@@ -730,13 +770,13 @@ QtObject {
         return 0
     }
 
-    function getContrastingColor(palette, color) {
-        const hexcolor = color.toString()
+    function getBlackOrWhiteOn(backgroundColor) {
+        const hexcolor = backgroundColor.toString()
         const r = parseInt(hexcolor.substring(1,3), 16);
         const g = parseInt(hexcolor.substring(3,5), 16);
         const b = parseInt(hexcolor.substring(5,7), 16);
         const yiq = ((r*299)+(g*587)+(b*114))/1000;
-        return (yiq >= 128) ? palette.black : palette.white;
+        return Qt.color((yiq >= 128) ? "black" : "white");
     }
 
     function getPathForDisplay(path) {
@@ -840,6 +880,12 @@ QtObject {
         let link = getExplorerDomain(networkShortName, testnetMode)
 
         return "%1/%2/%3".arg(link).arg(type).arg(addressOrTx)
+    }
+
+    // Explorer base URLs from the backend may end with a slash
+    function getTxUrlFromExplorer(explorerUrl, tx) {
+        return "%1/%2/%3".arg(explorerUrl.replace(/\/+$/, ""))
+                         .arg(Constants.networkExplorerLinks.txPath).arg(tx)
     }
 
     // Etherscan URL for an address
@@ -1153,12 +1199,13 @@ QtObject {
                                        StatusQUtils.AmountsArithmetic.fromNumber(1, rawDecimals - gasDecimals))
     }
 
-    // Convert gas value to raw (e.g. GWei to Wei)
+    // Convert gas value to raw (e.g. GWei to Wei), rounded to whole units
     function nativeTokenGasToRaw(chainID, value) {
         const rawDecimals = getNativeTokenDecimals(chainID)
         const gasDecimals = getNativeTokenGasDecimals(chainID)
-        return StatusQUtils.AmountsArithmetic.times(StatusQUtils.AmountsArithmetic.fromString(value),
+        const raw = StatusQUtils.AmountsArithmetic.times(StatusQUtils.AmountsArithmetic.fromString(value),
                                        StatusQUtils.AmountsArithmetic.fromNumber(1, rawDecimals - gasDecimals))
+        return StatusQUtils.AmountsArithmetic.round(raw)
     }
 
     function calculateGasCost(chainID, gasPriceInGasUnit, gasAmount) {
@@ -1606,5 +1653,39 @@ QtObject {
             result.address = parts[1]
         }
         return result
+    }
+
+    // "X.Y" of a "vX.Y.Z..." app version, or "" when it doesn't parse
+    function minorVersion(version: string): string {
+        const match = /^v?(\d+)\.(\d+)/.exec(version || "")
+        if (!match)
+            return ""
+        return "%1.%2".arg(match[1]).arg(match[2])
+    }
+
+    function isAtLeastMinorVersion(version: string, minimum: string): bool {
+        const versionParts = version.split(".").map(Number)
+        const minimumParts = minimum.split(".").map(Number)
+        if (versionParts.length < 2 || minimumParts.length < 2 ||
+                isNaN(versionParts[0]) || isNaN(versionParts[1]) ||
+                isNaN(minimumParts[0]) || isNaN(minimumParts[1]))
+            return false
+
+        return versionParts[0] > minimumParts[0] ||
+                (versionParts[0] === minimumParts[0] && versionParts[1] >= minimumParts[1])
+    }
+
+    // Whether the push notifications prompt may show: on first ask, or once
+    // per minor version (from 2.38) while in-app notifications are off.
+    function pushNotificationsPromptDue(settings, currentMinorVersion: string,
+                                        notificationsEnabled: bool, permissionGranted: bool): bool {
+        if (notificationsEnabled && permissionGranted)
+            return false
+        if (!settings.enablePushNotificationsFreshInstallSeen)
+            return true
+        return !notificationsEnabled &&
+                !settings.enablePushNotificationsDontAskAgain &&
+                isAtLeastMinorVersion(currentMinorVersion, "2.38") &&
+                settings.enablePushNotificationsLastShownVersion !== currentMinorVersion
     }
 }

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -41,6 +43,8 @@ Control {
     signal linkClicked(string link)
     signal editCancelRequested()
 
+    // When false, "@" is plain text: no suggestions, no mention button, no pills.
+    property bool mentionsEnabled: true
     property var usersModel
     property bool usersModelIncludeAtEveryone: true
 
@@ -55,6 +59,11 @@ Control {
     property bool paymentRequestFeatureEnabled: false
 
     property bool isReply: false
+    // The text segments of the replied-to message, for the owner to resolve
+    // their Status links into replyInlineLinks.
+    readonly property alias replySegments: replyPanel.messageSegments
+    // URL -> resolved link: the reply preview shows them as inline links.
+    property alias replyInlineLinks: replyPanel.inlineLinks
 
     property bool isImage: false
     property bool isEdit: false
@@ -140,6 +149,11 @@ Control {
     property bool isThread       // is this chat an existing thread inside a different `chatName`?
     property string threadName   // (an existing) thread name
     property alias startNewThread: toolBar.threadButton.checked
+    // Every message starts a new thread: the thread toggle is hidden and stays on.
+    property bool threadOnly: false
+    // A new thread needs a name or message text to be sent.
+    property bool requireThreadNameOrText: true
+    readonly property alias newThreadName: d.newThreadName
     property string newThreadNamePlaceholder
     property string initialThreadName
     // Draft thread hosts keep the composer intact until async creation succeeds.
@@ -169,6 +183,16 @@ Control {
     QtObject {
         id: d
 
+        // The length the message is sent with, as the send checks it against
+        // messageLimit: mentions and inline links go out as their public keys
+        // and URLs. Expanded only while the input holds any.
+        readonly property int sentLength: {
+            const field = messageInputField
+            field.text
+            return field.mentionsModel.ModelCount.count + field.inlineLinksModel.ModelCount.count > 0
+                    ? field.sendableText().length : field.length
+        }
+
         // Whether to send message using Ctrl+Return or just Enter; based on
         // OSK (virtual keyboard presence)
         // Qt.inputMethod.visible is not reliable in some cases, as a workaround android and ios keyboards
@@ -197,6 +221,8 @@ Control {
         // NB: Greek uppercase Xi letter instead of an inline SVG which we can't recolor
         readonly property string inlineThreadIcon: 'Ξ '
         readonly property string newThreadName: toolBar.threadButton.checked ? (threadNameInput.item?.text.trim() || root.newThreadNamePlaceholder || StatusQUtils.StringUtils.plainTextSingleLine(messageInputField.text, Constants.maxThreadNameLength)) : ""
+        readonly property bool threadNameMissing: root.requireThreadNameOrText && toolBar.threadButton.checked
+                                                  && newThreadName.trim() === ""
 
         // Code state driving the tri-state code button (none → span → block → none). At the caret it
         // comes from the AST node or the raw delimiter run; across a selection from selDelim.
@@ -307,7 +333,9 @@ Control {
             // `text` is the catalogue's character; rebuilding it from the hexcode would drop
             // U+FE0F and insert an unqualified sequence. The trailing space keeps it from
             // fusing with whatever emoji follows it in the document.
-            messageInputField.insert(pos, text + " ")
+            // A keycap emoji starts with a digit.
+            const separator = messageInputField.needsSpaceAfterMention(pos, text) ? " " : ""
+            messageInputField.insert(pos, separator + text + " ")
             messageInputField.forceActiveFocus()
         }
         function onClosed() {
@@ -320,7 +348,8 @@ Control {
 
         function onStickerSelected(hashId: string, packId: string, url: string ) {
             root.stickerSelected(hashId, packId, url)
-            root.hideExtendedArea();
+            if (!root.preserveInputOnSend)
+                root.hideExtendedArea()
             messageInputField.forceActiveFocus();
         }
         function onClosed() {
@@ -334,8 +363,12 @@ Control {
         id: keyEventsFilter
 
         Keys.onEscapePressed: event => {
-            if (root.isReply)
+            if (suggestionsBox.visible)
+                suggestionsBox.shouldHide = true
+            else if (root.isReply)
                 root.isReply = false
+            else if (root.isEdit)
+                root.editCancelRequested()
             else
                 event.accepted = false
         }
@@ -371,16 +404,25 @@ Control {
                 return
             }
 
-            if (event.key === Qt.Key_Down && emojiSuggestions.visible) {
-                event.accepted = true
-                emojiSuggestions.listView.incrementCurrentIndex()
+            if (event.key !== Qt.Key_Up && event.key !== Qt.Key_Down)
                 return
-            }
-            if (event.key === Qt.Key_Up && emojiSuggestions.visible) {
-                event.accepted = true
-                emojiSuggestions.listView.decrementCurrentIndex()
+
+            const popup = emojiSuggestions.visible ? emojiSuggestions : suggestionsBox
+            if (!popup.visible)
                 return
-            }
+
+            // Keep modified arrows available for editing the draft during a mention.
+            if (popup === suggestionsBox && (event.modifiers & ~Qt.KeypadModifier))
+                return
+
+            event.accepted = true
+            if (popup === suggestionsBox && suggestionsBox.loading)
+                return
+
+            if (event.key === Qt.Key_Down)
+                popup.listView.incrementCurrentIndex()
+            else
+                popup.listView.decrementCurrentIndex()
         }
     }
 
@@ -407,7 +449,7 @@ Control {
         - hides extended area
       */
     function tryFinalizeMessage() {
-        if (!root.sendEnabled)
+        if (!root.sendEnabled || d.threadNameMissing)
             return
         // Convert a trailing ASCII emoticon ("hello :)") that was never completed with a space.
         try {
@@ -417,7 +459,7 @@ Control {
         }
 
         // Count against the wire text (mentions expanded to @0xpubkey), not the pill-placeholder text.
-        const messageLength = messageInputField.textWithMentions().length
+        const messageLength = messageInputField.sendableText().length
         const wasEdit = root.isEdit
 
         if (checkTextInsert())
@@ -436,17 +478,17 @@ Control {
 
     // exposed because tests use it
     function getPlainText() {
-        return messageInputField.textWithMentions()
+        return messageInputField.sendableText()
     }
 
     function getFormattedText(start, end) {
         // TODO(later): rich/formatted-text extraction. ChatTextArea is plain-text markdown, so
         // return the wire text (mentions as @0xpubkey) for now.
-        return messageInputField.textWithMentions()
+        return messageInputField.sendableText()
     }
 
     function getTextWithPublicKeys() {
-        return messageInputField.textWithMentions()
+        return messageInputField.sendableText()
     }
 
     function resetImageArea() {
@@ -463,7 +505,7 @@ Control {
     }
 
     function resetThreadArea() {
-        toolBar.threadButton.checked = false
+        toolBar.threadButton.checked = root.threadOnly
         toolBar.threadReplyButton.checked = false
         threadNameInput.item?.clear()
     }
@@ -499,12 +541,15 @@ Control {
         return isImage
     }
 
-    function showReplyArea(userName, senderIcon, senderColor, message, contentType, image, album, albumCount, sticker, paymentRequests) {
+    // `message` is the text as sent, markdown with "@0x…" mentions, which
+    // `mentionNames` (pubKey -> display name) names.
+    function showReplyArea(userName, senderIcon, senderColor, message, mentionNames, contentType, image, album, albumCount, sticker, paymentRequests) {
         isReply = true
 
         replyPanel.nameText = userName
         replyPanel.avatarImage = senderIcon
         replyPanel.avatarColor = senderColor
+        replyPanel.mentionsMap = mentionNames ?? {}
         replyPanel.messageText = contentType === Constants.messageContentType.stickerType
                 ? "" : message
 
@@ -656,7 +701,6 @@ Control {
 
         model: mentionsAdaptor.model
         loading: !d.suggestionsModelWired
-        inputField: messageInputField
 
         y: -height - root.Theme.smallPadding
         width: root.width
@@ -696,29 +740,16 @@ Control {
             selectItem(listView.currentIndex)
         }
 
-        function hide() {
-            shouldHide = true
-        }
-
-        listView.onCountChanged: {
-            Qt.callLater(function () {
-                listView.currentIndex = 0
-            })
-        }
+        // Reset before a key press can move the selection in the updated list.
+        listView.onCountChanged: listView.currentIndex = 0
 
         onClicked: index => selectItem(index)
 
         onVisibleChanged: {
-            if (!visible && !StatusQUtils.Utils.isMobile)
-                messageInputField.forceActiveFocus();
-
             // If the previous selection was made using the mouse, the currentIndex was changed to -1
             // We change it back to 0 so that it can be used to select using the keyboard
             if (visible && listView.currentIndex === -1)
                 listView.currentIndex = 0
-
-            if (visible && !StatusQUtils.Utils.isMobile)
-                listView.forceActiveFocus()
         }
 
         Connections {
@@ -735,34 +766,27 @@ Control {
             anchors.fill: parent
             visible: root.isEdit
             color: Theme.palette.background
-            radius: 12
+            radius: Theme.radius
         }
 
+        // Only the top edge and its rounded corners show: the sides and the
+        // bottom are pushed out of the input. The top stays inside it, so the
+        // view above, clipped at the input's top, never reaches past the line.
         Rectangle {
-            id: backgroundRect
-
-            width: parent.width
-            height: 1
-            visible: true
-            border.color: Theme.palette.directColor7
+            anchors.fill: parent
+            anchors.leftMargin: -border.width * 2
+            anchors.rightMargin: -border.width * 2
+            anchors.bottomMargin: -border.width * 2
+            visible: !root.isEdit
+            border.color: Theme.palette.separator
+            border.width: 1
             color: StatusColors.transparent
+            topLeftRadius: Theme.radius
+            topRightRadius: Theme.radius
         }
     }
 
     contentItem: ColumnLayout {
-        Rectangle {
-            id: expandHandler
-
-            Layout.preferredWidth: 32
-            Layout.preferredHeight: 5
-            Layout.alignment: Qt.AlignHCenter
-
-            radius: height / 2
-            color: Theme.palette.directColor7
-
-            visible: false
-        }
-
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: root.fillAvailableHeight
@@ -905,7 +929,7 @@ Control {
                     id: threadNameInput
                     Layout.fillWidth: true
                     objectName: "threadNameInput"
-                    active: toolBar.threadButton.visible && toolBar.threadButton.checked
+                    active: (toolBar.threadButton.visible || root.threadOnly) && toolBar.threadButton.checked
                     visible: active
 
                     sourceComponent: StatusQ.StatusTextField {
@@ -923,12 +947,14 @@ Control {
                         text: root.initialThreadName
                         readOnly: messageInputField.readOnly
 
+                        onAccepted: if (toolBar.sendButton.enabled) root.tryFinalizeMessage()
+
                         StatusIcon {
                             id: threadNameIcon
                             icon: "thread"
                             width: 16
                             height: 16
-                            color: Theme.palette.primaryColor1
+                            color: Theme.palette.baseColor1
                             anchors.left: parent.left
                             anchors.leftMargin: messageInputField.leftPadding
                             anchors.verticalCenter: parent.verticalCenter
@@ -944,6 +970,16 @@ Control {
                             anchors.rightMargin: messageInputField.rightPadding
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: parent.clear()
+                        }
+
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.leftMargin: messageInputField.leftPadding
+                            anchors.rightMargin: messageInputField.rightPadding
+                            anchors.right: parent.right
+                            height: 1
+                            color: Theme.palette.separator
                         }
                     }
                 }
@@ -982,6 +1018,7 @@ Control {
                         id: messageInputField
                         objectName: "messageInputField"
 
+                        mentionsEnabled: root.mentionsEnabled
                         Keys.forwardTo: [keyEventsFilter]
 
                         readonly property int basePadding: Theme.padding + 12
@@ -1142,13 +1179,13 @@ Control {
                 imageDialog.open()
             }
 
-            sendButton.enabled: root.sendEnabled
+            sendButton.enabled: root.sendEnabled && !d.threadNameMissing
                                && (messageInputField.length > 0 || messageInputField.preeditText
                                    || root.fileUrlsAndSources.length > 0
                                    || (!!root.paymentRequestModel && root.paymentRequestModel.ModelCount.count > 0))
 
-            sendButton.limitText: messageInputField.length >= root.messageLimit - root.messageLimitSoft
-                                  ? (root.messageLimit - messageInputField.length).toString()
+            sendButton.limitText: d.sentLength >= root.messageLimit - root.messageLimitSoft
+                                  ? (root.messageLimit - d.sentLength).toString()
                                   : ""
             sendButton.iconName: root.isEdit ? "checkmark" : "arrow-up"
             sendButton.tooltipText: root.isEdit ? qsTr("Confirm") : root.isReply ? qsTr("Reply") : qsTr("Send")
@@ -1161,6 +1198,10 @@ Control {
             tokenButton.visible: root.paymentRequestButtonVisible
             tokenButton.onClicked: {
                 root.openPaymentRequestModal(popup => {
+                    if (!popup) {
+                        tokenButton.checked = false
+                        return
+                    }
                     popup.closed.connect(() => {
                         tokenButton.checked = false
                     })
@@ -1289,10 +1330,14 @@ Control {
                     d.openEmojiPopup()
             }
 
+            mentionButton.visible: root.mentionsEnabled
             mentionButton.checkable: false
             mentionButton.checked: !suggestionsBox.shouldHide && messageInputField.enteringSuggestion
 
             mentionButton.onClicked: {
+                if (!StatusQUtils.Utils.isMobile)
+                    messageInputField.forceActiveFocus()
+
                 if (mentionButton.checked) {
                     // A mention is in progress and its suggestions are shown → dismiss them.
                     suggestionsBox.shouldHide = true
@@ -1305,7 +1350,7 @@ Control {
             }
 
             threadButton {
-                visible: root.threadsEnabled && !root.isThread && !root.isEdit
+                visible: root.threadsEnabled && !root.isThread && !root.isEdit && !root.threadOnly
                 onVisibleChanged: if (!root.threadsEnabled || root.isThread || root.isEdit) toolBar.threadButton.checked = false
                 onToggled: toolBar.threadButton.checked && messageInputField.length > 0 ? threadNameInput.item?.forceActiveFocus() : messageInputField.forceActiveFocus()
             }
@@ -1315,6 +1360,17 @@ Control {
                 onVisibleChanged: if (!root.threadsEnabledV2 || !root.isThread || root.isEdit) toolBar.threadReplyButton.checked = false
                 tooltipText: qsTr("Also send to %1").arg('#' + root.chatName)
             }
+        }
+    }
+
+    MouseArea {
+        parent: inputScrollView.flickable
+        anchors.fill: parent
+        enabled: !messageInputField.activeFocus
+        cursorShape: undefined
+        onPressed: event => {
+            event.accepted = false
+            messageInputField.forceActiveFocus()
         }
     }
 

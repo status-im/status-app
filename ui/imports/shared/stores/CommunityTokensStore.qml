@@ -66,7 +66,8 @@ QtObject {
                                                        tmtName, tmtSymbol, tmtDescription, otChainId, jsonArtworkFile)
         }
 
-        if (String(otArtworkSource).startsWith("https://localhost:")) {
+        if (String(otArtworkSource).startsWith("https://localhost:") ||
+            String(otArtworkSource).startsWith("https://127.0.0.1:")) {
             Utils.fetchImageBase64(otArtworkSource, (dataUrl) => {
                 deployOwnerTokenWithArtwork(subscriptionId, communityId, dataUrl,
                                             otChainId, otAccountAddress, otName, otSymbol, otDescription, otArtworkCropRect,

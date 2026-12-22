@@ -1,6 +1,6 @@
 services:
   boot-1:
-    image: wakuorg/nwaku:v0.39.2
+    image: quay.io/wakuorg/nwaku-pr:v0.42.0
     platform: linux/amd64
     ports:
       - "39001"
@@ -32,7 +32,7 @@ services:
       "--shard=64",
       "--shard=128",
       "--shard=256",
-      "--staticnode=/dns4/store/tcp/39002/p2p/16Uiu2HAm4y9o3GARfphq8jN1wsVhezCHPMmRuekHCCKJ1EsgzVBi",
+      "--entry-node=/dns4/store/tcp/39002/p2p/16Uiu2HAm4y9o3GARfphq8jN1wsVhezCHPMmRuekHCCKJ1EsgzVBi",
       "--storenode=/dns4/store/tcp/39002/p2p/16Uiu2HAm4y9o3GARfphq8jN1wsVhezCHPMmRuekHCCKJ1EsgzVBi",
       "--tcp-port=39001",
       "--nat=extip:127.0.0.1",
@@ -44,7 +44,7 @@ services:
       retries: 10
 
   store:
-    image: wakuorg/nwaku:v0.39.2
+    image: quay.io/wakuorg/nwaku-pr:v0.42.0
     platform: linux/amd64
     ports:
       - "39002"
@@ -76,7 +76,7 @@ services:
       "--shard=64",
       "--shard=128",
       "--shard=256",
-      "--staticnode=/dns4/boot-1/tcp/39001/p2p/16Uiu2HAmMgYeJrjruJGCgL96aaP2nf85PGsRVkXLyhG2joJMH4pH",
+      "--entry-node=/dns4/boot-1/tcp/39001/p2p/16Uiu2HAmMgYeJrjruJGCgL96aaP2nf85PGsRVkXLyhG2joJMH4pH",
       "--store=true",
       "--store-message-db-url=sqlite:///tmp/store1.db",
       "--store-message-retention-policy=time:86400",
@@ -90,7 +90,7 @@ services:
       retries: 10
 
   store-2:
-    image: wakuorg/nwaku:v0.39.2
+    image: quay.io/wakuorg/nwaku-pr:v0.42.0
     platform: linux/amd64
     ports:
       - "39003"
@@ -122,7 +122,7 @@ services:
       "--shard=64",
       "--shard=128",
       "--shard=256",
-      "--staticnode=/dns4/boot-1/tcp/39001/p2p/16Uiu2HAmMgYeJrjruJGCgL96aaP2nf85PGsRVkXLyhG2joJMH4pH",
+      "--entry-node=/dns4/boot-1/tcp/39001/p2p/16Uiu2HAmMgYeJrjruJGCgL96aaP2nf85PGsRVkXLyhG2joJMH4pH",
       "--store=true",
       "--store-message-db-url=sqlite:///tmp/store2.db",
       "--store-message-retention-policy=time:86400",

@@ -5,10 +5,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.splashscreen.SplashScreenViewProvider;
 import java.util.concurrent.atomic.AtomicBoolean;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -35,6 +38,19 @@ public class StatusQtActivity extends QtActivity {
     private static final long TEARDOWN_WATCHDOG_MS = 3000L;
 
     private static final AtomicBoolean splashShouldHide = new AtomicBoolean(false);
+    // Else the splash goes with the first screen
+    private static volatile boolean splashHeldUntilReleased = false;
+    // 0: no splash to hold
+    private static volatile long splashShownAtMs = 0;
+    private static final Handler uiHandler = new Handler(Looper.getMainLooper());
+    // UI thread only: the system's splash view, kept in the window until released
+    private static SplashScreenViewProvider heldSplashView = null;
+    private static final Runnable removeHeldSplashView = () -> {
+        if (heldSplashView == null)
+            return;
+        heldSplashView.remove();
+        heldSplashView = null;
+    };
     private static StatusQtActivity sInstance = null;
 
     // App-private cache subdirectory holding copies of shared image streams.
@@ -60,23 +76,25 @@ public class StatusQtActivity extends QtActivity {
     private static String pendingIntakeUrl = null;
     private static String pendingIntakeShareText = null;
     private static String[] pendingIntakeShareImagePaths = null;
-    // Bumped (under intakeLock) by every intake, URL or share. A share whose
-    // streams finish copying after a newer intake arrived is stale: its copies
-    // are deleted, never delivered — last-wins across kinds, like the slot.
-    private static int intakeSerial = 0;
+    private static OpenedFileIntake.OpenedFile pendingIntakeFile = null;
+    // A ticket per intake (under intakeLock). A share or file whose background
+    // work finishes after a newer intake is stale: before login any newer
+    // intake wins, like the slot; logged in, only a newer one of its kind.
+    private static final IntakeSerials intakeSerials = new IntakeSerials();
 
-    // Shared streams are vetted, type-resolved and copied off the Android UI
-    // thread: the copy reads provider-backed (possibly network-backed)
-    // streams and a multi-image share would ANR onCreate/onNewIntent. One
-    // thread keeps shares in arrival order; the result hops back to the UI
-    // thread for the deliver-or-park decision, so Qt is only ever called from
+    // Shared streams and opened files are vetted, type-resolved and copied off
+    // the Android UI thread: the copy reads provider-backed (possibly
+    // network-backed) streams and a multi-image share would ANR
+    // onCreate/onNewIntent. One thread keeps intakes in arrival order; the
+    // result hops back to the UI thread for the deliver-or-park decision, so
+    // Qt is only ever called from
     // the threads that called it before. Tasks capture the application
     // context, not the activity: a recreated activity is fine, and a
     // finishing one kills the process (onDestroy), so the executor is never
     // shut down.
-    private static final ExecutorService shareIntakeExecutor =
+    private static final ExecutorService intakeExecutor =
             Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "status-share-intake");
+                Thread t = new Thread(r, "status-intake");
                 t.setDaemon(true);
                 return t;
             });
@@ -88,9 +106,16 @@ public class StatusQtActivity extends QtActivity {
     // app-private cached copies, never OS-managed URIs).
     private static native void passDeepLinkToQt(String deepLink);
     private static native void passShareToQt(String text, String[] imagePaths);
+    // "Open with": the URL to load (a content:// URI in place or a private
+    // copy) with the provider's name and type for it.
+    private static native void passFileToQt(String fileUrl, String name, String mimeType,
+                                            boolean readable, boolean copied);
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        splashHeldUntilReleased = SplashHoldRules.holdsUntilReleased(
+                Build.VERSION.SDK_INT, isLauncherStart(getIntent()));
+
         // Initialize the status-go UI stub bridge early.
         // (In the service-based architecture this forwards to the separate status-go process.)
         StatusGoStub.setContext(this);
@@ -104,18 +129,31 @@ public class StatusQtActivity extends QtActivity {
 
         if (Build.VERSION.SDK_INT >= 31) { // Android 12+
             SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
-            splashScreen.setKeepOnScreenCondition(() -> !splashShouldHide.get());
+            splashShownAtMs = SystemClock.uptimeMillis();
+            // Held as a view of the drawn window: an undrawn one has no focus, and Back then ends in an ANR
+            splashScreen.setOnExitAnimationListener(splashView -> {
+                heldSplashView = splashView;
+                final long heldMs = SystemClock.uptimeMillis() - splashShownAtMs;
+                if (SplashHoldRules.keepOnScreen(splashShouldHide.get(), heldMs))
+                    uiHandler.postDelayed(removeHeldSplashView, SplashHoldRules.MAX_HOLD_MS - heldMs);
+                else
+                    removeHeldSplashView.run();
+            });
         }
         // Set up shake detection (used for share-on-shake)
         ShakeDetector.start(this);
         // Set up density change detection
         DensityListener.start(this);
+        // Set up memory pressure detection
+        MemoryPressureListener.start(this);
 
         // A fresh launch can't have an in-flight share flow: drop cached
         // copies a previous run left behind (killed before send/cancel
         // cleanup), before this launch's intent adds new ones.
         if (savedInstanceState == null) {
             sweepShareIntakeCache();
+            OpenedFileIntake.sweep(this);
+            sweepPickedFileCopies();
         }
 
         // Delivery dedup, not routing: getIntent() on an Activity recreation
@@ -134,6 +172,15 @@ public class StatusQtActivity extends QtActivity {
     private static boolean isHistoryLaunch(Intent intent) {
         return intent != null
                 && (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+    }
+
+    // Launchers set the reset flag; a notification tap or another app reusing the launch intent doesn't
+    private static boolean isLauncherStart(Intent intent) {
+        return intent != null
+                && Intent.ACTION_MAIN.equals(intent.getAction())
+                && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                && (intent.getFlags() & Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED) != 0
+                && !isHistoryLaunch(intent);
     }
 
     @Override
@@ -163,6 +210,8 @@ public class StatusQtActivity extends QtActivity {
     @Override
     protected void onDestroy() {
         sInstance = null;
+        uiHandler.removeCallbacks(removeHeldSplashView);
+        heldSplashView = null;
         // QtActivityBase.onDestroy() can deadlock on Android: the Qt render
         // thread blocks in eglSwapBuffers on a Surface Android already
         // destroyed, the Qt GUI thread waits on it, and this (Android UI)
@@ -194,22 +243,44 @@ public class StatusQtActivity extends QtActivity {
         }
     }
 
-    // Called from Qt via JNI when main window is visible. Takes the pending
+    // Called from Qt via JNI: whether the splash waits for releaseSplash.
+    public static boolean holdsSplash() {
+        return splashHeldUntilReleased;
+    }
+
+    // Called from Qt via JNI: its watchdog counts from where the limit here does.
+    public static long splashHeldMs() {
+        final long shownAtMs = splashShownAtMs;
+        return shownAtMs == 0 ? 0 : SystemClock.uptimeMillis() - shownAtMs;
+    }
+
+    // Called from Qt via JNI once the launch destination is on screen.
+    public static void releaseSplash() {
+        splashShouldHide.set(true);
+        uiHandler.post(removeHeldSplashView);
+    }
+
+    // Called from Qt via JNI when the main window is loaded. Takes the pending
     // slot atomically: once the fields are nulled under the lock, a later
     // clearPendingShare() cannot delete the files being forwarded.
     public static void mainWindowReady() {
-        splashShouldHide.set(true);
+        if (!splashHeldUntilReleased)
+            releaseSplash();
+
         final String url;
         final String shareText;
         final String[] shareImagePaths;
+        final OpenedFileIntake.OpenedFile file;
         synchronized (intakeLock) {
             userLoggedIn = true;
             url = pendingIntakeUrl;
             shareText = pendingIntakeShareText;
             shareImagePaths = pendingIntakeShareImagePaths;
+            file = pendingIntakeFile;
             pendingIntakeUrl = null;
             pendingIntakeShareText = null;
             pendingIntakeShareImagePaths = null;
+            pendingIntakeFile = null;
         }
         if (url != null) {
             passDeepLinkToQt(url);
@@ -218,6 +289,13 @@ public class StatusQtActivity extends QtActivity {
         if (shareText != null) {
             passShareToQt(shareText, shareImagePaths);
         }
+        if (file != null) {
+            passFile(file);
+        }
+    }
+
+    private static void passFile(OpenedFileIntake.OpenedFile file) {
+        passFileToQt(file.url, file.name, file.mimeType, file.readable, file.copied);
     }
 
     // Thin, decision-free platform layer: extract the URL payload from the
@@ -227,16 +305,72 @@ public class StatusQtActivity extends QtActivity {
         String action = intent.getAction();
         Uri data = intent.getData();
         if (Intent.ACTION_VIEW.equals(action) && data != null) {
+            if (isFileUri(data)) {
+                // The file the system was asked about when Status offered to open its type.
+                if (!DefaultViewer.isProbe(this, data))
+                    handleFileIntake(data, intent.getType());
+                else
+                    DefaultViewer.offeredFileReturned(intent.getType());
+                return;
+            }
             synchronized (intakeLock) {
-                intakeSerial++;
+                intakeSerials.next();
                 if (!userLoggedIn) {
                     pendingIntakeUrl = data.toString();
                     clearPendingShareLocked();
+                    clearPendingFileLocked(getApplicationContext());
                     return;
                 }
             }
             passDeepLinkToQt(data.toString());
         }
+    }
+
+    private static boolean isFileUri(Uri uri) {
+        return ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())
+                || ContentResolver.SCHEME_FILE.equals(uri.getScheme());
+    }
+
+    // "Open with": the file is looked at off the UI thread (the provider may
+    // be slow), then passed on like a URL, or parked until login.
+    private void handleFileIntake(Uri uri, String type) {
+        final IntakeSerials.Ticket ticket;
+        synchronized (intakeLock) {
+            ticket = intakeSerials.next();
+        }
+        final Context app = getApplicationContext();
+        final Handler ui = new Handler(Looper.getMainLooper());
+        intakeExecutor.execute(() -> {
+            final OpenedFileIntake.OpenedFile file = OpenedFileIntake.receive(app, uri, type);
+            ui.post(() -> deliverFile(app, ticket, file));
+        });
+    }
+
+    // UI thread. Logged in, every file opens; before login the slot keeps the
+    // newest intake and a file overtaken by a later one is dropped.
+    private static void deliverFile(Context ctx, IntakeSerials.Ticket ticket,
+                                    OpenedFileIntake.OpenedFile file) {
+        synchronized (intakeLock) {
+            if (!userLoggedIn) {
+                if (intakeSerials.isStale(ticket, false)) {
+                    OpenedFileIntake.discard(ctx, file);
+                    return;
+                }
+                clearPendingShareLocked();
+                clearPendingFileLocked(ctx);
+                pendingIntakeUrl = null;
+                pendingIntakeFile = file;
+                return;
+            }
+        }
+        passFile(file);
+    }
+
+    // Last-wins: a replaced pending file must not leak its copy.
+    // Caller holds intakeLock.
+    private static void clearPendingFileLocked(Context ctx) {
+        OpenedFileIntake.discard(ctx, pendingIntakeFile);
+        pendingIntakeFile = null;
     }
 
     // Thin, decision-free platform layer: extract the shared payload from the
@@ -264,32 +398,35 @@ public class StatusQtActivity extends QtActivity {
         if (text == null) text = "";
 
         final String shareText = text;
-        final int serial;
+        final boolean fileAttached = hasStream(intent);
+        final IntakeSerials.Ticket ticket;
         synchronized (intakeLock) {
-            serial = ++intakeSerial;
+            ticket = intakeSerials.nextShare();
         }
         final Context app = getApplicationContext();
         final Handler ui = new Handler(Looper.getMainLooper());
-        shareIntakeExecutor.execute(() -> {
+        intakeExecutor.execute(() -> {
             final String[] imagePaths = isImageShare
                     ? copySharedImagesToCache(app, extractStreamUris(app, intent, isSendMultiple))
                     : new String[0];
-            ui.post(() -> deliverShare(app, serial, isImageShare, shareText, imagePaths));
+            ui.post(() -> deliverShare(app, ticket, isImageShare, fileAttached, shareText,
+                    imagePaths));
         });
     }
 
     // UI thread. The decision the synchronous path used to make, now applied
     // to the copied result: pass to Qt when logged in, else park.
-    private static void deliverShare(Context ctx, int serial, boolean isImageShare,
-                                     String text, String[] imagePaths) {
+    private static void deliverShare(Context ctx, IntakeSerials.Ticket ticket, boolean isImageShare,
+                                     boolean fileAttached, String text, String[] imagePaths) {
         final boolean usable = !text.isEmpty() || imagePaths.length > 0;
         synchronized (intakeLock) {
-            if (serial != intakeSerial) {
+            if (intakeSerials.isStale(ticket, userLoggedIn)) {
                 deleteFiles(imagePaths);
                 return;
             }
             if (usable && !userLoggedIn) {
                 clearPendingShareLocked();
+                clearPendingFileLocked(ctx);
                 pendingIntakeShareText = text;
                 pendingIntakeShareImagePaths = imagePaths;
                 pendingIntakeUrl = null;
@@ -297,13 +434,24 @@ public class StatusQtActivity extends QtActivity {
             }
         }
         if (!usable) {
-            if (isImageShare) {
+            if (ShareIntakeRules.explainsNothingShared(usable, isImageShare, fileAttached)) {
                 Toast.makeText(ctx, "Only images and text can be shared to Status",
                         Toast.LENGTH_LONG).show();
             }
             return;
         }
         passShareToQt(text, imagePaths);
+    }
+
+    // A file in the share (a .txt arrives as text/plain with one), whatever its type.
+    private static boolean hasStream(Intent intent) {
+        if (intent.hasExtra(Intent.EXTRA_STREAM)) return true;
+        final ClipData clip = intent.getClipData();
+        if (clip == null) return false;
+        for (int i = 0; i < clip.getItemCount(); ++i) {
+            if (clip.getItemAt(i).getUri() != null) return true;
+        }
+        return false;
     }
 
     // Last-wins: a replaced pending share must not leak its cached copies.
@@ -360,7 +508,7 @@ public class StatusQtActivity extends QtActivity {
     // Resolved through PackageManager rather than compared against a literal:
     // the authority carries applicationIdSuffix (".debug"), and this also
     // covers any provider we add later.
-    private static boolean belongsToUs(Context ctx, Uri uri) {
+    static boolean belongsToUs(Context ctx, Uri uri) {
         final String authority = uri.getAuthority();
         if (authority == null) return true; // unresolvable: treat as untrusted
         final ProviderInfo info =
@@ -409,6 +557,24 @@ public class StatusQtActivity extends QtActivity {
         if (files == null) return;
         for (File file : files) {
             file.delete();
+        }
+    }
+
+    // Copies of files picked in the app's file dialogs, including those older
+    // builds left in the cache root.
+    private void sweepPickedFileCopies() {
+        File[] copies = new File(getCacheDir(), PickedFileRules.COPIES_DIR).listFiles();
+        if (copies != null) {
+            for (File file : copies) {
+                file.delete();
+            }
+        }
+        File[] entries = getCacheDir().listFiles();
+        if (entries == null) return;
+        for (File file : entries) {
+            if (file.isFile() && PickedFileRules.isLegacyCopyName(file.getName())) {
+                file.delete();
+            }
         }
     }
 

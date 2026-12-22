@@ -8,6 +8,7 @@ from allure_commons._allure import step
 import configs
 import driver
 from constants import CommunityChannel
+from driver.obj import colour_hex
 from driver.objects_access import emoji_text, walk_children
 from gui.components.community.community_category_popup import NewCategoryPopup
 from gui.components.community.community_channel_popups import EditChannelPopup, NewChannelPopup
@@ -23,7 +24,6 @@ from gui.elements.object import QObject
 from gui.elements.scroll import Scroll, row_vertically_usable_in_scroll_viewport
 from gui.elements.text_label import TextLabel
 from gui.objects_map import names, communities_names, messaging_names
-from gui.components.messaging.message_context_menu_popup import MessageContextMenuPopup
 from gui.screens.community_settings import CommunitySettingsScreen
 from helpers.thread_helper import list_item_notifications_count
 from scripts.tools.image import Image
@@ -44,6 +44,22 @@ class CommunityScreen(QObject):
     def wait_until_appears(self, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC, check_interval=0.5):
         super().wait_until_appears(timeout_msec, check_interval)
         return self
+
+    @property
+    @allure.step('Get community id')
+    def community_id(self) -> str:
+        # Obj.id is the QML id. A section row has none, so that read is empty.
+        # The community id is the model's id property.
+        data = self.object.communityData
+        if isinstance(data, dict):
+            value = data.get("id", "")
+        else:
+            props = data._properties()
+            value = props["id"] if "id" in props else data._eval("id")
+        community_id = "" if value is None else str(value).strip()
+        if not community_id:
+            raise LookupError("The open community has no id")
+        return community_id
 
     def is_content_loaded(self) -> bool:
         """True when the channel list and active channel UI are ready."""
@@ -78,6 +94,18 @@ class CommunityScreen(QObject):
     @allure.step('Create channel')
     def create_channel(self, name: str, description: str, emoji: str = None):
         self.left_panel.open_create_channel_popup().create(name, description, emoji).save_create_button.click()
+
+    @allure.step('Wait until the open channel is {name!r}')
+    def wait_for_channel(self, name: str):
+        assert driver.wait_until(
+            lambda: self.tool_bar.channel_name == name,
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        ), f'Channel did not become {name!r}'
+
+    @allure.step('Open community channel {name!r}')
+    def open_channel(self, name: str):
+        self.left_panel.select_channel(name)
+        self.wait_for_channel(name)
 
     @allure.step('Edit channel')
     def edit_channel(self, channel, name: str, description: str, emoji: str = None):
@@ -136,7 +164,7 @@ class BannedCommunityScreen(QObject):
     def __init__(self):
         super().__init__(communities_names.mainWindow_CommunityBannedMemberPanel)
         self.community_header_button = Button(communities_names.mainWindow_communityHeaderButton_StatusChatInfoButton)
-        self.community_start_chat_button = Button(messaging_names.mainWindow_startChatButton_StatusIconTabButton)
+        self.community_start_chat_button = Button(messaging_names.messagesList_startChatMenuItem)
         self.community_banned_member_panel = QObject(communities_names.mainWindow_CommunityBannedMemberPanel)
         self.community_banned_member_panel_user_info = QObject(
             communities_names.mainWindow_CommunityBannedMemberPanel_UserInfo)
@@ -169,7 +197,7 @@ class CommunityToolBar(QObject):
     @property
     @allure.step('Get channel color')
     def channel_color(self) -> str:
-        return str(self._channel_header.object.asset.color.name).lower()
+        return colour_hex(self._channel_header.object.asset.color)
 
     @property
     @allure.step('Get channel name')
@@ -555,4 +583,4 @@ class MembersListPanel(QObject):
             if getattr(member, 'userName', '') == member_name:
                 for child in walk_children(member):
                     if getattr(child, 'id', '') == 'statusBadge':
-                        return child.color.name
+                        return colour_hex(child.color)

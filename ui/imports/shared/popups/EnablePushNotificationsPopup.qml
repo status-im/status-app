@@ -52,7 +52,7 @@ StatusDialog {
 
     footer: StatusDialogFooter {
         dropShadowEnabled: true
-        bottomPadding: Theme.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: Theme.padding + root.footerSafeArea
         leftButtons: ObjectModel {
             StatusFlatButton {
                 objectName: "btnPushNotificationsLater"

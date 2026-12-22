@@ -3,6 +3,7 @@ import time
 import typing
 
 import allure
+import pyperclip
 
 import configs
 import driver
@@ -394,6 +395,7 @@ class CreateChatView(QObject):
         self._confirm_button = Button(messaging_names.createChatView_confirmBtn)
         self._cancel_button = Button(messaging_names.mainWindow_Cancel_StatusButton)
         self._create_chat_contacts_list = List(messaging_names.createChatView_contactsList)
+        self._self_contact = QObject(messaging_names.createChatView_selfContact)
         self.recipient_input = QObject(messaging_names.createChatViewRecipientInput)
 
     @property
@@ -419,6 +421,17 @@ class CreateChatView(QObject):
             time.sleep(0.2)
             self.select_contact(member)
         self._confirm_button.click()
+        return ChatMessagesView().wait_until_appears()
+
+    @property
+    @allure.step('Get the own profile row name')
+    def self_contact_name(self) -> str:
+        self._self_contact.wait_until_appears()
+        return str(self._self_contact.object.userName)
+
+    @allure.step('Open the chat with the own profile')
+    def open_self_chat(self):
+        self._self_contact.wait_until_appears().click()
         return ChatMessagesView().wait_until_appears()
 
     @allure.step('Create chat by sending a chat key')
@@ -457,6 +470,7 @@ class ChatMessagesView(QObject):
         self._message_field = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
         self._emoji_button = Button(messaging_names.mainWindow_statusChatInputEmojiButton_StatusFlatRoundButton)
         self._token_button = Button(messaging_names.mainWindow_statusChatInputTokenButton)
+        self._thread_button = Button(messaging_names.mainWindow_statusChatInputThreadButton)
         self._payment_request_preview = QObject(messaging_names.paymentRequestMiniCard)
         self._image_button = Button(messaging_names.mainWindow_imageBtn_StatusFlatRoundButton)
         self._link_preview_title = QObject(messaging_names.mainWindow_linkPreviewTitleText_StatusBaseText)
@@ -533,6 +547,14 @@ class ChatMessagesView(QObject):
     def open_payment_request_modal(self) -> PaymentRequestPopup:
         self._token_button.click()
         return PaymentRequestPopup().wait_until_appears()
+
+    @allure.step('Start a new thread from the composer')
+    def start_new_thread_from_composer(self):
+        self._thread_button.wait_until_appears().click()
+        assert driver.wait_until(
+            lambda: self._thread_button.is_checked,
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        ), 'Thread toggle did not turn on'
 
     @allure.step('Wait for payment request preview in composer')
     def wait_for_payment_request_preview(self) -> QObject:
@@ -648,6 +670,16 @@ class ChatMessagesView(QObject):
         self.choose_images(paths)
         self.send_message()
 
+    @allure.step('Start a thread from the main chat input')
+    def start_thread(self, text: str, title: str = '', images=()):
+        if text:
+            self.type_message(text)
+        chat_input = self._chat_input.object
+        chat_input.initialThreadName = title
+        chat_input.startNewThread = True
+        self.choose_images(images)
+        self.send_message()
+
     @allure.step('Send GIF URL to chat')
     def send_gif_to_chat(self, url: str):
         chat_input = self._chat_input.object
@@ -722,6 +754,8 @@ class MessageQuickActions(QObject):
         self._reply_menu_item = Button(messaging_names.chatMessageViewDelegate_messageContextMenuReplyMenuItem)
         self._open_thread_menu_item = Button(
             messaging_names.chatMessageViewDelegate_messageContextMenuOpenThreadMenuItem)
+        self._copy_link_menu_item = Button(
+            messaging_names.chatMessageViewDelegate_messageContextMenuCopyLinkMenuItem)
         self._reply_panel = QObject(messaging_names.mainWindow_replyPanel_StatusChatInputReplyPanel)
         self._edit_message_field = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
         self._message_input_area = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
@@ -810,6 +844,13 @@ class MessageQuickActions(QObject):
         self.expand()
         self._delete_button.click()
         ConfirmationMessagePopup().wait_until_appears().delete_button.click()
+
+    @allure.step('Copy link to message')
+    def copy_link(self) -> str:
+        self._open_context_menu()
+        self._expand_collapsed_menu()
+        self._copy_link_menu_item.wait_until_appears().click()
+        return str(pyperclip.paste())
 
     @allure.step('Create thread from message')
     def create_thread(self):

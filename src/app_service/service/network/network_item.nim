@@ -61,30 +61,6 @@ QtObject:
       network.isTest, network.isEnabled, network.relatedChainId, network.isActive, network.isDeactivatable,
       network.eip1559Enabled, network.noBaseFee, network.noPriorityFee, network.communitiesSupported)
 
-  proc networkItemToDto*(network: NetworkItem): NetworkDto =
-    result = NetworkDto(
-      chainId: network.chainId,
-      nativeCurrencyDecimals: network.nativeCurrencyDecimals,
-      layer: network.layer,
-      chainName: network.chainName,
-      rpcProviders: network.rpcProviders.map(p => rpcProviderItemToDto(p)),
-      blockExplorerURL: network.blockExplorerURL,
-      iconUrl: network.iconUrl,
-      nativeCurrencyName: network.nativeCurrencyName,
-      nativeCurrencySymbol: network.nativeCurrencySymbol,
-      isTest: network.isTest,
-      isEnabled: network.isEnabled,
-      chainColor: network.chainColor,
-      shortName: network.shortName,
-      relatedChainId: network.relatedChainId,
-      isActive: network.isActive,
-      isDeactivatable: network.isDeactivatable,
-      eip1559Enabled: network.eip1559Enabled,
-      noBaseFee: network.noBaseFee,
-      noPriorityFee: network.noPriorityFee,
-      communitiesSupported: network.communitiesSupported
-    )
-
   proc `$`*(self: NetworkItem): string =
     result = fmt"""NetworkItem(
       chainId: {self.chainId},

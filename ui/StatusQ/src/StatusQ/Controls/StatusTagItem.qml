@@ -100,7 +100,7 @@ Control {
             text: root.text
             elide: root.elideMode
         }
-        StatusIcon {
+        StatusIconWithTooltip {
             Layout.leftMargin: d.tagMargins
             Layout.preferredWidth: d.tagIconsSize
             Layout.preferredHeight: d.tagIconsSize
@@ -108,13 +108,7 @@ Control {
             visible: !root.isReadonly
             color: Theme.palette.indirectColor1
             icon: "close"
-            StatusMouseArea {
-                enabled: !root.isReadonly
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: { root.closed() }
-            }
+            onClicked: root.closed()
         }
     }
 }

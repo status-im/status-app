@@ -77,7 +77,6 @@ StatusSectionLayout {
 
     property bool isKeycardEnabled: true
     property bool isBrowserEnabled: true
-    required property bool messageLinkSharingFeatureEnabled
     required property bool privacyModeFeatureEnabled
     required property bool minimizeOnCloseOptionVisible
 
@@ -91,8 +90,6 @@ StatusSectionLayout {
     required property real nativeWindowDpr // baseline/native DPR of the respective Screen
 
     required property var whitelistedDomainsModel
-
-    required property int syncingBadgeCount
 
     signal addressWasShownRequested(string address)
     signal connectUsernameRequested(string ensName, string ownerAddress)
@@ -136,6 +133,13 @@ StatusSectionLayout {
         root.goToNextPanel()
     }
 
+    // An unknown or hidden link key leaves Settings as it is
+    function openSubsectionByLinkKey(linkKey: string) {
+        const subsection = settingsEntriesModel.subsectionForLinkKey(linkKey)
+        if (subsection !== -1)
+            d.openSubsection(subsection)
+    }
+
     QtObject {
         id: d
 
@@ -150,6 +154,15 @@ StatusSectionLayout {
         readonly property bool toastClashesWithDirtyBubble: root.Window.width <= 1650 // design
 
         property string backButtonName
+
+        function openSubsection(subsection: int) {
+            if (profileContainer.currentItem?.dirty && !profileContainer.currentItem?.ignoreDirty) {
+                profileContainer.currentItem.notifyDirty()
+                return
+            }
+            Global.changeAppSectionBySectionType(Constants.appSection.profile, subsection)
+            root.goToNextPanel()
+        }
     }
 
     SettingsEntriesModel {
@@ -160,10 +173,10 @@ StatusSectionLayout {
         showBackUpSeed: !root.privacyStore.mnemonicBackedUp
         backUpSeedBadgeCount: root.profileStore.userDeclinedBackupBanner ? 0 : showBackUpSeed
         isKeycardEnabled: root.isKeycardEnabled
-        showPassword: !root.privacyStore.migratedToColdWallet
+        showPassword: root.privacyStore.passwordChangeAvailable
+        showSignOut: root.privacyStore.signOutAvailable
         localBackupEnabled: root.devicesStore.localBackupEnabled
 
-        syncingBadgeCount: root.syncingBadgeCount
         messagingBadgeCount: root.pendingReceivedContactsCount
     }
 
@@ -184,14 +197,7 @@ StatusSectionLayout {
         settingsSubsection: root.settingsSubsection
         model: settingsEntriesModel
 
-        onMenuItemClicked: function(subsection) {
-            if (profileContainer.currentItem?.dirty && !profileContainer.currentItem?.ignoreDirty) {
-                profileContainer.currentItem.notifyDirty();
-                return
-            }
-            Global.changeAppSectionBySectionType(Constants.appSection.profile, subsection)
-            root.goToNextPanel();
-        }
+        onMenuItemClicked: subsection => d.openSubsection(subsection)
     }
 
     function loadSection(section: int): void {
@@ -307,6 +313,7 @@ StatusSectionLayout {
                 communitiesStore: root.communitiesStore,
                 utilsStore: root.utilsStore,
                 networksStore: root.networksStore,
+                addressRevealNeedsPassword: Qt.binding(() => root.privacyStore.zeroOnboarded),
                 sendToAccountEnabled: Qt.binding(() => root.networkConnectionStore.walletReadyForTransactionsEnabled),
                 sectionTitle: Qt.binding(() => settingsEntriesModel.getNameForSubsection(Constants.settingsSubsection.profile)),
                 contentWidth: Qt.binding(() => d.contentWidth),
@@ -391,6 +398,7 @@ StatusSectionLayout {
             properties: ({
                 ensUsernamesStore: root.ensUsernamesStore,
                 walletAssetsStore: root.walletAssetsStore,
+                addressRevealNeedsPassword: Qt.binding(() => root.privacyStore.zeroOnboarded),
                 networkConnectionStore: root.networkConnectionStore,
                 profileContentWidth: Qt.binding(() => d.contentWidth)
             })
@@ -424,6 +432,7 @@ StatusSectionLayout {
                 contentWidth: Qt.binding(() => d.contentWidth),
                 settingsSubSubsection: Qt.binding(() => root.settingsSubSubsection),
                 isKeycardEnabled: Qt.binding(() => root.isKeycardEnabled),
+                addressRevealNeedsPassword: Qt.binding(() => root.privacyStore.zeroOnboarded),
                 walletStore: root.walletStore,
                 tokensStore: root.tokensStore,
                 networkConnectionStore: root.networkConnectionStore,
@@ -562,7 +571,6 @@ StatusSectionLayout {
                 walletStore: root.walletStore,
                 isFleetSelectionEnabled: Qt.binding(() => fleetSelectionEnabled),
                 isBrowserEnabled: Qt.binding(() => root.isBrowserEnabled),
-                messageLinkSharingFeatureEnabled: Qt.binding(() => root.messageLinkSharingFeatureEnabled),
                 minimizeOnCloseOptionVisible: Qt.binding(() => root.minimizeOnCloseOptionVisible),
                 sectionTitle: Qt.binding(() => settingsEntriesModel.getNameForSubsection(Constants.settingsSubsection.advanced)),
                 contentWidth: Qt.binding(() => d.contentWidth)

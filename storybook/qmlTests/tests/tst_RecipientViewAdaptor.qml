@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import QtQml
 
+import AppLayouts.Wallet
 import AppLayouts.Wallet.adaptors
 
 import StatusQ
@@ -405,6 +406,34 @@ Item {
             compare(ModelUtils.get(model, 0, "name"), "Alicia Keys")
             compare(ModelUtils.get(model, 0, "colorId"), Constants.walletAccountColors.pink)
             compare(ModelUtils.get(model, 0, "ens"), "alicia_ens.eth")
+        }
+
+        // Own accounts reached through transaction history must stay hidden like in the accounts tab
+        function test_recentsApplyOwnAccountRevealRule() {
+            const adaptor = createTemporaryObject(testComponent, root)
+            verify(adaptor)
+            adaptor.selectedRecipientType = Constants.RecipientAddressObjectType.RecentsAddress
+            const model = adaptor.recipientsModel
+
+            const ownAccount = ModelUtils.getByKey(model, "address", "0x7F47C2e98a4BBf5487E6fb082eC2D9Ab0E6d8882")
+            verify(!!ownAccount)
+            compare(ownAccount.walletType, Constants.seedWalletType)
+            verify(WalletUtils.revealNeedsPassword(ownAccount, true))
+            verify(!WalletUtils.revealNeedsPassword(ownAccount, false))
+
+            const coldWalletAccount = ModelUtils.getByKey(model, "address", "0x7F47C2e18a4BBf5487E6fb082eC2D9Ab0E6d7240")
+            verify(!!coldWalletAccount)
+            verify(coldWalletAccount.migratedToColdWallet)
+            verify(!WalletUtils.revealNeedsPassword(coldWalletAccount, true))
+
+            const stranger = ModelUtils.getByKey(model, "address", "0xebfbfe4072ebb77e53aa9117c7300531d1511111")
+            verify(!!stranger)
+            verify(!WalletUtils.revealNeedsPassword(stranger, true))
+
+            adaptor.selectedRecipientType = Constants.RecipientAddressObjectType.SavedAddress
+            const savedAddress = ModelUtils.getByKey(model, "address", "0x28F00D9d64bc7B41003F8217A74c66f76199E21D")
+            verify(!!savedAddress)
+            verify(!WalletUtils.revealNeedsPassword(savedAddress, true))
         }
 
         function test_excludeSelectedSenderAddress() {

@@ -42,7 +42,6 @@ StatusSectionLayout {
     property var communityHoldingsModel
     property var viewOnlyHoldingsModel
     property var viewAndPostHoldingsModel
-    property var moderateHoldingsModel
     property var assetsModel
     property var collectiblesModel
     property var getTokenByKeyOrGroupKeyFromAllTokens: function(key){ return {}}
@@ -136,7 +135,6 @@ StatusSectionLayout {
         communityHoldingsModel: root.communityHoldingsModel
         viewOnlyHoldingsModel: root.viewOnlyHoldingsModel
         viewAndPostHoldingsModel: root.viewAndPostHoldingsModel
-        moderateHoldingsModel: root.moderateHoldingsModel
         assetsModel: root.assetsModel
         collectiblesModel: root.collectiblesModel
         getTokenByKeyOrGroupKeyFromAllTokens: root.getTokenByKeyOrGroupKeyFromAllTokens

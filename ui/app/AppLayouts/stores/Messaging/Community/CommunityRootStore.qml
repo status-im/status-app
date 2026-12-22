@@ -17,7 +17,6 @@ StatusQUtils.QObject {
 
     readonly property CommunityAccessStore communityAccessStore: CommunityAccessStore {
         communityId: root.communityId
-        isModuleReady: !!d.currentCommunityModule
         joined: d.communityDetails ? d.communityDetails.joined : false
         allChannelsAreHiddenBecauseNotPermitted: d.currentCommunityModule.allChannelsAreHiddenBecauseNotPermitted &&
                                                  !d.currentCommunityModule.requiresTokenPermissionToJoin

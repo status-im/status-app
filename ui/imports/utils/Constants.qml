@@ -21,6 +21,12 @@ QtObject {
         Failed
     }
 
+    enum CuratedCommunitiesRefreshError {
+        None,
+        Partial,
+        Full
+    }
+
     readonly property QtObject chains: QtObject {
         readonly property int mainnetChainId: 1
         readonly property int sepoliaChainId: 11155111
@@ -710,6 +716,12 @@ QtObject {
         Finished = 3
     }
 
+    enum LocalPairingErrorCode {
+        None = 0,
+        Generic = 1,
+        DifferentProfile = 2
+    }
+
     readonly property var socialLinkPrefixesByType: [ // NB order must match the "socialLinkType" enum above
         "",
         "https://twitter.com/",
@@ -1014,6 +1026,7 @@ QtObject {
     readonly property string ens_taken: "taken"
     readonly property string ens_taken_custom: "taken-custom"
     readonly property string ens_owned: "owned"
+    readonly property string ens_writable_not_owner: "writable-not-owner"
     readonly property string ens_available: "available"
     readonly property string ens_already_connected: "already-connected"
     readonly property string ens_connected: "connected"
@@ -1029,6 +1042,16 @@ QtObject {
         "already-connected": qsTr("Username is already connected with your chat key and can be used inside Status."),
         "connected": qsTr("This user name is owned by you and connected with your chat key. Continue to set `Show my ENS username in chats`."),
         "connected-different-key": qsTr("Continuing will require a transaction to connect the username with your current chat key."),
+        "writable-not-owner": qsTr("This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that."),
+        "no-resolver": qsTr("This username has no resolver. Set one in the ENS app first."),
+        "unsupported": qsTr("This username's resolver can't hold a Status chat key."),
+        "check-failed": qsTr("Couldn't check this username. Try again."),
+        "not-registered": qsTr("This username isn't registered."),
+        "invalid-name": qsTr("This isn't a valid ENS name. Check for spaces, punctuation or characters ENS doesn't allow."),
+        "invalid-characters": qsTr("Status usernames can only use lowercase Latin letters and numbers."),
+        "address-like": qsTr("Status usernames can't look like an address."),
+        "owned-cannot-sign": qsTr("This username is owned by one of your accounts that can't sign on this device."),
+        "pending": qsTr("A transaction for this username is still pending."),
     }
 
     readonly property QtObject startupErrorType: QtObject {
@@ -1297,8 +1320,10 @@ QtObject {
 
     readonly property QtObject walletSection: QtObject {
         readonly property string authenticationCanceled: "authenticationCanceled"
-        // the route's gas changed, nothing was sent; keep in sync with RouteNeedsReviewError
+        // nothing was sent, the route must be reviewed again; keep in sync with RouteNeedsReviewError
         readonly property string routeNeedsReview: "routeNeedsReview"
+        // only for toasts; keep in sync with NonceTakenError
+        readonly property string nonceTaken: "nonceTaken"
     }
 
     // list of symbols for which pngs are stored to avoid

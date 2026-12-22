@@ -59,6 +59,7 @@ Item {
         spacing: Theme.smallPadding
 
         AnchorButton {
+            objectName: "unreadMentionsButton"
             visible: root.mentionsCount > 0
             text: d.limitNumberTo99(root.mentionsCount)
             type: StatusBaseButton.Type.Primary
@@ -70,6 +71,7 @@ Item {
 
         AnchorButton {
             id: recentMessagesButton
+            objectName: "recentMessagesButton"
 
             leftPadding: text ? 8 : 2
             rightPadding: 2

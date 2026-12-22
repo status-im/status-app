@@ -28,10 +28,16 @@ method isMnemonicBackedUp*(self: AccessInterface): bool {.base.} =
 method changePassword*(self: AccessInterface, password: string, newPassword: string, rekey: bool) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method setProfilePassword*(self: AccessInterface, newPassword: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method getBiometricCredentialForStorage*(self: AccessInterface, keyUid: string, password: string): string {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method getStayLoggedInCredentialForStorage*(self: AccessInterface, keyUid: string, password: string): string {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method getZeroOnboardedCredentialForStorage*(self: AccessInterface, keyUid: string): string {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method setBiometricPreferenceNotNow*(self: AccessInterface) {.base.} =
@@ -54,6 +60,9 @@ method mnemonicBackedUp*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onPasswordChanged*(self: AccessInterface, success: bool, errorMsg: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method onProfilePasswordSet*(self: AccessInterface, success: bool, errorMsg: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method getMessagesFromContactsOnly*(self: AccessInterface): bool {.base.} =

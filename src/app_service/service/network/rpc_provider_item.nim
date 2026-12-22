@@ -38,20 +38,6 @@ QtObject:
       rpcProvider.providerType, rpcProvider.isEnabled, rpcProvider.authType, rpcProvider.authLogin, rpcProvider.authPassword,
       rpcProvider.authToken)
     
-  proc rpcProviderItemToDto*(rpcProvider: RpcProviderItem): RpcProviderDto =
-    result = RpcProviderDto()
-    result.id = rpcProvider.id
-    result.chainId = rpcProvider.chainId
-    result.name = rpcProvider.name
-    result.url = rpcProvider.url
-    result.isRpsLimiterEnabled = rpcProvider.isRpsLimiterEnabled
-    result.providerType = rpcProvider.providerType
-    result.isEnabled = rpcProvider.isEnabled
-    result.authType = rpcProvider.authType
-    result.authLogin = rpcProvider.authLogin
-    result.authPassword = rpcProvider.authPassword
-    result.authToken = rpcProvider.authToken
-
   proc `$`*(self: RpcProviderItem): string =
     result = fmt"""RpcProviderItem(
       id: {self.id},

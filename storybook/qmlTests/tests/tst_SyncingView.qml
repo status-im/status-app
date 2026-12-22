@@ -15,6 +15,7 @@ Item {
     readonly property string connectionString: "cs3:test-sync-code"
 
     property var activePopup: null
+    property string resyncConnectionString
 
     Connections {
         target: Global
@@ -40,8 +41,14 @@ Item {
                     devicesModule.openPopupWithConnectionStringSignal(root.connectionString)
                 }
 
-                readonly property bool isDeviceSetup: false
+                function inputConnectionStringForResyncing(connectionString) {
+                    root.resyncConnectionString = connectionString
+                }
+
+                readonly property bool isDeviceSetup: true
+                readonly property bool resyncInProgress: false
                 readonly property int localPairingState: Constants.LocalPairingState.Idle
+                readonly property int localPairingErrorCode: Constants.LocalPairingErrorCode.None
                 readonly property string localPairingError: ""
                 readonly property string localPairingInstallationId: ""
                 readonly property string localPairingInstallationName: ""
@@ -95,6 +102,32 @@ Item {
             }
         }
 
+        function test_devicesListShowsCurrentAndPairedDevices() {
+            const devices = controlUnderTest.devicesStore.devicesModel
+            devices.append([
+                { installationId: "current", name: "This device", deviceType: "linux", timestamp: 0,
+                  isCurrentDevice: true, enabled: false },
+                { installationId: "paired", name: "Paired device", deviceType: "ios", timestamp: 0,
+                  isCurrentDevice: false, enabled: true },
+                { installationId: "suggested", name: "Suggested device", deviceType: "android", timestamp: 0,
+                  isCurrentDevice: false, enabled: false }
+            ])
+
+            const list = findChild(controlUnderTest, "syncingDevicesList")
+            tryCompare(list, "count", 2)
+            tryVerify(() => !!list.itemAtIndex(0) && !!list.itemAtIndex(1))
+            compare(list.itemAtIndex(0).title, "This device")
+            compare(list.itemAtIndex(1).title, "Paired device")
+
+            // Pair and Sync updates the existing installation in the source model.
+            devices.setProperty(2, "enabled", true)
+            tryCompare(list, "count", 3)
+
+            devices.setProperty(1, "enabled", false)
+            tryCompare(list, "count", 2)
+            tryVerify(() => list.itemAtIndex(1)?.title === "Suggested device")
+        }
+
         function test_setupSyncingPopupCanBeDismissed() {
             const header = findChild(controlUnderTest, "syncNewDeviceTextLabel")
             const subtitle = findChild(controlUnderTest, "syncNewDeviceSubTitleTextLabel")
@@ -116,6 +149,19 @@ Item {
             tryCompare(root.activePopup, "opened", false)
 
             verify(!!findChild(controlUnderTest, "setupSyncingStatusButton"))
+        }
+
+        function test_resyncPopupRequestsResyncingFromStore() {
+            root.resyncConnectionString = ""
+            const resyncButton = findChild(controlUnderTest, "resyncFromDeviceButton")
+            verify(!!resyncButton)
+
+            mouseClick(resyncButton)
+            tryVerify(() => !!root.activePopup, 2000, "resync popup was not opened")
+            tryCompare(root.activePopup, "opened", true)
+
+            findChild(root.activePopup.contentItem, "resyncEnterCode").proceed(root.connectionString)
+            compare(root.resyncConnectionString, root.connectionString)
         }
     }
 }

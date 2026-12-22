@@ -10,7 +10,7 @@ class OneOfFilter : public qqsfpm::RoleFilter
 
     Q_PROPERTY(QVariant array READ array WRITE setArray NOTIFY paramsChanged FINAL REQUIRED)
     Q_PROPERTY(QString separator READ separator WRITE setSeparator NOTIFY paramsChanged FINAL)
-
+    Q_PROPERTY(Qt::CaseSensitivity caseSensitivity READ caseSensitivity WRITE setCaseSensitivity NOTIFY caseSensitivityChanged)
     Q_PROPERTY(QStringList actualArray READ actualArray NOTIFY actualArrayChanged FINAL)
 
 public:
@@ -24,6 +24,8 @@ signals:
     void paramsChanged();
     void actualArrayChanged();
 
+    void caseSensitivityChanged();
+
 private:
     QVariant m_array;
     QVariant array() const;
@@ -32,6 +34,10 @@ private:
     QString m_separator;
     QString separator() const;
     void setSeparator(const QString &newSeparator);
+
+    Qt::CaseSensitivity m_caseSensitivity{Qt::CaseSensitive};
+    Qt::CaseSensitivity caseSensitivity() const;
+    void setCaseSensitivity(Qt::CaseSensitivity newCaseSensitivity);
 
     QStringList m_actualArray;
     QStringList actualArray() const;

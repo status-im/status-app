@@ -39,7 +39,7 @@ Item {
         sdk.sessionProposal(sessionProposal)
         // Expect to have calls to getActiveSessions from service initialization
         const prevRequests = sdk.getActiveSessionsCallbacks.length
-        sdk.approveSessionResult(sessionProposal.id, session, null)
+        sdk.approveSessionResult(sessionProposal.id, session, "")
         // Service might trigger a sessionRequest event following the getActiveSessions call
         const callback = sdk.getActiveSessionsCallbacks[prevRequests].callback
         callback({"b536a": session})
@@ -686,6 +686,19 @@ Item {
             connectDAppSpy.clear()
         }
 
+        // A rejected SIWE connection (e.g. password setup canceled) must not be reported as connected
+        function test_siweFailureReachesApproveSessionResult() {
+            service.dappsModule.siweCompleted("topic", "key", "Rejected")
+            const result = service.onApproveSessionResultTriggers[service.onApproveSessionResultTriggers.length - 1]
+            compare(result.session, "key")
+            compare(result.error, "Rejected")
+
+            service.dappsModule.siweCompleted("topic", "key2", "")
+            const success = service.onApproveSessionResultTriggers[service.onApproveSessionResultTriggers.length - 1]
+            compare(success.session, "key2")
+            verify(!success.error)
+        }
+
         function testSetupPair(sessionProposalPayload) {
             let sdk = service.dappsModule.wcSdk
             let accountsModel = service.dappsModule.accountsModel
@@ -954,12 +967,6 @@ Item {
             id: signRequestRejectedSpy
             target: dappsWorkflowTest.controlUnderTest
             signalName: "signRequestRejected"
-        }
-
-        SignalSpy {
-            id: pairWithConnectorRequestedSpy
-            target: dappsWorkflowTest.controlUnderTest
-            signalName: "pairWithConnectorRequested"
         }
 
         function init() {
@@ -1243,80 +1250,6 @@ Item {
 
             popup = findChild(controlUnderTest, "dappsRequestModal")
             verify(!popup)
-        }
-
-        function test_connectorsEnabledOrDisabled() {
-            controlUnderTest.chooseConnector()
-            waitForRendering(controlUnderTest.visualParent, 200)
-            waitForItemPolished(controlUnderTest.visualParent, 200)
-
-            const dappConnectSelectLoader = findChild(controlUnderTest.visualParent, "dappConnectSelectLoader")
-            verify(!!dappConnectSelectLoader)
-            verify(dappConnectSelectLoader.loaded)
-            const dappConnectSelectPopup = dappConnectSelectLoader.item
-            verify(!!dappConnectSelectPopup)
-            tryVerify(() => dappConnectSelectPopup.opened)
-
-            const connectorButton = findChild(controlUnderTest.visualParent, "btnStatusConnector")
-            const wcButton = findChild(controlUnderTest.visualParent, "btnWalletConnect")
-            verify(!!connectorButton)
-            verify(!!wcButton)
-
-            compare(controlUnderTest.walletConnectEnabled, true)
-            compare(controlUnderTest.connectorEnabled, true)
-
-            controlUnderTest.walletConnectEnabled = false
-            compare(wcButton.enabled, false)
-
-            controlUnderTest.walletConnectEnabled = true
-            compare(wcButton.enabled, true)
-
-            controlUnderTest.connectorEnabled = false
-            compare(connectorButton.enabled, false)
-
-            controlUnderTest.connectorEnabled = true
-            compare(connectorButton.enabled, true)
-        }
-
-        function test_openPairModal() {
-            controlUnderTest.chooseConnector()
-            waitForRendering(controlUnderTest.visualParent, 200)
-            waitForItemPolished(controlUnderTest.visualParent, 200)
-
-            let dappConnectSelectLoader = findChild(controlUnderTest.visualParent, "dappConnectSelectLoader")
-            verify(!!dappConnectSelectLoader)
-            verify(dappConnectSelectLoader.loaded)
-            let dappConnectSelectPopup = dappConnectSelectLoader.item
-            verify(!!dappConnectSelectPopup)
-            tryVerify(() => dappConnectSelectPopup.opened)
-            tryVerify(() => dappConnectSelectPopup.enter ? !dappConnectSelectPopup.enter.running : true)
-
-
-            const wcButton = findChild(controlUnderTest, "btnWalletConnect")
-            verify(!!wcButton)
-
-            mouseClick(wcButton)
-            compare(pairWithConnectorRequestedSpy.count, 1)
-            compare(pairWithConnectorRequestedSpy.signalArguments[0][0], Constants.DAppConnectors.WalletConnect)
-
-            tryVerify(() => dappConnectSelectPopup.exit ? !dappConnectSelectPopup.exit.running : true)
-            controlUnderTest.chooseConnector()
-            waitForRendering(controlUnderTest.visualParent, 200)
-            waitForItemPolished(controlUnderTest.visualParent, 200)
-
-            dappConnectSelectLoader = findChild(controlUnderTest.visualParent, "dappConnectSelectLoader")
-            verify(!!dappConnectSelectLoader)
-            verify(dappConnectSelectLoader.loaded)
-            dappConnectSelectPopup = dappConnectSelectLoader.item
-            verify(!!dappConnectSelectPopup)
-            tryVerify(() => dappConnectSelectPopup.opened)
-
-            const connectorButton = findChild(controlUnderTest, "btnStatusConnector")
-            verify(!!connectorButton)
-
-            mouseClick(connectorButton)
-            compare(pairWithConnectorRequestedSpy.count, 2)
-            compare(pairWithConnectorRequestedSpy.signalArguments[1][0], Constants.DAppConnectors.StatusConnect)
         }
     }
 }

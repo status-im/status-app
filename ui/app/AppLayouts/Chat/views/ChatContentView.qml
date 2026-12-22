@@ -35,10 +35,22 @@ ColumnLayout {
 
     // Where the shared messages view goes while this chat is active.
     readonly property alias messagesSlot: messagesSlot
+    property ChatMessagesView messagesView
+
+    property bool revisiting: false
+    readonly property bool deferLoadingSkeleton: revisiting
+                                                && messagesSlot.waitingForReveal
+                                                && !messageStore.loading
+    signal messagesShown()
 
     readonly property ChatStores.MessageStore messageStore: ChatStores.MessageStore {
         messageModule: root.chatContentModule ? root.chatContentModule.messagesModule : null
         chatSectionModule: root.rootStore.chatCommunitySectionModule
+
+        onLoadingChanged: {
+            if (loading)
+                messagesSlot.waitingForReveal = false
+        }
     }
 
     objectName: "chatContentViewColumn"
@@ -62,19 +74,37 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
 
-        // Whether the shared messages view is parented here. The skeleton is
-        // a child too, and does not count.
-        property bool occupied: false
+        readonly property bool hasMessagesView: root.messagesView?.parent === messagesSlot
+        readonly property bool messagesReady: visible && hasMessagesView
+                                             && root.messagesView.messageStore === root.messageStore
+                                             && root.messagesView.messagesReady
+                                             && !root.messageStore.loading
+        readonly property bool viewShowsFill: hasMessagesView
+            && root.messagesView.messageStore === root.messageStore
+            && root.messagesView.fillPlaceholderVisible
 
-        onChildrenChanged: {
-            for (let i = 0; i < children.length; ++i) {
-                if (children[i] !== chatMessagesSkeleton) {
-                    occupied = true
-                    return
-                }
-            }
+        property bool waitingForReveal: true
 
-            occupied = false
+        function recordReveal() {
+            if (!messagesReady)
+                return
+
+            waitingForReveal = false
+            root.messagesShown()
+        }
+
+        // Recheck after model attachment and layout have finished this turn.
+        onMessagesReadyChanged: {
+            if (messagesReady)
+                Qt.callLater(recordReveal)
+        }
+
+        Timer {
+            // Recent chats can often reveal from the row pool before a
+            // placeholder would do anything except flash.
+            interval: 150
+            running: root.deferLoadingSkeleton
+            onTriggered: messagesSlot.waitingForReveal = false
         }
 
         Loader {
@@ -83,10 +113,9 @@ ColumnLayout {
             anchors.fill: parent
             z: 1
 
-            // Covers the backend fetch, and the slot until the messages view
-            // has arrived. The view's own fill then covers the rows until
-            // they reveal, all at once.
-            active: root.messageStore.loading || !messagesSlot.occupied
+            // Cover loading until this chat's messages view shows its own fill.
+            active: (root.messageStore.loading || !messagesSlot.hasMessagesView)
+                    && !messagesSlot.viewShowsFill && !root.deferLoadingSkeleton
             visible: active
             sourceComponent: MessageRowsSkeleton {
                 objectName: "chatMessagesSkeleton"

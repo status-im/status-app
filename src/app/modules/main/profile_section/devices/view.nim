@@ -77,12 +77,15 @@ QtObject:
   proc syncAll*(self: View) {.slot.} =
     self.delegate.syncAllDevices()
 
-  proc advertise*(self: View) {.slot.} =
-    self.delegate.advertise()
-
   # LocalPairing status
 
   proc localPairingStatusChanged*(self: View) {.signal.}
+
+  proc getResyncInProgress*(self: View): bool {.slot.} =
+    return self.localPairingStatus.resyncInProgress
+  QtProperty[bool] resyncInProgress:
+    read = getResyncInProgress
+    notify = localPairingStatusChanged
 
   proc getLocalPairingState*(self: View): int {.slot.} =
     return self.localPairingStatus.state.int
@@ -95,6 +98,12 @@ QtObject:
   proc localPairingPairingErrorChanged*(self: View) {.signal.}
   QtProperty[string] localPairingError:
     read = getLocalPairingError
+    notify = localPairingStatusChanged
+
+  proc getLocalPairingErrorCode*(self: View): int {.slot.}  =
+    return self.localPairingStatus.errorCode.int
+  QtProperty[int] localPairingErrorCode:
+    read = getLocalPairingErrorCode
     notify = localPairingStatusChanged
 
   proc getLocalPairingInstallationId*(self: View): string {.slot.}  =
@@ -138,14 +147,8 @@ QtObject:
   proc validateConnectionString*(self: View, connectionString: string): string {.slot.} =
     return self.delegate.validateConnectionString(connectionString)
 
-  proc inputConnectionStringForBootstrapping*(self: View, connectionString: string) {.slot.} =
-    self.delegate.inputConnectionStringForBootstrapping(connectionString)
-
-  proc pairDevice*(self: View, installationId: string): string {.slot.} =
-    let error = self.delegate.pairDevice(installationId)
-    if error.len == 0:
-      self.model.updateItemEnabled(installationId, true)
-    return error
+  proc inputConnectionStringForResyncing*(self: View, connectionString: string) {.slot.} =
+    self.delegate.inputConnectionStringForResyncing(connectionString)
 
   proc unpairDevice*(self: View, installationId: string): string {.slot.} =
     let error = self.delegate.unpairDevice(installationId)

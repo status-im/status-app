@@ -98,20 +98,30 @@ proc fromEvent*(T: type WalletSignal, signalType: SignalType, jsonSignal: JsonNo
     try:
       if event.contains("Uuid"):
         result.uuid = event["Uuid"].getStr()
-      if event.contains("Route"):
-        let bestRouteJsonNode = event["Route"]
-        result.bestRouteRaw = $bestRouteJsonNode
-        result.bestRoute = bestRouteJsonNode.toTransactionPathsDtoV2()
       if event.contains("ErrorResponse"):
         let errorResponseJsonNode = event["ErrorResponse"]
         if errorResponseJsonNode.contains("details"):
           result.error = errorResponseJsonNode["details"].getStr
         if errorResponseJsonNode.contains("code"):
           result.errorCode = errorResponseJsonNode["code"].getStr
-      result.updatedPrices = initTable[string, float64]()
+      if event.contains("Route"):
+        let bestRouteJsonNode = event["Route"]
+        result.bestRoute = bestRouteJsonNode.toTransactionPathsDtoV2()
+        result.bestRouteRaw = $bestRouteJsonNode
+    except Exception as e:
+      error "Error parsing best route: ", err=e.msg
+      result.bestRoute = @[]
+      result.bestRouteRaw = ""
+      if result.errorCode.len == 0:
+        result.errorCode = $InternalErrorCode
+      if result.error.len == 0:
+        result.error = e.msg
+
+    result.updatedPrices = initTable[string, float64]()
+    try:
       if event.contains("UpdatedPrices"):
         for tokenKey, price in event["UpdatedPrices"].pairs():
           result.updatedPrices[tokenKey] = price.getFloat
     except Exception as e:
-      error "Error parsing best route: ", err=e.msg
+      error "Error parsing updated prices: ", err=e.msg
     return

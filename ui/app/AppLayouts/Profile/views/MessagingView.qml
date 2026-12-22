@@ -236,7 +236,7 @@ SettingsContentBase {
             }
 
             footer: StatusDialogFooter {
-                bottomPadding: Theme.padding + syncingOnMobileNetworkPopup.parent.SafeArea.margins.bottom
+                bottomPadding: Theme.padding + syncingOnMobileNetworkPopup.footerSafeArea
                 leftButtons: ObjectModel {
                     StatusButton {
                         text: qsTr("Mobile data and Wi-Fi")

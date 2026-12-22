@@ -48,10 +48,15 @@ if ($known -contains $Distro) {
     wsl.exe --terminate $Distro | Out-Null
     wsl.exe --unregister $Distro | Out-Null
 }
+# A distro directory left by an interrupted run makes the import fail.
 $distroDir = Join-Path $WorkDir 'distro'
+if (Test-Path $distroDir) { Remove-Item -Recurse -Force $distroDir }
 New-Item -ItemType Directory -Force -Path $distroDir | Out-Null
 wsl.exe --import $Distro $distroDir (Join-Path $WorkDir 'rootfs.tar.gz') --version 1
-if ($LASTEXITCODE -ne 0) { Fail 'cannot import the Linux distribution into WSL1' }
+if ($LASTEXITCODE -ne 0) {
+    @(wsl.exe --status; wsl.exe --list --verbose) -replace "`0", '' | ForEach-Object { [Console]::Error.WriteLine("waku fleet: $_") }
+    Fail 'cannot import the Linux distribution into WSL1'
+}
 
 Push-Location $WorkDir
 try {
@@ -62,9 +67,13 @@ try {
 }
 
 # Started through WMI: a child of this script would stop with the CI step that runs it.
+# Invoke-CimMethod cannot pass Win32_ProcessStartup (Type mismatch). The WMI class can.
+# ShowWindow=0 (SW_HIDE) so the wsl.exe consoles do not cover Status during e2e.
 foreach ($service in $services) {
-    $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create `
-        -Arguments @{ CommandLine = "wsl.exe -d $Distro -- bash /opt/waku/$service.sh" }
+    $startup = ([wmiclass]'Win32_ProcessStartup').CreateInstance()
+    $startup.ShowWindow = 0
+    $created = ([wmiclass]'Win32_Process').Create(
+        "wsl.exe -d $Distro -- bash /opt/waku/$service.sh", $null, $startup)
     if ($created.ReturnValue -ne 0) { Fail "cannot start $service (WMI error $($created.ReturnValue))" }
     [Console]::Error.WriteLine("waku fleet: started $service")
 }

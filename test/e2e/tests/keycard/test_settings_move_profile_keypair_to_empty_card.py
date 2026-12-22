@@ -2,6 +2,7 @@ import allure
 import pytest
 
 import configs
+from configs.system import get_platform
 from constants import DEFAULT_PIN, KEYCARD_EMPTY_TITLE, KEYCARD_PROFILE_DETAILS_TITLE, KEYCARD_APPLET_VERSIONS
 from gui.screens.onboarding import KeycardLoginView
 from helpers.keycard_helper import open_keycard_settings_for_password_profile, read_keycard_details
@@ -16,6 +17,10 @@ pytestmark = [
 
 
 @pytest.mark.timeout(300)
+@pytest.mark.skipif(
+    get_platform() == 'Darwin',
+    reason='Wait for proper signing of mac builds',
+)
 @pytest.mark.parametrize('keycard_simulator', KEYCARD_APPLET_VERSIONS, indirect=True)
 @allure.title('Settings — Move profile key pair to Keycard')
 @allure.description(

@@ -13,8 +13,10 @@ import QtModelsToolkit
 
 import utils
 import shared
+import shared.popups
 import shared.stores as SharedStores
 
+import AppLayouts.Wallet
 import AppLayouts.Wallet.stores
 import AppLayouts.Profile.stores
 
@@ -27,6 +29,7 @@ Item {
     property SharedStores.NetworkConnectionStore networkConnectionStore
 
     property int profileContentWidth
+    property bool addressRevealNeedsPassword: false
     property bool showSearchScreen: false
     property string addedUsername: ""
     property string selectedUsername: ""
@@ -50,6 +53,15 @@ Item {
         readonly property string registerENS: "RegisterENS"
         readonly property string setPubKey: "SetPubKey"
         readonly property string releaseENS: "ReleaseENS"
+
+        // Watch-only, cold-wallet and unknown addresses are shown in full
+        function revealNeedsPassword(address) {
+            // Re-evaluates when the accounts arrive or change
+            if (!address || !RootStore.accounts?.ModelCount.count)
+                return false
+            const account = ModelUtils.getByKey(RootStore.accounts, "address", address.toLowerCase())
+            return WalletUtils.revealNeedsPassword(account, ensView.addressRevealNeedsPassword)
+        }
     }
 
     DSM.StateMachine {
@@ -282,6 +294,7 @@ Item {
             etherscanAddressLink: ensView.ensUsernamesStore.getEtherscanAddressLink()
 
             walletAddress: ensView.ensUsernamesStore.getWalletDefaultAddress()
+            revealNeedsPassword: d.revealNeedsPassword(walletAddress)
             pubkey: ensView.ensUsernamesStore.pubkey
 
             sntBalance: {
@@ -381,6 +394,18 @@ Item {
                 ensView.ensUsernamesStore.ensDetails(chainId, username)
             }
             onPreferredUsernameSelected: (ensUsername) => ensView.ensUsernamesStore.setPrefferedEnsUsername(ensUsername)
+            onReconnectRequested: (username) => {
+                const model = ensView.ensUsernamesStore.currentChainEnsUsernamesModel
+                const ownerAddress = ModelUtils.getByKey(model, "ensUsername", username, "reconnectAddress")
+                if (ModelUtils.getByKey(model, "ensUsername", username, "reconnectNotOwner")) {
+                    Global.openPopup(reconnectNotOwnerPopupComponent, { username, ownerAddress })
+                    return
+                }
+                ensView.selectedUsername = username
+                ensView.connectUsernameRequested(username, ownerAddress)
+            }
+
+            Component.onCompleted: ensView.ensUsernamesStore.checkEnsUsernamesConnection()
         }
     }
 
@@ -390,6 +415,7 @@ Item {
             id: ensDetailsView
 
             username: selectedUsername
+            revealNeedsPassword: d.revealNeedsPassword(walletAddress)
             onBackBtnClicked: back()
 
             onReleaseUsernameRequested: (senderAddress) => {
@@ -444,6 +470,26 @@ Item {
             }
 
             standardButtons: Dialog.Ok
+        }
+    }
+
+    Component {
+        id: reconnectNotOwnerPopupComponent
+        ConfirmationDialog {
+            required property string username
+            required property string ownerAddress
+
+            objectName: "ensReconnectNotOwnerPopup"
+            destroyOnClose: true
+            title: qsTr("Reconnect username")
+            confirmButtonLabel: qsTr("Reconnect")
+            showCancelButton: true
+            confirmationText: Constants.ensState[Constants.ens_writable_not_owner]
+            onConfirmButtonClicked: {
+                ensView.selectedUsername = username
+                ensView.connectUsernameRequested(username, ownerAddress)
+                close()
+            }
         }
     }
 

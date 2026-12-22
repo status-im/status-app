@@ -28,16 +28,17 @@ RowLayout {
     property var mutualContactsModel
 
     property var chatContentModule: root.rootStore.currentChatContentModule() || null
-    property int padding: Theme.halfPadding
 
     property var usersModel
     property bool amIChatAdmin
 
     property bool showMembersButtonHighlighted
     property bool threadMuted: false
+    property bool canOpenThreadParentChat: false
 
     signal muteThreadRequested(int interval)
     signal unmuteThreadRequested()
+    signal threadParentChatRequested()
 
     signal groupMembersUpdateRequested(string membersPubKeysList)
 
@@ -101,51 +102,37 @@ RowLayout {
 
         Layout.fillHeight: true
 
-        spacing: 8
         visible: !d.selectingMembers
 
-        StatusFlatRoundButton {
+        StatusToolBarButton {
             id: searchButton
             icon.name: "search"
-            type: StatusFlatRoundButton.Type.Secondary
+            visible: !messageStore.threadId
             onClicked: root.searchButtonClicked()
-
-            // initializing the tooltip
             tooltip.text: qsTr("Search")
-            tooltip.orientation: StatusToolTip.Orientation.Bottom
-            tooltip.y: parent.height + 12
         }
 
-        StatusFlatRoundButton {
+        StatusToolBarButton {
             id: membersButton
             objectName: "membersButton"
             visible: !!chatContentModule && !messageStore.threadId
             highlighted: root.showMembersButtonHighlighted
 
             icon.name: "info"
-            type: StatusFlatRoundButton.Type.Secondary
             onClicked: root.toggleShowMembersRequested()
 
-            // initializing the tooltip
             tooltip.text: qsTr("Info")
-            tooltip.orientation: StatusToolTip.Orientation.Bottom
-            tooltip.y: parent.height + 12
         }
 
-        StatusFlatRoundButton {
+        StatusToolBarButton {
             id: menuButton
             objectName: "chatToolbarMoreOptionsButton"
             visible: !messageStore.threadId
             icon.name: "more"
-            type: StatusFlatRoundButton.Type.Secondary
 
-            // initializing the tooltip
             tooltip.enabled: !(contextMenuLoader.item?.opened ?? false)
             tooltip.text: qsTr("More")
-            tooltip.orientation: StatusToolTip.Orientation.Bottom
-            tooltip.y: parent.height + 12
 
-            property bool showMoreMenu: false
             onClicked: {
                 menuButton.highlighted = true
 
@@ -183,6 +170,8 @@ RowLayout {
                         id: contextMenu
                         objectName: "moreOptionsContextMenu"
                         showDebugOptions: root.rootStore.isDebugEnabled
+                        isSelfChat: contextMenu.chatType === Constants.chatType.oneToOne
+                                    && root.rootStore.isCurrentUser(contextMenu.chatId)
                         openHandler: function () {
                             if(!chatContentModule) {
                                 console.debug("error on open chat context menu handler - chat content module is not set")
@@ -281,9 +270,15 @@ RowLayout {
             onMuteRequested: interval => root.muteThreadRequested(interval)
             onUnmuteRequested: root.unmuteThreadRequested()
             parentChatName: {
-                const prefix = messageStore.chatType === Constants.chatType.communityChat ? "# " : ""
+                if (!messageStore.threadParentChatName)
+                    return ""
+                const isChannel = messageStore.chatType === Constants.chatType.communityChat
+                               || messageStore.chatType === Constants.chatType.publicChat
+                const prefix = isChannel ? "# " : ""
                 return prefix + messageStore.threadParentChatName
             }
+            canOpenParentChat: root.canOpenThreadParentChat
+            onParentChatRequested: root.threadParentChatRequested()
             canEdit: messageStore.canEditThread
             pending: messageStore.threadEditPending
             onEditNameRequested: root.beginThreadNameEdit(messageStore.threadId)
@@ -315,7 +310,14 @@ RowLayout {
             readonly property string assetName: chatContentModule && chatContentModule.chatDetails.icon
 
             objectName: "chatInfoBtnInHeader"
-            title: chatContentModule? chatContentModule.chatDetails.name : ""
+            leftPadding: 0
+            title: {
+                const details = chatContentModule?.chatDetails
+                if (!details)
+                    return ""
+                return details.type === Constants.chatType.oneToOne && root.rootStore.isCurrentUser(details.id)
+                        ? qsTr("%1 (You)").arg(details.name) : details.name
+            }
             requiresPermissions: chatContentModule ? chatContentModule.chatDetails.requiresPermissions : false
             locked: requiresPermissions && (chatContentModule ? !chatContentModule.chatDetails.canPost : false)
             subTitle: {
