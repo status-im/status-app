@@ -225,6 +225,7 @@ StatusSectionLoader {
                 onInviteToStatusRequested: root.inviteToStatusRequested()
                 onConnectOrFindRequested: root.connectOrFindRequested()
                 onSupportBotChatRequested: d.requestSupportBotChat()
+                onSelfNotesRequested: d.requestSelfNotes()
                 onTermsOfUseRequested: root.termsOfUseRequested()
                 onPrivacyPolicyRequested: root.privacyPolicyRequested()
             }
@@ -242,8 +243,7 @@ StatusSectionLoader {
 
     // Later, when the rest of the app has the store too
     onContactsStoreChanged: {
-        if (d.supportBotChatHeld)
-            Qt.callLater(d.requestSupportBotChat)
+        Qt.callLater(d.runHeldRequest)
     }
 
     onNavToMsgDetailsChanged: {
@@ -324,13 +324,26 @@ StatusSectionLoader {
             }
         }
 
-        // The support bot's chat is asked of the contacts store, which comes with the session
-        property bool supportBotChatHeld: false
+        // The latest tile request made before the contacts store, which comes with the session
+        property var heldRequest: null
+
+        function withContactsStore(request) : void {
+            d.heldRequest = root.contactsStore ? null : request
+            if (root.contactsStore)
+                request()
+        }
+
+        function runHeldRequest() : void {
+            if (d.heldRequest)
+                d.withContactsStore(d.heldRequest)
+        }
 
         function requestSupportBotChat() : void {
-            d.supportBotChatHeld = !root.contactsStore
-            if (root.contactsStore)
-                root.supportBotChatRequested()
+            d.withContactsStore(() => root.supportBotChatRequested())
+        }
+
+        function requestSelfNotes() : void {
+            d.withContactsStore(() => root.contactsStore.joinPrivateChat(root.contactsStore.myPublicKey))
         }
     }
 
@@ -470,6 +483,9 @@ StatusSectionLoader {
         }
         function onSupportBotChatRequested() {
             root.supportBotChatRequested()
+        }
+        function onSelfNotesRequested() {
+            d.requestSelfNotes()
         }
         function onInviteToStatusRequested() {
             root.inviteToStatusRequested()

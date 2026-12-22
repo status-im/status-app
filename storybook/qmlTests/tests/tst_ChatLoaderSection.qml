@@ -284,7 +284,16 @@ Item {
     }
 
     AppStores.RootStore { id: appRootStoreMock }
-    AppStores.ContactsStore { id: contactsStoreMock }
+    AppStores.ContactsStore {
+        id: contactsStoreMock
+
+        property var joinedChats: []
+
+        function joinPrivateChat(pubKey) {
+            joinedChats.push(pubKey)
+            joinedChatsChanged()
+        }
+    }
     AppStores.AccountSettingsStore { id: accountSettingsStoreMock }
     AppStores.FeatureFlagsStore { id: featureFlagsStoreMock }
     SharedStores.RootStore { id: sharedRootStoreMock }
@@ -374,6 +383,7 @@ Item {
             root.portraitMode = false
             root.chromeSized = true
             root.sessionStores = true
+            contactsStoreMock.joinedChats = []
             accountSettingsStoreMock.showUsersList = false
             sectionModuleMock.chatsLoaded = false
             appRootStoreMock.navToMsgDetails = false
@@ -750,6 +760,80 @@ Item {
 
             root.sessionStores = true
             tryCompare(supportBotChatSpy, "count", 1)
+        }
+
+        function test_standInHoldsTheSelfNotesUntilTheContactsStoreIsThere() {
+            root.sessionStores = false
+            accountSettingsStoreMock.chatLandingPage = true
+            makePortraitChrome(StatusSectionLayout.CentralPanel)
+
+            const loader = harness.item
+            supportBotChatSpy.target = loader
+            findChild(loader, "centerPanelSkeleton").item.supportBotChatRequested()
+            findChild(loader, "centerPanelSkeleton").item.selfNotesRequested()
+            compare(contactsStoreMock.joinedChats.length, 0)
+
+            root.sessionStores = true
+            tryCompare(contactsStoreMock.joinedChats, "length", 1)
+            compare(contactsStoreMock.joinedChats[0], contactsStoreMock.myPublicKey)
+            compare(supportBotChatSpy.count, 0)
+        }
+
+        function test_selfNotesTileOpensTheSelfChat() {
+            d.buildChats(1)
+            d.setActiveChat("")
+            harness.active = true
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+
+            mouseClick(findChild(loader.item, "selfNotesTile"))
+            compare(contactsStoreMock.joinedChats, ["0xdeadbeef"])
+        }
+
+        function test_getStartedOpensTheLandingPage_data() {
+            return [{ tag: "landscape", portrait: false }, { tag: "portrait", portrait: true }]
+        }
+
+        function test_getStartedOpensTheLandingPage(data) {
+            d.buildChats(3)
+            d.setActiveChat("chat-0")
+            let layout
+            if (data.portrait) {
+                layout = makePortraitChrome()
+                root.sectionActive = true
+            } else {
+                harness.active = true
+                layout = findChild(harness.item, "sectionChrome")
+            }
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            let button
+            tryVerify(() => !!(button = findChild(loader.item.leftPanel, "getStartedButton")))
+            tryCompare(button, "visible", true)
+
+            mouseClick(button)
+            compare(sectionModuleMock.activeItem.id, "")
+            tryVerify(() => findChild(loader.item, "emptyChatPanelImage")?.parent.visible)
+            compare(layout.showRightPanel, false)
+            if (data.portrait) {
+                tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+                compare(button.visible, true)
+                return
+            }
+            compare(button.visible, false)
+            d.setActiveChat("chat-0")
+            compare(button.visible, true)
+        }
+
+        function test_getStartedIsHiddenWithManyChats() {
+            d.buildChats(7)
+            d.setActiveChat("chat-0")
+            harness.active = true
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            let button
+            tryVerify(() => !!(button = findChild(loader.item.leftPanel, "getStartedButton")))
+            compare(button.visible, false)
         }
 
         // Members-panel skeleton behavior is covered by tst_ChatViewMembersSkeleton.

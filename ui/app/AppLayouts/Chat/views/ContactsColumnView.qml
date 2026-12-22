@@ -79,7 +79,7 @@ Item {
     signal connectOrFindRequested()
     signal inviteToStatusRequested()
     signal chatToBotRequested()
-    signal centerPanelRequested()
+    signal landingPageRequested()
 
     // main layout
     ColumnLayout {
@@ -265,11 +265,13 @@ Item {
             Layout.alignment: Qt.AlignRight
             Layout.rightMargin: Theme.padding
             Layout.bottomMargin: Theme.padding
+            objectName: "getStartedButton"
             text: qsTr("Get started >>")
             type: StatusBaseButton.Type.Primary
             visible: d.baseModel.count <= 6 // 5 + selfchat
-                     && root.isPortraitMode
-            onClicked: root.centerPanelRequested()
+                     && (root.isPortraitMode || !!root.chatSectionModule?.activeItem?.id
+                         || root.store.openCreateChat)
+            onClicked: root.landingPageRequested()
         }
     }
 }

@@ -118,6 +118,7 @@ Item {
     signal spectateCommunityRequested(string communityId)
 
     signal supportBotChatRequested()
+    signal selfNotesRequested()
     signal inviteToStatusRequested()
     signal connectOrFindRequested()
 
@@ -579,6 +580,7 @@ Item {
         onInviteToStatusRequested: root.inviteToStatusRequested()
         onConnectOrFindRequested: root.connectOrFindRequested()
         onSupportBotChatRequested: root.supportBotChatRequested()
+        onSelfNotesRequested: root.selfNotesRequested()
         onTermsOfUseRequested: Global.termsOfUseRequested()
         onPrivacyPolicyRequested: Global.privacyPolicyRequested()
     }

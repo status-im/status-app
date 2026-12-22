@@ -420,6 +420,15 @@ Item {
             centerPanelRequested = true
         }
 
+        // With no chat open the centre panel shows the landing page
+        function openLandingPage() {
+            Global.closeCreateChatView()
+            root.rootStore.chatCommunitySectionModule.setActiveItem("")
+            requestCenterPanel()
+            if (root.sectionLayout?.isPortrait)
+                root.sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+        }
+
         function openChatFromList(chatId: string) {
             listOpenedChatId = chatId
             requestCenterPanel()
@@ -534,6 +543,7 @@ Item {
     signal navToMsgDetailsRequested(bool navigate)
     signal navToMsgListRequested(bool navigate)
     signal supportBotChatRequested()
+    signal selfNotesRequested()
     signal inviteToStatusRequested()
     signal connectOrFindRequested()
 
@@ -1194,6 +1204,7 @@ Item {
                     onAcceptContactRequest: root.acceptContactRequest(chatId, contactRequestId)
                     onSpectateCommunityRequested: communityId => root.spectateCommunityRequested(communityId)
                     onSupportBotChatRequested: root.supportBotChatRequested()
+                    onSelfNotesRequested: root.selfNotesRequested()
                     onInviteToStatusRequested: root.inviteToStatusRequested()
                     onConnectOrFindRequested: root.connectOrFindRequested()
                 }
@@ -1426,6 +1437,7 @@ Item {
             onSupportBotChatRequested: () => {
                 root.supportBotChatRequested()
             }
+            onSelfNotesRequested: root.selfNotesRequested()
             onInviteToStatusRequested: root.inviteToStatusRequested()
             onConnectOrFindRequested: root.connectOrFindRequested()
         }
@@ -1518,7 +1530,7 @@ Item {
             onConnectOrFindRequested: root.connectOrFindRequested()
             onInviteToStatusRequested: root.inviteToStatusRequested()
             onChatToBotRequested: root.supportBotChatRequested()
-            onCenterPanelRequested: d.requestCenterPanel()
+            onLandingPageRequested: d.openLandingPage()
         }
     }
 
