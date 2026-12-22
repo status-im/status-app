@@ -168,6 +168,7 @@ StackLayout {
     signal navToMsgDetailsRequested(bool navigate)
     signal navToMsgListRequested(bool navigate)
     signal supportBotChatRequested()
+    signal selfNotesRequested()
     signal inviteToStatusRequested()
     signal connectOrFindRequested()
 
@@ -483,6 +484,7 @@ StackLayout {
             onSupportBotChatRequested: () => {
                 root.supportBotChatRequested()
             }
+            onSelfNotesRequested: root.selfNotesRequested()
             onInviteToStatusRequested: root.inviteToStatusRequested()
             onConnectOrFindRequested: root.connectOrFindRequested()
         }

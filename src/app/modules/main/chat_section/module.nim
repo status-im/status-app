@@ -80,6 +80,8 @@ type
     pendingThreadNavigation: bool
     pendingThreadRefreshRequested: bool
     lastAppliedActiveItemId: string
+    # the user opened the landing page: no chat is made active behind it
+    landingPageChosen: bool
     # community sections only: the on-demand member roster and its holders
     roster: CommunityRosterModel
     rosterVariant: QVariant
@@ -93,6 +95,7 @@ type
 
 # Forward declaration
 proc clearPendingThreadRestore(self: Module, clearSettings: bool)
+proc activateItem(self: Module, itemId: string, landingPageChosen: bool)
 
 proc buildChatSectionUI(
   self: Module,
@@ -463,7 +466,7 @@ proc buildChatSectionUI(
     ))
 
   self.view.chatsModel.setData(items)
-  self.setActiveItem(navigation.chatId)
+  self.activateItem(navigation.chatId, landingPageChosen = false)
   if navigation.threadId.len > 0:
     if not self.openCommunityChatAndScrollToMessage(navigation.chatId, navigation.messageId, navigation.threadId):
       error "failed to navigate to thread after initial chat build", chatId = navigation.chatId,
@@ -727,12 +730,17 @@ method chatContentDidLoad*(self: Module) =
 method getActiveChatId*(self: Module): string =
   self.controller.getActiveChatId()
 
-method setActiveItem*(self: Module, itemId: string) =
+proc activateItem(self: Module, itemId: string, landingPageChosen: bool) =
   # Explicit channel selection supersedes a queued link navigation.
   self.pendingNavigation.clear()
   if self.pendingThreadNavigation:
     self.clearPendingThreadRestore(clearSettings = false)
+  self.landingPageChosen = landingPageChosen
   self.controller.setActiveItem(itemId)
+
+method setActiveItem*(self: Module, itemId: string) =
+  # an empty id from outside the module is the user opening the landing page
+  self.activateItem(itemId, landingPageChosen = itemId.len == 0)
 
 method isChatThread*(self: Module, chatId: string): bool =
   return self.threadChatIds.contains(chatId)
@@ -971,8 +979,14 @@ method activeItemSet*(self: Module, itemId: string) =
   let mySectionId = self.controller.getMySectionId()
   if itemId == "":
     self.view.activeItem().resetActiveItemData()
-    singletonInstance.localAccountSettings.removeSectionChatRecord(mySectionId)
+    self.view.chatsModel().setActiveItem("")
+    for chatContentModule in self.chatContentModules.values:
+      chatContentModule.onMadeInactive()
+    # behind the landing page the last chat is kept, for the next start
+    if not self.landingPageChosen:
+      singletonInstance.localAccountSettings.removeSectionChatRecord(mySectionId)
     self.lastAppliedActiveItemId = ""
+    self.delegate.onActiveChatChange(mySectionId, "", "")
     return
 
   # requested before the deferred first build — the pending id is picked up
@@ -1198,7 +1212,8 @@ method onActiveSectionChange*(self: Module, sectionId: string) =
 
   let activeChatId = self.controller.getActiveChatId()
   if activeChatId == "":
-    self.setFirstChannelAsActive()
+    if not self.landingPageChosen:
+      self.setFirstChannelAsActive()
   else:
     self.setActiveItem(activeChatId)
 
@@ -1411,7 +1426,7 @@ method setFirstChannelAsActive*(self: Module) =
         (selfChatId.len == 0 or not chatItem.isThread or chatItem.parentChatId != selfChatId):
       self.setActiveItem(chatItem.id)
       return
-  self.setActiveItem("")
+  self.activateItem("", landingPageChosen = false)
 
 method onReorderChat*(self: Module, updatedChat: ChatDto) =
   self.view.chatsModel().reorderChats(@[updatedChat])
@@ -1453,7 +1468,7 @@ method onCommunityChannelDeletedOrChatLeft*(self: Module, chatId: string) =
   self.removeSubmodule(chatId)
 
   let activeChatId = self.controller.getActiveChatId()
-  if self.view.chatsModel().getItemById(activeChatId).isNil:
+  if activeChatId.len > 0 and self.view.chatsModel().getItemById(activeChatId).isNil:
     self.setFirstChannelAsActive()
 
   self.updateParentBadgeNotifications()
@@ -1463,12 +1478,16 @@ proc refreshHiddenBecauseNotPermittedState(self: Module) =
 
   let activeChatItem = self.view.chatsModel().activeItem()
   if activeChatItem == nil:
+    # every channel was hidden: open the first one that is back, unless a chat waits for the section to open
+    if self.controller.isCommunity() and not self.landingPageChosen and self.controller.getActiveChatId().len == 0:
+      let firstNotHiddenItemId = self.view.chatsModel().firstNotHiddenItemId()
+      if firstNotHiddenItemId.len > 0:
+        self.activateItem(firstNotHiddenItemId, landingPageChosen = false)
     return
 
   let activeItemShouldBeHidden = self.view.chatsModel().itemShouldBeHiddenBecauseNotPermitted(activeChatItem)
   if activeItemShouldBeHidden:
-    let firstNotHiddenItemId = self.view.chatsModel().firstNotHiddenItemId()
-    self.setActiveItem(firstNotHiddenItemId)
+    self.activateItem(self.view.chatsModel().firstNotHiddenItemId(), landingPageChosen = false)
 
 method onCommunityChannelEdited*(self: Module, chat: ChatDto) =
   if(not self.chatContentModules.contains(chat.id)):

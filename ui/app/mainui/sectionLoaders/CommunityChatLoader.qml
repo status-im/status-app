@@ -550,6 +550,9 @@ StatusSectionLoader {
         function onSupportBotChatRequested() {
             root.supportBotChatRequested()
         }
+        function onSelfNotesRequested() {
+            root.contactsStore.joinPrivateChat(root.contactsStore.myPublicKey)
+        }
         function onInviteToStatusRequested() {
             root.inviteToStatusRequested()
         }
