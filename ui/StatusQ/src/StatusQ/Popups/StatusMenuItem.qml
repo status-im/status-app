@@ -21,6 +21,7 @@ MenuItem {
 
     property bool visibleOnDisabled: d.isStatusAction ? action.visibleOnDisabled : false
     property real backgroundRadius: 0
+    property bool wrapLabel: false
 
     property bool visualizeShortcuts
     property int rippleOrigin: StatusRipple.RippleOrigin.Pointer
@@ -146,7 +147,8 @@ MenuItem {
             font.pixelSize: root.font.pixelSize
             font.bold: d.fontSettings ? d.fontSettings.bold : d.defaultFontSettings.bold
             font.italic: d.fontSettings ? d.fontSettings.italic : d.defaultFontSettings.italic
-            elide: Text.ElideRight
+            wrapMode: root.wrapLabel ? Text.Wrap : Text.NoWrap
+            elide: root.wrapLabel ? Text.ElideNone : Text.ElideRight
         }
         StatusBaseText {
             Layout.alignment: Qt.AlignRight

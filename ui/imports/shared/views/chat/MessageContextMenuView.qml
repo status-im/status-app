@@ -65,7 +65,6 @@ StatusMenu {
         property bool closeOnPressOutside: true
 
         readonly property int iconSize: 20
-        readonly property int defaultMenuWidth: 234
         readonly property int menuPadding: root.Theme.defaultHalfPadding
         readonly property int compactPadding: menuPadding / 2
         readonly property int rowWidth: Math.max(0, root.maxImplicitWidth - 2 * menuPadding)
@@ -77,21 +76,10 @@ StatusMenu {
                                                   Utils.isThreadSupportedChatType(root.chatType)
         readonly property bool compactPinActionVisible: !root.isThreadView && !editActionVisible && d.canPinMessage
         readonly property bool reactionsVisible: !root.emojiReactionLimitReached && (!root.disabledForChat || root.forceEnableEmojiReactions)
-        readonly property int singleRowActionCount: 1 +
-                                                    (!root.disabledForChat ? 2 : 0) +
-                                                    (editActionVisible ? 1 : 0) +
-                                                    (threadActionVisible ? 1 : 0) +
-                                                    ((!!root.selectedText || d.canCopyMessage) ? 1 : 0) +
-                                                    (compactPinActionVisible ? 1 : 0)
         // Keep the compact menu within its existing mobile width when adding the thread action.
         readonly property int singleRowReactionsCountLimit: threadActionVisible ? 2 : 3
         readonly property int singleRowReactionsWidth: (singleRowReactionsCountLimit + 1) * singleRowActionSize +
                                                        singleRowReactionsCountLimit * compactPadding
-        readonly property int singleRowMenuWidth: 2 * compactPadding +
-                                                 (reactionsVisible ? singleRowReactionsWidth + compactPadding : 0) +
-                                                 singleRowActionCount * singleRowActionSize +
-                                                 (singleRowActionCount - 1) * compactPadding
-        readonly property int expandedMenuWidth: Math.max(defaultMenuWidth, singleRowMenuWidth)
         readonly property int expandIconRotation: 90
         readonly property bool canCopyMessage: (root.messageContentType === Constants.messageContentType.messageType ||
                                                 root.messageContentType === Constants.messageContentType.contactRequestType ||
@@ -123,7 +111,7 @@ StatusMenu {
                                                   root.messageContentType === Constants.messageContentType.audioType)
     }
 
-    maxImplicitWidth: root.expanded ? (root.openExpanded ? d.defaultMenuWidth : d.expandedMenuWidth) : d.singleRowMenuWidth
+    maxImplicitWidth: 328
     width: maxImplicitWidth
     verticalPadding: 0
     closePolicy: (d.closeOnPressOutside ? Popup.CloseOnPressOutside : Popup.NoAutoClose) | Popup.CloseOnEscape
@@ -132,6 +120,7 @@ StatusMenu {
     delegate: StatusMenuItem {
         visible: root.hideDisabledItems && !visibleOnDisabled ? enabled : true
         Layout.preferredHeight: visible ? implicitHeight : 0
+        wrapLabel: true
         horizontalPadding: d.menuPadding
         verticalPadding: d.menuPadding
         spacing: d.defaultItemSpacing
