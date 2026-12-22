@@ -1248,6 +1248,56 @@ Item {
             compare(moduleA.markedMessages, [])
         }
 
+        function test_recentMessagesButtonStopsFlickWhileHistoryLoads() {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            tryVerify(() => !log.busy && log.atBottom)
+            log.contentY -= 500
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            const button = findChild(view, "recentMessagesButton")
+            verify(button && button.visible)
+            log.flick(0, 1200)
+            verify(log.flickingVertically)
+            mouseClick(button)
+            verify(!log.flickingVertically)
+
+            moduleA.answer()
+            tryVerify(() => !log.busy && log.atBottom && !log.moreAvailableBottom
+                            && messageIsOnScreen(log, "a-0"), 10000)
+        }
+
+        function test_sendingDuringHistoryFetchReturnsToTheNewestMessage() {
+            prewarmedPool()
+            fill(messagesA, "a", 39)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            tryVerify(() => !log.busy && log.atBottom)
+
+            // The sent row is in the window when the success signal fires.
+            // The older page then grows the window and trims its newest rows.
+            messagesA.insert(0, makeMessage("a", -1))
+            tryVerify(() => !log.busy && messageIsOnScreen(log, "a--1"))
+            readAboveTheNewestMessage(view)
+            verify(!log.moreAvailableBottom)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+            moduleA.messagesModule.messageSuccessfullySent()
+            moduleA.answer()
+
+            tryVerify(() => !log.busy && log.atBottom && !log.moreAvailableBottom
+                            && messageIsOnScreen(log, "a--1"), 10000)
+        }
+
         function test_sendingReturnsToTheNewestMessage() {
             prewarmedPool()
             const view = openView()

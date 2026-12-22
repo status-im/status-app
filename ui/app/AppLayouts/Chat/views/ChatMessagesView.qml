@@ -631,6 +631,12 @@ Item {
             if (chatLogView.busy)
                 return
 
+            if (d.toNewest && messageWindow.moreAvailableStart) {
+                d.moveWindowAsBatch(() => messageWindow.moveTo(0))
+                if (chatLogView.busy)
+                    return
+            }
+
             d.applyNewest()
             d.applyJump()
         }
@@ -655,6 +661,9 @@ Item {
         }
 
         function scrollToBottom() {
+            chatLogView.stopWheelScroll()
+            chatLogView.cancelFlick()
+
             d.jumpKey = ""
             d.mentionJumpKey = ""
             d.pendingRestore = null
@@ -662,14 +671,14 @@ Item {
             // Even with the newest row in the window, an in-flight reveal can
             // still be holding the old position.
             d.toNewest = true
-            if (messageWindow.moreAvailableStart)
+            if (messageWindow.moreAvailableStart || messageWindow.growing)
                 d.moveWindowAsBatch(() => messageWindow.moveTo(0))
             d.applyPositionWhenIdle()
             d.markAllMessagesReadIfMostRecentMessageIsInViewport()
         }
 
         function applyNewest() {
-            if (!d.toNewest)
+            if (!d.toNewest || messageWindow.moreAvailableStart)
                 return
 
             d.toNewest = false
@@ -693,6 +702,10 @@ Item {
             }
 
             d.applyNewest()
+            // Trimming may have removed the newest rows. Move the window
+            // after this reveal so the next batch can stage its own rows.
+            if (d.toNewest)
+                pendingPositionTimer.restart()
             d.applyJump()
         }
 
