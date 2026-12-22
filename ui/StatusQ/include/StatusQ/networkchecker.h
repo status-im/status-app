@@ -8,8 +8,6 @@ class NetworkChecker : public QObject
     Q_OBJECT
 
     Q_PROPERTY(bool isOnline READ isOnline NOTIFY isOnlineChanged FINAL)
-    Q_PROPERTY(QString connectionType READ connectionType NOTIFY connectionTypeChanged FINAL)
-    Q_PROPERTY(bool isExpensive READ isExpensive NOTIFY connectionTypeChanged FINAL)
     Q_PROPERTY(bool active READ isActive WRITE setActive NOTIFY activeChanged FINAL)
     Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged FINAL)
 
@@ -20,14 +18,11 @@ public:
 
 signals:
     void isOnlineChanged(bool online);
-    void connectionTypeChanged();
     void activeChanged(bool active);
     void checkingChanged(bool checking);
 
 private slots:
     void onReachabilityChanged(QNetworkInformation::Reachability reachability);
-    void onTransportMediumChanged();
-    void onMeteredChanged();
 
 private:
     QNetworkInformation* m_netinfo{nullptr};
@@ -37,11 +32,6 @@ private:
     bool m_online{true};
     bool isOnline() const;
     void setOnline(bool online);
-
-    QString connectionType() const;
-
-    bool isExpensive() const;
-    void updateConnectionDetails();
 
     bool m_active{true};
     bool isActive() const;

@@ -117,10 +117,10 @@ QtObject {
         internal.mainModuleInst.windowDeactivated()
     }
 
-    function connectionChange(connectionType, isExpensive, isOnline) {
+    function connectionChange(isOnline: bool) {
         if(!internal.mainModuleInst)
             return
-        internal.mainModuleInst.connectionChange(connectionType, isExpensive, isOnline)
+        internal.mainModuleInst.connectionChange(isOnline)
     }
 
     function setActiveSectionBySectionType(sectionType) {

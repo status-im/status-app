@@ -55,7 +55,9 @@ proc report(self: ConnectivityMonitor) =
 proc startConnectivityMonitor*(): ConnectivityMonitor =
   ## Needs the QGuiApplication; call on the GUI thread.
   result = ConnectivityMonitor()
-  if not QNetworkInformation.loadDefaultBackend():
+  # Without a platform plugin Qt loads a dummy backend that supports nothing.
+  if not QNetworkInformation.loadDefaultBackend() or
+      not QNetworkInformation.instance().supports(QNetworkInformationFeatureEnum.Reachability):
     warn "no network information backend: status-go gets no connectivity updates"
     return
   let monitor = result

@@ -1163,7 +1163,6 @@ Item {
 
             Component.onCompleted: d.connectionChange()
             onIsOnlineChanged: d.connectionChange()
-            onConnectionTypeChanged: d.connectionChange()
         }
 
         readonly property int activeSectionType: appMain.rootStore.activeSectionType
@@ -1226,11 +1225,7 @@ Item {
         }
 
         function connectionChange() {
-            appMain.rootStore.connectionChange(
-                d.networkChecker.connectionType,
-                d.networkChecker.isExpensive,
-                d.networkChecker.isOnline
-            )
+            appMain.rootStore.connectionChange(d.networkChecker.isOnline)
         }
 
         function showLinkFailedToast() {

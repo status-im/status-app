@@ -2358,7 +2358,7 @@ method windowActivated*[T](self: Module[T]) =
 method windowDeactivated*[T](self: Module[T]) =
   self.controller.speedupArchivesImport()
 
-method connectionChange*[T](self: Module[T], connectionType: string, isExpensive: bool, isOnline: bool) =
+method connectionChange*[T](self: Module[T], isOnline: bool) =
   self.view.setConnected(isOnline)
   self.networkConnectionService.networkConnected(isOnline)
 
