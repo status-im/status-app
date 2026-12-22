@@ -50,8 +50,8 @@ ColumnLayout {
     QtObject {
         id: d
 
-        readonly property int delegateHorizontalPadding: Math.max(Theme.halfPadding, 8)
-        readonly property int scrollBarWidth: Math.max(Theme.halfPadding, 8)
+        readonly property int delegateHorizontalPadding: Math.max(root.Theme.halfPadding, 8)
+        readonly property int scrollBarWidth: Math.max(root.Theme.halfPadding, 8)
     }
 
     MembersPanelHeader {
@@ -106,8 +106,6 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.leftMargin: Theme.padding
-        Layout.rightMargin: 0
 
         verticalScrollBar.implicitWidth: d.scrollBarWidth
         verticalScrollBar.width: d.scrollBarWidth
@@ -127,7 +125,7 @@ ColumnLayout {
         section.delegate: (root.width > 58) ? sectionDelegateComponent : null
         delegate: StatusMemberListItem {
             // Keep equal panel margins, with the scrollbar in the right gutter.
-            width: Math.max(0, ListView.view.width - Theme.padding)
+            width: Math.max(0, ListView.view.width - d.scrollBarWidth)
             horizontalPadding: d.delegateHorizontalPadding
 
             usesDefaultName: model.usesDefaultName

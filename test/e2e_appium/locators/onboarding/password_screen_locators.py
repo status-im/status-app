@@ -13,6 +13,7 @@ class PasswordScreenLocators(BaseLocators):
 
     CONFIRM_PASSWORD_BUTTON = BaseLocators.tid("btnConfirmPassword")
     STAY_LOGGED_IN_SWITCH = BaseLocators.tid("stayLoggedInSwitch")
+    STAY_LOGGED_IN_INFO_BUTTON = BaseLocators.tid("stayLoggedInInfoButton")
 
     ONBOARDING_CONTAINER = BaseLocators.object_name_contains(
         "startupOnboardingLayout"

@@ -45,6 +45,7 @@ ColumnLayout {
 
     property list<StatusValidator> validators
     property int state: StatusQrCodeScanner.State.None
+    property bool scanningEnabled: true
 
     // This property is used in Storybook to simulate camera access being denied
     property bool cameraPermissionDenied: false
@@ -62,7 +63,7 @@ ColumnLayout {
     // the codes go through the validators like camera codes. Ignored once a
     // result was accepted or a validator error shows (state !== None).
     function scanImageFile(url) {
-        if (root.state !== StatusQrCodeScanner.State.None)
+        if (!root.scanningEnabled || root.state !== StatusQrCodeScanner.State.None)
             return
         d.clearImageError()
         imageDecoder.decodeFile(url)
@@ -90,12 +91,18 @@ ColumnLayout {
         }
     }
 
+    onScanningEnabledChanged: {
+        if (!scanningEnabled)
+            imageDecoder.cancel()
+    }
+
     QtObject {
         id: d
 
         readonly property int radius: 16
         readonly property bool cameraReady: !root.cameraPermissionDenied && root.cameraAccess.granted
-        readonly property bool imagePickerEnabled: root.state === StatusQrCodeScanner.State.None
+        readonly property bool imagePickerEnabled: root.scanningEnabled
+                                                   && root.state === StatusQrCodeScanner.State.None
                                                    && !imageDecoder.busy
         property string errorMessage
         property string imageErrorMessage
@@ -195,7 +202,7 @@ ColumnLayout {
         objectName: "qrImageDecoder"
 
         onDecoded: (texts, undecodable) => {
-            if (root.state !== StatusQrCodeScanner.State.None)
+            if (!root.scanningEnabled || root.state !== StatusQrCodeScanner.State.None)
                 return // a result was accepted meanwhile (one per session)
             if (texts.length === 0) {
                 d.showImageError(undecodable > 0 ? qsTr("Couldn't read the QR code")
@@ -209,7 +216,7 @@ ColumnLayout {
         }
 
         onFailed: (kind, message) => {
-            if (root.state !== StatusQrCodeScanner.State.None)
+            if (!root.scanningEnabled || root.state !== StatusQrCodeScanner.State.None)
                 return
             if (kind === "unsupported")
                 d.showImageError(imageDecoder.heicSupported
@@ -363,7 +370,8 @@ ColumnLayout {
                 id: tap
 
                 videoSink: scanner.videoSink
-                enabled: scanner.capturing && root.state === StatusQrCodeScanner.State.None
+                enabled: scanner.capturing && root.scanningEnabled
+                         && root.state === StatusQrCodeScanner.State.None
                 maxFps: 10
                 maxDim: 1024
 
@@ -383,7 +391,7 @@ ColumnLayout {
                 scanning: tap.enabled
                 // One code per scan: a frame can hold several.
                 onTagFound: tag => {
-                    if (root.state !== StatusQrCodeScanner.State.None)
+                    if (!root.scanningEnabled || root.state !== StatusQrCodeScanner.State.None)
                         return
                     const now = Date.now()
                     const seen = d.rejectedTags[tag]

@@ -12,6 +12,7 @@ StatusButton 0.1 StatusButton.qml
 StatusButtonRow 0.1 StatusButtonRow.qml
 StatusChatInfoButton 0.1 StatusChatInfoButton.qml
 StatusChatListCategoryItemButton 0.1 StatusChatListCategoryItemButton.qml
+StatusChatListCollapseButton 0.1 StatusChatListCollapseButton.qml
 StatusCheckBox 0.1 StatusCheckBox.qml
 StatusCircularProgressBar 0.1 StatusCircularProgressBar.qml
 StatusClearButton 0.1 StatusClearButton.qml
@@ -68,4 +69,5 @@ StatusTextField 0.1 StatusTextField.qml
 StatusTextWithLoadingState 0.1 StatusTextWithLoadingState.qml
 StatusTokenInlineSelector 0.1 StatusTokenInlineSelector.qml
 StatusToolTip 0.1 StatusToolTip.qml
+StatusToolBarButton 0.1 StatusToolBarButton.qml
 StatusWarningBox 0.1 StatusWarningBox.qml

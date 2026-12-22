@@ -9,6 +9,7 @@ import StatusQ.Controls
 import StatusQ.Core.Theme
 import StatusQ.Core.Utils as StatusQUtils
 
+import AppLayouts.Wallet
 import shared.controls
 import utils
 
@@ -31,7 +32,7 @@ DropArea {
     readonly property int childCount: model.enabledNetworkBalance // NB using "balance" as "count" in the grouped model
     readonly property alias title: titleText.text
 
-    readonly property bool unknownCommunityName: model.communityName.startsWith("0x") && model.communityName === model.communityId
+    readonly property bool unknownCommunityName: !isCollection && WalletUtils.isUnknownCommunity(model.communityId, model.communityName)
     
     SequentialAnimation {
         id: removeAnimation
@@ -121,7 +122,7 @@ DropArea {
 
                         if (root.unknownCommunityName) {
                             if (communityNameArea.hovered) {
-                                return qsTr("Community %1").arg(model.communityName)
+                                return qsTr("Community %1").arg(model.communityId)
                             }
                             return qsTr("Unknown community")
                         }
@@ -146,7 +147,7 @@ DropArea {
                     icon.width: Theme.primaryTextFontSize
                     icon.color: Theme.palette.directColor1
                     color: StatusColors.transparent
-                    textToCopy: model.communityName
+                    textToCopy: model.communityId
                     onCopyClicked: ClipboardUtils.setText(textToCopy)
                 }
 

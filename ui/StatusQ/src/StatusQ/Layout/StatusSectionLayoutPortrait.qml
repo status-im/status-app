@@ -210,6 +210,10 @@ SwipeView {
     */
     signal panelSwitchEnded()
 
+    // A drag would skip the page the inner page was opened from; Back returns to it.
+    readonly property bool panelDragEnabled: root.currentIndex === 0 || !root.backButtonName
+    interactive: root.panelDragEnabled
+
     // Bound (not a function) so StatusSectionLayout.canGoBack stays reactive.
     readonly property bool canGoBackInternally: root.currentIndex > 0 || !!root.backButtonName
                                               || (!!root.contentHistory && root.contentHistory.canGoBack)
@@ -218,6 +222,9 @@ SwipeView {
         id: d
         // Cache wrapper items removed from the swipe view
         property list<Item> items: []
+
+        // The switch under way has no slide
+        property bool jumping: false
 
         // A switch is in flight while the user drags the view or while the
         // slide following a currentIndex change is off the target page.
@@ -231,6 +238,16 @@ SwipeView {
                 root.panelSwitchStarted()
             else
                 root.panelSwitchEnded()
+        }
+
+        // At rest on the current page, which a view without a width has yet to place
+        readonly property bool settled:
+            !d.panelSwitchOngoing && root.width > 0
+            && (root.currentIndex === 0 || (!!root.currentItem && root.currentItem.x > 0))
+
+        onSettledChanged: {
+            if (d.settled)
+                d.jumping = false
         }
 
         // Where the page currently sits in the view, or -1 if it has been taken
@@ -266,11 +283,25 @@ SwipeView {
         }
     }
 
+    Binding {
+        target: root.contentItem
+        property: "highlightMoveDuration"
+        value: 0
+        when: d.jumping
+    }
+
     Keys.onPressed: function(e) {
         if (e.key === Qt.Key_Back && root.canGoBackInternally) {
             e.accepted = true
             d.handleBackAction()
         }
+    }
+
+    // setCurrentIndex() without the slide
+    function jumpToIndex(index: int) {
+        d.jumping = true
+        root.setCurrentIndex(index)
+        d.jumping = !d.settled
     }
 
     function tryGoBack(tryContentHistory = true) {

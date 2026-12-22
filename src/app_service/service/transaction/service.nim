@@ -47,8 +47,6 @@ const SIGNAL_HISTORY_ERROR* = "historyError"
 const SIGNAL_TRANSACTION_DECODED* = "transactionDecoded"
 const SIGNAL_TRANSACTION_STATUS_CHANGED* = "transactionStatusChanged"
 
-const InternalErrorCode* = -1
-
 type TokenTransferMetadata* = object
   tokenName*: string
   isOwnerToken*: bool
@@ -480,12 +478,9 @@ QtObject:
     routerInputParamsUuid: string, pathName: string, chainId: int, isApprovalTx: bool, communityId: string): string =
     try:
       let
-        bigGasPrice = common_utils.stringToUint256(gasPrice)
-        bigMaxFeesPerGas = common_utils.stringToUint256(maxFeesPerGas)
-        bigPriorityFee = common_utils.stringToUint256(priorityFee)
-        gasPriceHex = "0x" & eth_utils.stripLeadingZeros(bigGasPrice.toHex)
-        maxFeesPerGasHex = "0x" & eth_utils.stripLeadingZeros(bigMaxFeesPerGas.toHex)
-        priorityFeeHex = "0x" & eth_utils.stripLeadingZeros(bigPriorityFee.toHex)
+        gasPriceHex = eth_utils.weiToHexValue(gasPrice)
+        maxFeesPerGasHex = eth_utils.weiToHexValue(maxFeesPerGas)
+        priorityFeeHex = eth_utils.weiToHexValue(priorityFee)
         parsedGasAmount = eth_utils.parseGasAmount(gasAmount)
 
       let err = wallet.setCustomTxDetails(nonce, parsedGasAmount, gasPriceHex, maxFeesPerGasHex, priorityFeeHex, routerInputParamsUuid, pathName,
@@ -499,12 +494,9 @@ QtObject:
   proc getEstimatedTimeV2*(self: Service, chainId: int, gasPrice: string, maxFeePerGas: string, priorityFee: string): int =
     try:
       let
-        bigGasPrice = common_utils.stringToUint256(gasPrice)
-        bigMaxFeePerGas = common_utils.stringToUint256(maxFeePerGas)
-        bigPriorityFee = common_utils.stringToUint256(priorityFee)
-        gasPriceHex = "0x" & eth_utils.stripLeadingZeros(bigGasPrice.toHex)
-        maxFeePerGasHex = "0x" & eth_utils.stripLeadingZeros(bigMaxFeePerGas.toHex)
-        priorityFeeHex = "0x" & eth_utils.stripLeadingZeros(bigPriorityFee.toHex)
+        gasPriceHex = eth_utils.weiToHexValue(gasPrice)
+        maxFeePerGasHex = eth_utils.weiToHexValue(maxFeePerGas)
+        priorityFeeHex = eth_utils.weiToHexValue(priorityFee)
       return backend.getTransactionEstimatedTimeV2(chainId, gasPriceHex, maxFeePerGasHex, priorityFeeHex).result.getInt
     except Exception as e:
       error "Error estimating transaction time", message = e.msg

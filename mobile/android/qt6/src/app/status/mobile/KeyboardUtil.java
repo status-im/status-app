@@ -11,8 +11,10 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.inputmethod.InputMethodManager;
+import java.util.List;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -33,21 +35,50 @@ public class KeyboardUtil {
             Window window = activity.getWindow();
             if (window == null) return;
 
+            // Qt takes the decor view's single insets listener and animation callback, so
+            // listen alongside it, as Qt does for keyboard visibility
             View decorView = window.getDecorView();
-            ViewCompat.setOnApplyWindowInsetsListener(decorView, (view, windowInsets) -> {
-                Insets imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-                if (imeInsets.bottom != lastKeyboardHeight) {
-                    lastKeyboardHeight = imeInsets.bottom;
-                    pushKeyboardHeight(lastKeyboardHeight);
-                }
+            decorView.getViewTreeObserver().addOnGlobalLayoutListener(
+                    () -> updateKeyboardHeight(ViewCompat.getRootWindowInsets(decorView)));
 
-                // Return insets unchanged so other listeners still work
-                return windowInsets;
-            });
+            // Qt dispatches the decor's insets animations on to the subtree
+            View content = activity.findViewById(android.R.id.content);
+            if (content != null) {
+                ViewCompat.setWindowInsetsAnimationCallback(content,
+                        new WindowInsetsAnimationCompat.Callback(
+                                WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    private WindowInsetsCompat lastInsets;
+
+                    @Override
+                    public WindowInsetsCompat onProgress(WindowInsetsCompat insets,
+                                                         List<WindowInsetsAnimationCompat> animations) {
+                        lastInsets = insets;
+                        return insets;
+                    }
+
+                    @Override
+                    public void onEnd(WindowInsetsAnimationCompat animation) {
+                        // The root insets can still be stale here
+                        updateKeyboardHeight(lastInsets != null ? lastInsets
+                                                                : ViewCompat.getRootWindowInsets(decorView));
+                        lastInsets = null;
+                    }
+                });
+            }
+
             started = true;
+            updateKeyboardHeight(ViewCompat.getRootWindowInsets(decorView));
             pushKeyboardHeight(lastKeyboardHeight);
-            ViewCompat.requestApplyInsets(decorView);
         });
+    }
+
+    private static void updateKeyboardHeight(WindowInsetsCompat insets) {
+        if (insets == null) return;
+        int height = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+        if (height != lastKeyboardHeight) {
+            lastKeyboardHeight = height;
+            pushKeyboardHeight(height);
+        }
     }
 
     private static void pushKeyboardHeight(int height) {

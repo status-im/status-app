@@ -24,10 +24,14 @@ QtObject {
     readonly property bool isOnline: internal.mainModuleInst.isOnline
     readonly property bool isMessagingNetworkConnected: !!internal.mainModuleInst && internal.mainModuleInst.isMessagingNetworkConnected
     readonly property var sectionsModel: internal.mainModuleInst.sectionsModel
+    // Rows of the navigation link table: name, kind, target, hasSubPaths
+    readonly property var navigationLinks: internal.mainModuleInst ? JSON.parse(internal.mainModuleInst.navigationLinks()) : []
     readonly property bool sectionsLoaded: internal.mainModuleInst && internal.mainModuleInst.sectionsLoaded
     readonly property bool shareFlowPending: !!internal.mainModuleInst && internal.mainModuleInst.shareFlowPending
     readonly property string activeSectionId: internal.mainModuleInst.activeSection.id
     readonly property int activeSectionType: internal.mainModuleInst.activeSection.sectionType
+    // This start ends in the messenger: known while the section is still the loading one
+    readonly property bool startsInMessenger: !!internal.mainModuleInst && internal.mainModuleInst.startsInMessenger
     property bool localBackupEnabled: false
 
     // TODO: Once RootStore initializes all stores, initialize this property here instead.
@@ -44,19 +48,18 @@ QtObject {
     // being handled locally in the UI layer.
     readonly property bool navToMsgDetails: internal.forceNavToMsgDetails
     readonly property bool navToMsgList: internal.forceNavToMsgList
+    // Each request to navigate is a rising edge, even if an earlier request was
+    // never reset: re-emitting the notify signal doesn't reach bound consumers
+    // when the value stays the same.
     function setNavToMsgDetailsFlag(navigate) {
+        if (navigate)
+            internal.forceNavToMsgDetails = false
         internal.forceNavToMsgDetails = navigate
-
-        // force actions even if the value is not changed to support deep navigation
-        // within swipe view if necessary (portrait mode)
-        internal.forceNavToMsgDetailsChanged()
     }
     function setNavToMsgListFlag(navigate) {
+        if (navigate)
+            internal.forceNavToMsgList = false
         internal.forceNavToMsgList = navigate
-
-        // force actions even if the value is not changed to support deep navigation
-        // within swipe view if necessary (portrait mode)
-        internal.forceNavToMsgListChanged()
     }
 
     // Here define the needed properties that access to `Context Properties`:
@@ -147,13 +150,12 @@ QtObject {
         if (!link)
             return
 
-        if (link.includes("/cc/") ||
-                link.includes("/p/") ||
-                link.includes("/g/")) {
-            root.setNavToMsgDetailsFlag(true)
-        }
-
         internal.mainModuleInst.activateStatusDeepLink(link)
+    }
+
+    // Links wait in the backend until the main UI listens for them
+    function notifyLinkHandlersReady() {
+        internal.mainModuleInst.linkHandlersReady()
     }
 
     function setNthEnabledSectionActive(nthSection) {
@@ -174,11 +176,13 @@ QtObject {
     // Notifications related properties and functions that shall be moved to `NotificationsRootStore`
     readonly property var ephemeralNotificationModel: internal.mainModuleInst.ephemeralNotificationModel
 
+    function setEphemeralNotificationLimit(limit: int) {
+        internal.mainModuleInst.setEphemeralNotificationLimit(limit)
+    }
+
     signal closePopupsRequested()
-    signal showEphemeralNewsNotification(string newsTitle, string notificationId)
+    signal showEphemeralNewsNotification(string newsTitle, string newsArticleJson)
     signal playNotificationSound()
-    signal mailserverWorking()
-    signal mailserverNotWorking()
     signal messagingNetworkConnected()
     signal messagingNetworkDisconnected()
 
@@ -209,20 +213,12 @@ QtObject {
             root.closePopupsRequested()
         }
 
-        function onNewsFeedEphemeralNotification(newsTitle: string, notificationId: string) {
-            root.showEphemeralNewsNotification(newsTitle, notificationId)
+        function onNewsFeedEphemeralNotification(newsTitle: string, newsArticleJson: string) {
+            root.showEphemeralNewsNotification(newsTitle, newsArticleJson)
         }
 
         function onPlayNotificationSound() {
             root.playNotificationSound()
-        }
-
-        function onMailserverWorking() {
-            root.mailserverWorking()
-        }
-
-        function onMailserverNotWorking() {
-            root.mailserverNotWorking()
         }
 
         function onMessagingNetworkConnected() {
@@ -272,6 +268,10 @@ QtObject {
                 root.openUrlInNewBrowserTab(url)
             }
 
+            function onOpenFileInBrowserTab(fileUrl, refused) {
+                root.openFileInBrowserTab(fileUrl, refused)
+            }
+
             function onLaunchShareFlow(text, imagePathsJson) {
                 root.launchShareFlow(text, JSON.parse(imagePathsJson))
             }
@@ -291,6 +291,18 @@ QtObject {
 
             function onWcLinkActivated(url) {
                 root.wcLinkActivated(url)
+            }
+
+            function onNavigationActionRequested(action: string) {
+                root.navigationActionRequested(action)
+            }
+
+            function onSettingsLinkActivated(linkKey: string) {
+                root.settingsLinkActivated(linkKey)
+            }
+
+            function onShowToastLinkFailed() {
+                root.showToastLinkFailed()
             }
 
             function onProfileMigrationFlowRequested(migrateToKeycard) {
@@ -332,9 +344,13 @@ QtObject {
     signal ensNameResolved(string resolvedPubKey, string resolvedAddress, string uuid)
     signal openUrl(string link)
     signal openUrlInNewBrowserTab(string link)
+    signal openFileInBrowserTab(string fileUrl, bool refused)
     signal launchShareFlow(string text, var imagePaths)
     signal openActivityCenter()
     signal wcLinkActivated(string link)
+    signal navigationActionRequested(string action)
+    signal settingsLinkActivated(string linkKey)
+    signal showToastLinkFailed()
     signal profileMigrationFlowRequested(bool migrateToKeycard)
     signal displayUserProfile(string publicKey)
     signal showToastPairingFallbackCompleted()
@@ -416,12 +432,17 @@ QtObject {
     }
 
     signal communityMemberStatusEphemeralNotification(string communityName, string memberName, int state)
+    signal communityMembershipRequestsRequested(string communityId)
 
     readonly property Connections _communityRelatedMainModuleConnections: Connections {
         target: internal.mainModuleInst
 
         function onCommunityMemberStatusEphemeralNotification(communityName: string, memberName: string, state: int) {
             root.communityMemberStatusEphemeralNotification(communityName, memberName, state)
+        }
+
+        function onOpenCommunityMembershipRequestsView(sectionId: string) {
+            root.communityMembershipRequestsRequested(sectionId)
         }
     }
 
@@ -503,6 +524,7 @@ QtObject {
     property string currentCurrency: walletSection.currentCurrency
 
     signal showToastAccountAdded(string name)
+    signal showToastMessageLinkFailed()
     signal showToastThreadLinkFailed()
     signal showToastAccountRemoved(string name)
     signal showToastKeypairRenamed(string oldName, string newName)
@@ -553,6 +575,10 @@ QtObject {
 
         function onShowToastAccountAdded(name: string) {
             root.showToastAccountAdded(name)
+        }
+
+        function onShowToastMessageLinkFailed() {
+            root.showToastMessageLinkFailed()
         }
 
         function onShowToastThreadLinkFailed() {

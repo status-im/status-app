@@ -67,14 +67,12 @@ class ChatLocators(BaseLocators):
     # band between the toolbar's bottom edge and the composer panel's top edge.
     CHAT_TOOLBAR = BaseLocators.tid("statusToolBar")
     CHAT_INPUT_PANEL = BaseLocators.tid("statusChatInput")
-    INTRODUCE_SKIP_BUTTON = BaseLocators.tid("introduceSkipStatusFlatButton")
     BACKUP_SKIP_BUTTON = BaseLocators.tid("backupMessageSkipStatusFlatButton")
     # QML: EnablePushNotificationsPopup.qml — "Maybe later" left footer button
     PUSH_NOTIF_LATER_BUTTON = BaseLocators.tid("btnPushNotificationsLater")
     # X close icon on any StatusDialog header — used to dismiss the
     # drawer-intro dialog, which has no dedicated skip button.
     # QML: StatusHeaderActions.qml objectName "headerActionsCloseButton"
-    DIALOG_HEADER_CLOSE_BUTTON = BaseLocators.tid("headerActionsCloseButton")
     START_CHAT_BUTTON = BaseLocators.object_name_contains("startChatButton")
 
     CHAT_ROWS = BaseLocators.xpath(

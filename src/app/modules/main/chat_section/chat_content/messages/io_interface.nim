@@ -8,6 +8,12 @@ import app_service/common/types
 type
   AccessInterface* {.pure inheritable.} = ref object of RootObj
 
+method getInlineThreadDetails*(self: AccessInterface, chatId, threadId, messageId: string): string {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method inlineLinkDataChanged*(self: AccessInterface, changes: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method delete*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -27,6 +33,9 @@ method updateChatFetchMoreMessages*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method newMessagesLoaded*(self: AccessInterface, messages: seq[MessageDto], reactions: seq[ReactionDto]) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method reloadMessageHistory*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onReactionAdded*(self: AccessInterface, messageId: string, emoji: string, reactionId: string) {.base.} =
@@ -92,7 +101,7 @@ method onMediaServerStarted*(self: AccessInterface, port: int) {.base.} =
 method onMessageEdited*(self: AccessInterface, message: MessageDto) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method scrollToMessage*(self: AccessInterface, messageId: string) {.base.} =
+method scrollToMessage*(self: AccessInterface, messageId: string, fromMessageLink = false) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onChatMemberUpdated*(self: AccessInterface, id: string, memberRole: MemberRole, joined: bool) {.base.} =

@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.gate, pytest.mark.component]
 
 
 POPUP = "EnablePushNotificationsPopup"
-NAV_EDU = "NavigationEducationDialog"
+OTHER = "SomeOtherDialog"
 DECLARATION = "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>"
 
 
@@ -38,7 +38,7 @@ def _source(*nodes):
     return f'{DECLARATION}<hierarchy rotation="0">{"".join(nodes)}</hierarchy>'
 
 
-BOTH_NAV_EDU_ON_TOP = _source(_dialog(POPUP, "false"), _dialog(NAV_EDU, "true"))
+BOTH_OTHER_ON_TOP = _source(_dialog(POPUP, "false"), _dialog(OTHER, "true"))
 POPUP_ON_TOP = _source(_dialog(POPUP, "true"))
 POPUP_CHILD_FOCUSED = _source(_dialog(POPUP, "false", child_focused="true"))
 NOTHING_FOCUSED = _source(_dialog(POPUP, "false"))
@@ -84,19 +84,19 @@ def _page(*sources):
 
 
 def test_names_the_dialog_that_holds_focus():
-    assert topmost_overlay(_page(BOTH_NAV_EDU_ON_TOP), (POPUP, NAV_EDU)) == NAV_EDU
+    assert topmost_overlay(_page(BOTH_OTHER_ON_TOP), (POPUP, OTHER)) == OTHER
 
 
 def test_names_the_popup_once_it_is_uncovered():
-    assert topmost_overlay(_page(POPUP_ON_TOP), (POPUP, NAV_EDU)) == POPUP
+    assert topmost_overlay(_page(POPUP_ON_TOP), (POPUP, OTHER)) == POPUP
 
 
 def test_a_focused_child_identifies_its_own_dialog():
-    assert topmost_overlay(_page(POPUP_CHILD_FOCUSED), (POPUP, NAV_EDU)) == POPUP
+    assert topmost_overlay(_page(POPUP_CHILD_FOCUSED), (POPUP, OTHER)) == POPUP
 
 
 def test_names_nothing_when_no_overlay_holds_focus():
-    assert topmost_overlay(_page(NOTHING_FOCUSED), (POPUP, NAV_EDU)) is None
+    assert topmost_overlay(_page(NOTHING_FOCUSED), (POPUP, OTHER)) is None
 
 
 def _ios_node(name):
@@ -112,26 +112,26 @@ def _ios_source(*nodes):
 
 def test_ios_names_the_later_sibling_when_no_node_has_focus():
     # XCUITest trees carry no "focused" attribute; a later sibling is drawn above.
-    source = _ios_source(_ios_node(POPUP), _ios_node(NAV_EDU))
-    assert topmost_overlay(_page(source), (POPUP, NAV_EDU)) == NAV_EDU
+    source = _ios_source(_ios_node(POPUP), _ios_node(OTHER))
+    assert topmost_overlay(_page(source), (POPUP, OTHER)) == OTHER
 
 
 def test_ios_follows_tree_order_not_the_order_names_are_given():
-    source = _ios_source(_ios_node(NAV_EDU), _ios_node(POPUP))
-    assert topmost_overlay(_page(source), (POPUP, NAV_EDU)) == POPUP
+    source = _ios_source(_ios_node(OTHER), _ios_node(POPUP))
+    assert topmost_overlay(_page(source), (POPUP, OTHER)) == POPUP
 
 
 def test_ios_recognises_an_overlay_from_its_children_only():
     # The Qt container is often not an element on iOS; its children carry its name.
     source = _ios_source(
         _ios_node(f"{POPUP}.footer.btnLater"),
-        _ios_node(f"{NAV_EDU}.headerActionsCloseButton"),
+        _ios_node(f"{OTHER}.headerActionsCloseButton"),
     )
-    assert topmost_overlay(_page(source), (POPUP, NAV_EDU)) == NAV_EDU
+    assert topmost_overlay(_page(source), (POPUP, OTHER)) == OTHER
 
 
 def test_names_nothing_when_the_page_source_cannot_be_read():
-    assert topmost_overlay(StubPage(BrokenDriver()), (POPUP, NAV_EDU)) is None
+    assert topmost_overlay(StubPage(BrokenDriver()), (POPUP, OTHER)) is None
 
 
 def test_dismisses_from_the_top_down():
@@ -146,16 +146,16 @@ def test_dismisses_from_the_top_down():
 
         return _do
 
-    page = _page(BOTH_NAV_EDU_ON_TOP, POPUP_ON_TOP, CLEAR)
+    page = _page(BOTH_OTHER_ON_TOP, POPUP_ON_TOP, CLEAR)
     overlays = [
         ("push_notifications", POPUP, _close("popup")),
-        ("nav_education", NAV_EDU, _close("nav_edu")),
+        ("other_overlay", OTHER, _close("other")),
     ]
 
     actions, error = dismiss_stacked_overlays(page, overlays)
 
-    assert order == ["nav_edu", "popup"]
-    assert actions == ["nav_education:dismissed", "push_notifications:dismissed"]
+    assert order == ["other", "popup"]
+    assert actions == ["other_overlay:dismissed", "push_notifications:dismissed"]
     assert error is None
 
 
@@ -190,7 +190,7 @@ def test_does_nothing_when_no_overlay_is_on_top():
 
 def test_raises_when_the_session_is_dead():
     with pytest.raises(InvalidSessionIdException):
-        topmost_overlay(StubPage(DeadDriver()), (POPUP, NAV_EDU))
+        topmost_overlay(StubPage(DeadDriver()), (POPUP, OTHER))
 
 
 def test_dismisses_a_visible_dialog_when_nothing_holds_focus():
@@ -200,7 +200,7 @@ def test_dismisses_a_visible_dialog_when_nothing_holds_focus():
         page,
         [
             ("push_notifications", POPUP, lambda: calls.append("popup") or True),
-            ("nav_education", NAV_EDU, lambda: calls.append("nav_edu") or True),
+            ("other_overlay", OTHER, lambda: calls.append("other") or True),
         ],
     )
     assert calls == ["popup"]

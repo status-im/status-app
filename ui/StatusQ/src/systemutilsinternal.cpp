@@ -1,4 +1,5 @@
 #include "StatusQ/systemutilsinternal.h"
+#include "StatusQ/openedfileintake.h"
 
 #include <QDateTime>
 #include <QDesktopServices>
@@ -21,19 +22,31 @@
 #include <QDebug>
 #include <QMetaObject>
 #include <QPointer>
-#include <atomic>
-#include <mutex>
+#include <QQmlEngine>
 #include <QQuickWindow>
 #include <qpa/qplatformscreen.h>
+#include <QStyleHints>
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#include <QDBusInterface>
+#include <QDBusReply>
+#include <optional>
+#endif
+
+#include <atomic>
+#include <mutex>
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QJniEnvironment>
 #include <QtCore/qnativeinterface.h>
+#include <malloc.h>
 #endif
 
 #ifdef Q_OS_IOS
 #include "ios_utils.h"
+
+extern "C" void statusq_releaseLaunchCover();
 #endif
 
 using namespace Qt::Literals::StringLiterals;
@@ -70,7 +83,39 @@ static void handleIOSFilePickerRejected();
 extern "C" {
 static void jni_nativeShakeDetected(JNIEnv*, jclass);
 static void jni_nativeDensityChanged(JNIEnv*, jclass, jfloat density);
+static void jni_nativeMemoryPressure(JNIEnv*, jclass, jboolean critical);
 static void jni_nativeKeyboardHeightChanged(JNIEnv*, jclass, jint height);
+}
+#endif
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+namespace LinuxPortalSettings {
+constexpr auto dbusService = "org.freedesktop.portal.Desktop"_L1;
+constexpr auto dbusPath = "/org/freedesktop/portal/desktop"_L1;
+constexpr auto dbusIface = "org.freedesktop.portal.Settings"_L1;
+
+constexpr auto appearanceNamespace = "org.freedesktop.appearance"_L1;
+constexpr auto colorSchemeKeyName = "color-scheme"_L1;
+
+constexpr quint32 kPortalColorSchemeDarkValue = 1; // 0 == unknown; 1 == dark; 2 == light
+constexpr quint32 kPortalColorSchemeUnknownValue = 0;
+
+Q_REQUIRED_RESULT std::optional<bool> isLinuxPortalColorSchemeDark() {
+    QDBusInterface settingsIface(dbusService, dbusPath, dbusIface);
+    if (!settingsIface.isValid() || !settingsIface.connection().isConnected())
+        return {};
+    settingsIface.setTimeout(1000);
+    QDBusReply<QVariant> reply = settingsIface.call("Read"_L1, appearanceNamespace, colorSchemeKeyName);
+    if (!reply.isValid()) {
+        qWarning() << Q_FUNC_INFO << "Error getting 'color-scheme' Linux portal settings value:" << reply.error();
+        return {};
+    }
+
+    const auto retVal = qvariant_cast<QDBusVariant>(reply.value()).variant().value<quint32>(); // QVariant <-> QDBusVariant roundtrip required
+    if (retVal == kPortalColorSchemeUnknownValue)
+        return {};
+    return retVal == kPortalColorSchemeDarkValue;
+}
 }
 #endif
 
@@ -84,8 +129,39 @@ SystemUtilsInternal::SystemUtilsInternal(QObject *parent)
 
     QObject::connect(filter, &QuitFilter::quit, this, &SystemUtilsInternal::quit);
 
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+            [this, wasInBackground = false](Qt::ApplicationState state) mutable {
+        const bool inBackground = state == Qt::ApplicationSuspended
+                                  || state == Qt::ApplicationHidden;
+        if (inBackground && !wasInBackground)
+            emit enteringBackground();
+        wasInBackground = inBackground;
+    });
+
+    // get+set the default dark color scheme system value
+    bool isDark = false;
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    if (auto isDarkAndValid = LinuxPortalSettings::isLinuxPortalColorSchemeDark(); isDarkAndValid) {
+        isDark = *isDarkAndValid;
+
+        auto sessionBus = QDBusConnection::sessionBus();
+        sessionBus.connect(LinuxPortalSettings::dbusService, LinuxPortalSettings::dbusPath, LinuxPortalSettings::dbusIface, "SettingChanged"_L1,
+                           this, SLOT(onPortalSettingChanged(QString,QString,QDBusVariant)));
+    } else
+#endif
+    {
+        isDark = qGuiApp->styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+        // track dark theme system changes via QStyleHints
+        connect(qGuiApp->styleHints(), &QStyleHints::colorSchemeChanged, this, [this](Qt::ColorScheme colorScheme) {
+            setSystemColorSchemeIsDark(colorScheme == Qt::ColorScheme::Dark);
+        });
+    }
+
+    setSystemColorSchemeIsDark(isDark);
+
 #ifdef Q_OS_ANDROID
-    // Register native methods for density listener and start listening
+    // Register native methods for the density and memory pressure listeners,
+    // and start the density listener
     static std::once_flag densityRegOnce;
     std::call_once(densityRegOnce, []{
         QJniEnvironment env;
@@ -102,6 +178,22 @@ SystemUtilsInternal::SystemUtilsInternal(QObject *parent)
                 qWarning() << "[Android Density] RegisterNatives failed:" << rc;
             }
         }
+        env.checkAndClearExceptions();
+
+        clazz = env->FindClass("app/status/mobile/MemoryPressureListener");
+        if (clazz) {
+            const JNINativeMethod methods[] = {
+                { const_cast<char*>("nativeOnMemoryPressure"),
+                  const_cast<char*>("(Z)V"),
+                  reinterpret_cast<void*>(jni_nativeMemoryPressure) },
+            };
+            jint rc = env->RegisterNatives(clazz, methods, jint(std::size(methods)));
+            env->DeleteLocalRef(clazz);
+            if (rc != 0) {
+                qWarning() << "[Android MemoryPressure] RegisterNatives failed:" << rc;
+            }
+        }
+        env.checkAndClearExceptions();
 
         QJniObject activity = QNativeInterface::QAndroidApplication::context();
         if (activity.isValid()) {
@@ -161,9 +253,133 @@ QString SystemUtilsInternal::qtRuntimeVersion() const {
     return qVersion();
 }
 
+void SystemUtilsInternal::releaseMemory(QObject *context, bool flushDeletes)
+{
+    if (flushDeletes)
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    if (auto engine = context ? qmlEngine(context) : nullptr) {
+        engine->trimComponentCache();
+        engine->collectGarbage();
+    }
+#ifdef Q_OS_ANDROID
+#ifndef M_PURGE_ALL
+#define M_PURGE_ALL (-104)
+#endif
+    if (mallopt(M_PURGE_ALL, 0) != 1)
+        mallopt(M_PURGE, 0);
+#endif
+}
+
 bool SystemUtilsInternal::fileExists(const QString &path) const
 {
     return !path.isEmpty() && QFileInfo::exists(path) && QFileInfo(path).isFile();
+}
+
+void SystemUtilsInternal::releaseOpenedFile(const QString &path) const
+{
+    Status::OpenedFileIntake::release(path);
+}
+
+void SystemUtilsInternal::releaseOpenedFileUrl(const QString &fileUrl) const
+{
+    Status::OpenedFileIntake::releaseUrl(fileUrl);
+}
+
+QVariantMap SystemUtilsInternal::openedFileInfo(const QString &fileUrl) const
+{
+    return Status::OpenedFileIntake::description(fileUrl);
+}
+
+#ifdef Q_OS_ANDROID
+namespace {
+QString defaultViewerText(const char *method, const QString &mimeType, const QString &fileUrl)
+{
+    QJniObject context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return {};
+    return QJniObject::callStaticObjectMethod(
+               "app/status/mobile/DefaultViewer", method,
+               "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+               context.object<jobject>(), QJniObject::fromString(mimeType).object<jstring>(),
+               QJniObject::fromString(fileUrl).object<jstring>())
+        .toString();
+}
+}
+#endif
+
+QString SystemUtilsInternal::defaultViewer(const QString &mimeType, const QString &fileUrl) const
+{
+#ifdef Q_OS_ANDROID
+    return defaultViewerText("state", mimeType, fileUrl);
+#else
+    Q_UNUSED(mimeType)
+    Q_UNUSED(fileUrl)
+    return {};
+#endif
+}
+
+QString SystemUtilsInternal::defaultViewerReport(const QString &mimeType, const QString &fileUrl) const
+{
+#ifdef Q_OS_ANDROID
+    return defaultViewerText("report", mimeType, fileUrl);
+#else
+    Q_UNUSED(mimeType)
+    Q_UNUSED(fileUrl)
+    return {};
+#endif
+}
+
+bool SystemUtilsInternal::offerDefaultViewer(const QString &mimeType, const QString &fileUrl) const
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (!activity.isValid())
+        return false;
+    return QJniObject::callStaticMethod<jboolean>("app/status/mobile/DefaultViewer", "offer",
+                                                  "(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)Z",
+                                                  activity.object<jobject>(),
+                                                  QJniObject::fromString(mimeType).object<jstring>(),
+                                                  QJniObject::fromString(fileUrl).object<jstring>());
+#else
+    Q_UNUSED(mimeType)
+    Q_UNUSED(fileUrl)
+    return false;
+#endif
+}
+
+QStringList SystemUtilsInternal::defaultViewerTypes() const
+{
+    QStringList types;
+#ifdef Q_OS_ANDROID
+    QJniObject context = QNativeInterface::QAndroidApplication::context();
+    if (!context.isValid())
+        return types;
+    QJniObject array = QJniObject::callStaticObjectMethod("app/status/mobile/DefaultViewer", "types",
+                                                          "(Landroid/content/Context;)[Ljava/lang/String;",
+                                                          context.object<jobject>());
+    if (!array.isValid())
+        return types;
+    QJniEnvironment env;
+    const auto items = array.object<jobjectArray>();
+    const jsize count = env->GetArrayLength(items);
+    for (jsize i = 0; i < count; ++i)
+        types << QJniObject::fromLocalRef(env->GetObjectArrayElement(items, i)).toString();
+#endif
+    return types;
+}
+
+bool SystemUtilsInternal::resetDefaultViewer() const
+{
+#ifdef Q_OS_ANDROID
+    QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    if (!activity.isValid())
+        return false;
+    return QJniObject::callStaticMethod<jboolean>("app/status/mobile/DefaultViewer", "reset",
+                                                  "(Landroid/app/Activity;)Z",
+                                                  activity.object<jobject>());
+#else
+    return true;
+#endif
 }
 
 bool SystemUtilsInternal::ensureDirectory(const QString &path) const
@@ -188,8 +404,7 @@ void sweepStaleNormalizedImages()
     const QDir tempDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation));
     const auto cutoff = QDateTime::currentDateTime().addDays(-1);
 
-    const auto candidates = tempDir.entryInfoList({QString(normalizedImagePrefix) + u"*.jpg"_s},
-                                                  QDir::Files);
+    const auto candidates = tempDir.entryInfoList({normalizedImagePrefix + "*.jpg"_L1}, QDir::Files);
     for (const auto& candidate : candidates) {
         if (candidate.lastModified() < cutoff)
             QFile::remove(candidate.absoluteFilePath());
@@ -224,9 +439,9 @@ QUrl SystemUtilsInternal::normalizeImageOrientation(const QUrl& imageUrl) const
     std::call_once(sweepOnce, sweepStaleNormalizedImages);
 
     const auto targetPath =
-            QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
-            .filePath(QString(normalizedImagePrefix)
-                      + QUuid::createUuid().toString(QUuid::WithoutBraces) + u".jpg"_s);
+        QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
+            .filePath(normalizedImagePrefix
+                      + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".jpg"_L1);
 
     if (!upright.save(targetPath, "JPEG", 92)) {
         qWarning() << "SystemUtilsInternal::normalizeImageOrientation: cannot write"
@@ -650,6 +865,48 @@ void SystemUtilsInternal::setMainWindowReady()
 #endif
 }
 
+bool SystemUtilsInternal::holdsNativeSplash() const
+{
+#if defined(Q_OS_ANDROID)
+    return QJniObject::callStaticMethod<jboolean>(
+        "app/status/mobile/StatusQtActivity",
+        "holdsSplash",
+        "()Z"
+    );
+#elif defined(Q_OS_IOS)
+    return true;
+#else
+    return false;
+#endif
+}
+
+int SystemUtilsInternal::nativeSplashHeldMs() const
+{
+#if defined(Q_OS_ANDROID)
+    return static_cast<int>(QJniObject::callStaticMethod<jlong>(
+        "app/status/mobile/StatusQtActivity",
+        "splashHeldMs",
+        "()J"
+    ));
+#else
+    // iOS: the cover comes up with the window, no earlier than the QML that asks
+    return 0;
+#endif
+}
+
+void SystemUtilsInternal::releaseNativeSplash()
+{
+#if defined(Q_OS_ANDROID)
+    QJniObject::callStaticMethod<void>(
+        "app/status/mobile/StatusQtActivity",
+        "releaseSplash",
+        "()V"
+    );
+#elif defined(Q_OS_IOS)
+    statusq_releaseLaunchCover();
+#endif
+}
+
 void SystemUtilsInternal::moveAppTaskToBack()
 {
 #ifdef Q_OS_ANDROID
@@ -1067,12 +1324,47 @@ static void jni_nativeDensityChanged(JNIEnv*, jclass, jfloat density)
     }, Qt::QueuedConnection);
 }
 
+static void jni_nativeMemoryPressure(JNIEnv*, jclass, jboolean critical)
+{
+    if (!qApp)
+        return;
+    QMetaObject::invokeMethod(qApp, [critical]() {
+        if (auto self = s_systemUtilsInternal.load())
+            emit self->memoryPressure(critical);
+    }, Qt::QueuedConnection);
+}
+
 static void jni_nativeKeyboardHeightChanged(JNIEnv*, jclass, jint height)
 {
     QMetaObject::invokeMethod(qApp, [height]() {
         if (auto self = s_systemUtilsInternal.load())
             self->updateAndroidKeyboard(static_cast<int>(height));
     }, Qt::QueuedConnection);
+}
+#endif
+
+bool SystemUtilsInternal::systemColorSchemeIsDark() const
+{
+    return m_systemColorSchemeIsDark;
+}
+
+void SystemUtilsInternal::setSystemColorSchemeIsDark(bool newSystemColorSchemeIsDark)
+{
+    if (m_systemColorSchemeIsDark == newSystemColorSchemeIsDark)
+        return;
+    m_systemColorSchemeIsDark = newSystemColorSchemeIsDark;
+    emit systemColorSchemeIsDarkChanged();
+}
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+void SystemUtilsInternal::onPortalSettingChanged(const QString &nameSpace, const QString &keyName, const QDBusVariant &value)
+{
+    if (nameSpace == LinuxPortalSettings::appearanceNamespace && keyName == LinuxPortalSettings::colorSchemeKeyName) {
+        const auto retVal = value.variant().value<quint32>();
+        if (retVal == LinuxPortalSettings::kPortalColorSchemeUnknownValue)
+            return;
+        setSystemColorSchemeIsDark(retVal == LinuxPortalSettings::kPortalColorSchemeDarkValue);
+    }
 }
 #endif
 

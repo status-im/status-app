@@ -21,6 +21,8 @@ import utils
 SplitView {
     id: root
 
+    Logs { id: logs }
+
     QtObject {
         function isValidURL(url) {
             return true
@@ -47,8 +49,6 @@ SplitView {
         function refreshCurrentCollectible() {
             currentCollectible = ModelUtils.get(collectiblesModel, collectibleComboBox.currentIndex)
         }
-
-        readonly property QtObject transactionsModel: WalletTransactionsModel{}
 
         readonly property string addressesSelected: {
             let supportedAddresses = ""
@@ -85,7 +85,6 @@ SplitView {
                 sourceComponent: CollectibleDetailView {
                     collectible: d.currentCollectible
                     isCollectibleLoading: isLoadingCheckbox.checked
-                    activityModel: d.transactionsModel
                     addressFilters: d.addressesSelected
                     rootStore: SharedStores.RootStore {
                         readonly property string currentCurrency: "EUR"
@@ -121,8 +120,8 @@ SplitView {
         LogsAndControlsPanel {
             SplitView.minimumHeight: 100
             SplitView.preferredHeight: 150
-
             SplitView.fillWidth: true
+            logsView.logText: logs.logText
         }
     }
 

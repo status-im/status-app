@@ -6,9 +6,17 @@ from gui.objects_map.names import statusDesktop_mainWindow_overlay
 mainWindow_chatView_ChatView = {"container": statusDesktop_mainWindow, "objectName": "chatViewComponent", "type": "ChatView", "visible": True}
 
 contactsColumnView_chatList = {"container": statusDesktop_mainWindow, "objectName": "ContactsColumnView_chatList", "type": "StatusChatList", "visible": True}
-mainWindow_startChatButton_StatusIconTabButton = {"container": statusDesktop_mainWindow, "objectName": "startChatButton", "type": "HeaderButton", "visible": True}
+messagesList_addMenuButton = {"container": statusDesktop_mainWindow, "objectName": "addMenuButton", "type": "StatusToolBarButton", "visible": True}
+messagesList_startChatMenuItem = {"container": statusDesktop_mainWindow_overlay, "objectName": "startChatButton", "type": "StatusMenuItem", "visible": True, "enabled": True}
 mainWindow_search_edit_TextEdit = {"container": statusDesktop_mainWindow, "id": "edit", "type": "TextEdit", "unnamed": 1, "visible": True}
 chatList_ListView = {"container": contactsColumnView_chatList, "objectName": "chatListItems", "type": "StatusListView", "visible": True}
+chatListItemDropAreaItem = {
+    "container": chatList_ListView,
+    "id": "chatListDelegate",
+    "type": "DropArea",
+    "isCategory": False,
+    "visible": True,
+}
 chatList_StatusChatListItem = {"container": chatList_ListView, "type": "StatusChatListItem", "visible": True}
 
 # Tool Bar lives in section chrome, not inside ChatView
@@ -19,6 +27,7 @@ statusToolBar_StatusTagItem = {"container": mainWindow_statusToolBar_StatusToolB
 
 # Chat View
 mainWindow_ChatColumnView = {"container": statusDesktop_mainWindow, "type": "ChatColumnView", "unnamed": 1, "visible": True}
+emptyChatInviteLinks_StatusBaseText = {"container": mainWindow_ChatColumnView, "objectName": "emptyChatInviteLinks", "visible": True}
 mainWindow_chatLogView_StatusListView = {"container": statusDesktop_mainWindow, "objectName": "chatLogView", "type": "WindowedView", "visible": True}
 chatLogView_chatMessageViewDelegate_MessageView = {"container": mainWindow_chatLogView_StatusListView, "objectName": "chatMessageViewDelegate", "type": "MessageView", "visible": True, "enabled": True}
 
@@ -26,8 +35,9 @@ chatLogView_chatMessageViewDelegate_MessageView = {"container": mainWindow_chatL
 mainWindow_CreateChatView = {"container": statusDesktop_mainWindow, "type": "CreateChatView", "unnamed": 1, "visible": True}
 createChatView_confirmBtn = {"container": statusDesktop_mainWindow, "objectName": "inlineSelectorConfirmButton", "type": "StatusButton"}
 createChatView_contactsList = {"container": statusDesktop_mainWindow, "objectName": "createChatContactsList", "type": "StatusListView", "visible": True}
+createChatView_selfContact = {"container": mainWindow_CreateChatView, "objectName": "createChatSelfContact", "type": "StatusMemberListItem", "visible": True}
 mainWindow_Cancel_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow, "text": "Cancel", "type": "StatusButton", "unnamed": 1, "visible": True}
-createChatViewRecipientInput = {"container": statusDesktop_mainWindow, "objectName": "chatRecipientInput", "type": "TextInput", "visible": True}
+createChatViewRecipientInput = {"container": statusDesktop_mainWindow, "objectName": "chatRecipientInput", "type": "StatusTextField", "visible": True}
 
 
 # Chat Messages View
@@ -38,7 +48,38 @@ groupMessagesItem = {"container": groupchatLogView_chatMessageViewDelegate_Messa
 chatMessageViewDelegate_ChannelIdentifierView = {"container": chatLogView_chatMessageViewDelegate_MessageView, "type": "ChannelIdentifierView", "unnamed": 1, "visible": True}
 chatLogView_Item = {"container": chatView_log, "type": "Item", "unnamed": 1, "visible": True}
 statusChatInfoButton = {"container": mainWindow_statusToolBar_StatusToolBar, "objectName": "statusChatInfoButtonNameText", "type": "TruncatedTextWithTooltip", "visible": True}
-moreOptionsButton_StatusFlatRoundButton = {"container": mainWindow_statusToolBar_StatusToolBar, "objectName": "chatToolbarMoreOptionsButton", "type": "StatusFlatRoundButton", "visible": True}
+threadHeaderTitle = {"container": mainWindow_statusToolBar_StatusToolBar, "objectName": "threadHeaderTitle", "type": "StatusBaseText", "visible": True}
+threadHeaderMenuButton = {"container": statusDesktop_mainWindow, "objectName": "threadHeaderMenuButton", "type": "StatusToolBarButton", "visible": True}
+threadContextMenuFollow = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_follow", "type": "StatusMenuItem", "visible": True, "enabled": True}
+threadContextMenuCopyLink = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_copyShare", "type": "StatusMenuItem", "visible": True, "enabled": True}
+threadContextMenuEditName = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_editName", "type": "StatusMenuItem", "visible": True, "enabled": True}
+threadContextMenuMute = {
+    "container": statusDesktop_mainWindow_overlay,
+    "text": "Mute thread",
+    "type": "StatusMenuItem",
+    "visible": True,
+    "enabled": True,
+}
+muteChatMenuFor15Mins = {
+    "container": statusDesktop_mainWindow_overlay,
+    "objectName": "muteChatMenu_for15Mins",
+    "type": "StatusMenuItem",
+    "visible": True,
+    "enabled": True,
+}
+muteChatMenuUntilTurnedOn = {
+    "container": statusDesktop_mainWindow_overlay,
+    "objectName": "muteChatMenu_untilTurnedOn",
+    "type": "StatusMenuItem",
+    "visible": True,
+    "enabled": True,
+}
+threadNameInput = {"container": statusDesktop_mainWindow, "objectName": "threadNameInput", "type": "StatusTextField", "visible": True}
+threadContextMenuDelete = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_delete", "type": "StatusMenuItem", "visible": True, "enabled": True}
+threadContextMenuUnmute = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_unmuteThread", "type": "StatusMenuItem", "visible": True, "enabled": True}
+threadDeleteConfirmPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_confirmDeletePopup", "visible": True}
+threadDeleteConfirmButton = {"container": statusDesktop_mainWindow_overlay, "objectName": "threadContextMenu_confirmDeleteButton", "type": "StatusButton", "visible": True}
+moreOptionsButton_StatusFlatRoundButton = {"container": mainWindow_statusToolBar_StatusToolBar, "objectName": "chatToolbarMoreOptionsButton", "type": "StatusToolBarButton", "visible": True}
 mainWindow_Overlay = {"container": statusDesktop_mainWindow, "type": "Overlay", "unnamed": 1, "visible": True}
 edit_name_and_image_StatusMenuItem = {"checkable": False, "container": mainWindow_Overlay, "enabled": True, "objectName": "editNameAndImageMenuItem", "text": "Edit name and image", "type": "StatusMenuItem", "visible": True}
 leave_group_StatusMenuItem = {"checkable": False, "container": mainWindow_Overlay, "enabled": True, "objectName": "deleteOrLeaveMenuItem", "text": "Leave group", "type": "StatusMenuItem", "visible": True}
@@ -49,6 +90,7 @@ add_remove_from_group_StatusMenuItem = {"container": mainWindow_Overlay, "enable
 inputScrollView_messageInputField_TextArea = {"container": mainWindow_inputScrollView_StatusScrollView, "objectName": "messageInputField", "type": "TextArea", "visible": True}
 mainWindow_statusChatInputEmojiButton_StatusFlatRoundButton = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputEmojiButton", "type": "ChatIcon", "visible": True}
 mainWindow_statusChatInputTokenButton = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputTokenButton", "type": "ChatIcon", "visible": True}
+mainWindow_statusChatInputThreadButton = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputThreadButton", "type": "ChatIcon", "visible": True}
 paymentRequestMiniCard = {"container": statusDesktop_mainWindow, "objectName": "paymentRequestMiniCard", "type": "PaymentRequestMiniCardDelegate", "visible": True}
 paymentRequestCard = {"container": statusDesktop_mainWindow, "objectName": "PaymentRequestDelegate_0", "type": "PaymentRequestCardDelegate", "visible": True}
 paymentRequestAmountField = {"container": statusDesktop_mainWindow_overlay, "objectName": "amountToSend_textField", "type": "StatusTextField", "visible": True}
@@ -56,6 +98,12 @@ paymentRequestAccountSelector = {"container": statusDesktop_mainWindow_overlay, 
 paymentRequestAddButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay, "objectName": "addButton", "type": "StatusButton", "visible": True}
 mainWindow_imageBtn_StatusFlatRoundButton = {"container": statusDesktop_mainWindow, "id": "imageBtn", "type": "StatusFlatRoundButton", "unnamed": 1, "visible": True}
 mainWindow_statusChatInput_StatusChatInput = {"container": statusDesktop_mainWindow, "objectName": "statusChatInput", "type": "Control", "visible": True}
+threadChatInput = {"container": statusDesktop_mainWindow, "objectName": "statusChatInput", "type": "Control", "isThread": True, "visible": True}
+threadMessageInputField = {"container": threadChatInput, "objectName": "messageInputField", "type": "TextArea", "visible": True}
+threadSendButton = {"container": threadChatInput, "objectName": "statusChatInputSendButton", "type": "Control", "visible": True}
+newThreadChatInput = {"container": statusDesktop_mainWindow, "objectName": "newThreadChatInput", "type": "Control", "visible": True}
+newThreadMessageInputField = {"container": newThreadChatInput, "objectName": "messageInputField", "type": "TextArea", "visible": True}
+newThreadSendButton = {"container": newThreadChatInput, "objectName": "statusChatInputSendButton", "type": "Control", "visible": True}
 mainWindow_suggestionsBox = {"container": statusDesktop_mainWindow, "objectName": "suggestionsBox", "type": "Control", "visible": True}
 mainWindow_suggestionBoxList = {"container": mainWindow_suggestionsBox, "objectName": "suggestionBoxList", "type": "StatusListView", "visible": True}
 suggestionsBox_mentionSuggestion_Rectangle = {"container": mainWindow_suggestionBoxList, "type": "Rectangle", "visible": True}
@@ -90,7 +138,11 @@ chatMessageViewDelegate_messageContextMenuEditMenuItem = {"container": messageCo
 chatMessageViewDelegate_messageContextMenuDeleteButton = {"container": messageContextView, "objectName": "messageContextMenu_delete", "type": "StatusMenuItem", "visible": True}
 chatMessageViewDelegate_messageContextMenuReplyButton = {"container": messageContextView, "objectName": "messageContextMenu_replyTo", "type": "StatusFlatRoundButton", "visible": True}
 chatMessageViewDelegate_messageContextMenuReplyMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_replyTo", "type": "StatusMenuItem", "visible": True}
+chatMessageViewDelegate_messageContextMenuOpenThreadMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_openThread", "type": "StatusMenuItem", "visible": True}
+chatMessageViewDelegate_messageContextMenuCopyMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_copy", "type": "StatusMenuItem", "visible": True}
+chatMessageViewDelegate_messageContextMenuCopyLinkMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_copyLink", "type": "StatusMenuItem", "visible": True}
 mainWindow_replyPanel_StatusChatInputReplyPanel = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputReplyArea", "type": "StatusChatInputReplyPanel", "visible": True}
+closeThreadPanelButton = {"container": statusDesktop_mainWindow, "objectName": "closeThreadPanelButton", "type": "StatusToolBarButton", "visible": True}
 layout_recentMessagesButton_AnchorButton = {"checkable": False, "container": mainWindow_ChatMessagesView, "id": "recentMessagesButton", "type": "AnchorButton", "unnamed": 1, "visible": True}
 
 # Message link preview

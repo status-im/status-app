@@ -74,7 +74,7 @@ Rectangle {
                     color: root.checkState === Qt.Unchecked ? root.Theme.palette.transparent
                                                             : root.Theme.palette.primaryColor3
                     border.width: 2
-                    border.color: root.checkState === Qt.Unchecked ? root.Theme.palette.separator
+                    border.color: root.checkState === Qt.Unchecked ? root.Theme.palette.directColor7
                                                                    : root.Theme.palette.transparent
                 }
                 icon {

@@ -1,0 +1,181 @@
+name: CI android
+
+# CI is split into one workflow per platform: GitHub re-runs a job only once
+# its whole workflow run has finished.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  # Runs on master publish the build images and save the caches that pull requests restore.
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+    inputs:
+      e2e-android:
+        description: 'Also run the Android e2e tests on BrowserStack, as the e2e-android label does'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+# Adding a label other than e2e-android skips every job, so its run gets a
+# group of its own and cancels nothing.
+concurrency:
+  group: >-
+    ${{ github.event.action == 'labeled' && github.event.label.name != 'e2e-android' && github.run_id ||
+    format('{0}-{1}', github.workflow, github.event.pull_request.number || github.sha) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'e2e-android' }}
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/ci-changes.yml
+
+  # Publishes the image the jobs run in, named after its Dockerfile: a changed
+  # Dockerfile is built once, here, before the jobs that use it.
+  # Forks cannot push packages; their jobs build the image themselves.
+  image:
+    name: image (${{ matrix.image }})
+    if: >-
+      github.repository == 'status-im/status-app' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'e2e-android') &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [android]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Publish the image unless it is published
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ matrix.image }}
+        run: scripts/ci-publish-image.sh "$NAME"
+
+  android:
+    name: android
+    needs: [changes, image]
+    # Skipped for a pull request that changes only documentation; a failed filter does not skip it.
+    # Nor does a failed or skipped image job: the container action then builds the image itself.
+    # The e2e-android label needs an APK even on a docs-only pull request.
+    if: >-
+      ${{ !cancelled() && needs.changes.result != 'skipped' &&
+      (needs.changes.outputs.code != 'false' || contains(github.event.pull_request.labels.*.name, 'e2e-android')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    outputs:
+      apk-artifact: ${{ steps.apk.outputs.name }}
+      producer-sha: ${{ steps.producer.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # scripts/version.sh, run by every make call, needs the tags and the history.
+          fetch-depth: 0
+          filter: blob:none
+      - name: Producer commit
+        id: producer
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/ci-prepare
+        with:
+          mobile: true
+      - uses: ./.github/actions/container
+        with:
+          image: android
+          env: |
+            QMAKE=/opt/qt/${{ env.QT_VERSION }}/android_arm64_v8a/bin/qmake
+            QMAKE_EXTRA_CONFIG=ccache
+            BUILD_VARIANT=pr
+            STATUSQ_TESTMODE=true
+            STATUS_APP_KEYSTORE_PATH=/tmp/pr.keystore
+      - uses: ./.github/actions/ci-cache-restore
+        with:
+          caches: go ccache openssl
+          in-image: true
+      - name: QML lint
+        run: $IN_IMAGE make qml-lint-mobile "QTDIR=/opt/qt/$QT_VERSION/gcc_64" "QT_MOBILE_DIR=/opt/qt/$QT_VERSION/android_arm64_v8a"
+      # The release build must be signed. One key from the ANDROID_PR_* secrets
+      # lets each APK update the last; without them, as in a fork, the key lives for one run.
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_PR_KEYSTORE_BASE64 }}
+          STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
+          STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
+          STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            keystore="$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')"
+            if ! printf '%s' "$keystore" | grep -qE '^[A-Za-z0-9+/]+={0,2}$'; then
+              echo "::error::ANDROID_PR_KEYSTORE_BASE64 is not base64; set it to the output of base64 -i pr.keystore (macOS) or base64 -w0 pr.keystore (Linux)."
+              exit 1
+            fi
+            printf '%s' "$keystore" | base64 -d | docker exec -i build sh -c 'cat > "$STATUS_APP_KEYSTORE_PATH"'
+          else
+            echo "::warning::No ANDROID_PR_KEYSTORE_BASE64 secret: this APK will not install over an earlier one."
+            $IN_IMAGE sh -c 'keytool -genkeypair -keystore "$STATUS_APP_KEYSTORE_PATH" -storetype PKCS12 \
+              -storepass:env STATUS_APP_KEYSTORE_PASSWORD -alias "$STATUS_APP_KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Status PR build"'
+          fi
+          $IN_IMAGE sh -c 'keytool -list -v -keystore "$STATUS_APP_KEYSTORE_PATH" \
+            -storepass:env STATUS_APP_KEYSTORE_PASSWORD -alias "$STATUS_APP_KEY_ALIAS"' | grep SHA256:
+      - name: Build
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+          STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
+          STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
+          STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
+        run: |
+          $IN_IMAGE make mobile-build PACKAGE_TYPE=apk
+          ls -l mobile/bin/android/qt6/StatusPR.apk mobile/bin/android/qt6/StatusPR-mapping.txt
+      - uses: ./.github/actions/ci-cache-save
+        if: ${{ !cancelled() }}
+      - uses: ./.github/actions/build-artifact
+        id: apk
+        with:
+          platform: android-arm64
+          file: mobile/bin/android/qt6/StatusPR.apk
+          suffix: .apk
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: android-arm64
+          file: mobile/bin/android/qt6/StatusPR-mapping.txt
+          suffix: -mapping.txt
+
+  # Opt-in: the e2e-android label on a pull request, or a manual run with
+  # e2e-android set. Without BrowserStack secrets (forks) it ends as NOT RUN.
+  e2e-android:
+    needs: android
+    if: >-
+      !cancelled() && needs.android.result == 'success' &&
+      (contains(github.event.pull_request.labels.*.name, 'e2e-android') || inputs.e2e-android)
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/e2e-android.yml
+    with:
+      apk-artifact: ${{ needs.android.outputs.apk-artifact }}
+      apk-producer-sha: ${{ needs.android.outputs.producer-sha }}
+      account: auto
+    secrets:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+      BROWSERSTACK_USERNAME_2: ${{ secrets.BROWSERSTACK_USERNAME_2 }}
+      BROWSERSTACK_ACCESS_KEY_2: ${{ secrets.BROWSERSTACK_ACCESS_KEY_2 }}

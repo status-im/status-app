@@ -37,10 +37,10 @@ import shared.status
 Item {
     id: root
 
-    readonly property string keyA: "0x" + "a".repeat(130)
-    readonly property string keyB: "0x" + "b".repeat(130)
-    readonly property string keyUnknown: "0x" + "c".repeat(130)
-    readonly property string keyUnknown2: "0x" + "d".repeat(130)
+    readonly property string keyA: "0x04" + "a".repeat(128)
+    readonly property string keyB: "0x04" + "b".repeat(128)
+    readonly property string keyUnknown: "0x04" + "c".repeat(128)
+    readonly property string keyUnknown2: "0x04" + "d".repeat(128)
 
     ListModel {
         id: usersModel
@@ -73,7 +73,8 @@ Item {
 
         function generateAlias(pubKey) {
             calls++
-            return "Alias of " + pubKey.substring(0, 6)
+            // "0x" + the first 4 chars after the common "04" key prefix
+            return "Alias of 0x" + pubKey.substring(4, 8)
         }
     }
 

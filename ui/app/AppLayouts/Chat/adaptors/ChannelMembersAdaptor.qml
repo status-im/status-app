@@ -5,8 +5,8 @@ import StatusQ.Core.Utils
 import QtModelsToolkit
 
 // Narrows a community roster to the members of one channel. A token-gated
-// channel keeps only its member set, swapped in one step whenever the roster
-// reports a change to it; any other channel shows the whole roster.
+// channel shows its members and the community owner. Other channels show
+// the whole roster.
 QObject {
     id: root
 
@@ -47,6 +47,11 @@ QObject {
 
         function onChannelMembersChanged(chatId) {
             if (chatId === root.chatId)
+                d.refresh()
+        }
+
+        function onOwnerChanged() {
+            if (d.gated)
                 d.refresh()
         }
     }

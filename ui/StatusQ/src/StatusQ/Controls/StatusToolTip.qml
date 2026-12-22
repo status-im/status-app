@@ -28,6 +28,9 @@ ToolTip {
     horizontalPadding: Theme.padding
     verticalPadding: Theme.halfPadding
     margins: Theme.halfPadding
+    // The style's own offset varies (Material: 24 px above the target)
+    x: parent ? (parent.width - implicitWidth) / 2 : 0
+    y: -implicitHeight - 3
     delay: Utils.isMobile ? Application.styleHints.mousePressAndHoldInterval
                           : 200
     timeout: Utils.isMobile ? 2500 : -1

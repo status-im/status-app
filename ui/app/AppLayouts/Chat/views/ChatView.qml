@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import utils
-import utils as AppUtils
 import shared
 import shared.panels
 import shared.popups
@@ -16,7 +15,7 @@ import StatusQ.Controls
 import StatusQ.Core
 import StatusQ.Core.Backpressure
 import StatusQ.Core.Theme
-import StatusQ.Core.Utils
+import StatusQ.Core.Utils as SQUtils
 import StatusQ.Layout
 import StatusQ.Popups
 
@@ -61,16 +60,14 @@ Item {
     readonly property bool canGoBack: root.sectionLayout?.canGoBack ?? false
 
     readonly property QtObject contentHistory: QtObject {
-        readonly property bool canGoBackToParentChat: !!infoMessageStore.threadId && !!d.parentChatIdForMainPaneThreadBack()
-                                                       && !root.contentLocked && !root.allChannelsAreHiddenBecauseNotPermitted &&
+        readonly property bool canGoBackToParentChat: d.canOpenMainPaneThreadParent &&
                                                        (!root.sectionLayout?.isPortrait ||
-                                                        root.sectionLayout.currentIndex === StatusSectionLayout.CentralPanel)
+                                                        (root.sectionLayout.currentIndex === StatusSectionLayout.CentralPanel &&
+                                                         d.listOpenedChatId !== root.activeItemId))
         readonly property bool canGoBack: canGoBackToParentChat || (!!d.openThreadId && d.threadOpenedFromInfo)
         function tryGoBack() {
             if (canGoBackToParentChat) {
-                const parentChatId = d.parentChatIdForMainPaneThreadBack()
-                root.subsectionHistory.dropLeaf()
-                root.rootStore.chatCommunitySectionModule.setActiveItem(parentChatId)
+                d.activateMainPaneThreadParent()
                 return true
             }
             if (!canGoBack)
@@ -88,6 +85,7 @@ Item {
     readonly property bool leftPanelReady: contactColumnLoader.status === Loader.Ready
     readonly property bool centerPanelReady: centerPanelLoader.status === Loader.Ready
                                              || !centerPanelLoader.active
+    readonly property bool activeChatContentVisible: centerPanelLoader.item?.activeChatContentVisible ?? false
     // The members panel is only ready once the latch is back up: until then it
     // shows its own skeleton, so the chrome must keep showing one too.
     readonly property bool rightPanelReady: !rightPanelLoader.active
@@ -154,15 +152,19 @@ Item {
 
     // Subsection back history keyed by the active chat/channel id.
     // Consumed by the chrome owner (bound to StatusSectionLayout.subsectionHistory).
-    readonly property var subsectionHistory: SubsectionNavigationHistory {
+    readonly property var subsectionHistory: SQUtils.SubsectionNavigationHistory {
         currentKey: {
             const m = root.rootStore.chatCommunitySectionModule
             return m && m.activeItem ? m.activeItem.id : ""
         }
         validateFn: (id) => id !== root.activeItemId &&
-                            ModelUtils.indexOf(root.rootStore.chatCommunitySectionModule.model, "itemId", id) >= 0
+                            SQUtils.ModelUtils.indexOf(root.rootStore.chatCommunitySectionModule.model, "itemId", id) >= 0
         onNavigateRequested: (key) => root.rootStore.chatCommunitySectionModule.setActiveItem(key)
     }
+
+    readonly property bool channelAccessPending: rootStore.chatCommunitySectionModule.isCommunity()
+                                                 && !!activeItemId
+                                                 && chatContentModule?.chatDetails.id !== activeItemId
 
     readonly property bool contentLocked: {
         if (!rootStore.chatCommunitySectionModule.isCommunity()) {
@@ -172,21 +174,11 @@ Item {
             if (hasUnrestrictedViewOnlyPermission)
                 return false
 
-            return hasViewAndPostPermissions || hasViewOnlyPermissions
+            return (chatContentModule?.chatDetails.requiresPermissions ?? false)
+                    || hasViewAndPostPermissions || hasViewOnlyPermissions
         }
-        if (amISectionAdmin) {
-            return false
-        }
-        if (!hasViewAndPostPermissions && hasViewOnlyPermissions) {
-            return !canView
-        }
-        if (hasViewAndPostPermissions && !hasViewOnlyPermissions) {
-            return !canPost
-        }
-        if (hasViewOnlyPermissions && hasViewAndPostPermissions) {
-            return !canView && !canPost
-        }
-        return false
+        // The holdings models omit private rules the member does not meet.
+        return !!chatContentModule && !canView
     }
 
     // Community access related data:
@@ -206,7 +198,14 @@ Item {
     property bool amIChatAdmin
 
     onActiveItemIdChanged: {
+        if (d.listOpenedChatId !== root.activeItemId)
+            d.listOpenedChatId = ""
         if (d.threadPanelOpen && root.activeItemId !== (d.newThreadParentMessageId ? d.newThreadParentChatId : d.openThreadParentChatId))
+            d.closeThreadPanel()
+    }
+
+    onContentLockedChanged: {
+        if (contentLocked && d.threadPanelOpen)
             d.closeThreadPanel()
     }
 
@@ -237,16 +236,70 @@ Item {
         property string newThreadParentChatId
         property QtObject threadDraft: null
         property string threadDraftError
+        property bool threadDraftNeedsFocus: false
+        // Drafts ("chatId/parentMessageId") waiting for their images to be prepared before being
+        // submitted. Kept per draft: a closed draft still submits once ready, and stays pending if reopened.
+        property var threadDraftsPreparing: ({})
+        readonly property bool threadDraftPreparing:
+            !!threadDraftsPreparing[threadDraftKey(newThreadParentChatId, newThreadParentMessageId)]
 
-        function submitThreadDraft(text, name, startNewThread) {
-            if (threadDraft?.pending)
+        function threadDraftKey(chatId, parentMessageId) {
+            return chatId + "/" + parentMessageId
+        }
+
+        function setThreadDraftPreparing(key, preparing) {
+            const drafts = Object.assign({}, threadDraftsPreparing)
+            if (preparing)
+                drafts[key] = true
+            else
+                delete drafts[key]
+            threadDraftsPreparing = drafts
+        }
+
+        function submitThreadDraft(text, name, attachments) {
+            if (threadDraft?.pending || threadDraftPreparing)
                 return
             threadDraftError = ""
             text = root.rootStore.cleanMessageText(text)
-            const requestId = root.threadReplyStore.submit(root.rootStore.chatCommunitySectionModule,
-                infoMessageStore.messageModule, newThreadParentChatId, newThreadParentMessageId, text, name,
-                AppUtils.Utils.isOnlyEmoji(text) ? Constants.messageContentType.emojiType : Constants.messageContentType.messageType,
-                startNewThread)
+            const section = root.rootStore.chatCommunitySectionModule
+            const parentMessages = infoMessageStore.messageModule
+            const chatId = newThreadParentChatId
+            const parentMessageId = newThreadParentMessageId
+            const paymentRequests = attachments?.paymentRequests ?? []
+            const submit = imagePaths => {
+                const requestId = root.threadReplyStore.submit(section, parentMessages, chatId, parentMessageId, text, name,
+                    Utils.isOnlyEmoji(text) ? Constants.messageContentType.emojiType : Constants.messageContentType.messageType,
+                    true, {imagePaths, paymentRequests})
+                // The draft may have been closed or replaced while its images were prepared.
+                if (chatId === newThreadParentChatId && parentMessageId === newThreadParentMessageId)
+                    trackThreadDraft(requestId)
+            }
+            const fileUrlsAndSources = attachments?.fileUrlsAndSources ?? []
+            if (fileUrlsAndSources.length === 0) {
+                submit([])
+                return
+            }
+            const key = threadDraftKey(chatId, parentMessageId)
+            setThreadDraftPreparing(key, true)
+            root.rootStore.prepareImages(fileUrlsAndSources, imagePaths => {
+                setThreadDraftPreparing(key, false)
+                submit(imagePaths)
+            })
+        }
+
+        function submitThreadSticker(hashId, packId, url, name) {
+            if (threadDraft?.pending || threadDraftPreparing)
+                return
+            threadDraftError = ""
+            const requestId = root.threadReplyStore.submitSticker(root.rootStore.chatCommunitySectionModule,
+                infoMessageStore.messageModule, newThreadParentChatId, newThreadParentMessageId,
+                {hashId, packId, url}, name,
+                (chatId, hashId, packId, url, threadId) =>
+                    root.rootStore.sendSticker(chatId, hashId, "", packId, url, threadId))
+            trackThreadDraft(requestId)
+        }
+
+        function trackThreadDraft(requestId) {
             threadDraft = root.threadReplyStore.getRequest(root.rootStore.chatCommunitySectionModule,
                                                            newThreadParentChatId, newThreadParentMessageId)
             if (!requestId)
@@ -267,7 +320,11 @@ Item {
         property bool threadOpenedFromInfo: false
         property string threadNameEditId
 
-        function parentChatIdForMainPaneThreadBack(): string {
+        readonly property bool canOpenMainPaneThreadParent: !!mainPaneThreadParentChatId
+                                                            && !root.contentLocked
+                                                            && !root.allChannelsAreHiddenBecauseNotPermitted
+
+        readonly property string mainPaneThreadParentChatId: {
             if (!infoMessageStore.threadId)
                 return ""
             const chatId = infoMessageStore.chatId
@@ -276,10 +333,23 @@ Item {
             const model = root.rootStore.chatCommunitySectionModule?.model
             if (!model)
                 return ""
-            const idx = ModelUtils.indexOf(model, "itemId", root.activeItemId)
+            const idx = SQUtils.ModelUtils.indexOf(model, "itemId", root.activeItemId)
             if (idx < 0)
                 return ""
-            return ModelUtils.get(model, idx, "parentChatId") || ""
+            return SQUtils.ModelUtils.get(model, idx, "parentChatId") || ""
+        }
+
+        function activateMainPaneThreadParent() {
+            const parentChatId = mainPaneThreadParentChatId
+            root.subsectionHistory.dropLeaf()
+            root.rootStore.chatCommunitySectionModule.setActiveItem(parentChatId)
+        }
+
+        function showThreadParentConversation() {
+            root.showUsersListRequested(false)
+            requestCenterPanel()
+            if (root.sectionLayout?.isPortrait)
+                root.sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
         }
 
         function getThreadMessageModule(threadId) {
@@ -291,6 +361,16 @@ Item {
         }
 
         function editThreadName(threadId, threadName, parentChatId) {
+            if (threadId === infoMessageStore.threadId) {
+                d.requestCenterPanel()
+                if (root.sectionLayout?.isPortrait)
+                    root.sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+                const header = headerContentLoader.item
+                if (header instanceof ChatHeaderContentView)
+                    header.beginThreadNameEdit(threadId)
+                return
+            }
+
             root.rootStore.chatCommunitySectionModule.setActiveItem(parentChatId)
             threadOpenedFromInfo = false
             threadNameEditId = threadId
@@ -299,9 +379,12 @@ Item {
 
         property string threadIdToRename: ""
         function openThreadPanel(threadId, threadName, parentChatId = root.activeItemId) {
+            if (root.contentLocked || root.channelAccessPending)
+                return
             threadPanelRevision++
             root.rootStore.openThreadPanel(threadId, threadName, parentChatId)
             newThreadParentMessageId = ""
+            threadDraftNeedsFocus = false
             // Wait for the right panel page to exist before navigating to it.
             if (root.sectionLayout?.isPortrait)
                 Backpressure.setTimeout(root, 50, () => {
@@ -331,9 +414,28 @@ Item {
                                                       centerPanelRequested ||
                                                       (root.sectionLayout?.currentIndex ?? StatusSectionLayout.LeftPanel) !== StatusSectionLayout.LeftPanel
         property bool centerPanelRequested: false
+        property string listOpenedChatId
 
         function requestCenterPanel() {
             centerPanelRequested = true
+        }
+
+        function openChatFromList(chatId: string) {
+            listOpenedChatId = chatId
+            requestCenterPanel()
+
+            if (!root.sectionLayout?.isPortrait)
+                return
+
+            // Back to the list leaves this chat active, so tapping its selected
+            // row does not run the backend activation that clears keepUnread.
+            if (root.sectionLayout.currentIndex === StatusSectionLayout.LeftPanel
+                    && chatId === root.activeItemId
+                    && chatId === (infoMessageStore.threadId || infoMessageStore.chatId)
+                    && infoMessageStore.keepUnread)
+                infoMessageStore.messageModule.updateKeepUnread(false)
+
+            root.sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
         }
 
         // On portrait the toolbar already carries the back button, so it also hosts the thread title
@@ -342,9 +444,8 @@ Item {
         function startThread(parentMessageId) {
             if (newThreadParentMessageId === parentMessageId && newThreadParentChatId === root.activeItemId) {
                 threadPanelRevision++
-                if (root.sectionLayout?.isPortrait)
-                    root.sectionLayout.setCurrentIndex(StatusSectionLayout.RightPanel)
-                rightPanelLoader.item?.newThreadPanel?.chatInput.forceInputActiveFocus()
+                threadDraftNeedsFocus = true
+                Qt.callLater(showThreadDraft)
                 return
             }
             closeThreadPanel()
@@ -352,14 +453,33 @@ Item {
             threadDraft = root.threadReplyStore.getRequest(root.rootStore.chatCommunitySectionModule,
                                                            newThreadParentChatId, parentMessageId)
             threadDraftError = ""
+            threadDraftNeedsFocus = true
             newThreadParentMessageId = parentMessageId
             threadOpenedFromInfo = false
-            if (root.sectionLayout?.isPortrait)
-                root.sectionLayout.setCurrentIndex(StatusSectionLayout.RightPanel)
+            Qt.callLater(showThreadDraft)
+        }
+
+        function showThreadDraft() {
+            const panel = rightPanelLoader.item?.newThreadPanel
+            if (!panel || !newThreadParentMessageId || !threadDraftNeedsFocus)
+                return
+            const layout = root.sectionLayout
+            // The chrome can still be showing a skeleton after the loader finishes.
+            if (layout && (layout.rightPanel !== rightPanelLoader || layout.panelSwitchOngoing))
+                return
+            if (layout?.isPortrait && layout.currentIndex !== StatusSectionLayout.RightPanel) {
+                layout.setCurrentIndex(StatusSectionLayout.RightPanel)
+                return
+            }
+            if (!panel.readyForFocus)
+                return
+            threadDraftNeedsFocus = false
+            panel.chatInput.forceInputActiveFocus()
         }
 
         function closeThreadPanel() {
             newThreadParentMessageId = ""
+            threadDraftNeedsFocus = false
             threadDraft = null
             threadPanelRevision++
             threadNameEditId = ""
@@ -438,7 +558,7 @@ Item {
     }
 
     readonly property Item headerContent: Loader {
-        visible: !root.allChannelsAreHiddenBecauseNotPermitted
+        visible: !root.allChannelsAreHiddenBecauseNotPermitted && !root.channelAccessPending
         id: headerContentLoader
         sourceComponent: root.contentLocked ? joinCommunityHeaderPanelComponent : chatHeaderContentViewComponent
     }
@@ -452,12 +572,13 @@ Item {
         active: d.threadHeaderInToolbar
         sourceComponent: RowLayout {
             Loader {
+                id: threadHeaderInToolbarLoader
                 Layout.fillWidth: true
                 sourceComponent: threadHeaderComponent
             }
-            StatusFlatRoundButton {
+            StatusToolBarButton {
                 objectName: "searchThreadToolbarButton"
-                visible: !d.newThreadParentMessageId
+                visible: !d.newThreadParentMessageId && !(threadHeaderInToolbarLoader?.item?.editing ?? false)
                 icon.name: "search"
                 tooltip.text: qsTr("Search")
                 onClicked: root.openAppSearch(d.openThreadParentChatId, d.openThreadId)
@@ -497,11 +618,23 @@ Item {
             }
             threadId: d.openThreadId
             threadLinkToCopyShare: threadMessageStore.createThreadLink(d.openThreadParentChatId, d.openThreadId)
-            threadName: d.newThreadParentMessageId ? qsTr("New thread") : threadMessageStore.threadName
+            // A draft shows the name the thread gets when it is sent.
+            threadName: d.newThreadParentMessageId
+                        ? rightPanelLoader.item?.newThreadPanel?.threadName || qsTr("New thread")
+                        : threadMessageStore.threadName
             muted: threadMessageStore.threadMuted
             onMuteRequested: interval => threadMessageStore.setThreadMuted(interval)
             onUnmuteRequested: threadMessageStore.setThreadMuted(Constants.MutingVariations.Unmuted)
             parentChatName: d.newThreadParentMessageId ? root.activeItemName : d.openThreadParentChatName
+            canOpenParentChat: !!d.openThreadParentChatId && !!d.openThreadId && !d.newThreadParentMessageId
+            onParentChatRequested: {
+                const parentChatId = d.openThreadParentChatId
+                d.showThreadParentConversation()
+                d.closeThreadPanel()
+                d.threadOpenedFromInfo = false
+                if (root.activeItemId !== parentChatId)
+                    root.rootStore.chatCommunitySectionModule.setActiveItem(parentChatId)
+            }
             canEdit: threadMessageStore.canEditThread
             pending: threadMessageStore.threadEditPending
             onEditNameRequested: Qt.callLater(panelThreadHeader.beginEditing)
@@ -552,18 +685,37 @@ Item {
     readonly property Item centerPanel: Loader {
         id: centerPanelLoader
         asynchronous: true
-        visible: centerPanelLoader.status === Loader.Ready
+        visible: centerPanelLoader.status === Loader.Ready && !root.channelAccessPending
         active: d.shouldLoadCenterPanel
         sourceComponent: (root.allChannelsAreHiddenBecauseNotPermitted || root.contentLocked) ?
                              joinCommunityCenterPanelComponent : chatColumnViewComponent
         onLoaded: d.requestCenterPanel()
     }
 
+    readonly property bool mainViewShowsThread: !!infoMessageStore.threadId
+
+    onMainViewShowsThreadChanged: {
+        if (mainViewShowsThread) {
+            // Cancel pending swipe cleanup so it cannot clear the saved Info request.
+            d.threadPanelRevision++
+        } else if (root.showUsersList && root.sectionLayout?.isPortrait) {
+            Qt.callLater(() => {
+                if (!root.mainViewShowsThread && root.showRightPanel && root.showUsersList
+                        && root.sectionLayout?.currentIndex === StatusSectionLayout.CentralPanel)
+                    root.sectionLayout.setCurrentIndex(StatusSectionLayout.RightPanel)
+            })
+        }
+    }
+
     readonly property bool showRightPanel: {
+        // Keep the Info request and tab so the chat can restore them on return.
+        if (root.mainViewShowsThread || root.contentLocked)
+            return false
+
         if (d.threadPanelOpen)
             return true
 
-        if (root.contentLocked || root.rootStore.openCreateChat ||
+        if (root.rootStore.openCreateChat ||
                 !root.showUsersList || !root.chatContentModule)
             return false
 
@@ -575,7 +727,8 @@ Item {
     // only because its answer is not known yet. Let the section chrome keep
     // the user-requested members column in that interval instead of resizing
     // from shown → hidden → shown as this view initializes.
-    readonly property bool rightPanelDecisionReady: d.threadPanelOpen
+    readonly property bool rightPanelDecisionReady: root.mainViewShowsThread
+                                                  || d.threadPanelOpen
                                                   || !root.showUsersList
                                                   || root.contentLocked
                                                   || root.rootStore.openCreateChat
@@ -630,10 +783,7 @@ Item {
         }
 
         sourceComponent: d.threadPanelOpen ? threadChatPanelComponent : infoPanelComponent
-        onLoaded: {
-            if (item?.newThreadPanel)
-                Qt.callLater(item.newThreadPanel.chatInput.forceInputActiveFocus)
-        }
+        onLoaded: Qt.callLater(d.showThreadDraft)
     }
 
     Connections {
@@ -709,7 +859,7 @@ Item {
             onLoadThreadsRequested: root.chatContentModule?.messagesModule.loadChatThreads()
             onOpenThreadRequested: threadId => {
                 d.threadOpenedFromInfo = true
-                const title = ModelUtils.getByKey(threadsModel, "key", threadId, "title")
+                const title = SQUtils.ModelUtils.getByKey(threadsModel, "key", threadId, "title")
                 d.openThreadPanel(threadId, title)
             }
             onRenameThreadRequested: (threadId, threadName, parentChatId) =>
@@ -742,17 +892,23 @@ Item {
                 messageStore: infoMessageStore
                 chatId: root.chatContentModule?.getMyChatId() ?? ""
                 joined: root.joined
-                isPinActionAvailable: infoMessageStore.chatType === Constants.chatType.oneToOne
-                                      ? (root.rootStore.oneToOneChatContact?.isContact ?? false)
-                                      : infoMessageStore.amIChatAdmin || infoMessageStore.isPinMessageAllowedForMembers
+                isPinActionAvailable: {
+                    if (infoMessageStore.chatType === Constants.chatType.privateGroupChat)
+                        return root.rootStore.isUserAllowedToSendMessage
+                    if (infoMessageStore.chatType === Constants.chatType.oneToOne)
+                        return root.rootStore.isSelfChat || (root.rootStore.oneToOneChatContact?.isContact ?? false)
+                    return infoMessageStore.amIChatAdmin || infoMessageStore.isPinMessageAllowedForMembers
+                }
                 gifUnfurlingEnabled: root.gifUnfurlingEnabled
                 neverAskAboutUnfurlingAgain: root.neverAskAboutUnfurlingAgain
                 model: SortFilterProxyModel {
                     id: pinsModel
                     sourceModel: root.chatContentModule?.pinnedMessagesModel ?? null
-                    filters: SearchFilter {
+                    filters: SQUtils.SearchFilter {
                         roleName: "unparsedText"
                         searchPhrase: rightPanelLoader.item?.searchText ?? ""
+                        enabled: searchPhrase.length > 0
+                        syntax: RegExpFilter.FixedString
                     }
                     sorters: RoleSorter { roleName: "timestamp"; sortOrder: Qt.DescendingOrder }
                 }
@@ -809,7 +965,7 @@ Item {
             onRemoveContactRequested: Global.removeContactRequested(pubKey)
 
             onRemoveNicknameRequested: {
-                const oldName = ModelUtils.getByKey(usersModel, "pubKey", pubKey, "localNickname")
+                const oldName = SQUtils.ModelUtils.getByKey(usersModel, "pubKey", pubKey, "localNickname")
                 root.changeContactNicknameRequest(pubKey, "", oldName, true)
             }
 
@@ -840,16 +996,18 @@ Item {
                 Layout.minimumHeight: 64
                 Layout.leftMargin: Theme.padding
                 Layout.rightMargin: Theme.halfPadding
-                spacing: Theme.padding
+                spacing: 0
 
                 StatusIcon {
                     Layout.preferredWidth: 16
                     Layout.preferredHeight: 16
+                    Layout.rightMargin: Theme.padding
                     icon: "thread"
                     color: Theme.palette.baseColor1
                 }
 
                 Loader {
+                    id: threadHeaderLoader
                     Layout.fillWidth: true
                     active: !d.threadHeaderInToolbar
                     sourceComponent: threadHeaderComponent
@@ -857,21 +1015,20 @@ Item {
 
                 RowLayout {
                     spacing: 0
+                    visible: !(threadHeaderLoader?.item?.editing ?? false)
 
-                    StatusFlatRoundButton {
+                    StatusToolBarButton {
                         objectName: "searchThreadButton"
                         visible: !d.newThreadParentMessageId
                         icon.name: "search"
                         tooltip.text: qsTr("Search")
-                        tooltip.orientation: StatusToolTip.Orientation.Bottom
                         onClicked: root.openAppSearch(d.openThreadParentChatId, d.openThreadId)
                     }
 
-                    StatusFlatRoundButton {
+                    StatusToolBarButton {
                         objectName: "closeThreadPanelButton"
                         icon.name: "close"
                         tooltip.text: qsTr("Close thread")
-                        tooltip.orientation: StatusToolTip.Orientation.Bottom
                         onClicked: {
                             const returnToInfo = d.threadOpenedFromInfo
                             if (!returnToInfo)
@@ -890,6 +1047,12 @@ Item {
                 color: Theme.palette.separator
             }
 
+            ChatInputInlineLinks {
+                chatInput: newThreadLoader.item?.chatInput ?? null
+                messageStore: infoMessageStore
+                contactsModel: root.rootStore.contactsModel
+            }
+
             Loader {
                 id: newThreadLoader
                 objectName: "newThreadLoader"
@@ -897,14 +1060,16 @@ Item {
                 Layout.fillHeight: true
                 active: !!d.newThreadParentMessageId
                 visible: active
+                onLoaded: Qt.callLater(d.showThreadDraft)
                 sourceComponent: NewThreadPanel {
+                    focusOnOpen: false
+                    onReadyForFocusChanged: if (readyForFocus) Qt.callLater(d.showThreadDraft)
                     threadsEnabledV2: root.threadsFeatureEnabledV2
                     parentMessageText: threadParent.item?.unparsedText ?? ""
                     initialText: d.threadDraft?.text ?? ""
                     initialThreadName: d.threadDraft?.name ?? ""
-                    initialStartNewThread: d.threadDraft?.asThread ?? true
                     initialMentionsMap: threadMentions.item?.resolveFor(d.threadDraft?.text ?? "", "") ?? ({})
-                    pending: d.threadDraft?.pending ?? false
+                    pending: (d.threadDraft?.pending ?? false) || d.threadDraftPreparing
                     error: d.threadDraftError || d.threadDraft?.error || ""
                     usersModel: root.usersModel
                     parentMessageContent: Component {
@@ -912,6 +1077,9 @@ Item {
                             objectName: "newThreadParentMessage"
                             rootStore: root.rootStore
                             messageStore: infoMessageStore
+                            textAppearance: root.textAppearance
+                            previewAppearance: root.previewAppearance
+                            messageHeaderServices: root.messageHeaderServices
                             chatId: d.newThreadParentChatId
                             messageId: d.newThreadParentMessageId
                             unparsedText: threadParent.item?.unparsedText ?? ""
@@ -948,7 +1116,16 @@ Item {
                              && !root.rootStore.sectionDetails.amIBanned
                              && root.rootStore.isUserAllowedToSendMessage
                              && !(root.chatContentModule?.chatDetails.blocked ?? false)
-                    onSendRequested: (text, threadName, startNewThread) => d.submitThreadDraft(text, threadName, startNewThread)
+                    paymentRequestFeatureEnabled: root.paymentRequestFeatureEnabled
+                    areTestNetworksEnabled: root.areTestNetworksEnabled
+                    formatBalance: (amount, key) => root.rootStore.formatTokenAmount(amount, key)
+                    onSendRequested: (text, threadName, attachments) => d.submitThreadDraft(text, threadName, attachments)
+                    onOpenPaymentRequestModal: (onPaymentRequested, callback) =>
+                                               Global.openPaymentRequestModalRequested(onPaymentRequested, callback)
+                    onStickerSendRequested: (hashId, packId, url, threadName) =>
+                                            d.submitThreadSticker(hashId, packId, url, threadName)
+                    onOpenGifPopupRequest: (params, cbOnGifSelected, cbOnClose) =>
+                                           root.openGifPopupRequest(params, cbOnGifSelected, cbOnClose)
                 }
             }
 
@@ -1004,7 +1181,8 @@ Item {
                     threadName: d.openThreadName
 
                     onOpenStickerPackPopup: stickerPackId => Global.openPopup(statusStickerPackClickPopup, {packId: stickerPackId})
-                    onTokenPaymentRequested: root.tokenPaymentRequested(recipientAddress, tokenKey, rawAmount)
+                    onTokenPaymentRequested: (recipientAddress, tokenKey, rawAmount) =>
+                                             root.tokenPaymentRequested(recipientAddress, tokenKey, rawAmount)
                     onSetNeverAskAboutUnfurlingAgain: neverAskAgain => root.setNeverAskAboutUnfurlingAgain(neverAskAgain)
                     onOpenGifPopupRequest: (params, cbOnGifSelected, cbOnClose) =>
                                                root.openGifPopupRequest(params, cbOnGifSelected, cbOnClose)
@@ -1042,9 +1220,26 @@ Item {
         function onCurrentIndexChanged() {
             if (root.sectionLayout.currentIndex !== StatusSectionLayout.LeftPanel)
                 d.requestCenterPanel()
+            Qt.callLater(d.showThreadDraft)
+        }
+
+        function onRightPanelChanged() {
+            Qt.callLater(d.showThreadDraft)
+        }
+
+        function onPanelSwitchEnded() {
+            Qt.callLater(d.showThreadDraft)
         }
 
         function onSwiped(previous, current) {
+            if (root.mainViewShowsThread)
+                return
+
+            if (root.sectionLayout.isPortrait && previous === StatusSectionLayout.CentralPanel
+                    && current === StatusSectionLayout.LeftPanel && d.threadDraftNeedsFocus) {
+                d.closeThreadPanel()
+            }
+
             // showUsersList is normally cleared by swiping back, but may
             // remain true e.g. by closing app with user list open or in
             // case of dynamic layout change. In that case the flag should be
@@ -1052,7 +1247,10 @@ Item {
             if (previous === StatusSectionLayout.LeftPanel
                 && current === StatusSectionLayout.CentralPanel
                 && root.showUsersList) {
-                Qt.callLater(() => root.showUsersListRequested(false))
+                Qt.callLater(() => {
+                    if (!root.mainViewShowsThread)
+                        root.showUsersListRequested(false)
+                })
             }
 
             if (previous !== StatusSectionLayout.RightPanel)
@@ -1084,12 +1282,13 @@ Item {
             amIChatAdmin: root.amIChatAdmin
             showMembersButtonHighlighted: root.showUsersList && !d.threadPanelOpen
             threadMuted: infoMessageStore.threadMuted
+            canOpenThreadParentChat: d.canOpenMainPaneThreadParent
+            onThreadParentChatRequested: {
+                d.showThreadParentConversation()
+                d.activateMainPaneThreadParent()
+            }
             onMuteThreadRequested: interval => infoMessageStore.setThreadMuted(interval)
             onUnmuteThreadRequested: infoMessageStore.setThreadMuted(Constants.MutingVariations.Unmuted)
-
-            onEditThreadRequested: threadId => {
-                d.editThreadName(threadId, root.activeItemName, root.chatContentModule.messagesModule.getChatId())
-            }
 
             onSearchButtonClicked: root.openAppSearch(root.chatContentModule?.getMyChatId() ?? "",
                                                        root.chatContentModule?.messagesModule.threadId ?? "")
@@ -1241,6 +1440,7 @@ Item {
             getTokenByKeyOrGroupKeyFromAllTokens: root.getTokenByKeyOrGroupKeyFromAllTokens
             requestToJoinState: root.requestToJoinState
             requiresRequest: !root.amIMember
+            channelAccessDenied: root.contentLocked
             requirementsMet: root.missingEncryptionKey ||
                              (root.canView && viewOnlyPermissionsModel.count > 0) ||
                              (root.canPost && viewAndPostPermissionsModel.count > 0)
@@ -1300,22 +1500,20 @@ Item {
             threadContextMenu: threadListContextMenuComponent
             chatSectionModule: root.rootStore.chatCommunitySectionModule
             store: root.rootStore
-            onRenameThreadRequested: (threadId, threadName, parentChatId) =>
-                d.renameThreadFromList(threadId, threadName, parentChatId)
+            isPortraitMode: root.isPortraitMode
 
-            onShareOwnProfileRequested: Global.shareProfileDialogRequested(root.myPublicKey)
-            onOpenAppSearch: {
-                root.openAppSearch("", "")
-            }
             onAddRemoveGroupMemberClicked: {
                 if (headerContentLoader.item && headerContentLoader.item instanceof ChatHeaderContentView) {
                     headerContentLoader.item.addRemoveGroupMember()
                 }
             }
-            onChatItemClicked: (id) => {
-                d.requestCenterPanel()
-                root.sectionLayout?.goToNextPanel()
-            }
+            onChatItemClicked: id => d.openChatFromList(id)
+
+            // FIXME implement/integrate as part of https://github.com/status-im/status-app/issues/23699
+            onConnectOrFindRequested: console.warn("!!! FIXME #23699")
+            onInviteToStatusRequested: console.warn("!!! FIXME #23699")
+            onChatToBotRequested: root.supportBotChatRequested()
+            onCenterPanelRequested: d.requestCenterPanel()
         }
     }
 
@@ -1324,8 +1522,6 @@ Item {
         CommunityColumnView {
             threadContextMenu: threadListContextMenuComponent
             communitySectionModule: root.rootStore.chatCommunitySectionModule
-            onRenameThreadRequested: (threadId, threadName, parentChatId) =>
-                d.renameThreadFromList(threadId, threadName, parentChatId)
             communityData: root.sectionItemModel
             joinedMembersCount: root.joinedMembersCount
             store: root.rootStore
@@ -1339,11 +1535,7 @@ Item {
             onInfoButtonClicked: root.communityInfoButtonClicked()
             onManageButtonClicked: root.communityManageButtonClicked()
             onFinaliseOwnershipClicked: root.finaliseOwnershipClicked()
-            onChatItemClicked: (id) => {
-                d.requestCenterPanel()
-                root.sectionLayout?.goToNextPanel()
-            }
-            onShareOwnProfileRequested: Global.shareProfileDialogRequested(root.myPublicKey)
+            onChatItemClicked: id => d.openChatFromList(id)
 
             // Permissions Related requests:
             onCreatePermissionRequested: root.createPermissionRequested(holdings, permissionType, isPrivate, channels)
@@ -1355,7 +1547,7 @@ Item {
 
     onShowUsersListChanged: {
         Qt.callLater(() => {
-            if (root.showUsersList) {
+            if (root.showUsersList && !root.mainViewShowsThread) {
                 d.requestCenterPanel()
                 root.sectionLayout?.goToNextPanel()
             }

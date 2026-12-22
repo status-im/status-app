@@ -1,6 +1,8 @@
 import QtQuick
 import QtTest
 
+import StatusQ.Core.Utils as SQUtils
+
 import shared.controls
 
 Item {
@@ -26,6 +28,22 @@ Item {
     Component {
         id: tabC
         Item { Component.onCompleted: d.createdC++ }
+    }
+
+    SQUtils.DeferredComponent {
+        id: moduleTab
+        module: "StatusQ.Core.Utils"
+        typeName: "LazyStackLayout"
+        properties: ({ objectName: "moduleTabItem" })
+    }
+
+    Component {
+        id: moduleTabComponentUnderTest
+        LazyTabStack {
+            anchors.fill: parent
+            asynchronous: true
+            tabComponents: [tabA, moduleTab]
+        }
     }
 
     Component {
@@ -119,6 +137,19 @@ Item {
             verify(!!control)
             tryVerify(() => control.currentReady)
             compare(d.createdA, 1)
+        }
+
+        function test_loadsADeferredTabNamedByModuleAndType() {
+            const control = createTemporaryObject(moduleTabComponentUnderTest, root)
+            verify(!!control)
+            tryVerify(() => control.currentReady)
+
+            control.currentIndex = 1
+            tryVerify(() => control.currentReady)
+            const item = control.itemAt(1)
+            verify(!!item)
+            compare(item.objectName, "moduleTabItem")
+            compare(moduleTab.instance, item)
         }
 
         function test_reportsReadinessWhileLoadingAsynchronously() {

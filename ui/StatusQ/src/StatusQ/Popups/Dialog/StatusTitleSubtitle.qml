@@ -8,6 +8,7 @@ Item {
     id: root
 
     property alias title: title.text
+    property alias titleElide: title.elide
     property alias subtitle: subtitle.text
     property alias subtitleTextFormat: subtitle.textFormat
 

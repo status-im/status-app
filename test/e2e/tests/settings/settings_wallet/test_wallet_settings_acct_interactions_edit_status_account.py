@@ -1,7 +1,6 @@
 import random
 import string
 
-import allure
 import pytest
 from allure_commons._allure import step
 

@@ -21,6 +21,7 @@ type
     viewVariant: QVariant
     moduleLoaded: bool
     messageSyncingEnabled: bool
+    lastLocalPairingState: LocalPairingState
 
 proc newModule*(delegate: delegate_interface.AccessInterface,
   events: EventEmitter,
@@ -83,9 +84,6 @@ method setInstallationName*(self: Module, installationId: string, name: string) 
 method syncAllDevices*(self: Module) =
   self.controller.syncAllDevices()
 
-method advertise*(self: Module) =
-  self.controller.advertise()
-
 method updateOrAddDevice*(self: Module, installation: InstallationDto) =
   if(self.view.model().isItemWithInstallationIdAdded(installation.id)):
     self.view.model().updateItem(installation)
@@ -110,14 +108,17 @@ method onUserAuthenticated*(self: Module, pin: string, password: string, keyUid:
 proc validateConnectionString*(self: Module, connectionString: string): string =
   return self.controller.validateConnectionString(connectionString)
 
-method inputConnectionStringForBootstrapping*(self: Module, connectionString: string) =
-  self.controller.inputConnectionStringForBootstrapping(connectionString)
+method inputConnectionStringForResyncing*(self: Module, connectionString: string) =
+  self.controller.inputConnectionStringForResyncing(connectionString)
 
 method onLocalPairingStatusUpdate*(self: Module, status: LocalPairingStatus) =
+  # The status is updated in place by the service, so the previous state has to be tracked here.
+  let justFinished = status.state == LocalPairingState.Finished and
+    self.lastLocalPairingState != LocalPairingState.Finished
+  self.lastLocalPairingState = status.state
   self.view.onLocalPairingStatusUpdate(status)
-
-method pairDevice*(self: Module, installationId: string): string =
-  return self.controller.pairDevice(installationId)
+  if justFinished:
+    self.controller.asyncLoadDevices()
 
 method unpairDevice*(self: Module, installationId: string): string =
   return self.controller.unpairDevice(installationId)

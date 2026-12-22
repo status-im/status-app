@@ -5,7 +5,6 @@ from typing import Optional
 import configs
 from scripts.tools.image import Image
 from scripts.utils.generators import (
-    COMMUNITY_TAGS,
     random_color,
     random_community_description,
     random_community_introduction,

@@ -3,6 +3,7 @@ import QtQuick
 import QtTest
 
 import utils
+import StatusQ
 import StatusQ.Core.Theme
 
 Item {
@@ -286,6 +287,142 @@ Item {
             compare(parsed.cropRect.y, 20)
             compare(parsed.cropRect.width, 1300)
             compare(parsed.cropRect.height, 1300)
+        }
+    }
+
+    TestCase {
+        name: "Utils_getBlackOrWhiteOn"
+
+        function test_returnsBlackOrWhite_data() {
+            return [
+                { tag: "light background", background: "#ffffff", expected: "#000000" },
+                { tag: "dark background", background: "#000000", expected: "#ffffff" },
+                { tag: "no account", background: "transparent", expected: "#ffffff" },
+            ]
+        }
+
+        // Colors the account name over the account color, see status-app#19516
+        function test_returnsBlackOrWhite(data) {
+            const result = Utils.getBlackOrWhiteOn(Qt.color(data.background))
+
+            compare(result.toString(), data.expected)
+        }
+    }
+
+    TestCase {
+        name: "Utils_bareStatusUrls"
+
+        function urls(text) {
+            return Utils.bareStatusUrls(MarkdownUtils.toChatTextSegments(text, {}))
+        }
+
+        function test_mayContainStatusLink() {
+            verify(Utils.mayContainStatusLink("See https://status.app/u#key"))
+            verify(Utils.mayContainStatusLink("See HTTPS://STATUS.APP/u#key"))
+            verify(Utils.mayContainStatusLink("status-app://cc/channel#community"))
+            verify(!Utils.mayContainStatusLink("The status of the app"))
+            verify(!Utils.mayContainStatusLink("https://example.org"))
+        }
+
+        function test_picksBareStatusLinks_data() {
+            const profile = "https://status.app/u#key"
+            const channel = "status-app://cc/channel#community"
+            return [
+                {tag: "embedded", text: "See " + profile + " now", urls: [profile]},
+                {tag: "in order, each once", text: channel + " and " + profile + " " + channel,
+                    urls: [channel, profile]},
+                {tag: "only a link", text: " " + profile + " ", urls: [profile]},
+                {tag: "labelled", text: "a [" + profile + "](" + profile + ") b", urls: []},
+                {tag: "inline code", text: "a `" + profile + "` b", urls: []},
+                {tag: "code block", text: "a\n```\n" + profile + "\n```", urls: []},
+                {tag: "other site", text: "a https://example.org/u#key b", urls: []},
+                {tag: "no links", text: "plain text", urls: []}
+            ]
+        }
+
+        function test_picksBareStatusLinks(data) {
+            compare(urls(data.text), data.urls)
+        }
+
+        function test_standaloneStatusUrl_data() {
+            const profile = "https://status.app/u#key"
+            return [
+                {tag: "only the link", text: " " + profile + " ", url: profile},
+                {tag: "bold", text: "**" + profile + "**", url: profile},
+                {tag: "with text", text: "See " + profile, url: ""},
+                {tag: "twice", text: profile + " " + profile, url: ""},
+                {tag: "labelled", text: "[" + profile + "](" + profile + ")", url: ""},
+                {tag: "other site", text: "https://example.org/u#key", url: ""},
+                {tag: "no link", text: "plain", url: ""}
+            ]
+        }
+
+        function test_standaloneStatusUrl(data) {
+            compare(Utils.standaloneStatusUrl(MarkdownUtils.toChatTextSegments(data.text, {})), data.url)
+        }
+
+        function test_bareStatusUrlsKeepsLoneLink() {
+            const profile = "https://status.app/u#key"
+            const segments = text => MarkdownUtils.toChatTextSegments(text, {})
+            compare(Utils.bareStatusUrls(segments(" " + profile + " ")), [profile])
+            compare(Utils.bareStatusUrls(segments("a `" + profile + "` b")), [])
+            compare(Utils.bareStatusUrls(segments("See " + profile + " " + profile)), [profile])
+        }
+    }
+
+    TestCase {
+        name: "Utils_minorVersion"
+
+        function test_minorVersion_data() {
+            return [
+                { tag: "plain", version: "2.38.1", expected: "2.38" },
+                { tag: "v prefix", version: "v2.40.0", expected: "2.40" },
+                { tag: "suffix", version: "2.41.0-rc.1", expected: "2.41" },
+                { tag: "empty", version: "", expected: "" },
+                { tag: "garbage", version: "dev", expected: "" },
+            ]
+        }
+
+        function test_minorVersion(data) {
+            compare(Utils.minorVersion(data.version), data.expected)
+        }
+
+        function test_isAtLeastMinorVersion_data() {
+            return [
+                { tag: "equal", version: "2.38", minimum: "2.38", expected: true },
+                { tag: "newer minor", version: "2.40", minimum: "2.38", expected: true },
+                { tag: "newer major", version: "3.0", minimum: "2.38", expected: true },
+                { tag: "older minor", version: "2.37", minimum: "2.38", expected: false },
+                { tag: "malformed", version: "", minimum: "2.38", expected: false },
+            ]
+        }
+
+        function test_isAtLeastMinorVersion(data) {
+            compare(Utils.isAtLeastMinorVersion(data.version, data.minimum), data.expected)
+        }
+
+        function test_pushNotificationsPromptDue_data() {
+            return [
+                { tag: "first ask", seen: false, version: "2.40", expected: true },
+                { tag: "first ask, unknown version", seen: false, version: "", expected: true },
+                { tag: "first ask, enabled and granted", seen: false, enabled: true, granted: true, expected: false },
+                { tag: "new minor", seen: true, lastShown: "2.39", version: "2.40", expected: true },
+                { tag: "same minor", seen: true, lastShown: "2.40", version: "2.40", expected: false },
+                { tag: "new minor, in-app on", seen: true, lastShown: "2.39", version: "2.40", enabled: true, expected: false },
+                { tag: "new minor, don't ask again", seen: true, lastShown: "2.39", version: "2.40", dontAsk: true, expected: false },
+                { tag: "below 2.38", seen: true, lastShown: "2.36", version: "2.37", expected: false },
+                { tag: "unknown version", seen: true, lastShown: "2.39", version: "", expected: false },
+            ]
+        }
+
+        function test_pushNotificationsPromptDue(data) {
+            const settings = {
+                enablePushNotificationsFreshInstallSeen: data.seen,
+                enablePushNotificationsDontAskAgain: !!data.dontAsk,
+                enablePushNotificationsLastShownVersion: data.lastShown ?? ""
+            }
+            compare(Utils.pushNotificationsPromptDue(settings, data.version ?? "2.40",
+                                                     !!data.enabled, !!data.granted), data.expected)
         }
     }
 }

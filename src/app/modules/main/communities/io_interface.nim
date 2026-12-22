@@ -18,9 +18,6 @@ method isLoaded*(self: AccessInterface): bool {.base.} =
 method cleanJoinEditCommunityData*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method onActivated*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
 method communityDataLoaded*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -73,7 +70,8 @@ method cancelRequestToJoinCommunity*(self: AccessInterface, communityId: string)
 method requestCommunityInfo*(self: AccessInterface, communityId: string, importing: bool) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method startPendingCommunityFetch*(self: AccessInterface, communityId: string, channelUuid: string) {.base.} =
+method startPendingCommunityFetch*(self: AccessInterface, communityId: string, channelUuid: string,
+    communityName: string = "", messageLink: string = "") {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method cancelPendingCommunityFetch*(self: AccessInterface) {.base.} =
@@ -82,7 +80,7 @@ method cancelPendingCommunityFetch*(self: AccessInterface) {.base.} =
 method timeoutPendingCommunityFetch*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method retryCommunityFetch*(self: AccessInterface, communityId: string, channelUuid: string) {.base.} =
+method retryCommunityFetch*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method myRequestAdded*(self: AccessInterface) {.base.} =
@@ -121,10 +119,10 @@ method curatedCommunityEdited*(self: AccessInterface, community: CommunityDto) {
 method communityImported*(self: AccessInterface, community: CommunityDto) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method communityDataImported*(self: AccessInterface, community: CommunityDto) {.base.} =
+method communityDataImported*(self: AccessInterface, community: CommunityDto, fetchRequestId: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method communityInfoRequestFailed*(self: AccessInterface, communityId: string, errorMsg: string) {.base.} =
+method communityInfoRequestFailed*(self: AccessInterface, communityId: string, errorMsg: string, fetchRequestId: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onImportCommunityErrorOccured*(self: AccessInterface, communityId: string, error: string) {.base.} =
@@ -192,10 +190,19 @@ method communityHistoryArchivesDownloadStarted*(self: AccessInterface, community
 method communityHistoryArchivesDownloadFinished*(self: AccessInterface, communityId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method curatedCommunitiesLoading*(self: AccessInterface) {.base.} =
+method refreshCuratedCommunities*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method curatedCommunitiesLoadingFailed*(self: AccessInterface) {.base.} =
+method stopCuratedCommunitiesRefresh*(self: AccessInterface) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method retryCuratedCommunitiesRefresh*(self: AccessInterface) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method curatedCommunitiesLoading*(self: AccessInterface, loading: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method curatedCommunitiesRefreshError*(self: AccessInterface, error: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method curatedCommunitiesLoaded*(self: AccessInterface, curatedCommunities: seq[CommunityDto]) {.base.} =

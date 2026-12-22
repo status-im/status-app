@@ -15,6 +15,8 @@
     <file>community/airdrops8_1.png</file>
     <file>community/mint2_1.png</file>
     <file>community/permissions2_3.png</file>
+    <file>empty-states/onchain-friends-empty-dark.png</file>
+    <file>empty-states/onchain-friends-empty-light.png</file>
     <file>ens/ens-header-dark@2x.png</file>
     <file>ens/ens-header-light@2x.png</file>
     <file>keycard/authenticate.png</file>
@@ -46,7 +48,6 @@
     <file>keycard/wrong_card/not-keycard.png</file>
     <file>keycard/wrong_card/something-went-wrong.png</file>
     <file>keycard/wrong_card/wrong-profile.png</file>
-    <file>onboarding/avatar.png</file>
     <file>onboarding/carousel/chat.png</file>
     <file>onboarding/carousel/crypto.png</file>
     <file>onboarding/carousel/keycard.png</file>
@@ -711,7 +712,5 @@
     <file>wallet/handwrite.png</file>
     <file>wallet/rocket.png</file>
     <file>wallet/wallet-green.png</file>
-    <file>wallet/onchain-friends-empty-dark.png</file>
-    <file>wallet/onchain-friends-empty-light.png</file>
   </qresource>
 </RCC>

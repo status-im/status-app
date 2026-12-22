@@ -113,7 +113,7 @@ QtObject {
     }
 
     readonly property var currentActivityFiltersStore: {
-        if (!root.overview || !root.overview.mixedcaseAddress)
+        if (!root.overview)
             return null
         const address = root.overview.mixedcaseAddress
         if (address in d.activityFiltersStoreDictionary) {

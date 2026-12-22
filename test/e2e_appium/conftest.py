@@ -15,6 +15,7 @@ from core import collection_order, peer_containers
 from core.stash_keys import MULTI_DEVICE_MANAGERS_KEY, PEER_REFUSED_KEY
 from core.capacity_reserver import set_shared_pending_counter
 from core.shared_counter import FileBasedCounter, create_shared_counter
+from support.platform import target_platform
 
 
 # Expose fixture modules without star imports
@@ -294,17 +295,28 @@ def pytest_runtest_setup(item):
     )
 
 
+def pytest_itemcollected(item):
+    device_count_marker = item.get_closest_marker("device_count")
+    if device_count_marker:
+        count = None
+        if device_count_marker.args:
+            count = device_count_marker.args[0]
+        elif "count" in device_count_marker.kwargs:
+            count = device_count_marker.kwargs["count"]
+        elif "value" in device_count_marker.kwargs:
+            count = device_count_marker.kwargs["value"]
+        if count == 1:
+            item.add_marker(pytest.mark.single_device)
+
+
 # trylast so -m deselection has already run.
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config, items):
-    """Add the single_device marker to tests with device_count(1), and turn
-    ``xfail_ios`` into ``xfail`` when the run targets iOS."""
     # Before anything else: loadscope hands modules out in collection order, so
     # the longest must be first or a worker starts it once the others are idle.
     # Deselection below only removes items, which keeps this order intact.
     items[:] = collection_order.heaviest_first(items)
 
-    from support.platform import target_platform
     on_ios = target_platform(config.getoption("--env")) == "ios"
 
     for item in items:
@@ -312,18 +324,6 @@ def pytest_collection_modifyitems(config, items):
         if xfail_ios and on_ios:
             reason = xfail_ios.args[0] if xfail_ios.args else xfail_ios.kwargs.get("reason", "")
             item.add_marker(pytest.mark.xfail(reason=reason, strict=False))
-
-        device_count_marker = item.get_closest_marker("device_count")
-        if device_count_marker:
-            count = None
-            if device_count_marker.args:
-                count = device_count_marker.args[0]
-            elif "count" in device_count_marker.kwargs:
-                count = device_count_marker.kwargs["count"]
-            elif "value" in device_count_marker.kwargs:
-                count = device_count_marker.kwargs["value"]
-            if count == 1:
-                item.add_marker(pytest.mark.single_device)
 
     unrunnable = peer_containers.unrunnable_peer_items(
         items, bool(config.option.collectonly)
@@ -351,16 +351,26 @@ def pytest_runtest_teardown(item, nextitem):
 
     # Determine test success from the test result
     success = True
+    is_xfail = False
+    is_skip = False
     duration_ms = 0
 
-    if hasattr(item, "rep_call"):
-        success = item.rep_call.passed
+    # The setup report decides when setup did not pass, since no call ran in
+    # this execution (a rerun keeps the previous execution's call report).
+    # Otherwise the call report decides. An xfail reports as skipped with
+    # wasxfail, a plain skip as skipped without it.
+    rep_setup = getattr(item, "rep_setup", None)
+    rep = rep_setup if rep_setup is not None and not rep_setup.passed else getattr(item, "rep_call", None)
+    if rep is not None:
+        success = rep.passed
+        is_xfail = rep.skipped and getattr(rep, "wasxfail", None) is not None
+        is_skip = rep.skipped and not is_xfail
 
     if hasattr(item, "_test_start_time"):
         duration = datetime.now() - item._test_start_time
         duration_ms = int(duration.total_seconds() * 1000)
 
-    log_test_end(test_name, success, duration_ms)
+    log_test_end(test_name, success, duration_ms, xfail=is_xfail, skipped=is_skip)
     _apply_test_cooldown(item)
 
 

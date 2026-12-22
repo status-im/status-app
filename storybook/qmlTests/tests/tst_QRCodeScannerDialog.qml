@@ -17,6 +17,7 @@ Item {
     readonly property string sampleLink: "https://example.com/docs"
     readonly property string sampleStatusLink: "https://status.app/c/abc"
     readonly property string sampleWalletConnectUri: "wc:abcdef@2?relay-protocol=irn&symKey=aabb"
+    readonly property string pairingCode: "cs3:valid-pairing-code"
 
     Component {
         id: componentUnderTest
@@ -160,9 +161,9 @@ Item {
             tryCompare(controlUnderTest, "opened", false)
         }
 
-        function imageUrl(name) {
+        function imageUrl(name, text = root.address) {
             const path = fake.tempPath("qrdialog-image-" + name)
-            verify(fake.writeQrImage(path, root.address))
+            verify(fake.writeQrImage(path, text))
             return fake.fileUrl(path)
         }
 
@@ -288,6 +289,36 @@ Item {
             tryCompare(statusScanner, "state", StatusQrCodeScanner.State.Error, 5000)
             compare(tagSpy.count, 0)
             compare(controlUnderTest.opened, true)
+        }
+
+        function test_pairingCodeFromCameraOrImage_data() {
+            return [{ tag: "camera", image: false }, { tag: "image", image: true }]
+        }
+
+        function test_pairingCodeFromCameraOrImage(data) {
+            controlUnderTest.validatePairingCode = code => code === root.pairingCode
+            if (data.image) {
+                const qrScanner = openScanner()
+                qrScanner.scanImageFile(imageUrl("pairing.png", root.pairingCode))
+            } else {
+                scanQr(root.pairingCode)
+            }
+            expectTagFound(QRCodeScannerDialog.TagType.PairingCode, root.pairingCode)
+        }
+
+        function test_invalidPairingCodeIsRejected() {
+            controlUnderTest.validatePairingCode = code => code === root.pairingCode
+            scanQr("cs3:invalid")
+            const statusScanner = findChild(controlUnderTest, "statusQrCodeScanner")
+            tryCompare(statusScanner, "state", StatusQrCodeScanner.State.Error, 5000)
+            compare(tagSpy.count, 0)
+            verify(controlUnderTest.opened)
+        }
+
+        function test_existingTypesTakePriorityOverPairingValidator() {
+            controlUnderTest.validatePairingCode = code => true
+            scanQr(root.sampleLink)
+            expectTagFound(QRCodeScannerDialog.TagType.Link, root.sampleLink)
         }
     }
 }

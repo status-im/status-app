@@ -146,7 +146,11 @@ QtObject:
           if qrcodegen_getModule(qr0[0].addr, x.cint, y.cint):
             parts.add(&"M{x + border},{y + border}h1v1h-1z")
       let partsStr = parts.join(" ")
-      result = &"<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\"><svg xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\" viewBox=\"0 0 {size + border * 2} {size + border * 2}\" stroke=\"none\"><rect width=\"100%\" height=\"100%\" fill=\"#FFFFFF\"/><path d=\"{partsStr}\" fill=\"#000000\"/></svg>"
+      let viewBoxSize = size + border * 2
+      # Multiple of 4 so common fractional DPRs (1.25x, 1.5x, 1.75x) land on integer pixel boundaries
+      const ModulePixelSize = 12
+      let pixelSize = viewBoxSize * ModulePixelSize
+      result = &"<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE svg PUBLIC \"-//W3C//DTD SVG 1.1//EN\" \"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd\"><svg xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\" width=\"{pixelSize}\" height=\"{pixelSize}\" viewBox=\"0 0 {viewBoxSize} {viewBoxSize}\" stroke=\"none\"><rect width=\"100%\" height=\"100%\" fill=\"#FFFFFF\"/><path d=\"{partsStr}\" fill=\"#000000\"/></svg>"
 
   proc qrCode*(self: Utils, text:string): string {.slot.} =
     result = "data:image/svg+xml;utf8," & self.generateQRCodeSVG(text, 2)

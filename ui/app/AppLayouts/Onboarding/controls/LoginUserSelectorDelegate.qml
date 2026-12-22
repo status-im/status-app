@@ -19,6 +19,7 @@ ItemDelegate {
     property string label
     property int colorId
     property string image
+    property bool usesDefaultName
     property bool keycardCreatedAccount
     property bool keycardLocked
     property bool keycardEnabled
@@ -58,10 +59,9 @@ ItemDelegate {
         Component {
             id: userImage
             StatusUserImage {
+                objectName: "loginUserAvatar"
                 name:  root.label
-                // TODO we should be checking if the user set a custom name
-                // but it requires changing the DB which is probably not worth it
-                usesDefaultName: !root.image
+                usesDefaultName: root.usesDefaultName
                 image: root.image
                 userColor: Utils.colorForColorId(Theme.palette, root.colorId)
                 imageHeight: Constants.onboarding.userImageHeight

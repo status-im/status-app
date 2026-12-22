@@ -347,6 +347,71 @@ class BackendPeer:
             f"a reaction on {message_id}", lambda: self.reactions_on(contact_key, message_id), timeout,
         )
 
+    def thread_messages(self, contact_key: str, thread_id: str, limit: int = 30) -> list[dict]:
+        """Messages in a thread of the 1:1 with ``contact_key``, newest first."""
+        payload = self._sync.wakuext_service.chat_messages_in_thread(
+            self.dm_chat_id(contact_key), thread_id, limit=limit,
+        ) or {}
+        return payload.get("messages") or []
+
+    def threads_with(self, contact_key: str) -> list[dict]:
+        payload = self._sync.wakuext_service.chat_threads(self.dm_chat_id(contact_key)) or {}
+        return payload.get("threads") or []
+
+    async def await_thread_message(
+        self, contact_key: str, thread_id: str, text: str, timeout: int = 120,
+    ) -> dict:
+        return await self._await(
+            f"{text!r} in thread {thread_id[:12]}… on the peer",
+            lambda: next(
+                (m for m in self.thread_messages(contact_key, thread_id) if m.get("text") == text),
+                None,
+            ),
+            timeout,
+        )
+
+    async def await_thread(self, contact_key: str, thread_id: str, timeout: int = 120) -> dict:
+        """The thread ``thread_id`` (its parent message's id) in the 1:1 with
+        ``contact_key``, once the peer learns of it."""
+        return await self._await(
+            f"thread {thread_id[:12]}… with {contact_key[:12]}…",
+            lambda: next(
+                (t for t in self.threads_with(contact_key) if t.get("threadId") == thread_id),
+                None,
+            ),
+            timeout,
+        )
+
+    async def await_thread_created_by(self, contact_key: str, thread_id: str, timeout: int = 120) -> dict:
+        """The thread ``thread_id`` once the peer has recorded ``contact_key``
+        as its creator, i.e. has applied that contact's creation metadata."""
+        return await self._await(
+            f"thread {thread_id[:12]}… created by {contact_key[:12]}…",
+            lambda: next(
+                (
+                    t for t in self.threads_with(contact_key)
+                    if t.get("threadId") == thread_id and t.get("creatorId") == contact_key
+                ),
+                None,
+            ),
+            timeout,
+        )
+
+    def send_thread_reply(self, contact_key: str, thread_id: str, text: str) -> str:
+        result = self._sync.wakuext_service.send_chat_message(
+            self.dm_chat_id(contact_key), text, thread_id=thread_id,
+        )
+        return self._sent_message_id(result, text=text, threadId=thread_id)
+
+    def start_thread(self, contact_key: str, parent_id: str):
+        return self._sync.wakuext_service.create_thread(self.dm_chat_id(contact_key), parent_id)
+
+    def delete_thread(self, contact_key: str, thread_id: str):
+        return self._sync.wakuext_service.delete_thread(self.dm_chat_id(contact_key), thread_id)
+
+    def thread_link(self, contact_key: str, thread_id: str) -> str:
+        return self._sync.sharedurls_service.share_thread_url(self.dm_chat_id(contact_key), thread_id)
+
     def send_reply(self, contact_key: str, text: str, response_to: str) -> str:
         result = self._sync.wakuext_service.send_chat_message(
             self.dm_chat_id(contact_key), text, responseTo=response_to,

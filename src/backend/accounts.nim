@@ -190,9 +190,13 @@ proc generateAlias*(publicKey: string): RpcResponse[JsonNode] =
     raise newException(RpcException, e.msg)
 
 proc isAlias*(value: string): bool =
-  let response = status_go.isAlias(value)
-  let r = Json.decode(response, JsonNode)
-  return r["result"].getBool()
+  try:
+    let response = status_go.isAlias(value)
+    let r = Json.decode(response, JsonNode)
+    return r{"result"}.getBool()
+  except CatchableError as e:
+    error "failed to check for a generated name", methodName = "isAlias", exception=e.msg
+    return false
 
 proc makeSeedPhraseKeypairFullyOperable*(mnemonic, password: string):
   RpcResponse[JsonNode] =
@@ -295,6 +299,7 @@ proc openedAccounts*(path: string): RpcResponse[JsonNode] =
       "metricsEnabled": status_const.METRICS_ENABLED,
       "metricsAddress": status_const.METRICS_ADDRESS,
       "wakuFleetsConfigFilePath": status_const.WAKU_FLEETS_CONFIG,
+      "messagingBackend": status_const.MESSAGING_BACKEND,
     }
     # Do not remove the sleep 700
     # This sleep prevents a crash on intel MacOS

@@ -1,0 +1,99 @@
+name: CI ios
+
+# CI is split into one workflow per platform: GitHub re-runs a job only once
+# its whole workflow run has finished.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  # Runs on master save the caches that pull requests restore.
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/ci-changes.yml
+
+  ios:
+    name: ios
+    needs: changes
+    # Skipped for a pull request that changes only documentation; a failed filter does not skip it.
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.code != 'false' }}
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: 3.5
+      IPHONE_SDK: iphoneos
+      BUILD_VARIANT: pr
+      # Builds without a signature.
+      QMAKE_EXTRA_CONFIG: fastlane
+      # Goes into the build number.
+      CHANGE_ID: ${{ github.event.pull_request.number }}
+      FLAG_BUY_ENABLED: 1
+      CCACHE_KEY_FILES: >-
+        mobile/wrapperApp/Status.pro mobile/scripts/buildApp.sh
+        mobile/scripts/commonCmakeConfig.sh .github/actions/macos-toolchain/action.yml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # scripts/version.sh, run by every make call, needs the tags and the history.
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/ci-prepare
+        with:
+          mobile: true
+      - uses: ./.github/actions/macos-toolchain
+        with:
+          # The tools of the macOS Qt that the build runs.
+          qt-modules: qt5compat qtshadertools qtscxml
+          qt-ios-modules: >-
+            qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtconnectivity
+            qtpositioning qtshadertools qtimageformats qtscxml qthttpserver
+      - uses: ./.github/actions/ci-cache-restore
+        with:
+          caches: go ccache openssl
+      - name: Dependencies
+        run: |
+          xcrun --sdk "$IPHONE_SDK" --show-sdk-version
+          xcbeautify --version
+          make update
+      - name: App
+        env:
+          STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
+        run: |
+          ccache --zero-stats
+          make mobile-build
+          ccache --show-stats
+      - uses: ./.github/actions/ci-cache-save
+        if: ${{ !cancelled() }}
+      # The layout of an .ipa; it installs only after it is signed.
+      - name: Package
+        run: |
+          app=mobile/bin/ios/qt6/StatusPR.app
+          mkdir -p pkg/Payload
+          cp -R "$app" pkg/Payload/
+          (cd pkg && zip -qry StatusPR-unsigned.ipa Payload)
+          ls -l pkg/StatusPR-unsigned.ipa
+      - uses: ./.github/actions/build-artifact
+        with:
+          platform: ios-arm64-unsigned
+          file: pkg/StatusPR-unsigned.ipa
+          suffix: .ipa

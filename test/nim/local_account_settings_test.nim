@@ -84,6 +84,48 @@ suite "LocalAccountSettings binding":
     check s.isFreshProfile()
     check not s.getExpandUsersList()
 
+  test "the terms banner stays dismissed for that profile only":
+    let s = newLocalAccountSettings(dir)
+    s.bindAccount(aliceUid)
+    check not s.getTermsBannerDismissed()
+    s.setTermsBannerDismissed(true)
+    s.flush()
+
+    s.bindAccount(bobUid)
+    check not s.getTermsBannerDismissed()
+
+    let reopened = newLocalAccountSettings(dir)
+    reopened.bindAccount(aliceUid)
+    check reopened.getTermsBannerDismissed()
+
+  test "the chat landing page is remembered for that profile only":
+    let s = newLocalAccountSettings(dir)
+    s.bindAccount(aliceUid)
+    check s.getChatLandingPage()
+    s.setChatLandingPage(false)
+    s.flush()
+
+    s.bindAccount(bobUid)
+    check s.getChatLandingPage()
+
+    let reopened = newLocalAccountSettings(dir)
+    reopened.bindAccount(aliceUid)
+    check not reopened.getChatLandingPage()
+
+  test "the chat landing page falls back to the legacy cache":
+    writeIni(dir / aliceUid, [("chatListEmpty", newQVariant(false))])
+    writeIni(dir / bobUid, [("chatListEmpty", newQVariant(true))])
+    let s = newLocalAccountSettings(dir)
+    s.bindAccount(aliceUid)
+    check not s.getChatLandingPage()
+    s.setChatLandingPage(true)
+    s.flush()
+    s.bindAccount(bobUid)
+    check s.getChatLandingPage()
+    let reopened = newLocalAccountSettings(dir)
+    reopened.bindAccount(aliceUid)
+    check reopened.getChatLandingPage()
+
   test "binding another profile serves that profile's values":
     let s = newLocalAccountSettings(dir)
     s.bindAccount(aliceUid)
@@ -388,3 +430,27 @@ suite "LocalAccountSettings public-key file merge":
     let s = newLocalAccountSettings(dir)
     s.mergeLegacyPublicKeyFile(alicePubKey)
     check fileExists(dir / alicePubKey)
+
+suite "LocalAppSettings main app profile":
+  var dir: string
+
+  setup:
+    dir = createTempDir("local_app_settings_main_", "")
+
+  teardown:
+    removeDir(dir)
+
+  test "only reaching the main app moves the marker, selecting a profile does not":
+    let s = newLocalAppSettings("app.ini", dir)
+    check s.getMainAppProfileKeyUid() == ""
+    s.setMainAppProfileKeyUid(aliceUid)
+    s.setSelectedProfileKeyUid(bobUid)
+    check s.getMainAppProfileKeyUid() == aliceUid
+
+  test "credentials still to delete survive a restart":
+    block:
+      let s = newLocalAppSettings("app.ini", dir)
+      check s.getZeroOnboardedCredentialsToRemove().len == 0
+      s.setZeroOnboardedCredentialsToRemove(@[aliceUid, bobUid])
+    check fileExists(dir / "app.ini")
+    check newLocalAppSettings("app.ini", dir).getZeroOnboardedCredentialsToRemove() == @[aliceUid, bobUid]

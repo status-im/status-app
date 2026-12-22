@@ -101,8 +101,16 @@ ${PYTHON_CMD} -m  pip install --upgrade pip
 ${PYTHON_CMD} -m  pip install -r requirements.txt
 
 echo -e "${GRN}Collecting Windows system info${RST}"
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/collect_machine_info.ps1 -OutputPath machine_info.json \
-  || echo -e "${YLW}Warning: failed to collect system info — continuing without it${RST}"
+machine_info_path=
+if [[ -n "${MACHINE_INFO:-}" ]]; then
+  machine_info_path=$(cygpath -u "${MACHINE_INFO}")
+fi
+if [[ -n "${machine_info_path}" && -s "${machine_info_path}" ]]; then
+  cp "${machine_info_path}" machine_info.json
+else
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/collect_machine_info.ps1 -OutputPath machine_info.json \
+    || echo -e "${YLW}Warning: failed to collect system info — continuing without it${RST}"
+fi
 
 machine_info_args=()
 [[ -s machine_info.json ]] && machine_info_args=(--machine-info machine_info.json)
@@ -140,6 +148,10 @@ ${PYTHON_CMD} scripts/benchmark.py --config ./scripts/tests_config.toml graphs \
 echo -e "${GRN}Committing changes${RST}"
 rm -f machine_info.json
 git add .
+export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Anastasiya}"
+export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-82375995+anastasiyaig@users.noreply.github.com}"
+export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-${GIT_AUTHOR_NAME}}"
+export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-${GIT_AUTHOR_EMAIL}}"
 git commit -m "Add ${channel} benchmark results for ${build_label}"
 
 echo -e "${GRN}Pushing changes${RST}"

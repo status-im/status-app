@@ -22,3 +22,13 @@ browserNewTabButton = {
     "type": "BrowserHeaderButton",
     "visible": True,
 }
+browserCrashedPage = {
+    "container": browserLayout,
+    "type": "CrashedWebPage",
+    "visible": True,
+}
+browserOpenFailedText = {
+    "container": browserLayout,
+    "objectName": "openFailedText",
+    "visible": True,
+}

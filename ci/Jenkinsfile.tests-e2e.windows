@@ -2,7 +2,7 @@
 
 library 'status-jenkins-lib@v1.10.4'
 
-QT_VERSION = "6.11.0"
+QT_VERSION = "6.12.1"
 
 pipeline {
 
@@ -82,10 +82,6 @@ pipeline {
     /* Built by the Plugin stage; the driver loads it into the app */
     INSPECTOR_PLUGINS = "${WORKSPACE_TMP}\\qmlinspector\\plugins"
     QT_PREFIX = "C:\\Qt\\${QT_VERSION}\\msvc2022_64"
-
-    /* To stop e2e tests using port 8545 */
-    STATUS_RUNTIME_HTTP_API = 'False'
-    STATUS_RUNTIME_WS_API = 'False'
 
     /* Avoid race conditions with other builds using virtualenv. */
     VIRTUAL_ENV = "${WORKSPACE_TMP}\\venv"

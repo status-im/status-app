@@ -167,6 +167,7 @@ SplitView {
                     currentSuggestedMaxPriorityFee: "5.1"
                     currentGasAmount: "31500"
                     minGasAmount: "26250"
+                    routeError: ctrlRouteError.checked ? "Not enough ETH to pay gas fees" : ""
                     currentNonce: 21
 
                     normalPrice: "1.45 EUR"
@@ -336,6 +337,10 @@ SplitView {
             Switch {
                 id: ctrlLoading
                 text: "Fees loading"
+            }
+            Switch {
+                id: ctrlRouteError
+                text: "Route error"
             }
 
             Label {

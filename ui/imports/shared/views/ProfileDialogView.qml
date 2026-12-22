@@ -43,6 +43,7 @@ Pane {
     required property SharedStores.NetworksStore networksStore
     
     property alias sendToAccountEnabled: showcaseView.sendToAccountEnabled
+    property bool addressRevealNeedsPassword: false
 
     property var showcaseCommunitiesModel
     property var showcaseAccountsModel
@@ -431,10 +432,7 @@ Pane {
                     Layout.preferredWidth: 16
                     Layout.preferredHeight: 16
                     textToCopy: root.utilsStore.getCompressedPk(root.publicKey)
-                    StatusToolTip {
-                        text: qsTr("Copy Chat Key")
-                        visible: parent.hovered
-                    }
+                    tooltipText: qsTr("Copy Chat Key")
                 }
             }
             StatusScrollView {
@@ -514,6 +512,7 @@ Pane {
                     currentTabIndex: showcaseTabBar.currentIndex
                     mainDisplayName: d.mainDisplayName
                     readOnly: root.readOnly
+                    addressRevealNeedsPassword: root.isCurrentUser && root.addressRevealNeedsPassword
                     
                     communitiesModel: root.showcaseCommunitiesModel
                     accountsModel: root.showcaseAccountsModel
@@ -529,12 +528,5 @@ Pane {
                 }
             }
         }
-    }
-
-    // clip to the background's corners: computed by the shader on the
-    // view's layer, with no second layer for a mask
-    layer.enabled: !root.readOnly // profile preview has its own layer.effect
-    layer.effect: StatusRoundedCornersEffect {
-        radius: background.radius
     }
 }

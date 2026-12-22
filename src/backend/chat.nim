@@ -36,6 +36,12 @@ proc getActiveChats*(): RpcResponse[JsonNode] =
   let payload = %* []
   result = callPrivateRPC("activeChats".prefix, payload)
 
+proc collapsedChatThreads*(): RpcResponse[JsonNode] =
+  callPrivateRPC("collapsedChatThreads".prefix)
+
+proc toggleCollapsedChatThreads*(chatId: string, collapsed: bool): RpcResponse[JsonNode] =
+  callPrivateRPC("toggleCollapsedChatThreads".prefix, %* [{"chatId": chatId, "collapsed": collapsed}])
+
 proc sectionUnreadCounts*(includeThreads: bool): RpcResponse[JsonNode] =
   callPrivateRPC("sectionUnreadCounts".prefix, %* [{"includeThreads": includeThreads}])
 
@@ -86,6 +92,33 @@ proc sendChatMessage*(
     }
   ])
 
+proc startThreadFromNewMessagePayload*(
+    chatId: string,
+    msg: string,
+    contentType: int,
+    preferredUsername: string,
+    standardLinkPreviews: JsonNode,
+    statusLinkPreviews: JsonNode,
+    paymentRequests: JsonNode,
+    threadName: string,
+    imagePaths: seq[string] = @[],
+    ): JsonNode =
+  let request = %* {
+    "message": {
+      "chatId": chatId,
+      "text": msg,
+      "contentType": contentType,
+      "ensName": preferredUsername,
+      "linkPreviews": standardLinkPreviews,
+      "statusLinkPreviews": statusLinkPreviews,
+      "paymentRequests": paymentRequests,
+    },
+    "threadName": threadName,
+  }
+  if imagePaths.len > 0:
+    request["imagePaths"] = %imagePaths
+  %*[request]
+
 proc startThreadFromNewMessage*(
     chatId: string,
     msg: string,
@@ -93,21 +126,13 @@ proc startThreadFromNewMessage*(
     preferredUsername: string,
     standardLinkPreviews: JsonNode,
     statusLinkPreviews: JsonNode,
+    paymentRequests: JsonNode,
     threadName: string,
+    imagePaths: seq[string] = @[],
     ): RpcResponse[JsonNode] =
-  result = callPrivateRPC("startThreadFromNewMessage".prefix, %* [
-    {
-      "message": {
-        "chatId": chatId,
-        "text": msg,
-        "contentType": contentType,
-        "ensName": preferredUsername,
-        "linkPreviews": standardLinkPreviews,
-        "statusLinkPreviews": statusLinkPreviews,
-      },
-      "threadName": threadName,
-    }
-  ])
+  result = callPrivateRPC("startThreadFromNewMessage".prefix,
+    startThreadFromNewMessagePayload(chatId, msg, contentType, preferredUsername,
+      standardLinkPreviews, statusLinkPreviews, paymentRequests, threadName, imagePaths))
 
 proc sendImages*(chatId: string,
                  images: var seq[string],

@@ -26,12 +26,12 @@ QObject {
     required property string searchPhrase
 
     // for Settings
-    required property int syncingBadgeCount
     required property int messagingBadgeCount
     required property bool showBackUpSeed
     required property int backUpSeedBadgeCount
     required property bool keycardEnabled
     required property bool showPassword
+    required property bool showSignOut
 
     // internal settings
     required property string profileId
@@ -221,12 +221,12 @@ QObject {
             sourceModel: SettingsEntriesModel {
                 showWalletEntries: true
                 showBrowserEntries: root.browserEnabled
-                syncingBadgeCount: root.syncingBadgeCount
                 messagingBadgeCount: root.messagingBadgeCount
                 showBackUpSeed: root.showBackUpSeed
                 backUpSeedBadgeCount: root.backUpSeedBadgeCount
                 isKeycardEnabled: root.keycardEnabled
                 showPassword: root.showPassword
+                showSignOut: root.showSignOut
                 showSubSubSections: true
             }
             mapping: [

@@ -105,9 +105,8 @@ StatusMenu {
             case Constants.chatType.profile:
                 return false
             case Constants.chatType.oneToOne:
-                return true
             case Constants.chatType.privateGroupChat:
-                return root.amIChatAdmin
+                return true
             case Constants.chatType.communityChat:
                 return root.amIChatAdmin || root.pinMessageAllowedForMembers
             default:
@@ -158,11 +157,7 @@ StatusMenu {
         onTriggered: d.closeOnPressOutside = true
     }
 
-    HoverHandler {
-        id: hoverHandler
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onHoveredChanged: root.hoverChanged(hovered)
-    }
+    onPointerHoveredChanged: root.hoverChanged(root.pointerHovered)
 
     Item {
         objectName: "messageContextMenu_singleRowActions"
@@ -204,11 +199,6 @@ StatusMenu {
                 onOpenEmojiPopup: (parent, mouse) => {
                     root.openEmojiPopup(parent, mouse)
                     root.close()
-                }
-
-                HoverHandler {
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onHoveredChanged: root.hoverChanged(hovered)
                 }
             }
 
@@ -356,8 +346,8 @@ StatusMenu {
     MsgCtxAction {
         id: copyMessageLinkAction
         objectName: "messageContextMenu_copyLink"
-        text: qsTr("Copy link to message")
-        icon.name: "copy"
+        text: qsTr("Copy message link")
+        icon.name: "link-2"
         enabled: root.expanded && root.messageLinkSharingEnabled
         onTriggered: root.copyMessageLink()
     }
@@ -398,6 +388,5 @@ StatusMenu {
         icon.width: d.iconSize
         icon.height: d.iconSize
         icon.color: Theme.palette.primaryColor1
-        onHoveredChanged: root.hoverChanged(hovered)
     }
 }

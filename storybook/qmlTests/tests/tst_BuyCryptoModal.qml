@@ -16,6 +16,7 @@ import AppLayouts.Wallet.stores
 
 import Models
 import Mocks
+import mainui
 
 Item {
     id: root
@@ -130,6 +131,18 @@ Item {
         }
     }
 
+    // Serves Global.passwordRequiredFor, as in the app
+    ZeroOnboardingGate {
+        id: gate
+        zeroOnboarded: false
+    }
+
+    SignalSpy {
+        id: passwordRequiredSpy
+        target: gate
+        signalName: "passwordRequired"
+    }
+
     SignalSpy {
         id: notificationSpy
         target: Global
@@ -143,6 +156,8 @@ Item {
         property BuyCryptoModal controlUnderTest: null
 
         function init() {
+            gate.zeroOnboarded = false
+            passwordRequiredSpy.clear()
             notificationSpy.clear()
             controlUnderTest = createTemporaryObject(componentUnderTest, root)
         }
@@ -486,5 +501,37 @@ Item {
         //         }
         //     }
         // }
+
+        // A profile without a password is asked when a provider link is requested, not before
+        function test_providerLinkAsksForPasswordFirst_data() {
+            return [ { tag: "set", setPassword: true }, { tag: "cancelled", setPassword: false } ]
+        }
+        function test_providerLinkAsksForPasswordFirst(data) {
+            gate.zeroOnboarded = true
+            launchPopup()
+            tryCompare(controlUnderTest, "isBuyProvidersModelLoading", false)
+            const providersList = findChild(controlUnderTest, "providersList")
+            let index = -1
+            for (let i = 0; i < controlUnderTest.buyProvidersModel.count; i++)
+                if (!controlUnderTest.buyProvidersModel.get(i).urlsNeedParameters) { index = i; break }
+            verify(index >= 0)
+            const delegate = providersList.itemAtIndex(index)
+            waitForRendering(delegate)
+            mouseClick(delegate)
+
+            compare(passwordRequiredSpy.count, 1)
+            compare(delegate.isUrlLoading, false)
+            verify(controlUnderTest.opened)
+            if (!data.setPassword) {
+                wait(600)
+                compare(notificationSpy.count, 0)
+                verify(controlUnderTest.opened)
+                return
+            }
+            passwordRequiredSpy.signalArguments[0][1]("ValidPass1!")
+            tryCompare(notificationSpy, "count", 1)
+            const modelData = controlUnderTest.buyProvidersModel.get(index)
+            compare(notificationSpy.signalArguments[0][0], "https://" + modelData.hostname + "/checkout")
+        }
     }
 }

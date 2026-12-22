@@ -24,6 +24,15 @@ Item {
         height: 30
     }
 
+    // Away from the window edges, so the popup isn't clamped
+    Rectangle {
+        id: centredAnchor
+        x: 150
+        y: 200
+        width: 80
+        height: 30
+    }
+
     // A control (StatusButton) that declares a tooltip through StatusBaseButton:
     // creating the button must NOT build the tooltip's visual subtree.
     Component {
@@ -37,6 +46,15 @@ Item {
     TestCase {
         name: "StatusToolTip"
         when: windowShown
+
+        // Close above the target under every style (Material alone would leave 24 px)
+        function test_positionedJustAboveTarget() {
+            const tip = createTemporaryObject(toolTipComponent, root, { parent: centredAnchor, delay: 0 })
+            tip.open()
+            tryCompare(tip, "opened", true)
+            compare(tip.x, (centredAnchor.width - tip.implicitWidth) / 2)
+            compare(tip.y, -tip.implicitHeight - 3)
+        }
 
         // --- Cycle 1: laziness seam ---
         // A freshly created tooltip that has never been shown must not materialize

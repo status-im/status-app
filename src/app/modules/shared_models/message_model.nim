@@ -78,6 +78,7 @@ type
     PaymentRequestModel
     CompressedKey
     HasThread
+    StartsThread
     ThreadId
     ThreadOriginalMessageId
     ThreadTitle
@@ -209,6 +210,7 @@ QtObject:
       ModelRole.PaymentRequestModel.int: "paymentRequestModel",
       ModelRole.CompressedKey.int: "compressedKey",
       ModelRole.HasThread.int: "hasThread",
+      ModelRole.StartsThread.int: "startsThread",
       ModelRole.ThreadId.int: "threadId",
       ModelRole.ThreadOriginalMessageId.int: "threadOriginalMessageId",
       ModelRole.ThreadTitle.int: "threadTitle",
@@ -457,6 +459,8 @@ QtObject:
       result = newQVariant(item.compressedKey)
     of ModelRole.HasThread:
       result = newQVariant(item.hasThread)
+    of ModelRole.StartsThread:
+      result = newQVariant(item.startsThread)
     of ModelRole.ThreadId:
       result = newQVariant(item.threadSummary.threadId)
     of ModelRole.ThreadOriginalMessageId:
@@ -633,6 +637,18 @@ QtObject:
     self.insertItemsBasedOnClock(@[item])
 
   # Replied message was deleted
+  proc replaceAlbumRepresentative*(self: Model, index: int, item: Item) =
+    let oldId = self.items[index].id
+    let parent = newQModelIndex()
+    defer: parent.delete()
+    self.beginRemoveRows(parent, index, index)
+    self.items.delete(index)
+    self.endRemoveRows()
+    self.updateAdjacentMessageRolesAtIndex(index - 1)
+    self.updateAdjacentMessageRolesAtIndex(index)
+    self.insertItemBasedOnClock(item)
+    self.notifyRepliesTo([oldId, item.id].toHashSet)
+
   proc updateMessagesWhenQuotedMessageDeleted(self: Model, messageId: string) =
     for ind in 0 ..< self.items.len:
       if(self.items[ind].responseToMessageWithId == messageId):
@@ -787,8 +803,12 @@ QtObject:
 
   proc setThreadSummary*(self: Model, messageIndex: int, summary: ThreadSummary) =
     updateItemRolesAndNotify messageIndex:
+      # An album can be assembled before its thread root or metadata arrives.
+      # Use the root's ID for lookups and actions on that row.
+      if self.items[ind].setAlbumThreadRoot(summary.originalMessageId):
+        roles.add(ModelRole.Id.int)
       let previous = self.items[ind].threadSummary
-      if previous == summary:
+      if previous == summary and roles.len == 0:
         return
 
       let previousParticipantsModel = self.items[ind].threadParticipantsModel
@@ -1084,24 +1104,26 @@ QtObject:
       if not self.items[i].seen and self.items[i].mentioned:
         return self.items[i].id
 
-  proc updateAlbumIfExists*(self: Model, albumId: string, messageImage: string, messageId: string): bool =
+  proc findIndexForAlbumId*(self: Model, albumId: string): int =
+    for index, item in self.items:
+      if item.albumId == albumId:
+        return index
+    return -1
+
+  proc updateAlbumIfExists*(self: Model, albumId: string, messageImage: string, messageId: string,
+      startsThread = false): bool =
     for ind in 0 ..< self.items.len:
       let item = self.items[ind]
       if item.albumId == albumId:
-        # Check if message already in album
-        for j in 0 ..< item.albumMessageIds.len:
-          if item.albumMessageIds[j] == messageId:
-            return true
-        var albumImages = item.albumMessageImages
-        var albumMessagesIds = item.albumMessageIds
-        albumMessagesIds.add(messageId)
-        albumImages.add(messageImage)
-        let targetAlbumMessageImages = albumImages
-        let targetAlbumMessageIds = albumMessagesIds
+        let isNewImage = messageId notin item.albumMessageIds
         updateRolesAndNotify:
-          updateRoleWithValue(albumMessageImages, targetAlbumMessageImages)
-          if self.items[ind].albumMessageIds != targetAlbumMessageIds:
-            self.items[ind].albumMessageIds = targetAlbumMessageIds
+          if isNewImage:
+            updateRoleWithValue(albumMessageImages, item.albumMessageImages & @[messageImage])
+            self.items[ind].albumMessageIds = item.albumMessageIds & @[messageId]
+          if startsThread:
+            updateRoleWithValue(startsThread, true)
+            if item.setAlbumThreadRoot(messageId):
+              roles.add(ModelRole.Id.int)
         self.notifyRepliesTo([item.id].toHashSet)
         return true
     return false
@@ -1189,3 +1211,4 @@ QtObject:
     )
     result.mentionedNames = message.mentionedNames
     result.messageImageFormat = message.imageFormat
+    result.startsThread = message.startsThread

@@ -19,18 +19,11 @@ Control {
     property alias searchActive: searchButton.checked
 
     signal infoButtonClicked
-    signal shareOwnProfileRequested
+    signal communityMenuRequested(Item button)
 
     padding: Theme.halfPadding
     rightPadding: Theme.padding
     topPadding: Theme.smallPadding
-
-    component HeaderButton: StatusFlatButton {
-        icon.color: hovered || checked ? Theme.palette.primaryColor1 : Theme.palette.directColor1
-        isRoundIcon: true
-        tooltip.orientation: StatusToolTip.Orientation.Bottom
-        tooltip.y: parent.height + Theme.padding
-    }
 
     contentItem: RowLayout {
         StatusChatInfoButton {
@@ -46,20 +39,20 @@ Control {
             onClicked: if(root.amISectionAdmin) root.infoButtonClicked()
         }
 
-        HeaderButton {
-            objectName: "shareProfileButton"
-            icon.name: "add-contact"
-            onClicked: root.shareOwnProfileRequested()
-            tooltip.text: qsTr("Invite contacts")
-        }
-
-        HeaderButton {
+        StatusToolBarButton {
             id: searchButton
             objectName: "searchButton"
             icon.name: "search"
             checkable: true
             checked: false
             tooltip.text: qsTr("Search")
+        }
+
+        StatusToolBarButton {
+            objectName: "communityMenuButton"
+            icon.name: "more-v"
+            tooltip.text: qsTr("Community menu")
+            onClicked: root.communityMenuRequested(this)
         }
     }
 }

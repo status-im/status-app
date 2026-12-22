@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Controls
 
 import StatusQ.Core
@@ -12,7 +13,7 @@ Control {
     implicitWidth: 288
     implicitHeight: 34
 
-    horizontalPadding: Theme.halfPadding
+    horizontalPadding: Math.max(Theme.halfPadding, 8)
 
     property string text
     property bool opened: true
@@ -37,38 +38,53 @@ Control {
         radius: Theme.radius
     }
 
-    contentItem: Item {
+    contentItem: RowLayout {
         HoverHandler {
             id: hoverHandler
             cursorShape: root.cursorShape
         }
 
-        StatusBaseText {
-            width: Math.min(implicitWidth, parent.width)
-            anchors.verticalCenter: parent.verticalCenter
-            font.weight: root.hasUnreadMessages ? Font.Bold : Font.Medium
-            elide: Text.ElideRight
-            color: {
-                if (root.muted && !hoverHandler.hovered && !root.highlighted) {
-                    return Theme.palette.directColor5
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: Math.max(categoryName.implicitHeight, toggleButton.height)
+
+            StatusBaseText {
+                id: categoryName
+                objectName: "categoryItemName"
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, parent.width - toggleButton.width - toggleButton.labelSpacing)
+                font.weight: root.hasUnreadMessages ? Font.Bold : Font.Medium
+                elide: Text.ElideRight
+                color: {
+                    if (root.muted && !hoverHandler.hovered && !root.highlighted) {
+                        return Theme.palette.directColor5
+                    }
+                    if (root.hasUnreadMessages || root.highlighted || hoverHandler.hovered) {
+                        return Theme.palette.directColor1
+                    }
+                    return Theme.palette.directColor2
                 }
-                if (root.hasUnreadMessages || root.highlighted || hoverHandler.hovered) {
-                    return Theme.palette.directColor1
-                }
-                return Theme.palette.directColor2
+
+                text: root.text
             }
 
-            text: root.text
+            StatusChatListCollapseButton {
+                id: toggleButton
+                objectName: "categoryItemButtonToggle"
+                readonly property real labelSpacing: Theme.smallPadding / 2
+                x: Math.min(categoryName.contentWidth, categoryName.width) + labelSpacing
+                anchors.verticalCenter: parent.verticalCenter
+                opened: root.opened
+                icon.color: categoryName.color
+                onClicked: mouse => root.toggleButtonClicked(mouse)
+            }
         }
         Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
             spacing: 1
             StatusChatListCategoryItemButton {
                 id: addButton
                 objectName: "categoryItemButtonAdd"
                 icon.name: "add"
-                icon.width: 20
                 visible: (root.showAddButton && (hoverHandler.hovered || root.highlighted))
                 onClicked: mouse => root.addButtonClicked(mouse)
                 tooltip.text: qsTr("Add channel inside category")
@@ -77,19 +93,9 @@ Control {
                 id: menuButton
                 objectName: "categoryItemButtonMore"
                 icon.name: "more"
-                icon.width: 21
                 visible: (root.showMenuButton && (hoverHandler.hovered || root.highlighted))
                 onClicked: mouse => root.menuButtonClicked(mouse)
                 tooltip.text: qsTr("More")
-            }
-            StatusChatListCategoryItemButton {
-                id: toggleButton
-                objectName: "categoryItemButtonToggle"
-                icon.name: "chevron-down"
-                icon.width: 18
-                icon.rotation: root.opened ? 0 : 270
-                Behavior on icon.rotation { RotationAnimation {direction: RotationAnimation.Shortest; duration: ThemeUtils.AnimationDuration.Fast}}
-                onClicked: mouse => root.toggleButtonClicked(mouse)
             }
         }
     }

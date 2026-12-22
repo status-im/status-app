@@ -70,7 +70,6 @@ QtObject:
     ## Whether the login screen may attempt a silent login for `keyUid`: decided by the
     ## policy the current session started with and the persisted rules.
     let blockedBy = autoLoginBlockedBy(self.host.autoLoginPolicy,
-      singletonInstance.localAppSettings.getTestEnvironment(),
       singletonInstance.localAppSettings.isAutoLoginSuppressed(keyUid))
     if blockedBy.len > 0:
       info "auto-login disabled", reason = blockedBy

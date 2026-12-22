@@ -82,6 +82,9 @@ int main(int argc, char *argv[])
     }
 
     qputenv("QT_QUICK_CONTROLS_HOVER_ENABLED", QByteArrayLiteral("1"));
+    // Same as the desktop app (src/nim_status_client.nim)
+    if (!qEnvironmentVariableIsSet("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL"))
+        qputenv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", QByteArrayLiteral("0"));
     auto chromiumFlags = qgetenv("QTWEBENGINE_CHROMIUM_FLAGS");
     if(!chromiumFlags.contains("--disable-seccomp-filter-sandbox")) {
         chromiumFlags +=" --disable-seccomp-filter-sandbox";

@@ -4,16 +4,14 @@ import pyperclip
 import pytest
 from allure_commons._allure import step
 
-import configs
-import configs.testpath
 import driver
 from configs.timeouts import APP_LOAD_TIMEOUT_MSEC
 from constants import UserAccount, RandomUser
 from constants.syncing import SyncingSettings
 from gui.components.splash_screen import SplashScreen
 from gui.main_window import MainWindow
-from gui.screens.onboarding import OnboardingWelcomeToStatusView, SyncResultView, OnboardingProfileSyncedView
-from helpers.onboarding_helper import skip_biometrics_popup_if_visible
+from gui.screens.onboarding import SyncResultView, OnboardingProfileSyncedView
+from helpers.onboarding_helper import open_welcome_screen, skip_biometrics_popup_if_visible
 
 @pytest.mark.critical
 @pytest.mark.smoke
@@ -47,7 +45,7 @@ def test_sync_devices_during_onboarding_change_settings_unpair(multiple_instance
         with step(f'Open sync code form in second instance {aut_two.aut_id}'):
             aut_two.attach()
             main_window.prepare()
-            welcome_screen = OnboardingWelcomeToStatusView().wait_until_appears()
+            welcome_screen = open_welcome_screen()
             sync_view = welcome_screen.sync_existing_user()
 
         with step('Paste sync code on second instance and wait until device is synced'):
@@ -81,7 +79,7 @@ def test_sync_devices_during_onboarding_change_settings_unpair(multiple_instance
             assert user.name in sync_device_found.device_synced_notifications
             sync_device_found.done_button.click()
 
-        # TODO: https://github.com/status-im/status-desktop/issues/18680
+        # TODO: https://github.com/status-im/status-app/issues/18680
         with step('Change Allow contact requests toggle state to OFF'):
             messaging_settings = main_window.left_panel.open_settings().left_panel.open_messaging_settings()
             time.sleep(2)  # allowing messages settings page to fully appear

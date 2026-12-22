@@ -6,6 +6,9 @@ QtObject {
     property bool isProduction: false
     property bool navToMsgDetails: false
     property bool navToMsgList: false
+    property bool thirdpartyServicesEnabled: false
+
+    signal communityMembershipRequestsRequested(string communityId)
 
     function setNavToMsgDetailsFlag(navigate) {
         navToMsgDetails = navigate

@@ -35,7 +35,7 @@ class GroupChatLocators(BaseLocators):
     )
 
     # The free-text input where the user types contact names / ENS / chat keys.
-    # QML: InlineSelectorPanel.qml ~line 254 — TextInput { objectName: "chatRecipientInput" }
+    # QML: InlineSelectorPanel.qml ~line 251 — StatusTextField { objectName: "chatRecipientInput" }
     MEMBER_PICKER_INPUT = BaseLocators.resource_id_contains("chatRecipientInput")
 
     # The confirm button in the create-chat view's footer.

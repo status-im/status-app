@@ -114,7 +114,7 @@ public class NativeSwipeHandlerHelper {
                     lastEventTimeMs = event.getEventTime();
                     lastVx = 0.0f;
                     // Full-window dismiss mode must not forward to WebView, or taps never reach Qt.
-                    passthroughTarget = dismissTapMode ? null : findPassthroughTarget();
+                    passthroughTarget = dismissTapMode ? null : findPassthroughTarget(rawX, rawY);
 
                     if (velocityTracker != null) {
                         velocityTracker.recycle();
@@ -346,10 +346,20 @@ public class NativeSwipeHandlerHelper {
         touchOverlayView.setSystemGestureExclusionRects(Collections.singletonList(exclusion));
     }
 
-    private View findPassthroughTarget() {
+    private View findPassthroughTarget(float rawX, float rawY) {
         if (activity == null) return null;
         ViewGroup contentView = (ViewGroup) activity.getWindow().getDecorView().findViewById(android.R.id.content);
         if (contentView == null) return null;
+        // A native view over Qt, such as a web view, takes the touch when it is under the finger.
+        for (int i = contentView.getChildCount() - 1; i >= 0; i--) {
+            View child = contentView.getChildAt(i);
+            if (child == null || child == touchOverlayView || child.getVisibility() != View.VISIBLE)
+                continue;
+            if (findQtView(child) != null)
+                break;
+            if ((child.isClickable() || child.isFocusable()) && isUnder(child, rawX, rawY))
+                return child;
+        }
         View qtView = findQtView(contentView);
         if (qtView != null) return qtView;
         for (int i = contentView.getChildCount() - 1; i >= 0; i--) {
@@ -359,6 +369,13 @@ public class NativeSwipeHandlerHelper {
             }
         }
         return null;
+    }
+
+    private static boolean isUnder(View view, float rawX, float rawY) {
+        int[] loc = new int[2];
+        view.getLocationOnScreen(loc);
+        return rawX >= loc[0] && rawX < loc[0] + view.getWidth()
+                && rawY >= loc[1] && rawY < loc[1] + view.getHeight();
     }
 
     private View findQtView(View root) {

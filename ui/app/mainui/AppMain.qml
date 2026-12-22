@@ -45,10 +45,10 @@ import StatusQ.Popups.Dialog
 
 import AppLayouts.Chat.stores as ChatStores
 import AppLayouts.Communities.stores
+import AppLayouts.Browser
 import AppLayouts.Browser.stores as BrowserStores
 import AppLayouts.Profile.stores as ProfileStores
 import AppLayouts.Profile.helpers
-import AppLayouts.Wallet.popups as WalletPopups
 import AppLayouts.Wallet.popups.dapps as DAppsPopups
 import AppLayouts.Wallet.stores as WalletStores
 import AppLayouts.stores as AppStores
@@ -86,6 +86,8 @@ Item {
         d.lastRecordedSectionId = appMain.rootStore.activeSectionId
         // if a profile migration request emitted before AppMain existed, re-run the check now
         appMain.rootStore.checkProfileMigrationNeeded()
+        // deferred until everything created along with AppMain has completed
+        Qt.callLater(() => appMain.rootStore.notifyLinkHandlersReady())
         languageStore.setUserUID(d.myPublicKey)
     }
 
@@ -97,6 +99,7 @@ Item {
                                    appMain.privacyStore?.thirdpartyServicesEnabled ?? true : true
         onOpenUrl: (link) => Global.requestOpenLink(link)
         onOpenUrlInNewBrowserTab: (link) => d.openUrlInNewBrowserTab(link)
+        onOpenFileInBrowserTab: (fileUrl, refused) => openedFileDelivery.deliver(fileUrl, refused)
         onLaunchShareFlow: (text, imagePaths) => shareFlowLoader.launch(text, imagePaths)
         onOpenActivityCenter: () => {
             d.closeActivityCenterOnNextBack = false
@@ -370,15 +373,6 @@ Item {
             AudioUtils.play("qrc:/imports/assets/audio/notification.wav")
         }
 
-        function onMailserverWorking() {
-            mailserverConnectionBanner.hide()
-        }
-
-        function onMailserverNotWorking() {
-            if (d.isMessagingRelatedSectionType)
-                mailserverConnectionBanner.show()
-        }
-
         function onMessagingNetworkConnected() {
             d.messagingNetworkDisconnected = false
             d.doShowMessagingBanner = false
@@ -400,9 +394,26 @@ Item {
             }
         }
 
+        function onShowToastMessageLinkFailed() {
+            Global.displayToastMessage(qsTr("Couldn't open this message. It may be unavailable or you may not have access."),
+                                       "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+        }
+
         function onShowToastThreadLinkFailed() {
             Global.displayToastMessage(qsTr("Couldn't open this thread. It may be unavailable or you may not have access."),
                                        "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+        }
+
+        function onShowToastLinkFailed() {
+            d.showLinkFailedToast()
+        }
+
+        function onNavigationActionRequested(action: string) {
+            navigationActionHandler.open(action)
+        }
+
+        function onSettingsLinkActivated(linkKey: string) {
+            profileLoader.openSubsectionByLinkKey(linkKey)
         }
 
         function onShowToastAccountAdded(name: string) {
@@ -523,10 +534,12 @@ Item {
                                         status: string,
                                         error: string) {
 
-            if (error === Constants.walletSection.routeNeedsReview) {
+            const nonceTaken = error === Constants.walletSection.nonceTaken
+            if (nonceTaken || error === Constants.walletSection.routeNeedsReview) {
                 // nothing was sent; the flow asks the user to review the route
-                Global.displayToastMessage(qsTr("Network fees changed"),
-                                           qsTr("Nothing was sent. Review the transaction again."),
+                Global.displayToastMessage(nonceTaken ? qsTr("Transaction not sent") : qsTr("Network fees changed"),
+                                           nonceTaken ? qsTr("An earlier transaction is still pending. Review this one again.")
+                                                      : qsTr("Nothing was sent. Review the transaction again."),
                                            "warning", false, Constants.ephemeralNotificationType.normal, "")
                 return
             }
@@ -565,18 +578,20 @@ Item {
                 recipientChainName = toChainName
             }
 
-            const fromToken = SQUtils.ModelUtils.getByKey(appMain.tokensStore.tokenGroupsModel, "key", fromAsset)
+            const fromToken = WalletUtils.tokenForTransactionToast(appMain.tokensStore.tokenGroupsModel, fromAsset,
+                                                                    appMain.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens)
             if (!!fromToken) {
                 sentAmount = currencyStore.formatCurrencyAmountFromBigInt(fromAmount, fromToken.symbol, fromToken.decimals)
             }
 
-            const toToken = SQUtils.ModelUtils.getByKey(appMain.tokensStore.tokenGroupsModel, "key", toAsset)
+            const toToken = WalletUtils.tokenForTransactionToast(appMain.tokensStore.tokenGroupsModel, toAsset,
+                                                                  appMain.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens)
             if (!!toToken) {
                 receivedAmount = currencyStore.formatCurrencyAmountFromBigInt(toAmount, toToken.symbol, toToken.decimals)
             }
 
             if (!!txHash) {
-                toastLink = "%1/tx/%2".arg(blockExplorerUrl).arg(txHash)
+                toastLink = Utils.getTxUrlFromExplorer(blockExplorerUrl, txHash)
                 toastSubtitle = qsTr("View on %1").arg(senderChainName)
             }
 
@@ -1024,6 +1039,8 @@ Item {
         }
 
         readonly property string myPublicKey: userProfile.pubKey // we need it very soon, before all the stores
+        readonly property bool zeroOnboarded: appMain.privacyStore?.zeroOnboarded ?? false
+        property bool zeroOnboardingBannerClosed: false
         readonly property string supportBotPublicKey: {
             const chatKey = Constants.statusSupportBotChatKey
             return chatKey && appMain.utilsStore ? appMain.utilsStore.getDecompressedPk(chatKey) : ""
@@ -1152,6 +1169,8 @@ Item {
         }
 
         readonly property int activeSectionType: appMain.rootStore.activeSectionType
+        readonly property bool messengerChatVisible: activeSectionType === Constants.appSection.chat &&
+                                                     personalChatLayoutLoader.messengerChatVisible
         // Deferred backend work (first-time section model builds) waits for
         // the section-switch transition: notify once the navbar slide settles,
         // or right away when the switch runs without one
@@ -1159,6 +1178,10 @@ Item {
             if (!sidebar.slideAnimationRunning)
                 appMain.rootStore.notifySectionTransitionSettled()
         })
+        // A portrait start that ends on the messenger's landing page, as remembered: the chat loader shows it at once
+        readonly property bool startsOnChatLandingPage: appMain.isPortraitMode
+                                                        && appMain.accountSettingsStore.chatLandingPage
+                                                        && appMain.rootStore.startsInMessenger
         readonly property bool isMessagingRelatedSectionType: activeSectionType === Constants.appSection.chat ||
                                                               activeSectionType === Constants.appSection.community
         readonly property bool isWalletRelatedSectionType: activeSectionType === Constants.appSection.wallet ||
@@ -1167,12 +1190,13 @@ Item {
 
         readonly property bool isBrowserEnabled: appMain.featureFlagsStore.browserEnabled &&
                                                  localAccountSettings.isBrowserEnabled
-        readonly property int syncingBadgeCount: (appMain.devicesStore?.totalDevicesCount ?? 0)
-                              - (appMain.devicesStore?.pairedDevicesCount ?? 0)
-
         function openHomePage() {
             appMain.rootStore.setActiveSectionBySectionType(Constants.appSection.homePage)
             homePageLoader.item.focusSearch()
+        }
+
+        function openCreateOrLoginPopup() {
+            popups.openCreateOrLoginPopup()
         }
 
         function openSettingsRoot() {
@@ -1182,15 +1206,6 @@ Item {
             appMain.rootStore.setActiveSectionBySectionType(Constants.appSection.profile)
             if (profileLoader.item)
                 profileLoader.item.setCurrentIndex(StatusSectionLayout.LeftPanel)
-        }
-
-        function maybeDisplayIntroduceYourselfPopup() {
-            if (!appMainLocalSettings.introduceYourselfPopupSeen
-                    && appMain.ownContactDetails?.displayName === "") {
-                introduceYourselfPopupComponent.createObject(appMain).open()
-                return true
-            }
-            return false
         }
 
         function ensName(username) {
@@ -1220,17 +1235,22 @@ Item {
             )
         }
 
+        function showLinkFailedToast() {
+            Global.displayToastMessage(qsTr("Couldn't open this link. It may be unavailable or you may not have access."),
+                                       "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+        }
+
         function openLinkInBrowser(link: string) {
             if (!appMain.rootStore.openLinksInStatus ||
                     !d.isBrowserEnabled ||
                     !appMain.rootStore.thirdpartyServicesEnabled) {
                 Qt.openUrlExternally(link)
-                Global.linkOpenedExternally(link)
+                Global.linkOpenedExternally(link, false)
                 return
             }
             globalConns.onAppSectionBySectionTypeChanged(Constants.appSection.browser)
-            Qt.callLater(() => browserLayoutContainer.item.openUrlInNewTab(link))
-            Global.linkOpenedExternally(link)
+            Qt.callLater(() => browserLayoutContainer.openUrlInNewTab(link))
+            Global.linkOpenedExternally(link, true)
         }
 
         // External intake, browser-tab route: the OS handed us this URL explicitly
@@ -1244,30 +1264,30 @@ Item {
                 return
             }
             globalConns.onAppSectionBySectionTypeChanged(Constants.appSection.browser)
-            Qt.callLater(() => {
-                // BrowserPrivacyWall (privacy mode) has no openUrlInNewTab()
-                const browser = browserLayoutContainer.item
-                if (browser && browser.openUrlInNewTab)
-                    browser.openUrlInNewTab(link)
+            Qt.callLater(() => browserLayoutContainer.openUrlInNewTab(link))
+        }
+
+        function schedulePushNotificationsPrompt() {
+            popupRequestsHandler.invoke(() => {
+                loginPopupsQueue.schedule("enablePushNotifications",
+                                          () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup(),
+                                          true, true)
             })
         }
 
-        function tryOpenNavigationEducationPopup() {
-            loginPopupsQueue.schedule("navigationEducation", () => {
-                if (!appMainGlobalSettings.newMenuEducationPopupSeen && !sidebar.alwaysVisible)
-                    Global.openNavigationEducationPopupRequested()
-            })
-        }
-
-        function maybeDisplayMessagingSectionPopups() {
-            if (d.maybeDisplayIntroduceYourselfPopup())
+        function scheduleMessageBackupPrompt(trigger, profileKey) {
+            if (!trigger || messageBackupPromptTriggerLoader.item !== trigger || d.myPublicKey !== profileKey)
                 return
-            popupRequestsHandler.maybeDisplayEnableMessageBackupPopup()
-        }
 
-        function maybeDisplayEnablePushNotificationsPopup() {
-            loginPopupsQueue.schedule("enablePushNotifications",
-                                      () => popupRequestsHandler.maybeDisplayEnablePushNotificationsPopup())
+            pushNotificationsPromptTriggerLoader.item?.recordCompetingPrompt()
+            popupRequestsHandler.invoke(() => {
+                if (messageBackupPromptTriggerLoader.item !== trigger || d.myPublicKey !== profileKey)
+                    return
+                loginPopupsQueue.schedule("enableMessageBackup", () => {
+                    if (messageBackupPromptTriggerLoader.item === trigger && d.myPublicKey === profileKey)
+                        popupRequestsHandler.maybeDisplayEnableMessageBackupPopup()
+                }, true)
+            })
         }
 
         function goToSupportChatBot() {
@@ -1287,15 +1307,13 @@ Item {
     }
 
     Settings {
-        id: appMainGlobalSettings
-        property bool newMenuEducationPopupSeen
-    }
-
-    Settings {
         id: appMainLocalSettings
         category: "AppMainLocalSettings_%1".arg(d.myPublicKey)
+        property bool enableMessageBackupPopupSeen: false
+        property bool enablePushNotificationsFreshInstallSeen
+        property bool enablePushNotificationsDontAskAgain
+        property string enablePushNotificationsLastShownVersion
         property var whitelistedUnfurledDomains: []
-        property bool introduceYourselfPopupSeen
         property string skinColor  // a name, not a `#rrggbb` value
         property int theme: ThemeUtils.Style.System
         property int fontSize: {
@@ -1316,10 +1334,6 @@ Item {
             ThemeUtils.setTheme(window, appMainLocalSettings.theme)
             ThemeUtils.setFontSize(window, appMainLocalSettings.fontSize)
             ThemeUtils.setPaddingFactor(window, appMainLocalSettings.paddingFactor)
-
-            // Show the navigation education dialog the first time the app
-            // is opened after the new menu is introduce, if the nav bar is in collapsed mode
-            d.tryOpenNavigationEducationPopup()
         }
 
         readonly property var _conn: Connections {
@@ -1330,6 +1344,17 @@ Item {
                 ThemeUtils.setPaddingFactor(window, appMainLocalSettings.paddingFactor)
             }
         }
+    }
+
+    ZeroOnboardedCredentialKeeper {
+        privacyStore: appMain.privacyStore
+        secureStorage: appMain.secureStorage
+    }
+
+    ZeroOnboardingGate {
+        id: zeroOnboardingGate
+        zeroOnboarded: d.zeroOnboarded
+        onPasswordRequired: (title, onSuccess, onCancel) => popupRequestsHandler.requireProfilePassword(title, onSuccess, onCancel)
     }
 
     PopupsLoader {
@@ -1352,7 +1377,6 @@ Item {
         buyCryptoStore: appMain.buyCryptoStore
         networkConnectionStore: appMain.networkConnectionStore
         networksStore: appMain.networksStore
-        activityCenterStore: appMain.activityCenterStore
         advancedStore: appMain.advancedStore
         aboutStore: appMain.aboutStore
         contactsStore: appMain.contactsStore
@@ -1378,11 +1402,11 @@ Item {
         }
         onTransferOwnershipRequested: (tokenId, senderAddress, tokenName, tokenImage) => popupRequestsHandler.transferOwnership(tokenId, senderAddress, tokenName, tokenImage)
         onWcUriScanned: uri => d.pairWalletConnectUri(uri)
-        onNavigationEducationDialogSeenRequested: appMainGlobalSettings.newMenuEducationPopupSeen = true
         onRestartRequested: SystemUtils.restartApplication()
         onEmojiSkinColorSelected: skinColor => appMainLocalSettings.skinColor = skinColor
         onBuyStickerPackRequested: (packId, price) => popupRequestsHandler.buyStickerPack(packId, price)
         onEnableThirdpartyServicesRequested: popupRequestsHandler.openThirdpartyServicesPopup()
+        onPasswordRequired: (title, onSuccess, onCancel) => popupRequestsHandler.requireProfilePassword(title, onSuccess, onCancel)
     }
 
     BalancesOnScreenTracker {
@@ -1403,6 +1427,8 @@ Item {
         id: popupRequestsHandler
 
         popupParent: appMain
+        messageBackupSettings: appMainLocalSettings
+        pushNotificationsSettings: appMainLocalSettings
 
         // Stores:
         rootStore: appMain.rootStore
@@ -1423,13 +1449,40 @@ Item {
         aboutStore: appMain.aboutStore
         privacyStore: appMain.privacyStore
         keychain: appMain.keychain
+        secureStorage: appMain.secureStorage
         notificationsStore: appMain.notificationsStore
         devicesStore: appMain.devicesStore
+    }
 
-        Component.onCompleted: {
-            if (appMain.mainReady)
-                Qt.callLater(d.maybeDisplayEnablePushNotificationsPopup)
+    NavigationActionHandler {
+        id: navigationActionHandler
+
+        walletEnabled: appMain.walletProfileStore?.isWalletEnabled ?? false
+        swapEnabled: appMain.featureFlagsStore.swapEnabled && appMain.featureFlagsStore.swapProvidersEnabled
+        buyEnabled: appMain.featureFlagsStore.buyEnabled
+
+        onProfileRequested: popups.openProfilePopup(d.myPublicKey)
+        onSendRequested: popupRequestsHandler.openSend()
+        onSwapRequested: popupRequestsHandler.launchSwap()
+        onBuyRequested: popupRequestsHandler.openBuy()
+        onReceiveRequested: showQR.open(appMain)
+        onUnavailable: d.showLinkFailedToast()
+    }
+
+    OpenedFileDelivery {
+        id: openedFileDelivery
+
+        browserEnabled: d.isBrowserEnabled
+        thirdpartyServicesEnabled: appMain.rootStore.thirdpartyServicesEnabled
+        browserFn: () => browserLayoutContainer
+        showBrowserFn: () => {
+            globalConns.onAppSectionBySectionTypeChanged(Constants.appSection.browser)
+            // A sidebar left open would cover the file.
+            sidebar.close()
         }
+        releaseFn: fileUrl => SystemUtils.releaseOpenedFileUrl(fileUrl)
+        notifyFn: message => Global.displayToastMessage(message, "", "info", false,
+                                                        Constants.ephemeralNotificationType.normal, "")
     }
 
     Connections {
@@ -1437,8 +1490,6 @@ Item {
 
         function onMainReadyChanged() {
             if (appMain.mainReady) {
-                d.maybeDisplayEnablePushNotificationsPopup()
-
                 Backpressure.debounce(appMain, 50, function() {
                     d.screen = appMain.Window.window.screen.name
                     d.nativeWindowDpr = SystemUtils.nativeDpr(appMain.Window.window)
@@ -1452,6 +1503,15 @@ Item {
     Connections {
         id: globalConns
         target: Global
+
+        property var communityMenu: null
+
+        function onCommunityMenuRequested(community, button) {
+            // On mobile the parent menu closes while its submenu is still in use.
+            globalConns.communityMenu?.destroy()
+            globalConns.communityMenu = Global.openMenu(communityContextMenuComponent, button,
+                                                        {model: community}, Qt.point(0, button.height))
+        }
 
         function onOpenCreateChatView() {
             createChatView.opened = true
@@ -1527,19 +1587,37 @@ Item {
         }
 
         function onOpenAddEditSavedAddressesPopup(params) {
-            addEditSavedAddress.open(params)
+            addEditSavedAddress.open(appMain, { params })
         }
 
         function onOpenDeleteSavedAddressesPopup(params) {
-            deleteSavedAddress.open(params)
+            deleteSavedAddress.open(appMain, {
+                name: params.name ?? "",
+                address: params.address ?? "",
+                ens: params.ens ?? "",
+                colorId: params.colorId ?? "blue"
+            })
         }
 
         function onOpenShowQRPopup(params) {
-            showQR.open(params)
+            const fixedAccount = (params.showSingleAccount ?? false) || (params.showForSavedAddress ?? false)
+            showQR.open(appMain, {
+                fixedAccount,
+                fixedSelectedAccount: fixedAccount ? {
+                                                         name: params.name ?? "",
+                                                         address: params.address ?? "",
+                                                         mixedcaseAddress: params.mixedcaseAddress ?? "",
+                                                         colorId: params.colorId ?? "",
+                                                         emoji: params.emoji ?? ""
+                                                     } : null,
+                fixedRevealNeedsPassword: params.revealNeedsPassword ?? false,
+                switchingAccounsEnabled: params.switchingAccounsEnabled ?? true,
+                hasFloatingButtons: params.hasFloatingButtons ?? true
+            })
         }
 
         function onOpenSavedAddressActivityPopup(params) {
-            savedAddressActivity.open(params)
+            savedAddressActivity.open(appMain, { params })
         }
 
         function onCloseActivityCenterRequested() {
@@ -1664,15 +1742,44 @@ Item {
         })
     }
 
-    Loader {
+    SQUtils.DeferredLoader {
         id: appSearch
         active: false
+
+        url: Qt.resolvedUrl("AppSearch.qml")
+        properties: ({
+            personalChatsSectionId: Qt.binding(() => d.myPublicKey),
+            threadsEnabled: Qt.binding(() => appMain.featureFlagsStore.threadsEnabled),
+            threadLocationMenuModel: Qt.binding(() => appMain.appSearchStore.threadLocationMenuModel),
+            threadLocationsLoading: Qt.binding(() => appMain.appSearchStore.threadLocationsLoading),
+            threadLocationsError: Qt.binding(() => appMain.appSearchStore.threadLocationsError),
+            prepareThreadLocationMenuModelFn: appMain.appSearchStore.prepareThreadLocationMenuModel,
+            prepareThreadLocationsForSectionFn: appMain.appSearchStore.prepareThreadLocationsForSection,
+            locationMenuModel: Qt.binding(() => appMain.appSearchStore.locationMenuModel),
+            resultModel: Qt.binding(() => appMain.appSearchStore.resultModel),
+            searchInProgress: Qt.binding(() => appMain.appSearchStore.searchInProgress),
+            setSearchLocationFn: function(location, subLocation, threadId) {
+                appMain.appSearchStore.setSearchLocation(location, subLocation, threadId)
+            },
+            prepareLocationMenuModelFn: function() {
+                appMain.appSearchStore.prepareLocationMenuModel()
+            },
+            getSearchLocationObjectFn: function(chatId, threadId) {
+                return appMain.appSearchStore.getSearchLocationObject(chatId, threadId)
+            },
+            isChatKeyFn: function(value) {
+                return appMain.utilsStore.isChatKey(value)
+            },
+            openProfilePopupFn: function(publicKey, parentPopup) {
+                Global.openProfilePopup(publicKey, parentPopup)
+            },
+            resolveMentionsFn: text => appMain.mentionResolver.resolveFor(text)
+        })
 
         function openSearchPopup(chatId = "", threadId = "") {
             if (homePageLoader.active)
                 return
-            if (!active)
-                active = true
+            active = true
             item.openSearchPopup(chatId, threadId)
         }
 
@@ -1683,40 +1790,19 @@ Item {
             active = false
         }
 
-        sourceComponent: AppSearch {
-            personalChatsSectionId: d.myPublicKey
-            threadsEnabled: appMain.featureFlagsStore.threadsEnabled
-            threadLocationMenuModel: appMain.appSearchStore.threadLocationMenuModel
-            threadLocationsLoading: appMain.appSearchStore.threadLocationsLoading
-            threadLocationsError: appMain.appSearchStore.threadLocationsError
-            prepareThreadLocationMenuModelFn: appMain.appSearchStore.prepareThreadLocationMenuModel
-            prepareThreadLocationsForSectionFn: appMain.appSearchStore.prepareThreadLocationsForSection
-            locationMenuModel: appMain.appSearchStore.locationMenuModel
-            resultModel: appMain.appSearchStore.resultModel
-            searchInProgress: appMain.appSearchStore.searchInProgress
-            setSearchLocationFn: function(location, subLocation, threadId) {
-                appMain.appSearchStore.setSearchLocation(location, subLocation, threadId)
-            }
-            prepareLocationMenuModelFn: function() {
-                appMain.appSearchStore.prepareLocationMenuModel()
-            }
-            getSearchLocationObjectFn: function(chatId, threadId) {
-                return appMain.appSearchStore.getSearchLocationObject(chatId, threadId)
-            }
-            isChatKeyFn: function(value) {
-                return appMain.utilsStore.isChatKey(value)
-            }
-            openProfilePopupFn: function(publicKey, parentPopup) {
-                Global.openProfilePopup(publicKey, parentPopup)
-            }
-            onSearchMessages: (searchTerm) => {
+        Connections {
+            target: appSearch.item
+            ignoreUnknownSignals: true
+
+            function onSearchMessages(searchTerm) {
                 appMain.appSearchStore.searchMessages(searchTerm)
             }
-            onResultItemClicked: (itemId) => {
+            function onResultItemClicked(itemId) {
                 appMain.appSearchStore.resultItemClicked(itemId)
             }
-            resolveMentionsFn: text => appMain.mentionResolver.resolveFor(text)
-            onClosed: appSearch.active = false
+            function onClosed() {
+                appSearch.active = false
+            }
         }
     }
 
@@ -1750,12 +1836,24 @@ Item {
             Layout.leftMargin: SQUtils.Utils.isMacOS ? appMain.SafeArea.margins.left : 0
             Layout.rightMargin: SQUtils.Utils.isMacOS ? appMain.SafeArea.margins.right : 0
 
+            ZeroOnboardingBanner {
+                objectName: "zeroOnboardingBanner"
+                Layout.fillWidth: true
+
+                active: d.zeroOnboarded && !d.zeroOnboardingBannerClosed
+
+                onCloseClicked: d.zeroOnboardingBannerClosed = true
+                onSetPasswordRequested: popupRequestsHandler.openSetProfilePasswordPopup()
+                onCreateOrLoginRequested: d.openCreateOrLoginPopup()
+            }
+
             GlobalBanner {
                 Layout.fillWidth: true
 
                 isOnline: d.networkChecker.isOnline
                 testnetEnabled: appMain.networksStore.areTestNetworksEnabled
-                seedphraseBackedUp: appMain.privacyStore?.mnemonicBackedUp === true
+                seedphraseBackedUp: d.zeroOnboarded
+                                   || appMain.privacyStore?.mnemonicBackedUp === true
                                    || appMain.profileStore?.userDeclinedBackupBanner === true
 
                 onOpenTestnetPopupRequested: Global.openTestnetPopup()
@@ -1817,14 +1915,6 @@ Item {
                         appMain.communitiesStore?.setActiveCommunity(communityId)
                 }
                 onCloseClicked: hide()
-            }
-
-            ModuleWarning {
-                id: mailserverConnectionBanner
-                type: ModuleWarning.Warning
-                text: qsTr("Can not connect to store node. Retrying automatically")
-                onCloseClicked: hide()
-                Layout.fillWidth: true
             }
 
             Timer {
@@ -2134,26 +2224,21 @@ Item {
             ActivityCenterPanel {
                 id: acPanelItem
 
-                Loader {
+                SQUtils.DeferredLoader {
                     id: acPanelLoader
                     // kept alive while the panel animates out, released once fully closed
                     active: mainLayoutItem.openACCenterPanel || acSlideContainer._shown || acPortraitPopup.visible
-                    sourceComponent: ActivityCenterAdaptor {
-                        contactsModel: appMain.contactsStore?.contactsModel ?? null
-                        userProfileName: appMain.profileStore?.name ?? ""
+                    url: Qt.resolvedUrl("ActivityCenterAdaptorInstance.qml")
+                    properties: ({
+                        contactsStore: Qt.binding(() => appMain.contactsStore),
+                        profileStore: Qt.binding(() => appMain.profileStore),
+                        activityCenterStore: Qt.binding(() => appMain.activityCenterStore),
+                        rootChatStore: Qt.binding(() => appMain.rootChatStore),
                         resolveMentionsFn: (text, knownNames) => appMain.mentionResolver.resolveFor(text, knownNames)
-                        notifications: appMain.activityCenterStore?.activityCenterNotifications ?? null
-                        getCommunityDetails: function(communityId) {
-                            return appMain.rootChatStore?.getCommunityDetailsAsJson(communityId) ?? ({})
-                        }
-                        getChatDetails: function(chatId) {
-                            return appMain.rootChatStore?.getChatDetails(chatId) ?? ({})
-                        }
-                        onPopulateContactDetailsRequested: (contactId) => appMain.contactsStore.populateContactDetails(contactId)
-                    }
+                    })
                 }
 
-                readonly property ActivityCenterAdaptor adaptor: acPanelLoader.item
+                readonly property QtObject adaptor: acPanelLoader.item
 
                 backgroundColor: Theme.palette.statusAppLayout.backgroundColor
 
@@ -2241,6 +2326,12 @@ Item {
 
                 // Quick actions
                 onAcceptRequested: (requestId, actionId, notificationType) => {
+                                       if (notificationType === ActivityCenterTypes.NotificationType.NewInstallationReceived) {
+                                           acPortraitPopup.close()
+                                           Global.openPopup(pairAndSyncDialog, { installationId: actionId })
+                                           return
+                                       }
+
                                        // This means, Contact Requests
                                        if (notificationType === ActivityCenterTypes.NotificationType.ContactRequest) {
                                            appMain.contactsStore.acceptContactRequest(requestId, actionId)
@@ -2299,7 +2390,7 @@ Item {
                         case Constants.appSection.homePage:
                             return Constants.appViewStackIndex.homePage
                         case Constants.appSection.loadingSection:
-                            return -1
+                            return d.startsOnChatLandingPage ? Constants.appViewStackIndex.chat : -1
                         case Constants.appSection.chat:
                             return Constants.appViewStackIndex.chat
                         case Constants.appSection.community:
@@ -2340,12 +2431,6 @@ Item {
                             console.error("AppMain: Unknown section type")
                         }
                     }
-                    onCurrentIndexChanged: {
-                        // We cannot use isMessagingRelatedSectionType here because it is not updated yet
-                        if (d.activeSectionType === Constants.appSection.chat || d.activeSectionType === Constants.appSection.community)
-                            loginPopupsQueue.schedule("messagingSection", d.maybeDisplayMessagingSectionPopups)
-                    }
-
                     // NOTE:
                     // If we ever change stack layout component order we need to updade
                     // Constants.appViewStackIndex accordingly
@@ -2368,7 +2453,6 @@ Item {
                         dappsServiceLoader: dAppsServiceLoader
 
                         browserEnabled: d.isBrowserEnabled
-                        syncingBadgeCount: d.syncingBadgeCount
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
                         onAppSectionRequested: (sectionType, subsection, subSubsection, data) =>
@@ -2416,12 +2500,16 @@ Item {
 
                         createChatViewOpened: createChatView.opened
                         isPortraitMode: appMain.isPortraitMode
+                        activityCenterOpen: mainLayoutItem.openACCenterPanel
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
                         onOpenAppSearchRequested: (chatId, threadId) => appSearch.openSearchPopup(chatId, threadId)
                         onSupportBotChatRequested: () => {
                             d.goToSupportChatBot()
                         }
+                        onShareOwnProfileRequested: Global.shareProfileDialogRequested(d.myPublicKey)
+                        onTermsOfUseRequested: Global.termsOfUseRequested()
+                        onPrivacyPolicyRequested: Global.privacyPolicyRequested()
                     }
 
                     CommunitiesPortalLoader {
@@ -2450,6 +2538,7 @@ Item {
                         transactionStore: appMain.transactionStore
                         popupHandler: popupRequestsHandler
                         dappsServiceLoader: dAppsServiceLoader
+                        addressRevealNeedsPassword: d.zeroOnboarded
 
                         appMainVisible: appMain.visible
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
@@ -2458,13 +2547,12 @@ Item {
                     BrowserLoader {
                         id: browserLayoutContainer
 
-                        // Do not unload section data from the memory once activated
-                        active: false
-                        Binding on active {
-                            when: d.isBrowserEnabled && appView.currentIndex === Constants.appViewStackIndex.browser
-                            value: true
-                            restoreMode: Binding.RestoreNone
-                        }
+                        addressRevealNeedsPassword: d.zeroOnboarded
+
+                        sectionEnabled: d.isBrowserEnabled
+                        sectionCurrent: appView.currentIndex === Constants.appViewStackIndex.browser
+                        appInBackground: memoryRelease.appInBackground
+                        onUiReleased: memoryRelease.request()
 
                         userUID: d.myPublicKey
                         sectionName: "browser"
@@ -2523,7 +2611,6 @@ Item {
                         systemTrayIconAvailable: appMain.systemTrayIconAvailable
                         theme: appMainLocalSettings.theme
                         nativeWindowDpr: d.nativeWindowDpr
-                        syncingBadgeCount: d.syncingBadgeCount
                         whitelistedDomainsModel: appMainLocalSettings.whitelistedUnfurledDomains
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
 
@@ -2555,6 +2642,21 @@ Item {
                         leftPanelWidthOverride: mainLayoutItem.leftPanelWidthOverride
                     }
 
+                    MemoryReleaseScheduler {
+                        id: memoryRelease
+
+                        releaseContext: appMain
+                    }
+
+                    Connections {
+                        target: SystemUtils
+
+                        function onMemoryPressure(critical) {
+                            for (let i = 0; i < communityRepeater.count; ++i)
+                                communityRepeater.itemAt(i)?.memoryPressure(critical)
+                        }
+                    }
+
                     Repeater {
                         id: communityRepeater
 
@@ -2576,20 +2678,14 @@ Item {
                             // build the chrome only for the selected community
                             // (known before anything is visible, so the startup
                             // section pre-builds its skeletons under the cover)
-                            // and keep it for every visited one
+                            // and keep it while the section is loaded
                             chromeNeeded: active
                                           || model.id === appMain.rootStore.activeSectionId
 
-                            active: false
-                            // Do not unload section data from the memory in order not
-                            // to reset scroll, not send text input and etc during the
-                            // sections switching
-                            Binding on active {
-                                when: appMain.mainReady
-                                      && sectionId === appMain.rootStore.activeSectionId
-                                value: true
-                                restoreMode: Binding.RestoreNone
-                            }
+                            active: appMain.mainReady && keepLoaded
+                            sectionCurrent: sectionId === appMain.rootStore.activeSectionId
+                            appInFront: !memoryRelease.appInBackground
+                            onUiReleased: memoryRelease.request()
 
                             userUID: d.myPublicKey
                             sectionName: "community_%1".arg(sectionId)
@@ -2642,13 +2738,15 @@ Item {
                     // and paint it from the first frame, even while inactive, so the
                     // overlay is only needed where nothing else paints yet: the
                     // communities portal, and the transient loadingSection while the
-                    // persisted section is restored. A community section whose
+                    // persisted section is restored, unless the chat loader stands
+                    // in for it with the landing page. A community section whose
                     // repeater delegate does not exist yet is left to the
                     // currentIndex fallback, which shows another community's
                     // loader — the right shape, unlike a chat-shaped overlay.
                     active: !appMain.mainReady
                             && (d.activeSectionType === Constants.appSection.communitiesPortal
-                                || d.activeSectionType === Constants.appSection.loadingSection)
+                                || (d.activeSectionType === Constants.appSection.loadingSection
+                                    && !d.startsOnChatLandingPage))
                     sourceComponent: d.activeSectionType === Constants.appSection.communitiesPortal
                                      ? communitiesPortalLoading
                                      : chatLayoutLoading
@@ -2722,11 +2820,11 @@ Item {
                     CommunitiesPortalLoading {}
                 }
 
-                Loader {
+                SQUtils.DeferredLoader {
                     id: createChatView
 
                     property bool opened: false
-                    readonly property real defaultWidth: parent.width - Constants.chatSectionLeftColumnWidth -
+                    readonly property real defaultWidth: parent.width - personalChatLayoutLoader.leftPanelWidth -
                              anchors.rightMargin - anchors.leftMargin
                     active: appMain.rootStore.sectionsLoaded && opened
 
@@ -2738,23 +2836,26 @@ Item {
                     anchors.right: parent.right
                     anchors.left: appMain.isPortraitMode ? parent.left : undefined
 
-                    sourceComponent: CreateChatView {
-                        width: Math.min(Math.max(implicitWidth, createChatView.defaultWidth), createChatView.parent.width)
-                        utilsStore: appMain.utilsStore
-                        rootStore: ChatStores.RootStore {
-                            contactsStore: appMain.contactsStore
-                            currencyStore: appMain.currencyStore
-                            communityTokensStore: appMain.communityTokensStore
-                            openCreateChat: createChatView.opened
-                            isChatSectionModule: true
-                        }
-                        createChatPropertiesStore: appMain.createChatPropertiesStore
+                    url: Qt.resolvedUrl("CreateChatViewInstance.qml")
+                    properties: ({
+                        defaultWidth: Qt.binding(() => createChatView.defaultWidth),
+                        maxWidth: Qt.binding(() => createChatView.parent.width),
+                        utilsStore: appMain.utilsStore,
+                        chatContactsStore: Qt.binding(() => appMain.contactsStore),
+                        chatCurrencyStore: appMain.currencyStore,
+                        chatCommunityTokensStore: appMain.communityTokensStore,
+                        openCreateChat: Qt.binding(() => createChatView.opened),
+                        createChatPropertiesStore: appMain.createChatPropertiesStore,
+                        mutualContactsModel: Qt.binding(() => contactsModelAdaptor?.mutualContacts ?? null),
+                        selfContact: Qt.binding(() => appMain.ownContactDetails)
+                    })
 
-                        mutualContactsModel: contactsModelAdaptor?.mutualContacts ?? null
-                        allContactsModel: appMain.contactsStore.contactsModel
+                    Connections {
+                        target: createChatView.item
 
-                        onOpenGifPopupRequest: (params, cbOnGifSelected, cbOnClose) =>
+                        function onOpenGifPopupRequest(params, cbOnGifSelected, cbOnClose) {
                             popupRequestsHandler.openGifs(params, cbOnGifSelected, cbOnClose)
+                        }
                     }
                 }
             }
@@ -2802,6 +2903,9 @@ Item {
                 thirdpartyServicesEnabled: appMain.rootStore.thirdpartyServicesEnabled
                 statusSupportBotEnabled: appMain.featureFlagsStore.statusSupportBotEnabled
                 profileLoading: !appMain.mainReady
+                signOutAvailable: appMain.privacyStore?.signOutAvailable ?? true
+                passwordSetupAvailable: d.zeroOnboarded
+                profilePasswordSetupHighlighted: d.zeroOnboardingBannerClosed
 
                 onActivityCenterRequested: function(shouldShow) {
                     d.closeActivityCenterOnNextBack = false
@@ -2809,9 +2913,12 @@ Item {
                 }
                 onSetCurrentUserStatusRequested: status => appMain.rootStore.setCurrentUserStatus(status)
                 onViewProfileRequested: pubKey => Global.openProfilePopup(pubKey)
+                onProfileMenuOpened: QmlCompiler.precompile(QmlCompiler.profileDialogUrl)
                 onShareOwnProfileRequested: Global.shareProfileDialogRequested(appMain.ownContactDetails.publicKey)
                 onSettingsRequested: d.openSettingsRoot()
                 onSignOutRequested: Global.signOutRequested()
+                onSetPasswordRequested: popupRequestsHandler.openSetProfilePasswordPopup()
+                onCreateOrLoginRequested: d.openCreateOrLoginPopup()
                 onQuitRequested: Global.quitAppRequested()
 
                 onSupportBotChatRequested: {
@@ -2830,17 +2937,17 @@ Item {
                         changeAppSectionBySectionId(sectionId)
                     }
                 }
-
-                onAlwaysVisibleChanged: {
-                    if(!alwaysVisible) {
-                        // Show the navigation education dialog, the first time the new collapsed menu bar
-                        // is shown after it's been introduced
-                        d.tryOpenNavigationEducationPopup()
-                    }
-                }
             }
         }
     } // ColumnLayout
+
+    Component {
+        id: pairAndSyncDialog
+
+        PairAndSyncDialog {
+            activityCenterStore: appMain.activityCenterStore
+        }
+    }
 
     Component {
         id: communityContextMenuComponent
@@ -2958,15 +3065,10 @@ Item {
         onActivated: {
             if (homePageLoader.active)
                 return
-            if (!channelPickerLoader.active)
-                channelPickerLoader.active = true
-
-            if (channelPickerLoader.item.opened) {
-                channelPickerLoader.item.close()
-                channelPickerLoader.active = false
-            } else {
-                channelPickerLoader.item.open()
-            }
+            if (channelPicker.instance)
+                channelPicker.instance.close()
+            else
+                channelPicker.open(appMain)
         }
     }
     Shortcut {
@@ -2997,6 +3099,52 @@ Item {
                                                                   Utils.getSettingsSubsectionForSection(d.activeSectionType))
     }
 
+    Loader {
+        id: messageBackupPromptTriggerLoader
+
+        active: appMain.mainReady && !!d.myPublicKey && !appMainLocalSettings.enableMessageBackupPopupSeen
+
+        sourceComponent: MessageBackupPromptTrigger {
+            id: backupPromptTrigger
+            sessionReady: appMain.mainReady
+            freshProfile: localAccountSettings.freshProfile
+            messengerChatVisible: d.messengerChatVisible
+            onPromptRequested: Qt.callLater(d.scheduleMessageBackupPrompt, backupPromptTrigger, d.myPublicKey)
+        }
+    }
+
+    Loader {
+        id: pushNotificationsPromptTriggerLoader
+
+        active: SQUtils.Utils.isMobile && appMain.mainReady && !!d.myPublicKey
+
+        sourceComponent: PushNotificationsPromptTrigger {
+            settings: appMainLocalSettings
+            sessionReady: appMain.mainReady
+            freshProfile: localAccountSettings.freshProfile
+            currentMinorVersion: Utils.minorVersion(appMain.aboutStore?.getCurrentVersion() ?? "")
+            chatViewOpen: d.messengerChatVisible
+            notificationsEnabled: {
+                const settings = appMain.notificationsStore?.notificationsSettings
+                if (!settings)
+                    return false
+                return SQUtils.Utils.isIOS ? settings.remotePushNotificationsEnabled
+                                           : settings.notifSettingAllowNotifications
+            }
+            permissionGranted: PushNotifications.status === PushNotifications.Granted
+            onPromptRequested: d.schedulePushNotificationsPrompt()
+        }
+    }
+
+    Connections {
+        target: appMain.communitiesStore
+
+        function onCommunityJoinRequestSubmitted(communityId: string) {
+            pushNotificationsPromptTriggerLoader.item?.recordCommunityJoinRequest()
+            messageBackupPromptTriggerLoader.item?.recordSuccessfulCommunityRequest()
+        }
+    }
+
     DeferredActionQueue {
         id: loginPopupsQueue
 
@@ -3009,41 +3157,36 @@ Item {
 
         rootStore: appMain.rootStore
         rootChatStore: appMain.rootChatStore
-        excludedChatId: d.myPublicKey
+        appSearchModule: appMain.rootStore.appSearchStore.appSearchModule
+        threadsEnabled: appMain.featureFlagsStore.threadsEnabled
+        excludedChatId: ""
+        selfChatId: d.myPublicKey
         paymentRequestFeatureEnabled: appMain.featureFlagsStore.paymentRequestEnabled
         areTestNetworksEnabled: appMain.networksStore.areTestNetworksEnabled
     }
 
-    Loader {
-        id: channelPickerLoader
-        active: false
-        sourceComponent: StatusSearchListPopup {
-            directParent: appMain
-            relativeX: appMain.width/2 - width/2
-            relativeY: appMain.height/2 - height/2
-            searchBoxPlaceholder: qsTr("Where do you want to go?")
-            readonly property var appSearchModule: rootStore.appSearchStore.appSearchModule
+    SQUtils.DeferredComponent {
+        id: channelPicker
 
-            model: rootStore.chatSearchModel
-            threadModel: appMain.featureFlagsStore.threadsEnabled
-                         ? appSearchModule.switcherThreadModel : null
-
-            onAboutToShow: appSearchModule.setSwitcherOpen(true)
-            onAboutToHide: appSearchModule.setSwitcherOpen(false)
-
-            onSelected: function (sectionId, chatId, threadId) {
-                close()
-                if (threadId)
-                    rootStore.setActiveSectionThread(sectionId, chatId, threadId)
-                else
-                    rootStore.setActiveSectionChat(sectionId, chatId)
-            }
-        }
+        source: Qt.resolvedUrl("StatusSearchListPopupInstance.qml")
+        single: true
+        destroyOnClose: true
+        properties: ({
+            directParent: appMain,
+            searchBoxPlaceholder: qsTr("Where do you want to go?"),
+            rootStore: appMain.rootStore,
+            threadsEnabled: Qt.binding(() => appMain.featureFlagsStore.threadsEnabled)
+        })
     }
 
     StatusListView {
         id: toastArea
         objectName: "ephemeralNotificationList"
+
+        readonly property int toastLimit: appMain.isPortraitMode ? 2 : 3
+        onToastLimitChanged: appMain.rootStore.setEphemeralNotificationLimit(toastLimit)
+        Component.onCompleted: appMain.rootStore.setEphemeralNotificationLimit(toastLimit)
+
         anchors.right: parent.right
         anchors.rightMargin: 8
         anchors.bottom: parent.bottom
@@ -3055,114 +3198,25 @@ Item {
         model: appMain.rootStore.ephemeralNotificationModel
         clip: false
 
-        delegate: StatusToastMessage {
-            readonly property bool isSquare : isSquareShape(model.actionData)
-
-            // Specific method to calculate image radius depending on if the toast represents some info about a collectible or an asset
-            function isSquareShape(data) {
-                // It expects the data is a JSON file containing `tokenType`
-                if(data) {
-                    var parsedData = JSON.parse(data)
-                    var tokenType = parsedData.tokenType
-                    return tokenType === Constants.TokenType.ERC721
-                }
-                return false
-            }
-
-            objectName: "statusToastMessage"
+        delegate: EphemeralToastDelegate {
             width: ListView.view.width
-            primaryText: model.title
-            secondaryText: model.subTitle
-            image: model.image
-            imageRadius: model.image && isSquare ? 8 : imageSize / 2
-            icon.name: model.icon
-            iconColor: model.iconColor
-            loading: model.loading
-            type: model.ephNotifType
-            linkUrl: model.url
-            actionRequired: model.actionType !== ToastsManager.ActionType.None
-            duration: model.durationInMs
-            onClicked: {
-                appMain.rootStore.ephemeralNotificationClicked(model.timestamp)
-                this.open = false
-            }
-            onLinkActivated: {
-                this.open = false
-                if(actionRequired) {
-                    if (toastsManager)
-                        toastsManager.doAction(model.actionType, model.actionData)
-                    return
-                }
-
-                if (link.startsWith("#") && link !== "#") { // internal link to section
-                    const sectionArgs = link.substring(1).split("/")
-                    const section = sectionArgs[0]
-                    let subsection = sectionArgs.length > 1 ? sectionArgs[1] : 0
-                    let subsubsection = sectionArgs.length > 2 ? sectionArgs[2] : -1
-                    Global.changeAppSectionBySectionType(section, subsection, subsubsection)
-                }
-                else
-                    Global.requestOpenLink(link)
-            }
-            onClose: {
-                appMain.rootStore.removeEphemeralNotification(model.timestamp)
-            }
+            onActionRequested: (actionType, actionData) => appMain.toastsManager.doAction(actionType, actionData)
+            onNotificationClicked: (timestamp) => appMain.rootStore.ephemeralNotificationClicked(timestamp)
+            onNotificationRemoved: (timestamp) => appMain.rootStore.removeEphemeralNotification(timestamp)
         }
     }
 
 
-    Loader {
+    SQUtils.DeferredComponent {
         id: addEditSavedAddress
 
-        active: false
-
-        property var params
-
-        function open(params = {}) {
-            addEditSavedAddress.params = params
-            addEditSavedAddress.active = true
-        }
-
-        function close() {
-            addEditSavedAddress.active = false
-        }
-
-        onLoaded: {
-            addEditSavedAddress.item.initWithParams(addEditSavedAddress.params)
-            addEditSavedAddress.item.open()
-        }
-
-        sourceComponent: WalletPopups.AddEditSavedAddressPopup {
-            contactsModel: appMain.contactsStore.contactsModel
-            isChecksumValidForAddress: (address) => appMain.walletRootStore.isChecksumValidForAddress(address)
-            getWalletAccount: (address) => appMain.walletRootStore.getWalletAccount(address)
-            getSavedAddress: (address) => appMain.walletRootStore.getSavedAddress(address)
-            remainingCapacityForSavedAddresses: () => appMain.walletRootStore.remainingCapacityForSavedAddresses()
-            savedAddressNameExists: (name) => appMain.walletRootStore.savedAddressNameExists(name)
-
-            onPopulateContactDetails: (publicKey) => appMain.contactsStore.populateContactDetails(publicKey)
-            onFetchProfileShowcaseAccountsByAddressRequested: (address) => {
-                appMain.contactsStore.fetchProfileShowcaseAccountsByAddress(address)
-            }
-            onCreateOrUpdateSavedAddressRequested: (name, address, ens, colorId) => {
-                appMain.walletRootStore.createOrUpdateSavedAddress(name, address, ens, colorId)
-            }
-            onClosed: {
-                addEditSavedAddress.close()
-            }
-        }
-    }
-
-    Connections {
-        target: appMain.contactsStore
-
-        function onProfileShowcaseAccountsByAddressFetched(accounts: string) {
-            if (!addEditSavedAddress.active || !addEditSavedAddress.item) {
-                return
-            }
-
-            addEditSavedAddress.item.profileShowcaseAccountsByAddressFetched(accounts)
-        }
+        source: Qt.resolvedUrl("AddEditSavedAddressPopupInstance.qml")
+        single: true
+        destroyOnClose: true
+        properties: ({
+            contactsStore: appMain.contactsStore,
+            walletRootStore: appMain.walletRootStore
+        })
     }
 
     Connections {
@@ -3203,41 +3257,13 @@ Item {
         }
     }
 
-    Loader {
+    SQUtils.DeferredComponent {
         id: deleteSavedAddress
 
-        active: false
-
-        property var params: ({})
-
-        function open(params = {}) {
-            deleteSavedAddress.params = params
-            deleteSavedAddress.active = true
-        }
-
-        function close() {
-            deleteSavedAddress.active = false
-        }
-
-        onLoaded: {
-            deleteSavedAddress.item.open()
-        }
-
-        sourceComponent: WalletPopups.RemoveSavedAddressPopup {
-            name: deleteSavedAddress.params.name ?? ""
-            address: deleteSavedAddress.params.address ?? ""
-            ens: deleteSavedAddress.params.ens ?? ""
-            colorId: deleteSavedAddress.params.colorId ?? "blue"
-
-            onClosed: {
-                deleteSavedAddress.close()
-            }
-
-            onRemoveSavedAddress: {
-                appMain.walletRootStore.deleteSavedAddress(address)
-                close()
-            }
-        }
+        source: Qt.resolvedUrl("RemoveSavedAddressPopupInstance.qml")
+        single: true
+        destroyOnClose: true
+        properties: ({ walletRootStore: appMain.walletRootStore })
     }
 
     Connections {
@@ -3269,130 +3295,32 @@ Item {
         }
     }
 
-    Loader {
+    SQUtils.DeferredComponent {
         id: showQR
 
-        active: false
+        source: Qt.resolvedUrl("ReceiveModalInstance.qml")
+        single: true
+        destroyOnClose: true
+        properties: ({
+            walletRootStore: appMain.walletRootStore,
+            transactionStore: appMain.transactionStore,
+            zeroOnboarded: Qt.binding(() => d.zeroOnboarded)
+        })
 
-        property bool showSingleAccount: false
-        property bool showForSavedAddress: false
-        property var params
-        property var selectedAccount: ({
-                                           name: "",
-                                           address: "",
-                                           colorId: "",
-                                           emoji: ""
-                                       })
-
-        function open(params = {}) {
-            showQR.showSingleAccount = params.showSingleAccount?? false
-            showQR.showForSavedAddress = params.showForSavedAddress?? false
-            showQR.params = params
-
-            if (showQR.showSingleAccount || showQR.showForSavedAddress) {
-                showQR.selectedAccount.name = params.name?? ""
-                showQR.selectedAccount.address = params.address?? ""
-                showQR.selectedAccount.mixedcaseAddress = params.mixedcaseAddress?? ""
-                showQR.selectedAccount.colorId = params.colorId?? ""
-                showQR.selectedAccount.emoji = params.emoji?? ""
-            }
-
-            showQR.active = true
-        }
-
-        function close() {
-            showQR.active = false
-        }
-
-        onLoaded: {
-            showQR.item.switchingAccounsEnabled = showQR.params.switchingAccounsEnabled?? true
-            showQR.item.hasFloatingButtons = showQR.params.hasFloatingButtons?? true
-
-            showQR.item.open()
-        }
-
-        sourceComponent: WalletPopups.ReceiveModal {
-
-            ModelEntry {
-                id: selectedReceiverAccount
-                key: "address"
-                sourceModel: appMain.transactionStore.accounts
-                value: appMain.transactionStore.selectedReceiverAccountAddress
-            }
-
-            accounts: {
-                 if (showQR.showSingleAccount || showQR.showForSavedAddress) {
-                    return null
-                }
-                return appMain.walletRootStore.accounts
-            }
-
-            selectedAccount: {
-                if (showQR.showSingleAccount || showQR.showForSavedAddress) {
-                    return showQR.selectedAccount
-                }
-                return selectedReceiverAccount.item ?? SQUtils.ModelUtils.get(appMain.transactionStore.accounts, 0)
-            }
-
-            onUpdateSelectedAddress: (address) => {
-                if (showQR.showSingleAccount || showQR.showForSavedAddress) {
-                    return
-                }
-                appMain.transactionStore.setReceiverAccount(address)
-            }
-
-            onClosed: {
-                showQR.close()
-            }
-        }
+        onCreated: modal => modal.setPasswordRequested.connect(() => popupRequestsHandler.openSetProfilePasswordPopup())
     }
 
-
-    Loader {
+    SQUtils.DeferredComponent {
         id: savedAddressActivity
 
-        active: false
-
-        property var params
-
-        function open(params = {}) {
-            savedAddressActivity.params = params
-            savedAddressActivity.active = true
-        }
-
-        function close() {
-            savedAddressActivity.active = false
-        }
-
-        onLoaded: {
-            savedAddressActivity.item.initWithParams(savedAddressActivity.params)
-            savedAddressActivity.item.open()
-        }
-
-        sourceComponent: WalletPopups.SavedAddressActivityPopup {
-            networkConnectionStore: appMain.networkConnectionStore
-            networksStore: appMain.networksStore
+        source: Qt.resolvedUrl("SavedAddressActivityPopupInstance.qml")
+        single: true
+        destroyOnClose: true
+        properties: ({
+            networkConnectionStore: appMain.networkConnectionStore,
+            networksStore: appMain.networksStore,
             walletRootStore: appMain.walletRootStore
-
-            onSendToAddressRequested: {
-                Global.sendToRecipientRequested(address)
-            }
-            onClosed: {
-                savedAddressActivity.close()
-            }
-        }
-    }
-
-    Component {
-        id: introduceYourselfPopupComponent
-        IntroduceYourselfPopup {
-            visible: true
-            destroyOnClose: true
-            pubKey: appMain.profileStore.compressedPubKey
-            colorId: appMain.profileStore.colorId
-            onClosed: appMainLocalSettings.introduceYourselfPopupSeen = true
-            onAccepted: Global.changeAppSectionBySectionType(Constants.appSection.profile)
-        }
+        })
     }
 
     Loader {
@@ -3420,32 +3348,28 @@ Item {
                 accountsModel: appMain.walletRootStore.nonWatchAccounts
                 networksModel: appMain.networksStore.activeNetworks
                 sessionRequestsModel: dAppsService.sessionRequestsModel
-                walletConnectEnabled: featureFlagsStore.dappsEnabled
-                connectorEnabled: featureFlagsStore.connectorEnabled
 
                 formatBigNumber: (number, symbol, noSymbolOption) => appMain.currencyStore.formatBigNumber(number, symbol, noSymbolOption)
 
                 onDisconnectRequested: (topic, url, connectorId, clientId) => dAppsService.disconnect(topic, url, connectorId, clientId || "")
                 onPairingRequested: (uri) => dAppsService.pair(uri)
                 onPairingValidationRequested: (uri) => dAppsService.validatePairingUri(uri)
-                onConnectionAccepted: (pairingId, chainIds, selectedAccount) => dAppsService.approvePairSession(pairingId, chainIds, selectedAccount)
+                onConnectionAccepted: (pairingId, chainIds, selectedAccount) => {
+                    zeroOnboardingGate.runWithProfilePassword("",
+                        () => dAppsService.approvePairSession(pairingId, chainIds, selectedAccount),
+                        () => dAppsService.rejectPairSession(pairingId))
+                }
                 onConnectionDeclined: (pairingId) => dAppsService.rejectPairSession(pairingId)
                 onSignRequestAccepted: (connectionId, requestId) => dAppsService.sign(connectionId, requestId)
                 onSignRequestRejected: (connectionId, requestId) => dAppsService.rejectSign(connectionId, requestId, false /*hasError*/)
                 onSignRequestIsLive: (connectionId, requestId) => dAppsService.signRequestIsLive(connectionId, requestId)
-                onPairWithConnectorRequested: (connectorId) => {
-                    if (connectorId == Constants.DAppConnectors.WalletConnect) {
-                        dappsWorkflow.openPairing()
-                    } else if (connectorId == Constants.DAppConnectors.StatusConnect) {
-                        Global.requestOpenLink("https://chromewebstore.google.com/detail/a-wallet-connector-by-sta/kahehnbpamjplefhpkhafinaodkkenpg")
-                    }
-                }
 
                 Connections {
                     target: dAppsServiceLoader
 
                     function onDappConnectRequested() {
-                        dappsWorkflow.chooseConnector()
+                        if (featureFlagsStore.dappsEnabled)
+                            dappsWorkflow.openPairing()
                     }
 
                     function onDappDisconnectRequested(dappUrl) {

@@ -16,6 +16,9 @@ Item {
     // Useful for consumers that want to show UI affordances during the gesture.
     property bool isSwipeActive: false
 
+    // Native recognizers run outside Qt input delivery, unaffected by Qt pointer grabs
+    readonly property bool isNative: implLoader.sourceComponent === nativeComponent
+
     // API: gesture deltas only (no absolute position inference).
     // `delta` and `velocity` are in logical pixels along the X axis.
     signal swipeStarted()

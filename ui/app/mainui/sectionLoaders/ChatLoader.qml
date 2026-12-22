@@ -54,6 +54,7 @@ StatusSectionLoader {
     // Inputs
     required property bool createChatViewOpened
     required property bool isPortraitMode
+    property bool activityCenterOpen: false
 
     property bool navToMsgDetails: root.rootStore.navToMsgDetails
 
@@ -61,6 +62,10 @@ StatusSectionLoader {
     signal openAppSearchRequested(string chatId, string threadId)
 
     signal supportBotChatRequested()
+    // From the list header and landing page standing in while the section loads
+    signal shareOwnProfileRequested()
+    signal termsOfUseRequested()
+    signal privacyPolicyRequested()
 
     // Back-navigation contract for AppMain's back chain. The chrome is
     // interactive while the section item still incubates, so the loader must
@@ -82,7 +87,17 @@ StatusSectionLoader {
                                          : root.accountSettingsStore.showUsersList
 
 
+    readonly property real leftPanelWidth: sectionLayout.leftPanelSlotWidth
     readonly property bool panelSwapGateReady: root.item?.sectionDataReady ?? true
+    readonly property bool messengerChatVisible: root.visible && !root.createChatViewOpened
+                                                 && !root.activityCenterOpen
+                                                 && (root.item?.activeChatContentVisible ?? false)
+                                                 && root.item?.sectionDataReady
+                                                 && centerPanelGate.up
+                                                 && root.item?.centerPanel?.status === Loader.Ready
+                                                 && (!sectionLayout.isPortrait ||
+                                                     (!sectionLayout.panelSwitchOngoing &&
+                                                      sectionLayout.currentIndex === StatusSectionLayout.CentralPanel))
 
     // The section chrome is owned by the loader: it shows instantly with
     // skeleton panels and swaps in the real panels produced by ChatView
@@ -166,7 +181,6 @@ StatusSectionLoader {
         sourceComponent: MessagesListSkeleton {
             createChatOpened: root.createChatViewOpened
 
-            onShareOwnProfileRequested: Global.shareProfileDialogRequested(root.contactsStore.myPublicKey)
             onStartChatClicked: {
                 if (root.createChatViewOpened) {
                     Global.closeCreateChatView()
@@ -174,6 +188,8 @@ StatusSectionLoader {
                     Global.openCreateChatView()
                 }
             }
+            onInviteToStatusRequested: root.shareOwnProfileRequested()
+            onChatToBotRequested: d.requestSupportBotChat()
         }
     }
 
@@ -183,11 +199,31 @@ StatusSectionLoader {
         active: !centerPanelGate.up
         visible: active
 
-        sourceComponent: MessagesChatSkeleton {
-            anchors.fill: parent
-            anchors.margins: Theme.padding
-            anchors.leftMargin: Theme.xlPadding
-            anchors.rightMargin: Theme.xlPadding
+        // No chat to load: the landing page it ends on is there from the start
+        sourceComponent: d.showLandingPage ? landingPage : messagesSkeleton
+
+        Component {
+            id: messagesSkeleton
+
+            MessagesChatSkeleton {
+                anchors.fill: parent
+                anchors.margins: Theme.padding
+                anchors.leftMargin: Theme.xlPadding
+                anchors.rightMargin: Theme.xlPadding
+            }
+        }
+
+        Component {
+            id: landingPage
+
+            EmptyChatPanel {
+                anchors.fill: parent
+
+                onShareChatKeyClicked: root.shareOwnProfileRequested()
+                onSupportBotChatRequested: d.requestSupportBotChat()
+                onTermsOfUseRequested: root.termsOfUseRequested()
+                onPrivacyPolicyRequested: root.privacyPolicyRequested()
+            }
         }
     }
 
@@ -200,7 +236,15 @@ StatusSectionLoader {
         sourceComponent: MembersListSkeleton {}
     }
 
+    // Later, when the rest of the app has the store too
+    onContactsStoreChanged: {
+        if (d.supportBotChatHeld)
+            Qt.callLater(d.requestSupportBotChat)
+    }
+
     onNavToMsgDetailsChanged: {
+        if (root.navToMsgDetails && !d.openingSettled)
+            d.requestedChatOnOpening = true
         if (root.item && root.item.navToMsgDetails !== root.navToMsgDetails) {
             root.item.navToMsgDetails = root.navToMsgDetails
         }
@@ -237,10 +281,67 @@ StatusSectionLoader {
         // keeps its skeleton (via its PanelSwapGate) until the slide ends,
         // or the swap frame stutters it.
         property bool panelSwitchOngoing: false
+
+        readonly property var chatSection: d.chatRootStore?.chatCommunitySectionModule ?? null
+        readonly property bool chatsReady: d.chatSection?.chatsLoaded ?? false
+        readonly property bool showLandingPage: d.chatsReady ? !d.chatSection.activeItem?.id
+                                                            : root.accountSettingsStore.chatLandingPage
+        property bool openedOnLandingPage: false
+        // ChatView can consume the navigation request before the chats are ready.
+        property bool requestedChatOnOpening: false
+        // Decide once the chat section has applied its initial selection.
+        property bool openingSettled: false
+        // A window still without a size counts as portrait, whatever the device
+        readonly property bool chromeSized: sectionLayout.width > 0
+
+        onShowLandingPageChanged: Qt.callLater(d.updateLandingPage)
+        onChatsReadyChanged: Qt.callLater(d.updateLandingPage)
+
+        // Later, when the mode has followed the size
+        onChromeSizedChanged: Qt.callLater(d.updateLandingPage)
+
+        function updateLandingPage() : void {
+            if (d.chatsReady && root.accountSettingsStore.chatLandingPage !== d.showLandingPage)
+                root.accountSettingsStore.setChatLandingPage(d.showLandingPage)
+
+            if (d.openingSettled || !d.chromeSized)
+                return
+            d.openingSettled = d.chatsReady
+            if (!root.isPortraitMode)
+                return
+            if (!d.showLandingPage) {
+                if (d.chatsReady && d.openedOnLandingPage && !d.requestedChatOnOpening
+                        && sectionLayout.currentIndex === StatusSectionLayout.CentralPanel)
+                    sectionLayout.jumpToIndex(StatusSectionLayout.LeftPanel)
+                return
+            }
+            if (d.openedOnLandingPage || sectionLayout.currentIndex !== StatusSectionLayout.LeftPanel)
+                return
+            d.openedOnLandingPage = true
+            sectionLayout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            // A set members-list flag would slide the view on to the right panel
+            if (d.showUsersPanel) {
+                d.showUsersPanel = false
+                root.accountSettingsStore.setShowUsersList(false)
+            }
+        }
+
+        // The support bot's chat is asked of the contacts store, which comes with the session
+        property bool supportBotChatHeld: false
+
+        function requestSupportBotChat() : void {
+            d.supportBotChatHeld = !root.contactsStore
+            if (root.contactsStore)
+                root.supportBotChatRequested()
+        }
     }
 
     Component.onCompleted: {
+        if (root.navToMsgDetails)
+            d.requestedChatOnOpening = true
         Qt.callLater(() => QmlCompiler.precompile(QmlCompiler.chatUrl))
+        // A later start shows the section before its chats are loaded
+        d.updateLandingPage()
         loadSection()
     }
 
@@ -251,6 +352,7 @@ StatusSectionLoader {
             return
         if (!d.chatRootStore)
             d.chatRootStore = chatRootStoreComp.createObject(root)
+        d.updateLandingPage()
         setSource(QmlCompiler.chatUrl, {
             visible: false,
             isChatView: true,
@@ -270,8 +372,7 @@ StatusSectionLoader {
             sendViaPersonalChatEnabled:     Qt.binding(() => root.featureFlagsStore.sendViaPersonalChatEnabled),
             disabledTooltipText:            Qt.binding(() => !root.networkConnectionStore.walletReadyForTransactionsEnabled
                                                    ? root.networkConnectionStore.walletReadyForTransactionsToolTipText : ""),
-            messageLinkSharingEnabled:      Qt.binding(() => root.featureFlagsStore.messageLinkSharingEnabled
-                                                   && root.advancedStore.copyMessageLinksEnabled),
+            messageLinkSharingEnabled:      Qt.binding(() => root.featureFlagsStore.messageLinkSharingEnabled),
             threadsFeatureEnabled:          Qt.binding(() => root.featureFlagsStore.threadsEnabled),
             threadsFeatureEnabledV2:        Qt.binding(() => root.featureFlagsStore.threadsEnabledV2),
             paymentRequestFeatureEnabled:   Qt.binding(() => root.featureFlagsStore.paymentRequestEnabled),
@@ -348,6 +449,8 @@ StatusSectionLoader {
             root.contactsStore.acceptContactRequest(chatId, contactRequestId)
         }
         function onNavToMsgDetailsRequested(navigate) {
+            if (!navigate && !d.openingSettled)
+                d.requestedChatOnOpening = true
             root.rootStore.setNavToMsgDetailsFlag(navigate)
         }
         function onNavToMsgListRequested(navigate) {

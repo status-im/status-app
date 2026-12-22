@@ -3,6 +3,8 @@ import QtQml.Models
 
 import utils
 
+import Models
+
 ListModel {
     id: root
 
@@ -63,7 +65,7 @@ ListModel {
             networkShortName: "ETH",
             networkColor: "blue",
             networkIconUrl: ModelsData.networks.ethereum,
-            description: "Punx not dead is a very rare CryptoKitty. It's a Gen 0 and has a lot of special traits.",
+            description: ModelsData.descriptions.longLoremIpsum,
             traits: [
                 {
                     traitType: "Fur",
@@ -325,12 +327,7 @@ ListModel {
             networkColor: "red",
             networkIconUrl: ModelsData.networks.optimism,
             description: "Lonely Panda #666 is a very rare NFT. It's a Gen 0 and has a lot of special traits.likie sjasja sajhash jhasjas",
-            traits: [
-                {
-                    traitType: "Type",
-                    value: "Rare"
-                }
-            ],
+            traits: [],
             tokenId: "1445",
             twitterHandle: "@lonelyPanda",
             website: "www.lonelyPanda.com",

@@ -1,4 +1,4 @@
-import std/[unittest, tables, sequtils, sets]
+import std/[unittest, tables, sequtils, sets, json]
 
 import app_service/common/types
 import app_service/service/community/dto/community
@@ -157,6 +157,19 @@ suite "permission criteria chain set":
     var c = erc20("usd-coin")
     c.criterion.decimals = 0
     let res = resolveCriteriaChains(@[c], @[], mainnet, fake.catalogue)
+    check res.criteria[0].decimals == 6
+
+  test "a frontend group-key criterion without token data takes the group's decimals":
+    let fake = newFake()
+    var dto = (%*{
+      "type": 1, "key": "usd-coin", "symbol": "", "name": "", "decimals": 0,
+      "amount": "10000000"
+    }).toTokenCriteriaDto
+    dto.amountInWei = "10000000"
+    let res = resolveCriteriaChains(@[SaveCriterion(key: "usd-coin", criterion: dto)], @[], mainnet, fake.catalogue)
+    check res.error == ""
+    check res.criteria[0].symbol == "USDC"
+    check res.criteria[0].name == "USDC token"
     check res.criteria[0].decimals == 6
 
   test "a criterion's explicit zero decimals stay":

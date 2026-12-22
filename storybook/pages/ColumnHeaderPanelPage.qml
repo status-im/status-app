@@ -48,7 +48,7 @@ SplitView {
                     color: d.color
                     amISectionAdmin: d.amISectionAdmin
                     onInfoButtonClicked: logs.logEvent("ColumnHeaderPanel::onInfoButtonClicked()")
-                    onShareOwnProfileRequested: logs.logEvent("ColumnHeaderPanel::onShareOwnProfileRequested()")
+                    onCommunityMenuRequested: logs.logEvent("ColumnHeaderPanel::onCommunityMenuRequested()")
                 }
             }
         }
@@ -95,3 +95,4 @@ SplitView {
 }
 
 // category: Panels
+// status: good

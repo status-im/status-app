@@ -6,7 +6,6 @@ used across multiple test suites. It follows the Page Object Model pattern and
 provides flexible configuration options.
 """
 
-import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -23,6 +22,7 @@ from locators.onboarding.push_notifications_locators import (
 from locators.wallet.accounts_locators import WalletAccountsLocators
 from models.user_model import User, UserProfile
 from pages.app import App
+from pages.messaging.chat_page import ChatPage
 from pages.onboarding import (
     BiometricsPage,
     CreateProfilePage,
@@ -32,12 +32,11 @@ from pages.onboarding import (
     SplashScreen,
     WelcomePage,
 )
+from pages.onboarding.welcome_page import FIRST_SCREEN_WELCOME
 from services.app_initialization_manager import AppInitializationManager
 from support.generators import generate_seed_phrase
 from support.platform import ios_bundle_id, is_ios
-from support.screen_identity import dismiss_stacked_overlays, overlay_locator
-
-NAV_EDUCATION_ID = "NavigationEducationDialog"
+from support.screen_identity import dismiss_stacked_overlays
 
 
 @dataclass
@@ -61,6 +60,10 @@ class OnboardingConfig:
     use_seed_phrase: bool = False
     seed_phrase: str | None = None
     seed_phrase_autocomplete: bool = False
+
+    # "Save password on this device for automatic login" on the password page.
+    # Off by default, as before: most tests log in through the login screen.
+    stay_logged_in: bool = False
 
     # Test context
     test_environment: str = "e2e_test"
@@ -153,10 +156,10 @@ class OnboardingFlow:
             if self._login_existing_profile_if_present():
                 self._dismiss_push_notifications()
                 # The app resumes the last section it showed, so a test that
-                # ended elsewhere leaves the next session off the wallet.
-                if not self.app.click_wallet_button():
+                # ended elsewhere leaves the next session off Messages.
+                if not self.app.click_messages_button():
                     raise AssertionError(
-                        "Logged in to the reused profile but could not return to the wallet"
+                        "Logged in to the reused profile but could not return to Messages"
                     )
                 if self.config.verify_main_app:
                     self._execute_main_app_verification()
@@ -186,8 +189,7 @@ class OnboardingFlow:
             self._execute_loading_step()
 
             # Dismiss the post-loading overlays before verifying the main
-            # app, so wallet locators aren't obscured by the popup. On
-            # landscape the popup reliably blocks wallet detection.
+            # app, so landing locators aren't obscured by the popup.
             self._dismiss_push_notifications()
 
             if self.config.verify_main_app:
@@ -234,6 +236,9 @@ class OnboardingFlow:
             from support.screen_identity import SCREEN_ANCHORS
             home_landmarks = (WalletAccountsLocators.FOOTER_SEND, *SCREEN_ANCHORS.values())
             if any(self.app.is_on_screen(l, timeout=1) for l in home_landmarks):
+                if self.welcome_page.is_silent_profile_banner_shown():
+                    self.logger.info("Step 1: the app's silent profile is open; leaving it for Welcome")
+                    return False
                 self.logger.info("Step 1: app already on the home screen; profile is logged in")
                 self.step_results["existing_profile_login"] = {
                     "success": True,
@@ -269,34 +274,18 @@ class OnboardingFlow:
         except Exception as exc:
             self.logger.debug("Session readiness check skipped: %s", exc)
 
-        # Best-effort wait for the UI tree to populate before interacting
-        self.app.wait_for_condition(
-            lambda: len(self.app.driver.find_elements("xpath", "//*")) > 5,
-            timeout=10,
-            poll_interval=1.0,
-        )
-
-        try:
-            from support.gestures import Gestures
-            Gestures(self.app.driver).activation_tap()
-        except Exception:
-            self.logger.debug("Initial tap attempt skipped", exc_info=True)
-
-        if self.config.validate_each_step:
-            welcome_visible = False
-            for attempt in range(3):
-                if self.welcome_page.is_screen_displayed(timeout=15):
-                    welcome_visible = True
-                    break
-                if attempt < 2:
-                    self.logger.debug(
-                        f"Welcome screen not visible yet (attempt {attempt + 1}/3), waiting..."
-                    )
-                    time.sleep(5)
-
-            assert welcome_visible, (
-                "Welcome screen should be displayed"
+        start_screen = self.welcome_page.reach()
+        assert start_screen, f"Welcome screen should be displayed: {self.welcome_page.reach_failure}"
+        if start_screen == FIRST_SCREEN_WELCOME:
+            self.logger.warning(
+                "Welcome was the first screen: the app created no silent profile "
+                "(no secure storage on this device, or zero onboarding failed)"
             )
+        self.step_results["start_screen"] = {
+            "success": True,
+            "screen": start_screen,
+            "timestamp": datetime.now(),
+        }
 
         assert self.welcome_page.click_create_profile(), (
             "Failed to tap Create profile on the welcome screen"
@@ -375,7 +364,9 @@ class OnboardingFlow:
                 "Password screen should be displayed"
             )
 
-        success = self.password_page.create_password(self.test_user.password)
+        success = self.password_page.create_password(
+            self.test_user.password, stay_logged_in=self.config.stay_logged_in
+        )
         assert success, "Should successfully create password"
 
         elapsed = (datetime.now() - step_start).total_seconds()
@@ -444,41 +435,32 @@ class OnboardingFlow:
         }
 
     def _execute_main_app_verification(self):
-        """Execute main app verification with multi-locator fallback.
+        """Execute main app verification for the default Messages landing screen.
 
-        On portrait phones the wallet's SwipeView lands on centerPanel by
-        default (showing the first account's send/receive footer), so
-        FOOTER_SEND is the primary signal. ADD_ACCOUNT_BUTTON only
-        renders when we happen to land on leftPanel.
+        Ends on the chat list: on a portrait phone Messages can open on its
+        centre panel, and ChatPage taps back to the list.
         """
-        self.current_step = "wallet_verification"
-        self.logger.info("Step 7: Wallet Landing Verification")
+        self.current_step = "messages_verification"
+        self.logger.info("Step 7: Messages Landing Verification")
         step_start = datetime.now()
 
-        wallet_visible = (
-            self.app.is_element_visible(
-                WalletAccountsLocators.FOOTER_SEND, timeout=10
-            )
-            or self.app.is_element_visible(
-                WalletAccountsLocators.ADD_ACCOUNT_BUTTON, timeout=10
-            )
-        )
+        messages_visible = ChatPage(self.driver).is_loaded(timeout=15)
 
-        if not wallet_visible:
+        if not messages_visible:
             is_portrait = self.app.is_portrait_mode()
             self.logger.error(
-                "Wallet not detected after onboarding "
+                "Messages not detected after onboarding "
                 f"(portrait={is_portrait})"
             )
-            self.app.dump_page_source("wallet_verification_failure")
+            self.app.dump_page_source("messages_verification_failure")
 
-        assert wallet_visible, (
-            "Wallet landing screen should be visible after onboarding"
+        assert messages_visible, (
+            "Messages landing screen should be visible after onboarding"
         )
 
         elapsed = (datetime.now() - step_start).total_seconds()
         self.logger.info("Step 7 completed in %.1fs", elapsed)
-        self.step_results["wallet_verification"] = {
+        self.step_results["messages_verification"] = {
             "success": True,
             "timestamp": datetime.now(),
         }
@@ -486,33 +468,14 @@ class OnboardingFlow:
         if self.config.take_screenshots:
             self._take_screenshot("onboarding_completed")
 
-    def _tap_overlay_corner(self, page, object_name: str) -> bool:
-        """iOS exposes the education sheet as one accessibility node with no
-        children, so its close button cannot be located; tap where it is
-        drawn, the sheet's top-right corner."""
-        if not is_ios(self.driver):
-            return False
-        try:
-            sheet = page.find_element_safe(overlay_locator(object_name), timeout=2)
-            if not sheet:
-                return False
-            rect = sheet.rect
-            x = int(rect["x"] + rect["width"] - 32)
-            y = int(rect["y"] + 32)
-            self.logger.info("Closing %s by tapping its top-right corner (%s, %s)", object_name, x, y)
-            return bool(page.gestures.tap(x, y))
-        except Exception as e:
-            self.logger.debug("Corner tap on %s failed: %s", object_name, e)
-            return False
-
     def _dismiss_push_notifications(self):
-        """Dismiss post-onboarding overlays (EnablePushNotificationsPopup +
-        NavigationEducationDialog) that block the UI after the wallet
-        landing screen. Treated as expected primary-path; the previous 5s
-        timeout missed the popup and downstream drawer-open broke.
+        """Dismiss the post-onboarding EnablePushNotificationsPopup that
+        blocks the UI after the wallet landing screen. Treated as expected
+        primary-path; the previous 5s timeout missed the popup and
+        downstream drawer-open broke.
         """
         self.current_step = "push_notifications"
-        self.logger.info("Step 6: Post-onboarding overlays (push-notifications + nav-edu)")
+        self.logger.info("Step 6: Post-onboarding overlays (push-notifications)")
         step_start = datetime.now()
 
         actions: list[str] = []
@@ -520,11 +483,6 @@ class OnboardingFlow:
         from pages.base_page import BasePage as _BasePage
 
         overlay_page = _BasePage(self.driver)
-        nav_edu_close = (
-            "xpath",
-            f"//*[contains(@resource-id,'{NAV_EDUCATION_ID}') or contains(@name,'{NAV_EDUCATION_ID}')]"
-            "//*[contains(@resource-id,'headerActionsCloseButton') or contains(@name,'headerActionsCloseButton')]",
-        )
 
         # On iOS the popup shows at once or not at all (absent on a reused
         # iPhone profile, within ~1 s on a fresh simulator install).
@@ -541,19 +499,6 @@ class OnboardingFlow:
                     "push_notifications",
                     PushNotificationsLocators.DIALOG_ID,
                     self.push_notifications_page.select_maybe_later,
-                ),
-                (
-                    "nav_education",
-                    NAV_EDUCATION_ID,
-                    lambda: (
-                        (
-                            overlay_page.try_click(nav_edu_close, timeout=5)
-                            or self._tap_overlay_corner(overlay_page, NAV_EDUCATION_ID)
-                        )
-                        and overlay_page.wait_for_invisibility(
-                            overlay_locator(NAV_EDUCATION_ID), timeout=5
-                        )
-                    ),
                 ),
             ],
         )

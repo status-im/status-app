@@ -2,6 +2,9 @@ import ../../../../app/core/eventemitter
 import ../../accounts/dto/accounts
 import installation
 import local_pairing_event
+import pairing_fallback
+
+export pairing_fallback
 
 type
   PairingType* {.pure.} = enum
@@ -22,6 +25,21 @@ type
     Receiver
 
 type
+  LocalPairingErrorCode* {.pure.} = enum
+    None = 0
+    Generic
+    DifferentProfile
+
+proc toLocalPairingErrorCode*(code: string): LocalPairingErrorCode =
+  case code:
+  of "":
+    return LocalPairingErrorCode.None
+  of "different-profile":
+    return LocalPairingErrorCode.DifferentProfile
+  else:
+    return LocalPairingErrorCode.Generic
+
+type
   LocalPairingStatus* = ref object of Args
     pairingType*: PairingType
     mode*: LocalPairingMode
@@ -32,6 +50,10 @@ type
     installation*: InstallationDto
     transferredKeypairs*: seq[string] ## seq[keypair_key_uid]
     error*: string
+    errorCode*: LocalPairingErrorCode
+    resyncInProgress*: bool
+    bootstrappingInProgress*: bool
+    fallbackTarget*: PairingFallbackTarget
 
 proc newLocalPairingStatus*(pairingType: PairingType, mode: LocalPairingMode): LocalPairingStatus =
   new(result)

@@ -110,6 +110,8 @@ sudo apt update
 sudo apt install libpcsclite-dev build-essential mesa-common-dev libglu1-mesa-dev libssl-dev cmake jq libxcb-xinerama0 libsecret-1-dev
 ```
 
+> ⚠️ Note: Qt 6.12 needs CMake 3.25 or newer. Ubuntu 22.04's `cmake` package is 3.22: install a newer one from [Kitware](https://cmake.org/download/) or pip (`pip install cmake`). `scripts/ubuntu_build_setup.sh` installs 3.31.6 into `/opt/cmake`.
+
 > ⚠️ Note: `status-go` needs protoc 36 or newer, which is newer than `protobuf-compiler` in apt. `scripts/ubuntu_build_setup.sh` installs it from the upstream release.
 
 Install **Go 1.26**:
@@ -149,6 +151,8 @@ Install **nvm** and Node.js as per the [Ubuntu instructions above](#ubuntu).
 
 
 ### macOS
+
+Requires macOS 14.4 or newer and Xcode 16 or newer (Qt 6.12's minimums).
 
 #### Install Homebrew
 
@@ -217,11 +221,11 @@ python3 -m pip install setuptools --break-system-packages
 
 ### Windows & Linux
 
-Install **Qt 6.11.0** using the [Qt Online Installer](https://download.qt.io/official_releases/online_installers/).
+Install **Qt 6.12.1** using the [Qt Online Installer](https://download.qt.io/official_releases/online_installers/).
 
 ### Linux (Alternative)
 
-You can use any newer 6.11.x version available in your system's package manager.
+You can use Qt 6.12.1 or a newer 6.12.x available in your system's package manager.
 
 #### Ubuntu
 
@@ -243,8 +247,8 @@ sudo dnf install qt6-qtbase-devel qt6-qtbase-private-devel qt6-qt5compat-devel q
 Set environment variables:
 
 ```powershell
-$env:QTBASE = "C:\Qt\6.11.0"
-$env:QTDIR = "C:\Qt\6.11.0\msvc2022_64"
+$env:QTBASE = "C:\Qt\6.12.1"
+$env:QTDIR = "C:\Qt\6.12.1\msvc2022_64"
 $env:GOPATH = "C:\Program Files\Go\bin"
 $env:VCINSTALLDIR = "C:\BuildTools\VC"
 ```
@@ -257,7 +261,7 @@ C:\ProgramData\scoop\shims
 С:\Users\{your_username}\go\bin
 C:\Program Files\Go\bin
 C:\Users\{you_username}\.nimble\bin
-C:\Qt\6.11.0\msvc2022_64\bin
+C:\Qt\6.12.1\msvc2022_64\bin
 C:\BuildTools\VC\Tools\MSVC\14.44.35207\bin
 C:\ProgramData\mingw64\mingw64\bin
 C:\Program Files\CMake\bin
@@ -271,7 +275,7 @@ If you installed Qt via your system's package manager, additional environment co
 
 Otherwise, set those environment variables:
 ```shell
-export QTDIR="/path/to/Qt/6.11.0/gcc_64"
+export QTDIR="/path/to/Qt/6.12.1/gcc_64"
 export PATH="${QTDIR}/bin:${PATH}"
 ```
 
@@ -395,7 +399,7 @@ make run ARGS="-d=./dir"
 Make sure your `QTDIR` and `PATH` are correctly set. You can also try:
 
 ```bash
-export QTDIR=/path/to/Qt/6.11.0/gcc_64
+export QTDIR=/path/to/Qt/6.12.1/gcc_64
 export PATH=$QTDIR/bin:$PATH
 ```
 

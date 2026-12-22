@@ -3,6 +3,7 @@ import QtQuick
 import StatusQ.Components
 import StatusQ.Core.Theme
 import StatusQ.Controls
+import StatusQ.Core.Utils as SQUtils
 
 import shared.controls
 
@@ -12,6 +13,8 @@ StatusListItem {
     property bool isInteractive: false
     property bool copyButtonEnabled: false
     property bool moreButtonEnabled: false
+    // Touch has no hover to reveal the buttons
+    property bool buttonsAlwaysVisible: SQUtils.Utils.isMobile
 
     signal buttonClicked()
     signal copyClicked()
@@ -44,10 +47,11 @@ StatusListItem {
     }
     components: [
         StatusRoundButton {
+            objectName: "walletAccountDetailsMoreButton"
             width: 32
             height: 32
             radius: 8
-            visible: moreButtonEnabled && isInteractive  && root.sensor.containsMouse
+            visible: moreButtonEnabled && isInteractive && (root.buttonsAlwaysVisible || root.sensor.containsMouse)
             type: StatusRoundButton.Type.Quinary
             icon.name: "more"
             icon.color: hovered ? Theme.palette.directColor1 : Theme.palette.baseColor1
@@ -60,7 +64,7 @@ StatusListItem {
             width: 32
             height: 32
             radius: 8
-            visible: copyButtonEnabled && isInteractive  && root.sensor.containsMouse
+            visible: copyButtonEnabled && isInteractive && (root.buttonsAlwaysVisible || root.sensor.containsMouse)
             type: StatusRoundButton.Type.Quinary
             icon.name: copyButton.checked ? "tiny/checkmark": "copy"
             icon.color: copyButton.checked ? Theme.palette.successColor1 : hovered ? Theme.palette.directColor1 : Theme.palette.baseColor1

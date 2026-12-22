@@ -262,6 +262,7 @@ Control {
                 attachments: model.attachments
                 avatarId: model.avatarId ?? ""
                 actionId: model.showQuickActions ? (model.actionId ?? "") : ""
+                singleActionText: model.singleActionText ?? ""
 
                 // Timestamp related
                 timestamp: model.timestamp

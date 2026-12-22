@@ -31,7 +31,7 @@ from support.platform import get_platform
 @pytest.mark.ios
 @pytest.mark.device_count(1)
 class TestIOSOnboarding(StepMixin):
-    """Run the full onboarding fixture on iOS and verify wallet landing.
+    """Run the full onboarding fixture on iOS and verify Messages landing.
 
     This test does **not** use ``raw_devices`` — it exercises the
     ``OnboardingFlow`` fixture end-to-end, which covers:
@@ -41,11 +41,11 @@ class TestIOSOnboarding(StepMixin):
     3. Password screen → enter + confirm password
     4. Biometrics → dismiss
     5. Loading / splash screen → wait for completion
-    6. Wallet landing → verify ADD_ACCOUNT_BUTTON visible
+    6. Messages landing → verify START_CHAT_BUTTON visible
     """
 
     async def test_ios_onboarding_flow(self):
-        """Verify onboarding completes and wallet landing is reached on iOS."""
+        """Verify onboarding completes and Messages landing is reached on iOS."""
         base = BasePage(self.device.driver)
 
         async with self.step(self.device, "Report platform and user info"):
@@ -61,19 +61,15 @@ class TestIOSOnboarding(StepMixin):
                 "Onboarding fixture should have created a user"
             )
 
-        async with self.step(self.device, "Dump wallet landing page source"):
-            base.dump_page_source("ios_onboarding_wallet_landing")
+        async with self.step(self.device, "Dump Messages landing page source"):
+            base.dump_page_source("ios_onboarding_messages_landing")
 
-        async with self.step(self.device, "Verify wallet landing screen"):
-            from locators.wallet.accounts_locators import WalletAccountsLocators
-            # Portrait phones land on the wallet's centre panel, where the
-            # send/receive footer shows and ADD_ACCOUNT_BUTTON does not render.
+        async with self.step(self.device, "Verify Messages landing screen"):
+            from locators.messaging.chat_locators import ChatLocators
             visible = base.is_element_visible(
-                WalletAccountsLocators.FOOTER_SEND, timeout=15
-            ) or base.is_element_visible(
-                WalletAccountsLocators.ADD_ACCOUNT_BUTTON, timeout=10
+                ChatLocators.START_CHAT_BUTTON, timeout=15
             )
             assert visible, (
-                "Wallet landing (send footer or add-account button) should be "
+                "Messages landing (start-chat button) should be "
                 "visible after onboarding"
             )

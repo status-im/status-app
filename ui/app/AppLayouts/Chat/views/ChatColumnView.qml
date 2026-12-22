@@ -65,6 +65,10 @@ Item {
     property string threadId
     readonly property int chatsCount: parentModule && parentModule.model ? parentModule.model.count : 0
     readonly property int activeChatType: rootStore.activeChatType
+    readonly property bool activeChatContentVisible: !!(root.threadId || d.activeChatId)
+                                                     && !!d.activeContentItem
+                                                     && d.activeContentItem.chatId === (root.threadId || d.activeChatId)
+                                                     && d.activeContentItem.visible
     property bool stickersLoaded: false
     property bool canPost: true
     property var viewAndPostHoldingsModel
@@ -300,11 +304,10 @@ Item {
             chatInput.isEdit = true
             chatInput.resetReplyArea()
             chatInput.resetImageArea()
-            chatInput.textInput.loadText(unparsedText,
-                                         d.messageMentionNames(unparsedText, msg.mentionedNames))
+            d.loadInputText(unparsedText, d.messageMentionNames(unparsedText, msg.mentionedNames))
             d.preservedProperties.editOriginalText = chatInput.getTextWithPublicKeys()
             chatInput.forceInputActiveFocus()
-            Qt.callLater(() => d.activeMessagesStore.jumpToMessage(messageId))
+            Qt.callLater(() => { if (d?.alive) d.activeMessagesStore.jumpToMessage(messageId) })
         }
 
         // Back into the edit that was in progress when the chat was left.
@@ -324,8 +327,7 @@ Item {
             chatInput.isEdit = true
             chatInput.resetReplyArea()
             chatInput.resetImageArea()
-            chatInput.textInput.loadText(editText,
-                                         d.messageMentionNames(editText, msg.mentionedNames))
+            d.loadInputText(editText, d.messageMentionNames(editText, msg.mentionedNames))
 
             // still marked, unless the model was reloaded meanwhile
             d.activeMessagesStore.setEditModeOn(messageId)
@@ -345,7 +347,7 @@ Item {
             const text = d.preservedProperties ? d.preservedProperties.text : ""
             const namesJson = d.preservedProperties ? d.preservedProperties.mentionNamesJson : ""
 
-            chatInput.textInput.loadText(text, d.draftMentionNames(text, namesJson))
+            d.loadInputText(text, d.draftMentionNames(text, namesJson))
             d.restoreInputReply()
             d.restoreInputAttachments()
         }
@@ -411,9 +413,8 @@ Item {
             chatInput.showReplyArea(obj.senderDisplayName,
                                     obj.senderIcon,
                                     senderColor,
-                                    MarkdownUtils.plainText(obj.unparsedText,
-                                                            d.messageMentionNames(obj.unparsedText,
-                                                                                  msg?.mentionedNames ?? "")),
+                                    obj.unparsedText,
+                                    d.messageMentionNames(obj.unparsedText, msg?.mentionedNames ?? ""),
                                     obj.contentType,
                                     obj.messageImage,
                                     obj.albumMessageImages,
@@ -456,7 +457,7 @@ Item {
             // scheduled via Qt.callLater — it can fire while this view is
             // tearing down (chat/section switch), when the dying context has
             // already dropped its functions
-            if (typeof d.draftMentionNames !== "function")
+            if (!d.alive)
                 return
 
             // Not before the view is complete: created asynchronously with
@@ -486,6 +487,13 @@ Item {
             d.restoreDraft()
         }
 
+        // Loads a draft or an edit into the input. Its links are resolved at
+        // once, so they show as inline links without waiting for the debounce.
+        function loadInputText(text, mentionNames) {
+            chatInput.textInput.loadText(text, mentionNames)
+            chatInputInlineLinks.refresh()
+        }
+
         readonly property var updateLinkPreviews: {
             if (!d.activeChatContentModule) {
                 return
@@ -510,6 +518,12 @@ Item {
 
         property bool completed: false
 
+        // False once the view tears down. Calls queued with Qt.callLater can
+        // still run then, but no QML function of this view can be looked up:
+        // even checking for one logs "QQmlVMEMetaObject: Internal error".
+        property bool alive: true
+        Component.onDestruction: d.alive = false
+
         // A chat already active when the view is created gets no change to
         // react to, and one that became active while it was being created
         // was not restored then.
@@ -524,6 +538,14 @@ Item {
         function formatBalance(amount, key) {
             return root.rootStore.formatTokenAmount(amount, key)
         }
+    }
+
+    ChatInputInlineLinks {
+        id: chatInputInlineLinks
+
+        chatInput: chatInput
+        messageStore: d.activeMessagesStore
+        contactsModel: root.rootStore?.contactsModel ?? null
     }
 
     // Only an edit or a restored draft names the input's mentions, so the contacts-wide
@@ -554,6 +576,8 @@ Item {
         visible: d.effectiveChatId === "" || root.chatsCount == 0
         onShareChatKeyClicked: Global.shareProfileDialogRequested(userProfile.pubKey)
         onSupportBotChatRequested: root.supportBotChatRequested()
+        onTermsOfUseRequested: Global.termsOfUseRequested()
+        onPrivacyPolicyRequested: Global.privacyPolicyRequested()
     }
 
     // This is kind of a solution for applying backend refactored changes with the minimal qml changes.
@@ -574,6 +598,8 @@ Item {
 
                 Loader {
                     id: contentViewLoader
+
+                    property bool hasShownMessages: false
 
                     readonly property bool selected: root.threadId
                                                      ? model.itemId === root.threadId
@@ -603,7 +629,10 @@ Item {
                         chatId: model.itemId
                         chatType: model.type
                         rootStore: root.rootStore
+                        messagesView: sharedMessagesView
                         isBlocked: model.blocked
+                        revisiting: contentViewLoader.hasShownMessages
+                        onMessagesShown: contentViewLoader.hasShownMessages = true
 
                         Component.onCompleted: {
                             chatContentModule = d.getChatContentModule(model.itemId)
@@ -630,8 +659,10 @@ Item {
                 id: sharedMessagesView
 
                 panelInView: root.panelInView
-                parent: d.activeContentItem ? d.activeContentItem.messagesSlot
-                                            : messagesViewHolder
+                // Keep the old chat's content out of the incoming slot while
+                // the view switches stores or waits for the panel to finish.
+                parent: d.activeContentItem && messageStore === d.activeContentItem.messageStore
+                        ? d.activeContentItem.messagesSlot : messagesViewHolder
                 anchors.fill: parent
 
                 chatContentModule: d.activeContentItem ? d.activeContentItem.chatContentModule : null
@@ -642,6 +673,7 @@ Item {
                 messageStore: d.activeContentItem && root.messagesViewEnabled
                               ? d.activeContentItem.messageStore
                               : d.fallbackMessageStore
+                deferFillPlaceholder: d.activeContentItem?.deferLoadingSkeleton ?? false
                 chatId: d.activeContentItem ? d.activeContentItem.chatId : ""
                 isThreadView: !!sharedMessagesView.messageStore
                               && !!sharedMessagesView.messageStore.threadId

@@ -126,7 +126,7 @@ As explained in this Privacy Policy, Status limits its collection and processing
 - Object to the processing of your personal data; and
 - File a complaint with the Federal Data Protection and Information Commissioner (FDPIC), if you believe that your personal data has been processed unlawfully.
 
-Once we receive your request, we might require you to verify your identity such that we can appropriately respond to your request and we will do so in line with any applicable mandatory deadlines. Please contact us with the relevant request at: [legal@status.im](mailto:legal@status.im).
+Once we receive your request, we might require you to verify your identity such that we can appropriately respond to your request and we will do so in line with any applicable mandatory deadlines. Please contact us with the relevant request at: [legal@status.app](mailto:legal@status.app).
 
 ### 9) Third party websites
 
@@ -138,6 +138,6 @@ We may modify or replace any part of this Privacy Policy. Please check on Status
 
 ### 11) Contact Information
 
-To the extent that you have any questions about the Privacy Policy, please email us at [legal@status.im](mailto:legal@status.im).
+To the extent that you have any questions about the Privacy Policy, please email us at [legal@status.app](mailto:legal@status.app).
 
 This document is licensed under CC-BY-SA.

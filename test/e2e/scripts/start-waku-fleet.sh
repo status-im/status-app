@@ -55,9 +55,24 @@ esac
 "$python" "$here/lib/waku_fleet_scripts.py" "$repo/docker-compose.waku.yml" "$work" \
     --install-dir "$work/node" --log-dir "$work/logs" --data-dir "$work/data" >&2
 tag=$(cat "$work/tag.txt")
-name=waku-$tag-$platform.tar.gz
-sha256=$(awk -v name="$name" '$2 == name { print $1 }' "$here/lib/waku-node.sha256")
-[ -n "$sha256" ] || fail "add the checksum of $name to lib/waku-node.sha256"
+case "${E2E_WAKU_RELEASE:-}" in
+    nightly)
+        tag=nightly
+        name=nwaku-$platform-nightly.tar.gz
+        sha256=$(curl -sSfL --retry 5 https://api.github.com/repos/logos-messaging/logos-delivery/releases/tags/nightly |
+            "$python" -c 'import json, sys; print(next(a["digest"] for a in json.load(sys.stdin)["assets"] if a["name"] == sys.argv[1]))' "$name")
+        [[ "$sha256" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "no SHA-256 digest for nightly asset $name"
+        sha256=${sha256#sha256:}
+        printf 'Release: nightly\nAsset: %s\nSHA-256: %s\nURL: https://github.com/logos-messaging/logos-delivery/releases/download/nightly/%s\n' \
+            "$name" "$sha256" "$name" > "$work/release.txt"
+        ;;
+    '')
+        name=waku-$tag-$platform.tar.gz
+        sha256=$(awk -v name="$name" '$2 == name { print $1 }' "$here/lib/waku-node.sha256")
+        [ -n "$sha256" ] || fail "add the checksum of $name to lib/waku-node.sha256"
+        ;;
+    *) fail 'E2E_WAKU_RELEASE must be empty or nightly' ;;
+esac
 archive=$work/$name
 checksum_ok() {
     [ -f "$archive" ] && echo "$sha256  $archive" | shasum -a 256 -c - > /dev/null 2>&1

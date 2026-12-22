@@ -8,8 +8,10 @@ type
     keyUid: string
     colorId: int
     keycardPairing: string
+    usesDefaultName: bool
 
-proc initItem*(order: int, name, icon, thumbnailImage, largeImage, keyUid: string, colorId: int = -1, keycardPairing: string = ""):
+proc initItem*(order: int, name, icon, thumbnailImage, largeImage, keyUid: string, colorId: int = -1, keycardPairing: string = "",
+    usesDefaultName: bool = false):
   Item =
   result.order = order
   result.name = name
@@ -19,6 +21,7 @@ proc initItem*(order: int, name, icon, thumbnailImage, largeImage, keyUid: strin
   result.keyUid = keyUid
   result.colorId = colorId
   result.keycardPairing = keycardPairing
+  result.usesDefaultName = usesDefaultName
 
 proc getOrder*(self: Item): int =
   return self.order
@@ -43,6 +46,9 @@ proc getColorId*(self: Item): int =
 
 proc getKeycardPairing*(self: Item): string =
   return self.keycardPairing
+
+proc getUsesDefaultName*(self: Item): bool =
+  return self.usesDefaultName
 
 proc getKeycardCreatedAccount*(self: Item): bool =
   return self.keycardPairing.len > 0

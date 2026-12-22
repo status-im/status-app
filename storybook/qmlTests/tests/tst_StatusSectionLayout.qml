@@ -1,4 +1,6 @@
+import QtCore
 import QtQuick
+import QtQuick.Controls
 import QtTest
 
 import StatusQ.Layout
@@ -58,6 +60,11 @@ Item {
         }
     }
 
+    Component {
+        id: settingsProbeComponent
+        Settings {}
+    }
+
     SignalSpy {
         id: startedSpy
         signalName: "panelSwitchStarted"
@@ -89,16 +96,112 @@ Item {
         }
 
         function createLandscapeLayout(userUID, sectionName) {
-            const item = createTemporaryObject(landscapeComponent, root)
+            const leftPanel = createTemporaryObject(panelComponent, root)
+            const centerPanel = createTemporaryObject(panelComponent, root)
+            const rightPanel = createTemporaryObject(panelComponent, root)
+            verify(!!leftPanel && !!centerPanel && !!rightPanel)
+
+            const item = createTemporaryObject(landscapeComponent, root, {
+                userUID: userUID,
+                sectionName: sectionName,
+                leftPanel: leftPanel,
+                centerPanel: centerPanel,
+                rightPanel: rightPanel,
+                showRightPanel: true
+            })
             verify(!!item)
-            item.userUID = userUID
-            item.sectionName = sectionName
-            item.leftPanel = createTemporaryObject(panelComponent, root)
-            item.centerPanel = createTemporaryObject(panelComponent, root)
-            item.rightPanel = createTemporaryObject(panelComponent, root)
-            item.showRightPanel = true
             waitForRendering(item)
             return item
+        }
+
+        function splitViewOf(target) {
+            const splitView = Array.from(target.children).find(child => child instanceof SplitView)
+            verify(!!splitView)
+            return splitView
+        }
+
+        // The handles of the layout's split view, left to right. The panels are
+        // children of its content item, so its other children are the handles.
+        function splitHandles(target) {
+            const splitView = splitViewOf(target)
+            const handles = Array.from(splitView.children).filter(child => child !== splitView.contentItem)
+            compare(handles.length, 2)
+            return handles
+        }
+
+        function isHandleShown(handle) {
+            return handle.visible && handle.width > 0
+        }
+
+        // What opening the Activity Center does to the layout.
+        function expandLeftPanel(target, width) {
+            target.leftPanelWidthOverride = width
+            tryCompare(target, "leftPanelSlotWidth", width)
+            tryCompare(target, "leftColumnAnimating", false)
+            waitForItemPolished(splitViewOf(target))
+        }
+
+        function collapseLeftPanel(target, expectedWidth) {
+            target.leftPanelWidthOverride = 0
+            tryCompare(target, "leftPanelSlotWidth", expectedWidth)
+            tryCompare(target, "leftColumnAnimating", false)
+            waitForItemPolished(splitViewOf(target))
+        }
+
+        function dragSplitterMouse(target, startX, endX) {
+            const y = target.height / 2
+            mousePress(target, startX, y, Qt.LeftButton)
+            mouseMove(target, endX, y, 0, Qt.LeftButton)
+            mouseRelease(target, endX, y, Qt.LeftButton)
+        }
+
+        function dragSplitterTouch(target, startX, endX) {
+            const y = target.height / 2
+            const touch = touchEvent(target)
+            touch.press(0, target, startX, y)
+            touch.commit()
+            touch.move(0, target, endX, y)
+            touch.commit()
+            touch.release(0, target, endX, y)
+            touch.commit()
+        }
+
+        // Drags the portrait view to the right by most of its width
+        function dragPageBack(view) {
+            const y = view.height / 2
+            const touch = touchEvent(view)
+            touch.press(0, view, 100, y).commit()
+            for (let x = 150; x <= 900; x += 50)
+                touch.move(0, view, x, y).commit()
+            touch.release(0, view, 900, y).commit()
+        }
+
+        function openPortraitCentralPanel() {
+            const view = rotate(true).item
+            verify(!!view)
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            tryCompare(layout, "panelSwitchOngoing", false)
+            waitForRendering(layout)
+            return view
+        }
+
+        function readSplitStateBytes(probe) {
+            probe.sync()
+            const v = probe.value("splitView")
+            if (v === undefined || v === null)
+                return ""
+            return v instanceof ArrayBuffer ? Array.from(new Uint8Array(v)).join(",") : String(v)
+        }
+
+        // QtCore.Settings batches writes on an internal 500ms timer; poll via a
+        // separate Settings instance so we wait deterministically without
+        // destroying the source layout (proving SplitHandle.onPressedChanged
+        // persisted the state rather than Component.onDestruction).
+        function waitForSplitStatePersisted(probe, previousBytes) {
+            tryVerify(() => {
+                const current = readSplitStateBytes(probe)
+                return current.length > 0 && current !== previousBytes
+            }, 2000)
         }
 
         // The loader holding each orientation's view.
@@ -216,6 +319,64 @@ Item {
             compare(endedSpy.count, 1)
         }
 
+        function test_jumpToIndexMovesWithoutASlide() {
+            const pv = rotate(true).item
+            verify(!!pv)
+            const slideDuration = pv.contentItem.highlightMoveDuration
+            verify(slideDuration > 0)
+
+            const positions = []
+            const record = () => positions.push(pv.contentItem.contentX)
+            pv.contentItem.contentXChanged.connect(record)
+
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            compare(pv.currentIndex, StatusSectionLayout.CentralPanel)
+            tryCompare(pv.contentItem, "contentX", pv.currentItem.x)
+            wait(100)
+            pv.contentItem.contentXChanged.disconnect(record)
+
+            // One step: nowhere in between
+            compare(positions, [pv.currentItem.x])
+            compare(startedSpy.count, endedSpy.count)
+
+            // Later switches slide as before
+            compare(pv.contentItem.highlightMoveDuration, slideDuration)
+        }
+
+        function test_jumpToIndexBeforePortraitLoads() {
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+
+            const pv = rotate(true).item
+            verify(!!pv)
+            tryCompare(pv, "currentIndex", StatusSectionLayout.CentralPanel)
+        }
+
+        // A resumed session builds the layout before its window has a size
+        function test_jumpToIndexBeforeTheLayoutHasASize() {
+            layout.anchors.fill = undefined
+            layout.width = 0
+            const pv = rotate(true).item
+            verify(!!pv)
+            compare(pv.width, 0)
+            const slideDuration = pv.contentItem.highlightMoveDuration
+            verify(slideDuration > 0)
+
+            const positions = []
+            const record = () => positions.push(pv.contentItem.contentX)
+            pv.contentItem.contentXChanged.connect(record)
+
+            layout.jumpToIndex(StatusSectionLayout.CentralPanel)
+            layout.width = root.width
+            tryVerify(() => pv.currentItem.x > 0 && pv.contentItem.contentX === pv.currentItem.x)
+            wait(100)
+            pv.contentItem.contentXChanged.disconnect(record)
+
+            compare(positions, [pv.currentItem.x])
+            compare(pv.contentItem.highlightMoveDuration, slideDuration)
+        }
+
         function test_landscapeSwitchEmitsPairBackToBack() {
             layout.setCurrentIndex(StatusSectionLayout.RightPanel)
 
@@ -295,6 +456,42 @@ Item {
             compare(mirror.index, StatusSectionLayout.CentralPanel)
         }
 
+        function test_pageDragSlidesToThePreviousPanel() {
+            const view = openPortraitCentralPanel()
+
+            dragPageBack(view)
+
+            tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+        }
+
+        // #18185: the drag would skip the page the inner page was opened from
+        function test_pageDragDoesNothingOnAnInnerPage() {
+            const view = openPortraitCentralPanel()
+            layout.backButtonName = "Wallet"
+
+            dragPageBack(view)
+
+            compare(layout.panelSwitchOngoing, false)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+
+            layout.backButtonName = ""
+            dragPageBack(view)
+            tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+        }
+
+        // currentIndex changes reset interactive (QTBUG-74328)
+        function test_innerPageStaysUndraggableAfterAPanelSwitch() {
+            const view = rotate(true).item
+            verify(!!view)
+            layout.backButtonName = "Wallet"
+            verify(view.interactive, "the left panel can still be left by a drag")
+
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            verify(!view.interactive)
+            layout.setCurrentIndex(StatusSectionLayout.LeftPanel)
+            verify(view.interactive)
+        }
+
         function test_openCentralPanelBeforePortraitLoadsAndAfterBack() {
             const portrait = loaderOf("StatusSectionLayoutPortrait")
             verify(!!portrait, "Object exists")
@@ -334,6 +531,186 @@ Item {
             compare(settingsA.splitWidth, 420)
             compare(settingsB.splitWidth, 300)
             compare(settingsC.splitWidth, 340)
+        }
+
+        function test_landscapeSplitterMouseDragSavesAndRestoresWidths() {
+            layout.visible = false
+
+            const probe = createTemporaryObject(settingsProbeComponent, root, {
+                category: "userMousePersist_chat"
+            })
+            verify(!!probe)
+
+            const first = createLandscapeLayout("userMousePersist", "chat")
+            const handleHalfWidth = 4
+            tryCompare(first, "leftPanelSlotWidth", 300)
+            tryCompare(first, "rightPanelSlotWidth", 300)
+
+            // Drag left handle +60px (300 -> 360) and right handle +60px (300 -> 240)
+            const leftHandleX = first.leftPanelSlotWidth + handleHalfWidth
+            dragSplitterMouse(first, leftHandleX, leftHandleX + 60)
+            tryCompare(first, "leftPanelSlotWidth", 360)
+
+            const beforeSecondDrag = readSplitStateBytes(probe)
+            const rightHandleX = first.width - first.rightPanelSlotWidth - handleHalfWidth
+            dragSplitterMouse(first, rightHandleX, rightHandleX + 60)
+            tryCompare(first, "rightPanelSlotWidth", 240)
+
+            waitForSplitStatePersisted(probe, beforeSecondDrag)
+            const reloaded = createLandscapeLayout("userMousePersist", "chat")
+            tryCompare(reloaded, "leftPanelSlotWidth", 360)
+            tryCompare(reloaded, "rightPanelSlotWidth", 240)
+
+            // A different user/section must not inherit the saved widths.
+            const other = createLandscapeLayout("userMouseOther", "chat")
+            tryCompare(other, "leftPanelSlotWidth", 300)
+            tryCompare(other, "rightPanelSlotWidth", 300)
+        }
+
+        function test_landscapeSplitterMinimumWidthsSaveAndRestore() {
+            layout.visible = false
+
+            const probe = createTemporaryObject(settingsProbeComponent, root, {
+                category: "userMinWidth_chat"
+            })
+            verify(!!probe)
+
+            const first = createLandscapeLayout("userMinWidth", "chat")
+            const handleHalfWidth = 4
+            tryCompare(first, "leftPanelSlotWidth", 300)
+            tryCompare(first, "rightPanelSlotWidth", 300)
+
+            // Drag both handles well past their minimum widths (200px left, 150px right)
+            const leftHandleX = first.leftPanelSlotWidth + handleHalfWidth
+            dragSplitterMouse(first, leftHandleX, 50)
+            tryCompare(first, "leftPanelSlotWidth", 200)
+
+            const beforeSecondDrag = readSplitStateBytes(probe)
+            const rightHandleX = first.width - first.rightPanelSlotWidth - handleHalfWidth
+            dragSplitterMouse(first, rightHandleX, first.width - 50)
+            tryCompare(first, "rightPanelSlotWidth", 150)
+
+            // Reload with the same userUID/sectionName before destroying `first`
+            waitForSplitStatePersisted(probe, beforeSecondDrag)
+            const reloaded = createLandscapeLayout("userMinWidth", "chat")
+            tryCompare(reloaded, "leftPanelSlotWidth", 200)
+            tryCompare(reloaded, "rightPanelSlotWidth", 150)
+        }
+
+        function test_landscapeSplitterTouchDragSavesAndRestoresWidths() {
+            layout.visible = false
+
+            const probe = createTemporaryObject(settingsProbeComponent, root, {
+                category: "userTouchPersist_chat"
+            })
+            verify(!!probe)
+
+            const first = createLandscapeLayout("userTouchPersist", "chat")
+            const handleHalfWidth = 4
+            tryCompare(first, "leftPanelSlotWidth", 300)
+            tryCompare(first, "rightPanelSlotWidth", 300)
+
+            // Touch-drag left handle -50px (300 -> 250) and right handle -40px (300 -> 340)
+            const leftHandleX = first.leftPanelSlotWidth + handleHalfWidth
+            dragSplitterTouch(first, leftHandleX, leftHandleX - 50)
+            tryCompare(first, "leftPanelSlotWidth", 250)
+
+            const beforeSecondDrag = readSplitStateBytes(probe)
+            const rightHandleX = first.width - first.rightPanelSlotWidth - handleHalfWidth
+            dragSplitterTouch(first, rightHandleX, rightHandleX - 40)
+            tryCompare(first, "rightPanelSlotWidth", 340)
+
+            // Reload while `first` is still alive
+            waitForSplitStatePersisted(probe, beforeSecondDrag)
+            const reloaded = createLandscapeLayout("userTouchPersist", "chat")
+            tryCompare(reloaded, "leftPanelSlotWidth", 250)
+            tryCompare(reloaded, "rightPanelSlotWidth", 340)
+        }
+
+        // https://github.com/status-im/status-app/issues/23785
+        function test_landscapeNoRightSplitterAfterLeftPanelCollapses() {
+            layout.visible = false
+
+            const item = createLandscapeLayout("userNoRightPanel", "wallet")
+            item.showRightPanel = false
+            waitForItemPolished(splitViewOf(item))
+
+            const [leftHandle, rightHandle] = splitHandles(item)
+            verify(isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+
+            expandLeftPanel(item, 344)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+
+            collapseLeftPanel(item, 300)
+            tryVerify(() => isHandleShown(leftHandle))
+
+            // Pressing a handle with no panel on its right crashes in SplitView
+            mouseClick(item, item.width - 4, item.height / 2)
+            verify(!isHandleShown(rightHandle))
+            compare(item.centerPanelSlotWidth, item.width - 300 - leftHandle.width)
+        }
+
+        function test_landscapeNoSplitterAfterCollapseWithoutLeftPanel() {
+            layout.visible = false
+
+            const item = createLandscapeLayout("userNoLeftPanel", "home")
+            item.leftPanel = null
+            item.showRightPanel = false
+            tryCompare(item, "centerPanelSlotWidth", item.width)
+
+            const [leftHandle, rightHandle] = splitHandles(item)
+            expandLeftPanel(item, 344)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+
+            item.leftPanelWidthOverride = 0
+            tryCompare(item, "centerPanelSlotWidth", item.width)
+            waitForItemPolished(splitViewOf(item))
+            mouseClick(item, item.width - 4, item.height / 2)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+        }
+
+        function test_landscapeSplittersWhileLeftPanelIsExpanded() {
+            layout.visible = false
+
+            const probe = createTemporaryObject(settingsProbeComponent, root, {
+                category: "userExpanded_chat"
+            })
+            verify(!!probe)
+
+            const item = createLandscapeLayout("userExpanded", "chat")
+            const [leftHandle, rightHandle] = splitHandles(item)
+            const handleHalfWidth = 4
+
+            const before = readSplitStateBytes(probe)
+            dragSplitterMouse(item, 300 + handleHalfWidth, 360 + handleHalfWidth)
+            tryCompare(item, "leftPanelSlotWidth", 360)
+            waitForSplitStatePersisted(probe, before)
+
+            // Expanded: the splitters are gone and take no space
+            expandLeftPanel(item, 344)
+            verify(!isHandleShown(leftHandle))
+            verify(!isHandleShown(rightHandle))
+            compare(item.centerPanelSlotWidth, item.width - 344 - 300)
+            dragSplitterMouse(item, 344 + handleHalfWidth, 420)
+            dragSplitterMouse(item, 344, 420)
+            compare(item.leftPanelSlotWidth, 344)
+
+            // Collapsed: back to the saved widths, with both splitters working
+            collapseLeftPanel(item, 360)
+            tryVerify(() => isHandleShown(leftHandle))
+            verify(isHandleShown(rightHandle))
+            compare(item.rightPanelSlotWidth, 300)
+            compare(item.centerPanelSlotWidth,
+                    item.width - 360 - 300 - leftHandle.width - rightHandle.width)
+            dragSplitterMouse(item, 360 + handleHalfWidth, 320 + handleHalfWidth)
+            tryCompare(item, "leftPanelSlotWidth", 320)
+            const rightHandleX = item.width - 300 - handleHalfWidth
+            dragSplitterMouse(item, rightHandleX, rightHandleX + 60)
+            tryCompare(item, "rightPanelSlotWidth", 240)
         }
     }
 }

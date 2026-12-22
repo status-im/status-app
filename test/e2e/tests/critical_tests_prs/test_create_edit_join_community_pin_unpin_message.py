@@ -4,16 +4,23 @@ from allure_commons._allure import step
 import driver
 from constants.community import Channel
 from gui.main_window import MainWindow
-from helpers.chat_helper import message_plain_text, skip_message_backup_popup_if_visible
+from helpers.chat_helper import latest_message_text, message_plain_text, skip_message_backup_popup_if_visible
 from helpers.multiple_instances_helper import (
     authorize_user_in_aut, get_chat_key, send_contact_request_from_settings, 
     accept_contact_request_from_settings, switch_to_aut
 )
 from scripts.utils.validators import verify_community_link_format
-from scripts.utils.generators import random_text_message, random_community_introduction, random_community_description, \
-    random_community_name, random_community_leave_message
+from scripts.utils.generators import (
+    random_community_description,
+    random_community_introduction,
+    random_community_leave_message,
+    random_community_name,
+    random_name_string,
+    random_text_message,
+)
 import configs
-from constants import ColorCodes, UserAccount, RandomUser, RandomCommunity
+from constants import ColorCodes, UserAccount, RandomCommunity, RandomUser
+from gui.components.changes_detected_popup import ChangesDetectedToastMessage
 from gui.screens.community_settings import CommunitySettingsScreen
 from gui.screens.messages import MessagesScreen
 
@@ -24,6 +31,8 @@ def test_create_edit_join_community_pin_unpin_message(multiple_instances):
     user_one: UserAccount = RandomUser()
     user_two: UserAccount = RandomUser()
     main_screen = MainWindow()
+    messages_screen = MessagesScreen()
+    live_profile_timeout_msec = configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000
 
     with multiple_instances() as aut_one, multiple_instances() as aut_two:
         with step(f'Launch multiple instances with authorized users {user_one.name} and {user_two.name}'):
@@ -140,7 +149,42 @@ def test_create_edit_join_community_pin_unpin_message(multiple_instances):
             assert driver.wait_until(lambda: user_one.name in community_screen.right_panel.members, 10000)
             assert '2' in community_screen.left_panel.members
 
-        with step(f'Go to edit community for {user_two.name} and check that pin message checkbox is not checked'):
+        owner_display_name = random_name_string()
+        with step(f'User {user_two.name}, rename to {owner_display_name} and post in #general'):
+            profile = main_screen.left_panel.open_settings().left_panel.open_profile_settings()
+            profile.set_name(owner_display_name)
+            ChangesDetectedToastMessage().save_changes()
+            community_screen = main_screen.left_panel.open_community(new_name)
+            messages_screen.group_chat.send_message_to_group_chat(random_text_message())
+            main_screen.minimize()
+
+        with step(f'User {user_one.name}, see {owner_display_name} in the community members list'):
+            switch_to_aut(aut_one, main_screen)
+            community_screen = main_screen.left_panel.open_community(new_name)
+
+            def owner_display_name_live() -> bool:
+                members = community_screen.right_panel.members
+                return owner_display_name in members and user_two.name not in members
+
+            assert driver.wait_until(owner_display_name_live, live_profile_timeout_msec), (
+                f'Expected {owner_display_name} instead of {user_two.name} in members: '
+                f'{community_screen.right_panel.members}'
+            )
+
+        with step(f'User {user_one.name}, mention {owner_display_name} in #general'):
+            messages_screen.group_chat.send_message_mentioning(owner_display_name)
+            assert driver.wait_until(
+                lambda: owner_display_name in latest_message_text(messages_screen.chat)
+                and '0x' not in latest_message_text(messages_screen.chat),
+                live_profile_timeout_msec,
+            ), (
+                f'Mention of {owner_display_name} not resolved for {user_one.name}: '
+                f'{latest_message_text(messages_screen.chat)!r}'
+            )
+            main_screen.minimize()
+
+        with step(f'Go to edit community for {owner_display_name} and check that pin message checkbox is not checked'):
+            switch_to_aut(aut_two, main_screen)
             community_screen = main_screen.left_panel.open_community(new_name)
             community_setting = community_screen.left_panel.open_community_settings()
             edit_community_form = community_setting.left_panel.open_overview().open_edit_community_view()
@@ -174,7 +218,7 @@ def test_create_edit_join_community_pin_unpin_message(multiple_instances):
                 index=1,
             )
             pinned_info, pinned_by, background_color = message.pinned_details
-            assert pinned_info + pinned_by == 'Pinned by' + user_two.name
+            assert pinned_info + pinned_by == 'Pinned by' + owner_display_name
             assert background_color == ColorCodes.ORANGE.value
 
 

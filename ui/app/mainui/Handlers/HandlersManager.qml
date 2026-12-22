@@ -1,4 +1,3 @@
-import QtCore
 import QtQuick
 
 import StatusQ
@@ -22,11 +21,12 @@ import utils
 
 import MobileUI
 
-// Public API for this object are ONLY `stores` + the main `popupParent`
 QtObject {
     id: root
 
     required property Item popupParent
+    required property QtObject messageBackupSettings
+    required property QtObject pushNotificationsSettings
 
     // Stores definition:
     required property AppStores.RootStore rootStore
@@ -54,19 +54,12 @@ QtObject {
     required property ProfileStores.DevicesStore devicesStore
 
     required property Keychain keychain
-
-    readonly property var appMainLocalSettings: Settings {
-        id: appMainLocalSettings
-        category: "AppMainLocalSettings_%1".arg(userProfile.pubKey)
-        property bool enableMessageBackupPopupSeen
-        property bool enablePushNotificationsFreshInstallSeen
-        property bool enablePushNotificationsDontAskAgain
-        property string enablePushNotificationsLastShownVersion
-    }
+    required property SecureStorage secureStorage
 
     readonly property SwapModalHandler swapModalHandler: SwapModalHandler {
         swapEnabled: root.featureFlagsStore.swapEnabled && root.featureFlagsStore.swapProvidersEnabled
         routeOrderEnabled: root.featureFlagsStore.lifiEnabled
+        addressRevealNeedsPassword: root.privacyStore.zeroOnboarded
 
         function launchSwap() {
             const chainId = Utils.defaultSwapLaunchChainId(
@@ -94,6 +87,7 @@ QtObject {
     }
 
     readonly property SendModalHandler sendModalHandler: SendModalHandler {
+        addressRevealNeedsPassword: root.privacyStore.zeroOnboarded
 
         // TODO: Remove this and adapt new mechanism to launch BuyModal as done for SendModal
         property BuyCryptoParamsForm buyFormData: BuyCryptoParamsForm {}
@@ -167,10 +161,21 @@ QtObject {
             Global.openBuyCryptoModalRequested(buyFormData)
         }
 
+        function launchBuy() {
+            if (!buyEnabled) {
+                console.warn("SendModalHandler: buy is disabled by feature flag")
+                return
+            }
+            buyFormData.resetFormData()
+            buyFormData.selectedWalletAddress = SQUtils.ModelUtils.get(root.walletRootStore.nonWatchAccounts, 0, "address")
+            buyFormData.selectedNetworkChainId = SQUtils.ModelUtils.getByKey(root.networksStore.activeNetworks, "layer", 1, "chainId")
+            buyFormData.selectedTokenGroupKey = buyFormData.defaultTokenGroupKey
+            Global.openBuyCryptoModalRequested(buyFormData)
+        }
+
         Component.onCompleted: {
-            // It's requested from many nested places, so as a workaround we use
-            // Global to shorten the path via global signal.
-            Global.sendToRecipientRequested.connect(sendToRecipient)
+            // sendToRecipientRequested is connected on HandlersManagerLoader,
+            // which queues the call when this handler is not loaded yet.
             root.rootStore.ensNameResolved.connect(ensNameResolved)
         }
     }
@@ -195,100 +200,42 @@ QtObject {
         onOpenThirdpartyServicesArticleRequested: Global.requestOpenLink(Constants.statusThirdpartyServicesArticle)
     }
 
+    property var messageBackupPopup: null
+
     readonly property Component enableMessageBackupPopupComponent: Component {
         EnableMessageBackupPopup {
-            visible: true
             destroyOnClose: true
-            onClosed: appMainLocalSettings.enableMessageBackupPopupSeen = true
+            onClosed: {
+                root.messageBackupSettings.enableMessageBackupPopupSeen = true
+                root.messageBackupPopup = null
+            }
             onAccepted: root.devicesStore.setMessagesBackupEnabled(true)
         }
     }
 
     function maybeDisplayEnableMessageBackupPopup() {
-        if (!appMainLocalSettings.enableMessageBackupPopupSeen && !root.devicesStore.messagesBackupEnabled) {
-            enableMessageBackupPopupComponent.createObject(popupParent).open()
-            return true
-        }
-        return false
-    }
-
-    readonly property Component enablePushNotificationsPopupComponent: Component {
-        EnablePushNotificationsPopup {
-            id: enablePushNotificationsPopup
-            destroyOnClose: true
-            hasPermission: PushNotifications.status === PushNotifications.Granted &&
-                            root.notificationsStore.notificationsSettings.remotePushNotificationsEnabled
-
-            onClosed: {
-                appMainLocalSettings.enablePushNotificationsFreshInstallSeen = true
-                appMainLocalSettings.enablePushNotificationsDontAskAgain = enablePushNotificationsPopup.dontAskAgain
-                appMainLocalSettings.enablePushNotificationsLastShownVersion = currentMinorVersion()
-            }
-
-            onEnablePushNotifications: {
-                if (SQUtils.Utils.isIOS) {
-                    root.notificationsStore.notificationsSettings.remotePushNotificationsEnabled = true
-                } else {
-                    root.notificationsStore.notificationsSettings.notifSettingAllowNotifications = true
-                }
-                if (PushNotifications.status !== PushNotifications.Granted) {
-                    pushNotificationsConnections.enabled = true
-                    PushNotifications.request()
-                    enablePushNotificationsPopup.loading = true
-                }
-            }
-
-            onOpenSettingsRequested: {
-                PushNotifications.openSettings()
-                enablePushNotificationsPopup.close()
-            }
-
-
-            Connections {
-                id: pushNotificationsConnections
-                target: PushNotifications
-
-                function onStatusChanged() {
-                    enablePushNotificationsPopup.loading = false
-                    enablePushNotificationsPopup.hasPermission = PushNotifications.status === PushNotifications.Granted
-
-                    if (PushNotifications.status === PushNotifications.Granted) {
-                        Global.displayToastMessage(
-                            qsTr("Push notifications enabled"),
-                            "",
-                            "checkmark-circle",
-                            false,
-                            Constants.ephemeralNotificationType.success,
-                            ""
-                        )
-                        enablePushNotificationsPopup.close()
-                        pushNotificationsConnections.enabled = false
-                        return
-                    }
-                }
-            }
-        }
-    }
-
-    function currentMinorVersion(): string {
-        const match = /^v?(\d+)\.(\d+)/.exec(root.aboutStore.getCurrentVersion() || "")
-        if (!match) {
-            return ""
-        }
-        return "%1.%2".arg(match[1]).arg(match[2])
-    }
-
-    function isAtLeastMinorVersion(version: string, minimum: string): bool {
-        const versionParts = version.split(".").map(Number)
-        const minimumParts = minimum.split(".").map(Number)
-        if (versionParts.length < 2 || minimumParts.length < 2 ||
-                isNaN(versionParts[0]) || isNaN(versionParts[1]) ||
-                isNaN(minimumParts[0]) || isNaN(minimumParts[1])) {
+        if (root.messageBackupPopup || root.messageBackupSettings.enableMessageBackupPopupSeen ||
+                root.devicesStore.messagesBackupEnabled)
             return false
-        }
 
-        return versionParts[0] > minimumParts[0] ||
-                (versionParts[0] === minimumParts[0] && versionParts[1] >= minimumParts[1])
+        root.messageBackupPopup = enableMessageBackupPopupComponent.createObject(popupParent)
+        if (!root.messageBackupPopup)
+            return false
+
+        root.messageBackupPopup.open()
+        return true
+    }
+
+    readonly property SQUtils.DeferredComponent enablePushNotificationsPopupComponent: SQUtils.DeferredComponent {
+        source: Qt.resolvedUrl("EnablePushNotificationsPopupInstance.qml")
+        destroyOnClose: true
+        properties: ({ notificationsStore: root.notificationsStore })
+        onCreated: popup => popup.closed.connect(() => {
+            root.pushNotificationsSettings.enablePushNotificationsFreshInstallSeen = true
+            root.pushNotificationsSettings.enablePushNotificationsDontAskAgain = popup.dontAskAgain
+            root.pushNotificationsSettings.enablePushNotificationsLastShownVersion =
+                    Utils.minorVersion(root.aboutStore.getCurrentVersion())
+        })
     }
 
     function showEnablePushNotificationsPopup() {
@@ -303,20 +250,10 @@ QtObject {
         const inAppNotificationsEnabled = SQUtils.Utils.isIOS ? root.notificationsStore.notificationsSettings.remotePushNotificationsEnabled :
                 root.notificationsStore.notificationsSettings.notifSettingAllowNotifications
 
-        if (inAppNotificationsEnabled &&
-                PushNotifications.status === PushNotifications.Granted) {
-            return
-        }
-
-        const version = currentMinorVersion()
-        const shouldDisplayAfterFreshInstall = !appMainLocalSettings.enablePushNotificationsFreshInstallSeen
-        const shouldDisplayAfterMinorUpdate = !inAppNotificationsEnabled &&
-                !appMainLocalSettings.enablePushNotificationsDontAskAgain &&
-                version !== "" &&
-                isAtLeastMinorVersion(version, "2.38") &&
-                appMainLocalSettings.enablePushNotificationsLastShownVersion !== version
-
-        if (!shouldDisplayAfterFreshInstall && !shouldDisplayAfterMinorUpdate) {
+        if (!Utils.pushNotificationsPromptDue(root.pushNotificationsSettings,
+                                              Utils.minorVersion(root.aboutStore.getCurrentVersion()),
+                                              inAppNotificationsEnabled,
+                                              PushNotifications.status === PushNotifications.Granted)) {
             return
         }
 
@@ -334,6 +271,9 @@ QtObject {
 
     function openSend() {
         sendModalHandler.openSend()
+    }
+    function openBuy() {
+        sendModalHandler.launchBuy()
     }
     function transferOwnership(tokenId, senderAddress, tokenName, tokenImage) {
         sendModalHandler.transferOwnership(tokenId, senderAddress, tokenName, tokenImage)
@@ -371,10 +311,24 @@ QtObject {
     function openEnableBiometricsPopup() {
         enableBiometricsPopupHandler.openPopup()
     }
+    function openSetProfilePasswordPopup() {
+        createPasswordPopupHandler.requirePassword("", () => Global.displaySuccessToastMessage(qsTr("Password set")), null)
+    }
+    function requireProfilePassword(title, onSuccess, onCancel) {
+        createPasswordPopupHandler.requirePassword(title, onSuccess, onCancel)
+    }
 
     readonly property EnableBiometricsPopupHandler enableBiometricsPopupHandler: EnableBiometricsPopupHandler {
         popupParent: root.popupParent
         privacyStore: root.privacyStore
+        keychain: root.keychain
+    }
+
+    readonly property CreatePasswordPopupHandler createPasswordPopupHandler: CreatePasswordPopupHandler {
+        popupParent: root.popupParent
+        passwordStrengthScoreFunction: root.sharedRootStore.getPasswordStrengthScore
+        privacyStore: root.privacyStore
+        secureStorage: root.secureStorage
         keychain: root.keychain
     }
 }

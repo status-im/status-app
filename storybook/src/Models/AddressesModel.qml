@@ -12,19 +12,18 @@ ListModel {
         valid: false
     }
 
-    function addAddressesFromString(addresses) {
-        const words = addresses.trim().split(/[\s+,]/)
+    function addAddresses(addresses) {
         const existing = new Set()
 
         for (let i = 0; i < count; i++)
             existing.add(get(i).address)
 
-        words.forEach(word => {
-            if (word === "" || existing.has(word))
+        addresses.forEach(address => {
+            if (existing.has(address))
                 return
 
-            const valid = Utils.isValidAddress(word)
-            append({ valid, address: word })
+            existing.add(address)
+            append({ valid: Utils.isValidAddress(address), address })
         })
     }
 }

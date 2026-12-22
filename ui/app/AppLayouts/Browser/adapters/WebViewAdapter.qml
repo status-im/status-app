@@ -44,7 +44,12 @@ AbstractWebView {
     // Override functions
     function loadUrl(newUrl) { webView.url = newUrl }
     // WebEngine reads local files without a per-directory grant; readAccessUrl is moot.
-    function loadFileUrl(fileUrl, readAccessUrl) { loadUrl(fileUrl) }
+    /// The preview profile reaches the file (or the directory holding it) for
+    /// as long as this Tab lives; an empty read access grants the file alone.
+    function loadFileUrl(fileUrl, readAccessUrl) {
+        BrowserProfileUtils.grantFileRead(webView, readAccessUrl || fileUrl)
+        loadUrl(fileUrl)
+    }
     function goBack() { webView.goBack() }
     function goForward() { webView.goForward() }
     function goBackOrForward(offset) { webView.goBackOrForward(offset) }
@@ -188,7 +193,7 @@ AbstractWebView {
         settings.webRTCPublicInterfacesOnly: root.localAccountSettings.webRTCPublicInterfacesOnly
         settings.pdfViewerEnabled: true
         settings.focusOnNavigationEnabled: true
-        settings.forceDarkMode: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
+        settings.forceDarkMode: root.Theme.style === Theme.Style.Dark
         // A local page never talks to the network, so nothing it reads off the
         // disk can leave the machine (ADR 0006 §8).
         settings.localContentCanAccessRemoteUrls: false
@@ -233,7 +238,7 @@ AbstractWebView {
             console.warn("Render process exited with code " + exitCode + " " + status)
             webView.rendererGone = true
             webView.navigatedSinceCrash = false
-            root.renderProcessTerminated(terminationStatus, exitCode)
+            root.renderProcessTerminated(terminationStatus, exitCode, false)
         }
         onSelectClientCertificate: function(selection) {
             selection.certificates[0].select()
@@ -321,7 +326,7 @@ AbstractWebView {
         height: root.devToolsEnabled ? root.devToolsHeight : 0
         visible: root.devToolsEnabled
         inspectedView: root.devToolsEnabled ? webView : null
-        settings.forceDarkMode: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
+        settings.forceDarkMode: root.Theme.style === Theme.Style.Dark
 
         onWindowCloseRequested: root.devToolsToggled(false)
     }

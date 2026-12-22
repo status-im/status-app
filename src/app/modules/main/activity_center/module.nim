@@ -167,6 +167,8 @@ method convertToItems*(
       )
 
       let chatDetails = self.controller.getChatDetails(notification.chatId)
+      let hideChatContent = chatDetails.chatType == ChatType.CommunityChat and
+        not self.controller.getCommunityById(chatDetails.communityId).getCommunityChat(chatDetails.id).canView
       return notification_item.initItem(
         notification.id,
         notification.chatId,
@@ -193,6 +195,7 @@ method convertToItems*(
         notification.installationId,
         threadId = if THREADS_ENABLED: notification.threadId else: "",
         threadName = if THREADS_ENABLED: notification.threadName else: "",
+        hideChatContent = hideChatContent,
       )
     )
 
@@ -220,15 +223,27 @@ method addActivityCenterNotifications*(self: Module, activityCenterNotifications
     for notif in activityCenterNotifications:
       if notif.notificationType == ActivityCenterNotificationTypeNews:
         # Show an AC or OS notification for News Feed notifications
+        let newsArticle = %*{
+          "notificationId": notif.id,
+          "newsTitle": notif.newsTitle,
+          "newsContent": notif.newsContent,
+          "newsImageUrl": notif.newsImageUrl,
+          "newsLink": notif.newsLink,
+          "newsLinkLabel": notif.newsLinkLabel,
+          "timestamp": notif.timestamp,
+        }
         singletonInstance.globalEvents.showNewsMessageNotification(
-          notif.id,
           notif.newsTitle,
+          $newsArticle,
         )
   self.view.addActivityCenterNotifications(self.convertToItems(activityCenterNotifications))
   self.view.hasUnseenActivityCenterNotificationsChanged()
 
 method resetActivityCenterNotifications*(self: Module, activityCenterNotifications: seq[ActivityCenterNotificationDto]) =
   self.view.resetActivityCenterNotifications(self.convertToItems(activityCenterNotifications))
+
+method updateChannelReadAccess*(self: Module, chatId: string, canView: bool) =
+  self.view.updateChannelReadAccess(chatId, canView)
 
 method markActivityCenterNotificationUnread*(self: Module, notificationId: string) =
   self.controller.markActivityCenterNotificationUnread(notificationId)
@@ -333,3 +348,6 @@ method setActivityGroupCounters*(self: Module, counters: Table[ActivityCenterGro
 
 method enableInstallationAndSync*(self: Module, installationId: string) =
   self.controller.enableInstallationAndSync(installationId)
+
+method onPairingFallbackSyncResult*(self: Module, installationId: string, success: bool) =
+  self.view.pairingFallbackSyncFinished(installationId, success)
