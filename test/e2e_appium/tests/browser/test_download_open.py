@@ -10,13 +10,22 @@ from support.multi_device_helpers import StepMixin
 from support.platform import is_android
 
 FIXTURE_BASE_URL = os.getenv("E2E_DOWNLOAD_FIXTURE_BASE_URL", "").rstrip("/")
-DOCUMENTS_UI = {"com.google.android.documentsui", "com.android.documentsui"}
-# Android opens Settings > Install unknown apps first when Status may not install apps yet.
-APK_INSTALL_FLOW = {
-    "com.google.android.packageinstaller",
-    "com.android.packageinstaller",
-    "com.android.settings",
+# The apps that show the Download folder or the downloads list, where the
+# folder fallback in StatusQtActivity.showDownload() lands.
+FOLDER_APPS = {
+    "com.google.android.documentsui",
+    "com.android.documentsui",
+    "com.sec.android.app.myfiles",
+    "com.google.android.apps.nbu.files",
+    "com.android.providers.downloads.ui",
 }
+# Android opens Settings > Install unknown apps first when Status may not install apps yet.
+INSTALL_SETTINGS = "com.android.settings"
+
+
+def is_install_flow(package: str) -> bool:
+    # The installer package name differs between vendors; each ends in .packageinstaller.
+    return package == INSTALL_SETTINGS or package.endswith(".packageinstaller")
 
 
 @pytest.mark.skipif(
@@ -38,8 +47,10 @@ class TestDownloadOpen(StepMixin):
     async def test_completed_download_opens_handler(self, extension):
         """Download a file, tap its download pill, and check which app opens.
 
-        An APK opens Package installer and a PDF opens a viewer. Files
-        (DocumentsUI) showing the Download folder fails both cases.
+        An APK opens the install flow. A PDF opens any app but a folder app:
+        its viewer, or Android's "Open with" list. A folder app showing the
+        Download folder fails both cases. Not caught: the folder fallback
+        landing in the "Open with" list, or Status crashing on the tap.
         """
         if not is_android(self.driver):
             pytest.skip("Android download handlers only")
@@ -61,13 +72,13 @@ class TestDownloadOpen(StepMixin):
             async with self.step(self.device, f"Open the downloaded {extension}"):
                 browser.open_completed_download()
                 package = browser.wait_for_external_package(status_package)
-                assert package not in DOCUMENTS_UI, (
-                    f"Downloaded {extension} opened DocumentsUI ({package}), not its handler"
+                assert package not in FOLDER_APPS, (
+                    f"Downloaded {extension} opened a folder app ({package}), not its handler"
                 )
                 # A PDF opens in its viewer, or in Android's "Open with" list when
                 # several PDF apps are installed and none is the default.
                 if extension == "apk":
-                    assert package in APK_INSTALL_FLOW, f"Expected the install flow, got {package!r}"
+                    assert is_install_flow(package), f"Expected the install flow, got {package!r}"
         finally:
             async with self.step(self.device, "Return to Status"):
                 browser.return_from_external_app(status_package)
