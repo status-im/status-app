@@ -2415,6 +2415,8 @@ Item {
 
         function cleanup() {
             view.stickToBottom = false
+            view.keepBottomOnResize = false
+            view.coveredHeight = 0
             view.autoRequest = false
             view.placeholder = null
             view.moreAvailableTop = true
@@ -2609,6 +2611,204 @@ Item {
             compare(view.height, resizeTests.tall, "the view really grew")
             fuzzyCompare(view.contentY, view.contentHeight - view.height, 0.5,
                          "and is still at the bottom")
+        }
+
+        // The distance of a row's bottom edge from the viewport's.
+        function offsetFromBottom(value) {
+            const shell = shells().find(s => s.visible && s.content
+                                             && s.content.value === value)
+
+            return shell ? view.contentY + view.height - shell.y - shell.height
+                         : NaN
+        }
+
+        function resizeTo(height) {
+            root.height = height
+            waitForRendering(view, root.frameMs)
+            waitForRendering(view, root.frameMs)
+            compare(view.height, height, "the view really has the new height")
+        }
+
+        function test_keepBottomOnResizeMovesTheContentAlong_data() {
+            return [
+                {tag: "shrinking", from: resizeTests.tall, heights: [resizeTests.short]},
+                {tag: "growing", from: resizeTests.short, heights: [resizeTests.tall]},
+                {tag: "line by line", from: resizeTests.tall, heights: [380, 360, 340, 320]},
+                {tag: "there and back", from: resizeTests.tall, heights: [300, 260, resizeTests.tall]},
+                {tag: "with an anchored row", from: resizeTests.tall, narrow: true,
+                 heights: [resizeTests.short, resizeTests.tall, 300]},
+                {tag: "sticking to the end", from: resizeTests.tall, stick: true,
+                 heights: [resizeTests.short, resizeTests.tall]}
+            ]
+        }
+
+        function test_keepBottomOnResizeMovesTheContentAlong(data) {
+            view.keepBottomOnResize = true
+            view.stickToBottom = !!data.stick
+            root.height = data.from
+            fill(40)
+
+            view.contentY = Math.round((view.contentHeight - view.height) / 2)
+            waitForRendering(view, root.frameMs)
+
+            if (data.narrow)
+                narrowIt()
+
+            const row = nearestToBottomEdge().value
+            const before = offsetFromBottom(row)
+            verify(!isNaN(before), "there is a row to hold")
+
+            for (const height of data.heights) {
+                resizeTo(height)
+                fuzzyCompare(offsetFromBottom(row), before, 0.5,
+                             "the rows keep their distance from the bottom edge")
+            }
+        }
+
+        function test_keepBottomOnResizeStaysAtTheEnd() {
+            view.keepBottomOnResize = true
+            view.stickToBottom = true
+            fill(40)
+
+            for (const height of [resizeTests.short, resizeTests.tall, 300]) {
+                resizeTo(height)
+                fuzzyCompare(view.contentY, view.contentHeight - view.height, 0.5,
+                             "still at the bottom")
+            }
+        }
+
+        // How far the content's end is above the view's bottom edge
+        function endAboveBottom() {
+            return view.contentY + view.height - view.contentHeight
+        }
+
+        function test_coveringTheViewMovesNothing_data() {
+            return [{tag: "at the end", up: 0}, {tag: "above it", up: 300}]
+        }
+
+        function test_coveringTheViewMovesNothing(data) {
+            view.stickToBottom = true
+            fill(40)
+            view.contentY -= data.up
+            waitForRendering(view, root.frameMs)
+            const y = view.contentY
+
+            for (const covered of [50, 200, 120, 0]) {
+                view.coveredHeight = covered
+                waitForRendering(view, root.frameMs)
+                compare(view.contentY, y)
+                compare(view.atBottom, data.up === 0)
+            }
+        }
+
+        function test_theEndScrollsAboveTheCover_data() {
+            return [{tag: "many rows", rows: 40}, {tag: "less than the view", rows: 2}]
+        }
+
+        function test_theEndScrollsAboveTheCover(data) {
+            // settled(), also for less than the view
+            const laidOut = count => !view.busy && view.rowCount === count && hiddenShells().length === 0
+            view.stickToBottom = true
+            view.moreAvailableTop = data.rows > 5
+            owner.reset(0)
+            tryVerify(() => view.rowCount === 0, 2000)
+            owner.reset(data.rows)
+            tryVerify(() => laidOut(data.rows), 8000, "rows laid out")
+            compare(view.contentHeight > view.height, data.rows > 5)
+            view.coveredHeight = 150
+
+            view.positionViewAtEnd()
+            compare(endAboveBottom(), 150)
+            verify(view.atBottom)
+
+            // along with the cover, and with the view: as with a keyboard
+            for (const covered of [180, 90, 150]) {
+                view.coveredHeight = covered
+                compare(endAboveBottom(), covered)
+            }
+            resizeTo(resizeTests.short)
+            fuzzyCompare(endAboveBottom(), 150, 0.5)
+            resizeTo(resizeTests.tall)
+            fuzzyCompare(endAboveBottom(), 150, 0.5)
+
+            // a text that grows in the expanded input: the edge stays
+            view.coveredHeight = 130
+            resizeTo(resizeTests.tall - 20)
+            fuzzyCompare(endAboveBottom(), 130, 0.5)
+            view.coveredHeight = 150
+            resizeTo(resizeTests.tall)
+            fuzzyCompare(endAboveBottom(), 150, 0.5)
+
+            // a new row shows above the cover too
+            const height = view.contentHeight
+            owner.appendLive()
+            tryVerify(() => laidOut(data.rows + 1), 8000)
+            waitForRendering(view, root.frameMs)
+            compare(view.contentHeight > height, data.rows > 5)
+            fuzzyCompare(endAboveBottom(), 150, 0.5)
+
+            view.coveredHeight = 0
+            fuzzyCompare(endAboveBottom(), 0, 0.5)
+        }
+
+        function test_scrolledPartlyUnderTheCoverStaysThere() {
+            view.stickToBottom = true
+            fill(40)
+            view.coveredHeight = 200
+            view.contentY += 80
+            waitForRendering(view, root.frameMs)
+            const y = view.contentY
+
+            for (const covered of [260, 100]) {
+                view.coveredHeight = covered
+                compare(view.contentY, y)
+            }
+            // no further than the cover
+            view.coveredHeight = 30
+            fuzzyCompare(endAboveBottom(), 30, 0.5)
+        }
+
+        function test_keepBottomOnResizeStaysWithinTheContent() {
+            view.keepBottomOnResize = true
+            root.height = resizeTests.short
+            fill(40)
+
+            // nothing above to reveal
+            view.contentY = 0
+            waitForRendering(view, root.frameMs)
+            resizeTo(resizeTests.tall)
+            compare(view.contentY, 0)
+        }
+
+        function test_withoutKeepBottomOnResizeTheTopStays() {
+            fill(40)
+
+            view.contentY = Math.round((view.contentHeight - view.height) / 2)
+            waitForRendering(view, root.frameMs)
+            const before = view.contentY
+
+            resizeTo(resizeTests.short)
+            compare(view.contentY, before)
+        }
+
+        function test_keepBottomOnResizeDuringASlide() {
+            view.keepBottomOnResize = true
+            fill(40)
+
+            view.contentY = Math.round((view.contentHeight - view.height) / 2)
+            waitForRendering(view, root.frameMs)
+            provider.delay = 60
+
+            const row = nearestToBottomEdge().value
+            const before = offsetFromBottom(row)
+
+            verify(view.requestMore(WindowedView.Edge.Bottom))
+            verify(view.busy, "the batch is in flight")
+            resizeTo(resizeTests.short)
+            tryVerify(() => !view.busy, 8000)
+
+            fuzzyCompare(offsetFromBottom(row), before, 0.5,
+                         "the row moved with the bottom edge only")
         }
 
         // Widening shortens every row, so a viewport near the end is carried

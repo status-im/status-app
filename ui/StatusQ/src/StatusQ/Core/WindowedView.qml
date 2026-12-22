@@ -154,6 +154,26 @@ Flickable {
     // top-down list a short model growing past the viewport should stay put.
     property bool stickToBottom: false
 
+    // Where the content stays when the view's height changes: with its top edge
+    // (the default) or with its bottom one, wherever the view is scrolled to.
+    // The latter is for something growing under the view, like a chat's input:
+    // it pushes the content up instead of covering the rows above it.
+    property bool keepBottomOnResize: false
+
+    // How much of the view, from its bottom edge, something else covers. The
+    // content can be scrolled that much further, for its end to be seen above
+    // the cover. A change alone moves nothing: the cover comes over the content
+    // where it is. Only a view with stickToBottom scrolled all the way, to the
+    // edge of the cover, stays there - when the cover, the view or the content
+    // changes its height.
+    property real coveredHeight: 0
+
+    onCoveredHeightChanged: d.applyCoveredHeight()
+
+    // Flickable takes a content no taller than the view as nothing to scroll
+    flickableDirection: root.bottomMargin > 0 ? Flickable.VerticalFlick
+                                              : Flickable.AutoFlickDirection
+
     // Whether the view handles the mouse wheel itself instead of leaving it to
     // Flickable. Flickable's own handling moves a fixed wheelScrollLines * 24 px
     // per notch over a 300 ms curve restarted on every notch - so a fast spin
@@ -364,7 +384,7 @@ Flickable {
         d.cancelPosition()
         d.releaseAnchor()
         d.releaseHolds()
-        d.apply(d.bottomUp ? d.bottomY() : 0)
+        d.apply(d.bottomUp ? d.endY() : 0)
     }
 
     function positionViewAtEnd() {
@@ -372,7 +392,7 @@ Flickable {
         d.cancelPosition()
         d.releaseAnchor()
         d.releaseHolds()
-        d.apply(d.bottomUp ? 0 : d.bottomY())
+        d.apply(d.bottomUp ? 0 : d.endY())
     }
 
     // How far the viewport top sits below the top of a model row, or NaN while
@@ -558,7 +578,8 @@ Flickable {
         }
 
         function clampedContentY(y) {
-            return Math.max(0, Math.min(Math.max(0, root.contentHeight - root.height), y))
+            return Math.max(0, Math.min(Math.max(0, root.contentHeight - root.height)
+                                        + root.bottomMargin, y))
         }
 
         function glideTo(target) {
@@ -993,7 +1014,12 @@ Flickable {
             // bottom the viewport was actually sitting at - and against the
             // height it was sitting in, which a resize has already changed.
             const wasAtBottom = d.wasAtBottomOfContent()
+            const pastBottom = d.pastBottom(d.appliedHeight)
+            const wasAtCover = d.atCover(d.appliedHeight)
+            const wasContentY = root.contentY
+            const wasContentHeight = root.contentHeight
             const startBandDelta = d.aboveRowsExtent() - d.appliedAboveRows
+            const resizeDelta = d.takeResizeDelta()
             const was = d.applyingPosition
 
             d.appliedAboveRows = d.aboveRowsExtent()
@@ -1013,8 +1039,16 @@ Flickable {
             // where that lands. Paying for it here as well would scroll a first
             // paint past the very band it just put up.
             if (startBandDelta !== 0 && !d.finishing)
-                root.contentY = Math.max(0, Math.min(d.bottomY(),
+                root.contentY = Math.max(0, Math.min(d.endY(),
                                                      root.contentY + startBandDelta))
+
+            // As the pin below, not against the user's hold of the view and not
+            // over a request that says where the view belongs. An armed anchor
+            // has been moved along instead, see takeResizeDelta().
+            if (resizeDelta !== 0 && !d.anchorItem && d.pendingRow < 0
+                    && !root.moving)
+                root.contentY = Math.max(0, Math.min(d.bottomY(),
+                                                     root.contentY + resizeDelta))
 
             // Not while a slide holds a row - that anchor is the exact
             // guarantee, and the rows a slide adds at the end belong below the
@@ -1031,11 +1065,62 @@ Flickable {
             // Kept so the rule holds on its own rather than by call-site
             // ordering.
             if (root.stickToBottom && wasAtBottom && !d.anchorItem
-                    && d.pendingRow < 0 && !root.moving)
-                root.contentY = d.bottomY()      // guard already held
+                    && d.pendingRow < 0 && !root.moving) {      // guard already held
+                if (wasAtCover)
+                    root.contentY = d.endY()
+                else if (pastBottom > 1)
+                    // in between: the rows stay, moved only by the new ones
+                    root.contentY = Math.max(d.bottomY(), Math.min(
+                            d.endY(), wasContentY + root.contentHeight - wasContentHeight))
+                else
+                    root.contentY = d.bottomY()
+            }
 
             d.appliedHeight = root.height
             d.applyingPosition = was
+        }
+
+        // See coveredHeight. The bottom margin is Flickable's own way to scroll
+        // further, but setting it may move the content, which is not the user.
+        function applyCoveredHeight() {
+            const covered = Math.max(0, root.coveredHeight)
+            const follow = root.stickToBottom && d.atCover(root.height)
+            const y = root.contentY
+            const was = d.applyingPosition
+
+            d.applyingPosition = true
+            root.bottomMargin = covered
+            if (!root.moving)
+                root.contentY = follow ? d.endY() : Math.min(y, d.endY())
+            d.applyingPosition = was
+        }
+
+        // How far the content is scrolled past its bottom, over the covered part
+        function pastBottom(viewHeight) {
+            return root.contentY - Math.max(0, root.contentHeight - viewHeight)
+        }
+
+        // Whether the content's bottom is at the edge of what covers the view
+        function atCover(viewHeight) {
+            const past = d.pastBottom(viewHeight)
+
+            return root.bottomMargin > 0 && past > 1 && past >= root.bottomMargin - 1
+        }
+
+        // How far the content has to move for its bottom edge to stay in place
+        // after a height change, see keepBottomOnResize. An anchor holds a row at
+        // a distance from the top edge, so it is told about the move: it would
+        // take it back otherwise.
+        function takeResizeDelta() {
+            if (!root.keepBottomOnResize)
+                return 0
+
+            const delta = d.appliedHeight - root.height
+
+            if (d.anchorItem)
+                d.anchorOffset -= delta
+
+            return delta
         }
 
         // Whether the viewport is at the bottom of the content as contentHeight
@@ -1063,6 +1148,11 @@ Flickable {
         // it still holds the pre-change value.
         function bottomY() {
             return Math.max(0, Math.max(root.height, rowsColumn.height) - root.height)
+        }
+
+        // As far as the view scrolls: the bottom above what covers the view
+        function endY() {
+            return d.bottomY() + root.bottomMargin
         }
 
         function releaseAnchor() {
@@ -1309,7 +1399,7 @@ Flickable {
             const target = d.rowTop(d.anchorItem) - d.anchorOffset
             const bottom = d.bottomY()
 
-            d.apply(Math.max(0, Math.min(bottom, target)))
+            d.apply(Math.max(0, Math.min(d.endY(), target)))
 
             // The correction ran into the bottom and stopped there, so holding a
             // row no longer describes where the view is - the bottom does. A
@@ -2210,7 +2300,8 @@ Flickable {
     // looking at, which is the only moment the offset to hold can be read.
     //
     // A height change needs none of this - it moves the viewport, not the rows,
-    // so the top-visible row keeps its offset by itself.
+    // so the top-visible row keeps its offset by itself. With keepBottomOnResize
+    // it is applyContentHeight() that moves the content along.
     onWidthChanged: d.anchorTopVisibleRow()
 
     Column {
