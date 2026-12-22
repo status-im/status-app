@@ -2361,7 +2361,6 @@ method windowDeactivated*[T](self: Module[T]) =
 method connectionChange*[T](self: Module[T], connectionType: string, isExpensive: bool, isOnline: bool) =
   self.view.setConnected(isOnline)
   self.networkConnectionService.networkConnected(isOnline)
-  self.controller.connectionChange(connectionType, isExpensive)
 
 method communityMembersRevealedAccountsLoaded*[T](self: Module[T], communityId: string, membersRevealedAccounts: MembersRevealedAccounts) =
   var  communityMembersAirdropAddress: Table[string, string]
