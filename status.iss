@@ -49,6 +49,7 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "ro"; MessagesFile: "languages\Romanian.isl"
 Name: "sr"; MessagesFile: "languages\SerbianCyrillic.isl"
 Name: "sr_Latn"; MessagesFile: "languages\SerbianLatin.isl"
+Name: "be"; MessagesFile: "languages\Belarusian.isl"
 
 [Files]
 
