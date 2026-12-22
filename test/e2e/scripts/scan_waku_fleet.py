@@ -88,7 +88,7 @@ def main():
                 "id": service,
                 "enr": enr,
                 "addr": addr,
-                "fleet": "status-desktop.test"
+                "fleet": args.fleet_name
             })
 
     config = {

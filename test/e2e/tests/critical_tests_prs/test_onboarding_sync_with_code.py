@@ -79,7 +79,7 @@ def test_sync_devices_during_onboarding_change_settings_unpair(multiple_instance
             assert user.name in sync_device_found.device_synced_notifications
             sync_device_found.done_button.click()
 
-        # TODO: https://github.com/status-im/status-desktop/issues/18680
+        # TODO: https://github.com/status-im/status-app/issues/18680
         with step('Change Allow contact requests toggle state to OFF'):
             messaging_settings = main_window.left_panel.open_settings().left_panel.open_messaging_settings()
             time.sleep(2)  # allowing messages settings page to fully appear
