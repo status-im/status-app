@@ -45,6 +45,7 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 Name: "ua"; MessagesFile: "compiler:Languages\Ukrainian.isl"
 Name: "bg"; MessagesFile: "compiler:Languages\Bulgarian.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
 
 [Files]
 
