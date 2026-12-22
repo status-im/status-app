@@ -1,6 +1,8 @@
 import pytest
 
 from pages.app import App
+from pages.onboarding.loading_page import SplashScreen
+from pages.onboarding.push_notifications_page import PushNotificationsPage
 from pages.onboarding.welcome_back_page import WelcomeBackPage
 from pages.settings.settings_page import SettingsPage
 from pages.settings.wallet_settings_page import WalletSettingsPage
@@ -35,10 +37,17 @@ class TestWalletNetworkSettings(StepMixin):
             assert len(expected) >= 14, f"Incomplete mainnet list: {list(expected)}"
 
         async with self.step(self.device, "Enable at least seven mainnets"):
+            disabled = [name for name, enabled in expected.items() if not enabled]
+            if not disabled:
+                # All mainnets can be on (the limit is 20); turn the last one
+                # off so the test has a network to turn on.
+                spare = list(expected)[-1]
+                assert wallet.set_network_enabled(spare, False), f"{spare} did not turn off"
+                expected[spare] = False
+                disabled = [spare]
             enabled_count = sum(expected.values())
             target = max(7, enabled_count + 1)
             assert len(expected) >= target, f"Not enough mainnets to enable {target}: {expected}"
-            disabled = [name for name, enabled in expected.items() if not enabled]
             to_enable = disabled[: target - enabled_count]
             for name in to_enable:
                 assert wallet.set_network_enabled(name, True), f"{name} did not turn on"
@@ -63,6 +72,12 @@ class TestWalletNetworkSettings(StepMixin):
             assert welcome_back.perform_login(self.device.user.password), (
                 "Failed to log in after restart"
             )
+            # Login returns before the app finishes loading; wait for that
+            # and dismiss the push-notifications dialog before navigating.
+            assert SplashScreen(self.driver).wait_for_loading_completion(timeout=60), (
+                "App did not finish loading after restart"
+            )
+            PushNotificationsPage(self.driver).dismiss_if_present(timeout=5)
 
         async with self.step(self.device, "Verify every mainnet kept its switch state"):
             wallet = self.open_wallet_networks(app)
