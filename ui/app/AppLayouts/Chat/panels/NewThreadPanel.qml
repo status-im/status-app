@@ -64,12 +64,27 @@ ColumnLayout {
         // and show its end until the user scrolls away.
         property bool followEnd: true
         property bool scrollingToEnd: false
+        // Scrolled past the end, for it to be seen above the expanded input:
+        // all the way or in between
+        property bool endAboveInput: false
+        property bool pastEnd: false
+
+        flickable.bottomMargin: Math.max(0, input.height - input.restingHeight)
+        flickable.flickableDirection: flickable.bottomMargin > 0 ? Flickable.VerticalFlick
+                                                                 : Flickable.AutoFlickDirection
 
         function scrollToEnd() {
             if (!followEnd)
                 return
+            const end = Math.max(0, flickable.contentHeight - flickable.height)
+            const endAbove = end + flickable.bottomMargin
             scrollingToEnd = true
-            flickable.contentY = Math.max(0, flickable.contentHeight - flickable.height)
+            if (endAboveInput)
+                flickable.contentY = endAbove
+            else if (pastEnd)
+                flickable.contentY = Math.max(end, Math.min(endAbove, flickable.contentY))
+            else
+                flickable.contentY = end
             scrollingToEnd = false
         }
 
@@ -77,8 +92,16 @@ ColumnLayout {
             target: scrollView.flickable
             function onContentYChanged() {
                 const f = scrollView.flickable
-                if (!scrollView.scrollingToEnd)
-                    scrollView.followEnd = f.contentY >= f.contentHeight - f.height - 1
+                if (scrollView.scrollingToEnd)
+                    return
+                const distance = f.contentY - (f.contentHeight - f.height)
+                scrollView.followEnd = distance >= -1
+                scrollView.pastEnd = f.bottomMargin > 0 && distance > 1
+                scrollView.endAboveInput = scrollView.pastEnd && distance >= f.bottomMargin - 1
+            }
+            function onBottomMarginChanged() {
+                if (scrollView.endAboveInput)
+                    scrollView.scrollToEnd()
             }
             function onContentHeightChanged() { scrollView.scrollToEnd() }
             function onHeightChanged() { scrollView.scrollToEnd() }
@@ -106,7 +129,24 @@ ColumnLayout {
     }
 
     StatusBaseText {
+        id: errorText
         objectName: "newThreadError"
+
+        // Taken from what the input may expand over
+        readonly property real occupiedHeight: visible ? height + 2 * Theme.padding : 0
+
+        // Stays right above the input, also when that covers the panel
+        transform: Translate { y: input.restingHeight - input.height }
+        z: 1
+
+        Rectangle {
+            z: -1
+            anchors.fill: parent
+            anchors.margins: -Theme.padding
+            visible: input.expansionProgress > 0
+            color: Theme.palette.background
+        }
+
         Layout.fillWidth: true
         Layout.margins: Theme.padding
         visible: !!root.error
@@ -126,6 +166,12 @@ ColumnLayout {
         id: input
         objectName: "newThreadChatInput"
         Layout.fillWidth: true
+        // Expanded, the input covers the parent message: the panel lays out
+        // only its resting height
+        Layout.topMargin: input.restingHeight - input.height
+        expandable: true
+        maximumExpandedHeight: root.height - errorText.occupiedHeight
+        maximumSuggestionsHeight: root.height - input.height - Theme.padding
         // Laid out like the chat column's input.
         Theme.padding: Theme.defaultPadding
         threadsEnabled: true

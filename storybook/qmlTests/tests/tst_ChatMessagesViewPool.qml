@@ -1728,6 +1728,39 @@ Item {
             compare(log.moreAvailableBottom, false)
         }
 
+        // The input grows line by line while the reader is in the history: the
+        // messages above it move up with it instead of getting covered, and
+        // back once it is sent.
+        function test_messagesMoveUpWithAGrowingInput_data() {
+            return [{tag: "in the history", up: 500}, {tag: "at the newest message", up: 0}]
+        }
+
+        function test_messagesMoveUpWithAGrowingInput(data) {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+
+            const view = openView()
+            const log = view.chatLogView
+            tryVerify(() => !log.busy && log.atBottom, 5000)
+            log.contentY -= data.up
+            waitForRendering(log, root.frameMs)
+
+            const bottomEdge = () => log.contentHeight - log.contentY - log.height
+            const before = bottomEdge()
+            const height = view.height
+
+            // The placeholder for older messages is as tall as the view: the
+            // rows are laid out again before the next frame.
+            for (let i = 0; i < 5; ++i) {
+                view.height -= 20
+                waitForRendering(log, root.frameMs)
+                fuzzyCompare(bottomEdge(), before, 1)
+            }
+            view.height = height
+            waitForRendering(log, root.frameMs)
+            fuzzyCompare(bottomEdge(), before, 1)
+        }
+
         // A short chat: the first page of older history is requested while the
         // reader is still close to the newest message, closer than the page is
         // tall. It must land above them, not throw them to the newest message.

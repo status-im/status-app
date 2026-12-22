@@ -96,6 +96,11 @@ Item {
 
     property int extraLeftPadding: 0
 
+    // How much of the view the input, expanded over the messages, covers. What
+    // is visible of them doesn't change with the view's height then, so in the
+    // history they stay in place.
+    property real coveredHeight: 0
+
     // Unfurling related data:
     property bool gifUnfurlingEnabled
     property bool neverAskAboutUnfurlingAgain
@@ -1167,6 +1172,13 @@ Item {
         // into history, which has newer messages beyond it
         stickToBottom: !messageWindow.moreAvailableStart
 
+        // the input grows at the bottom of the list: the messages above it
+        // move up with it, also when scrolled into history
+        keepBottomOnResize: root.coveredHeight <= 0
+
+        // the last message can be scrolled above the expanded input
+        coveredHeight: root.coveredHeight
+
         // Paging into loaded history here would trim back to the same window
         // while the reader stays at the newest message.
         autoRequest: !stickToBottom || !atBottom || !messageWindow.moreAvailableEnd
@@ -1271,7 +1283,9 @@ Item {
 
     ChatAnchorButtonsPanel {
         anchors.bottom: chatLogView.bottom
-        anchors.bottomMargin: Theme.padding
+        // above the input, as long as there is room for it
+        anchors.bottomMargin: Theme.padding + Math.max(0, Math.min(
+                root.coveredHeight, chatLogView.height - height - 2 * Theme.padding))
         anchors.right: chatLogView.right
         anchors.rightMargin: Theme.padding
 
