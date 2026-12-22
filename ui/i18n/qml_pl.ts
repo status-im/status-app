@@ -1591,22 +1591,6 @@ z „%1” na „%2”</translation>
         <translation>Nie udało się otworzyć tego wątku. Może być niedostępny lub możesz nie mieć dostępu.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Opłaty sieciowe się zmieniły</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Transakcja nie została wysłana</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Wcześniejsza transakcja wciąż oczekuje. Sprawdź tę ponownie.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Nic nie zostało wysłane. Sprawdź transakcję ponownie.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Wymiana %1 na %2 na koncie %3</translation>
     </message>
@@ -2114,8 +2098,8 @@ z „%1” na „%2”</translation>
 <context>
     <name>AppSearch</name>
     <message>
-        <source>No results</source>
-        <translation>Brak wyników</translation>
+        <source>Message search failed. Try again.</source>
+        <translation>Wyszukiwanie wiadomości nie powiodło się. Spróbuj ponownie.</translation>
     </message>
     <message>
         <source>Search messages in this thread</source>
@@ -4509,6 +4493,69 @@ Nie nastąpi wylogowanie, a fraza odzyskiwania będzie wyłącznie w Twoich ręk
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Połącz się lub znajdź użytkownika</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Połącz</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation>Zeskanuj kod QR profilu innego użytkownika lub pokaż mu swój, aby wysłać prośbę o kontakt</translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation>Mój QR</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation>Zeskanuj kod QR</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Znajdź</translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation>Szukaj użytkowników w Status</translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation>Wklej klucz czatu, nazwę ENS lub link do profilu</translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation>Wyślij prośbę o kontakt</translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation>Rozpatrz prośbę o kontakt</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation>Brak pasującego profilu. Sprawdź wpisane dane</translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation>Nie można wysłać prośby o kontakt do siebie</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation>Ten użytkownik jest zablokowany. Odblokuj go, aby wysłać prośbę o kontakt.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation>Jesteście już kontaktami</translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation>Prośba o kontakt oczekuje</translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -5366,8 +5413,8 @@ Wyślij prośbę o kontakt do osoby, z którą chcesz porozmawiać. Gdy ją zaak
         <translation>Utworzyć inny profil lub zalogować się do niego?</translation>
     </message>
     <message>
-        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
-        <translation>Twój bieżący profil i wszystkie jego dane zostaną usunięte z tego urządzenia, gdy utworzysz nowy profil lub zalogujesz się do istniejącego.</translation>
+        <source>Continue to create a new profile or log in to an existing one. Note that your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation>Kontynuuj, aby utworzyć nowy profil lub zalogować się do istniejącego. Pamiętaj, że Twój bieżący profil i wszystkie jego dane zostaną usunięte z tego urządzenia, gdy utworzysz nowy profil lub zalogujesz się do istniejącego.</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -5403,8 +5450,8 @@ Wyślij prośbę o kontakt do osoby, z którą chcesz porozmawiać. Gdy ją zaak
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create password</source>
-        <translation>Utwórz hasło</translation>
+        <source>Create password for this profile</source>
+        <translation>Utwórz hasło dla tego profilu</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -5418,8 +5465,8 @@ Wyślij prośbę o kontakt do osoby, z którą chcesz porozmawiać. Gdy ją zaak
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create password</source>
-        <translation>Utwórz hasło</translation>
+        <source>Create password for this profile</source>
+        <translation>Utwórz hasło dla tego profilu</translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>
@@ -7077,20 +7124,51 @@ pary kluczy. Keycard będzie wymagana do podpisywania</translation>
 <context>
     <name>EmptyChatPanel</name>
     <message>
-        <source>%1 to connect with or&lt;br&gt;invite your friends to Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;for welcome messages, how-to tips, or just to share feedback or issues.</source>
-        <translation>%1, aby nawiązać kontakt ze znajomymi&lt;br&gt;lub zaprosić ich do Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;— znajdziesz tam wiadomości powitalne i porady, możesz też przekazać opinię lub zgłosić problem.</translation>
+        <source>Start your
+private chat on Status</source>
+        <translation>Zacznij swój
+prywatny czat w Status</translation>
     </message>
     <message>
-        <source>Share your profile</source>
-        <translation>Udostępnij swój profil</translation>
+        <source>End-to-end encrypted. On a decentralised messaging network run by its users. No ads, no tracking, no data collection</source>
+        <translation>Szyfrowanie end-to-end. W zdecentralizowanej sieci komunikacyjnej prowadzonej przez jej użytkowników. Bez reklam, bez śledzenia, bez zbierania danych</translation>
     </message>
     <message>
-        <source>Chat with the Status Team peer-to-peer bot</source>
-        <translation>Porozmawiaj z botem peer-to-peer zespołu Status</translation>
+        <source>Invite to Status</source>
+        <translation>Zaproś do Status</translation>
     </message>
     <message>
-        <source>By proceeding you accept Status %1 and %2</source>
-        <translation>Kontynuując, akceptujesz dokumenty Status: %1 i %2</translation>
+        <source>Invite people to join you on Status</source>
+        <translation>Zaproś innych, aby dołączyli do Ciebie w Status</translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Połącz się lub znajdź użytkownika</translation>
+    </message>
+    <message>
+        <source>Connect to or find a user already on Status</source>
+        <translation>Połącz się z użytkownikiem, który jest już w Status, lub go znajdź</translation>
+    </message>
+    <message>
+        <source>Chat to Status team bot</source>
+        <translation>Porozmawiaj z botem zespołu Status</translation>
+    </message>
+    <message>
+        <source>Get welcome messages, tips, or share feedback</source>
+        <translation>Otrzymuj wiadomości powitalne i porady lub podziel się opinią</translation>
+    </message>
+    <message>
+        <source>Start self-notes</source>
+        <translation>Zacznij notatki dla siebie</translation>
+    </message>
+    <message>
+        <source>A space for your notes, links, ideas, synced across devices</source>
+        <translation>Miejsce na notatki, linki i pomysły, synchronizowane między urządzeniami</translation>
+    </message>
+    <message>
+        <source>By proceeding you accept &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 and %2</source>
+        <extracomment>Keep the &lt;b&gt; and &lt;br&gt; tags; %1 and %2 are links</extracomment>
+        <translation>Kontynuując, akceptujesz dokumenty &lt;b&gt;Status&lt;/b&gt;:&lt;br&gt;%1 i %2</translation>
     </message>
     <message>
         <source>Terms of Use</source>
@@ -9613,6 +9691,39 @@ aplikacja: %2</translation>
             <numerusform>Wyślij %n zaproszenia</numerusform>
             <numerusform>Wyślij %n zaproszeń</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InviteToStatusDialog</name>
+    <message>
+        <source>Invite to Status</source>
+        <translation>Zaproś do Status</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Dołącz do mnie w Status — prywatne czaty szyfrowane end-to-end w zdecentralizowanej sieci komunikacyjnej prowadzonej przez jej użytkowników, bez konkretnych operatorów przekaźników i bez scentralizowanego przekazywania wiadomości. Bez reklam, bez śledzenia, bez zbierania danych.
+
+Użyj mojego klucza czatu, aby mnie znaleźć i nawiązać ze mną kontakt:
+
+%1
+
+Pobierz Status ze strony %2</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Dołącz do mnie w Status — prywatne czaty szyfrowane end-to-end w zdecentralizowanej sieci komunikacyjnej prowadzonej przez jej użytkowników, bez konkretnych operatorów przekaźników i bez scentralizowanego przekazywania wiadomości. Bez reklam, bez śledzenia, bez zbierania danych.
+
+Użyj mojego linku do profilu, aby pobrać Status i nawiązać ze mną kontakt: %1</translation>
     </message>
 </context>
 <context>
@@ -15273,6 +15384,10 @@ załadować</translation>
         <translation>Skaner QR</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation>To nie jest kod QR profilu.</translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Prośba o kontakt</translation>
     </message>
@@ -16160,6 +16275,10 @@ załadować</translation>
     <message>
         <source>You already sent a contact request.</source>
         <translation>Prośba o kontakt została już wysłana.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation>Ten użytkownik już wysłał Ci prośbę o kontakt.</translation>
     </message>
     <message>
         <source>You are already contacts.</source>
@@ -20087,14 +20206,6 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Kopiuj klucz czatu</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Kopiuj link do profilu</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
@@ -20111,6 +20222,14 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
         <translation>Ustaw hasło tego profilu</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Szczegóły &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Unikalna sekwencja emoji utworzona z Twojego klucza czatu, która pomaga innym rozpoznać i zweryfikować Twój profil Status</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Utwórz nowy profil lub zaloguj się</translation>
     </message>
@@ -20119,16 +20238,16 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
         <translation>Zawsze online</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Status online</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Nieaktywność</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Ustawiaj status automatycznie</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Zaproś kontakty</translation>
     </message>
 </context>
 <context>
@@ -20869,6 +20988,22 @@ Jeśli oczekuje transakcja z niższym nonce, transakcje z wyższym nonce pozosta
     <message>
         <source>~%1s</source>
         <translation>~%1 s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Transakcja nie została wysłana</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Opłaty sieciowe się zmieniły</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Wcześniejsza transakcja wciąż oczekuje. Sprawdź tę ponownie.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Nic nie zostało wysłane. Sprawdź transakcję ponownie.</translation>
     </message>
     <message>
         <source>~%1m</source>

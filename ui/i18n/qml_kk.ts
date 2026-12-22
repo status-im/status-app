@@ -1580,22 +1580,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Бұл тармақты ашу мүмкін болмады. Ол қолжетімсіз болуы немесе сізде рұқсат болмауы мүмкін.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Желі комиссиялары өзгерді</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Транзакция жіберілмеді</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Алдыңғы транзакция әлі күтуде. Осы транзакцияны қайта қараңыз.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Ештеңе жіберілмеді. Транзакцияны қайта қараңыз.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>%3 ішінде %1 %2-ге айырбасталуда</translation>
     </message>
@@ -2102,8 +2086,8 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
 <context>
     <name>AppSearch</name>
     <message>
-        <source>No results</source>
-        <translation>Нәтиже жоқ</translation>
+        <source>Message search failed. Try again.</source>
+        <translation>Хабарламаларды іздеу сәтсіз аяқталды. Қайталап көріңіз.</translation>
     </message>
     <message>
         <source>Search messages in this thread</source>
@@ -4491,6 +4475,69 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Қосылу немесе пайдаланушыны табу</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Қосу</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation>Контакт сұрауын жіберу үшін басқа пайдаланушының профиль QR кодын сканерлеңіз немесе оған өзіңіздікін көрсетіңіз</translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation>Менің QR кодым</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation>QR сканерлеу</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Табу</translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation>Status-тағы пайдаланушыларды іздеу</translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation>Чат кілтін, ENS атауын немесе профиль сілтемесін қойыңыз</translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation>Контакт сұрауын жіберу</translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation>Контакт сұрауын қарау</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation>Сәйкес профиль жоқ. Енгізілгенді тексеріңіз</translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation>Өзіңізге контакт сұрауын жіберуге болмайды</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation>Бұл пайдаланушы бұғатталған. Контакт сұрауын жіберу үшін бұғаттан шығарыңыз.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation>Сіздер бұрыннан контактісіздер</translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation>Контакт сұрауы күтуде</translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -5344,8 +5391,8 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Басқа профиль жасау немесе оған кіру керек пе?</translation>
     </message>
     <message>
-        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
-        <translation>Жаңа профильді сәтті жасағанда немесе бар профильге кіргенде ағымдағы профиліңіз бен оның барлық деректері осы құрылғыдан жойылады.</translation>
+        <source>Continue to create a new profile or log in to an existing one. Note that your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation>Жаңа профиль жасау немесе бар профильге кіру үшін жалғастырыңыз. Жаңа профильді сәтті жасағанда немесе бар профильге кіргенде ағымдағы профиліңіз бен оның барлық деректері осы құрылғыдан жойылатынын ескеріңіз.</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -5381,8 +5428,8 @@ Send a contact request to the person you would like to chat with, you will be ab
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create password</source>
-        <translation>Құпиясөз жасау</translation>
+        <source>Create password for this profile</source>
+        <translation>Осы профильге құпиясөз жасау</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -5396,8 +5443,8 @@ Send a contact request to the person you would like to chat with, you will be ab
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create password</source>
-        <translation>Құпиясөз жасау</translation>
+        <source>Create password for this profile</source>
+        <translation>Осы профильге құпиясөз жасау</translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>
@@ -7049,20 +7096,51 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EmptyChatPanel</name>
     <message>
-        <source>%1 to connect with or&lt;br&gt;invite your friends to Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;for welcome messages, how-to tips, or just to share feedback or issues.</source>
-        <translation>%1, достарыңызбен байланысу немесе&lt;br&gt;оларды Status-қа шақыру үшін.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;қош келдіңіз хабарламалары, нұсқаулықтар үшін немесе пікір не мәселелерді бөлісу үшін.</translation>
+        <source>Start your
+private chat on Status</source>
+        <translation>Status-та
+жеке чатыңызды бастаңыз</translation>
     </message>
     <message>
-        <source>Share your profile</source>
-        <translation>Профиліңізбен бөлісу</translation>
+        <source>End-to-end encrypted. On a decentralised messaging network run by its users. No ads, no tracking, no data collection</source>
+        <translation>Түпкілікті шифрлау. Пайдаланушылары басқаратын орталықсыздандырылған хабар алмасу желісінде. Жарнамасыз, бақылаусыз, деректер жинамай</translation>
     </message>
     <message>
-        <source>Chat with the Status Team peer-to-peer bot</source>
-        <translation>Status командасының тең дәрежелі ботымен чаттасу</translation>
+        <source>Invite to Status</source>
+        <translation>Status-қа шақыру</translation>
     </message>
     <message>
-        <source>By proceeding you accept Status %1 and %2</source>
-        <translation>Жалғастыру арқылы Status %1 және %2 қабылдайсыз</translation>
+        <source>Invite people to join you on Status</source>
+        <translation>Адамдарды Status-қа қосылуға шақырыңыз</translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Қосылу немесе пайдаланушыны табу</translation>
+    </message>
+    <message>
+        <source>Connect to or find a user already on Status</source>
+        <translation>Status-та бар пайдаланушымен байланысыңыз немесе оны табыңыз</translation>
+    </message>
+    <message>
+        <source>Chat to Status team bot</source>
+        <translation>Status командасының ботымен чаттасу</translation>
+    </message>
+    <message>
+        <source>Get welcome messages, tips, or share feedback</source>
+        <translation>Қош келдіңіз хабарламалары мен кеңестер алыңыз немесе пікір бөлісіңіз</translation>
+    </message>
+    <message>
+        <source>Start self-notes</source>
+        <translation>Өзіме арналған жазбаларды бастау</translation>
+    </message>
+    <message>
+        <source>A space for your notes, links, ideas, synced across devices</source>
+        <translation>Құрылғылар арасында синхрондалатын жазбаларыңызға, сілтемелер мен идеяларға арналған орын</translation>
+    </message>
+    <message>
+        <source>By proceeding you accept &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 and %2</source>
+        <extracomment>Keep the &lt;b&gt; and &lt;br&gt; tags; %1 and %2 are links</extracomment>
+        <translation>Жалғастыру арқылы &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 және %2 қабылдайсыз</translation>
     </message>
     <message>
         <source>Terms of Use</source>
@@ -9570,6 +9648,39 @@ app: %2</source>
             <numerusform>%n шақыру жіберу</numerusform>
             <numerusform>%n шақыру жіберу</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InviteToStatusDialog</name>
+    <message>
+        <source>Invite to Status</source>
+        <translation>Status-қа шақыру</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Status-та маған қосылыңыз: пайдаланушылары басқаратын орталықсыздандырылған хабар алмасу желісіндегі түпкілікті шифрланған жеке чаттар, арнайы реле операторларынсыз және хабарларды орталықтандырылған бағыттаусыз. Жарнамасыз, бақылаусыз, деректер жинамай.
+
+Мені тауып, байланысу үшін менің чат кілтімді пайдаланыңыз:
+
+%1
+
+Status-ты мына жерден жүктеп алыңыз: %2</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Status-та маған қосылыңыз: пайдаланушылары басқаратын орталықсыздандырылған хабар алмасу желісіндегі түпкілікті шифрланған жеке чаттар, арнайы реле операторларынсыз және хабарларды орталықтандырылған бағыттаусыз. Жарнамасыз, бақылаусыз, деректер жинамай.
+
+Status-ты жүктеп алып, менімен байланысу үшін профиль сілтемемді пайдаланыңыз: %1</translation>
     </message>
 </context>
 <context>
@@ -15200,6 +15311,10 @@ to load</source>
         <translation>QR сканер</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation>Бұл профиль QR коды емес.</translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Контакт сұрауы</translation>
     </message>
@@ -16085,6 +16200,10 @@ to load</source>
     <message>
         <source>You already sent a contact request.</source>
         <translation>Контакт сұрауын бұрын жібергенсіз.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation>Бұл пайдаланушы сізге контакт сұрауын әлдеқашан жіберген.</translation>
     </message>
     <message>
         <source>You are already contacts.</source>
@@ -19997,14 +20116,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Чат кілтін көшіру</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Профиль сілтемесін көшіру</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Баптаулар</translation>
     </message>
@@ -20021,6 +20132,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Осы профиль үшін құпиясөз орнату</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Мәліметтер &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Чат кілтіңізден алынған бірегей эмодзи тізбегі: ол басқаларға Status профиліңізді тануға және тексеруге көмектеседі</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Жаңа профиль жасау немесе кіру</translation>
     </message>
@@ -20029,16 +20148,16 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Әрқашан желіде</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Желідегі күй</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Белсенді емес</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Күйді автоматты орнату</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Контактілерді шақыру</translation>
     </message>
 </context>
 <context>
@@ -20773,6 +20892,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>~%1s</source>
         <translation>~%1с</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Транзакция жіберілмеді</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Желі комиссиялары өзгерді</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Алдыңғы транзакция әлі күтуде. Осы транзакцияны қайта қараңыз.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Ештеңе жіберілмеді. Транзакцияны қайта қараңыз.</translation>
     </message>
     <message>
         <source>~%1m</source>

@@ -1580,22 +1580,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Тази нишка не можа да се отвори. Възможно е да не е достъпна или да нямате достъп.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Мрежовите такси са променени</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Транзакцията не е изпратена</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>По-ранна транзакция още се обработва. Прегледайте тази отново.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Нищо не е изпратено. Прегледайте транзакцията отново.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Обмяна на %1 за %2 в %3</translation>
     </message>
@@ -2102,8 +2086,8 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
 <context>
     <name>AppSearch</name>
     <message>
-        <source>No results</source>
-        <translation>Няма резултати</translation>
+        <source>Message search failed. Try again.</source>
+        <translation>Търсенето на съобщения не бе успешно. Опитайте отново.</translation>
     </message>
     <message>
         <source>Search messages in this thread</source>
@@ -4491,6 +4475,69 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Свържи се или намери потребител</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Свържи</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation>Сканирайте QR кода на профила на друг потребител или му покажете своя, за да изпратите заявка за контакт</translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation>Моят QR</translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation>Сканирай QR</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Намери</translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation>Търсене на потребители в Status</translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation>Поставете ключ за чат, ENS име или връзка към профил</translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation>Изпрати заявка за контакт</translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation>Виж заявката за контакт</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation>Няма съвпадащ профил. Проверете въведеното</translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation>Не може да изпратите заявка за контакт до себе си</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation>Потребителят е блокиран. Отблокирайте го, за да пратите заявка.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation>Вече сте контакти</translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation>Заявката за контакт изчаква</translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -5344,8 +5391,8 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Да създадете или да влезете в друг профил?</translation>
     </message>
     <message>
-        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
-        <translation>Текущият ви профил и всичките му данни ще бъдат изтрити от това устройство, след като успешно създадете нов профил или влезете в съществуващ.</translation>
+        <source>Continue to create a new profile or log in to an existing one. Note that your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation>Продължете, за да създадете нов профил или да влезете в съществуващ. Имайте предвид, че текущият ви профил и всичките му данни ще бъдат изтрити от това устройство, след като успешно създадете нов профил или влезете в съществуващ.</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -5381,8 +5428,8 @@ Send a contact request to the person you would like to chat with, you will be ab
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create password</source>
-        <translation>Създай парола</translation>
+        <source>Create password for this profile</source>
+        <translation>Създай парола за този профил</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -5396,8 +5443,8 @@ Send a contact request to the person you would like to chat with, you will be ab
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create password</source>
-        <translation>Създай парола</translation>
+        <source>Create password for this profile</source>
+        <translation>Създай парола за този профил</translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>
@@ -7049,20 +7096,51 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EmptyChatPanel</name>
     <message>
-        <source>%1 to connect with or&lt;br&gt;invite your friends to Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;for welcome messages, how-to tips, or just to share feedback or issues.</source>
-        <translation>%1, за да се свържете или&lt;br&gt;поканите приятели в Status.&lt;br&gt;&lt;br&gt;&lt;br&gt;%2&lt;br&gt;за приветствени съобщения, съвети или отзиви и проблеми.</translation>
+        <source>Start your
+private chat on Status</source>
+        <translation>Започнете
+личен чат в Status</translation>
     </message>
     <message>
-        <source>Share your profile</source>
-        <translation>Споделете профила си</translation>
+        <source>End-to-end encrypted. On a decentralised messaging network run by its users. No ads, no tracking, no data collection</source>
+        <translation>Криптиране от край до край. В децентрализирана мрежа за съобщения, поддържана от потребителите ѝ. Без реклами, без проследяване, без събиране на данни</translation>
     </message>
     <message>
-        <source>Chat with the Status Team peer-to-peer bot</source>
-        <translation>Разговаряйте с peer-to-peer бота на екипа на Status</translation>
+        <source>Invite to Status</source>
+        <translation>Покани в Status</translation>
     </message>
     <message>
-        <source>By proceeding you accept Status %1 and %2</source>
-        <translation>Като продължите, приемате %1 и %2 на Status</translation>
+        <source>Invite people to join you on Status</source>
+        <translation>Поканете хора да се присъединят към вас в Status</translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Свържи се или намери потребител</translation>
+    </message>
+    <message>
+        <source>Connect to or find a user already on Status</source>
+        <translation>Свържете се или намерете потребител, който вече е в Status</translation>
+    </message>
+    <message>
+        <source>Chat to Status team bot</source>
+        <translation>Чат с бота на екипа на Status</translation>
+    </message>
+    <message>
+        <source>Get welcome messages, tips, or share feedback</source>
+        <translation>Получавайте приветствени съобщения и съвети или споделете отзив</translation>
+    </message>
+    <message>
+        <source>Start self-notes</source>
+        <translation>Започнете лични бележки</translation>
+    </message>
+    <message>
+        <source>A space for your notes, links, ideas, synced across devices</source>
+        <translation>Място за вашите бележки, връзки и идеи, синхронизирано между устройствата</translation>
+    </message>
+    <message>
+        <source>By proceeding you accept &lt;b&gt;Status&lt;/b&gt;&lt;br&gt;%1 and %2</source>
+        <extracomment>Keep the &lt;b&gt; and &lt;br&gt; tags; %1 and %2 are links</extracomment>
+        <translation>Като продължите, приемате&lt;br&gt;%1 и %2 на &lt;b&gt;Status&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Terms of Use</source>
@@ -9570,6 +9648,39 @@ app: %2</source>
             <numerusform>Изпрати %n покана</numerusform>
             <numerusform>Изпрати %n покани</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InviteToStatusDialog</name>
+    <message>
+        <source>Invite to Status</source>
+        <translation>Покани в Status</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Присъединете се към мен в Status за лични чатове с криптиране от край до край в децентрализирана мрежа за съобщения, поддържана от потребителите ѝ, без конкретни оператори на релета и без централизирано пренасочване на съобщения. Без реклами, без проследяване, без събиране на данни.
+
+Използвайте моя ключ за чат, за да ме намерите и да се свържете с мен:
+
+%1
+
+Изтеглете Status от %2</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Присъединете се към мен в Status за лични чатове с криптиране от край до край в децентрализирана мрежа за съобщения, поддържана от потребителите ѝ, без конкретни оператори на релета и без централизирано пренасочване на съобщения. Без реклами, без проследяване, без събиране на данни.
+
+Използвайте връзката към моя профил, за да изтеглите Status и да се свържете с мен: %1</translation>
     </message>
 </context>
 <context>
@@ -15200,6 +15311,10 @@ to load</source>
         <translation>QR скенер</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation>Това не е QR код на профил.</translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>Заявка за контакт</translation>
     </message>
@@ -16085,6 +16200,10 @@ to load</source>
     <message>
         <source>You already sent a contact request.</source>
         <translation>Вече изпратихте заявка за контакт.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation>Този потребител вече ви е изпратил заявка за контакт.</translation>
     </message>
     <message>
         <source>You are already contacts.</source>
@@ -19997,14 +20116,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Копирай ключа за чат</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Копирай връзка към профила</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
@@ -20021,6 +20132,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Задай парола за този профил</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Подробности &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Уникална поредица от емоджи, получена от ключа ви за чат, която помага на другите да разпознаят и проверят профила ви в Status</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Създай нов профил или влез</translation>
     </message>
@@ -20029,16 +20148,16 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Винаги онлайн</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Онлайн статус</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Неактивен</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Задавай статуса автоматично</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Покани контакти</translation>
     </message>
 </context>
 <context>
@@ -20773,6 +20892,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>~%1s</source>
         <translation>~%1с</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Транзакцията не е изпратена</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Мрежовите такси са променени</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>По-ранна транзакция още се обработва. Прегледайте тази отново.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Нищо не е изпратено. Прегледайте транзакцията отново.</translation>
     </message>
     <message>
         <source>~%1m</source>
