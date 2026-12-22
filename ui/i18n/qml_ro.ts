@@ -76,7 +76,7 @@
     </message>
     <message>
         <source>Legal &amp; Privacy Documents</source>
-        <translation>Documente juridice și de confidențialitate</translation>
+        <translation>Juridic și confidențialitate</translation>
     </message>
     <message>
         <source>Terms of Use</source>
@@ -317,7 +317,7 @@
     </message>
     <message>
         <source>You have been &lt;font color=&apos;%1&apos;&gt;unbanned&lt;/font&gt; in community</source>
-        <translation>Ai fost &lt;font color=&apos;%1&apos;&gt;deblocat&lt;/font&gt; în comunitate</translation>
+        <translation>Ai fost &lt;font color=&apos;%1&apos;&gt;readmis&lt;/font&gt; în comunitate</translation>
     </message>
     <message>
         <source>You’re received a token in community</source>
@@ -723,7 +723,7 @@
     </message>
     <message>
         <source>Save changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
     <message>
         <source>Add account</source>
@@ -888,7 +888,7 @@
     </message>
     <message>
         <source>Save changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
     <message>
         <source>Add</source>
@@ -942,7 +942,7 @@
     </message>
     <message>
         <source>Username</source>
-        <translation>Nume de utilizator</translation>
+        <translation>Utilizator</translation>
     </message>
     <message>
         <source>Invalid %1</source>
@@ -1106,7 +1106,7 @@
     </message>
     <message>
         <source>Max sync gap</source>
-        <translation>Interval maxim de sincronizare</translation>
+        <translation>Interval max.</translation>
     </message>
     <message numerus="yes">
         <source>%n day(s)</source>
@@ -1122,11 +1122,11 @@
     </message>
     <message>
         <source>App database</source>
-        <translation>Baza de date a aplicației</translation>
+        <translation>Baza de date aplicație</translation>
     </message>
     <message>
         <source>Wallet database</source>
-        <translation>Baza de date a portofelului</translation>
+        <translation>Baza de date portofel</translation>
     </message>
     <message>
         <source>Fleet</source>
@@ -1214,7 +1214,7 @@
     </message>
     <message>
         <source>Refresh stats</source>
-        <translation>Actualizează statisticile</translation>
+        <translation>Actualizează</translation>
     </message>
     <message>
         <source>%1 of %2</source>
@@ -1457,7 +1457,7 @@
     </message>
     <message>
         <source>Mint Owner token</source>
-        <translation>Emite tokenul de proprietar</translation>
+        <translation>Emite token proprietar</translation>
     </message>
     <message>
         <source>New airdrop</source>
@@ -1576,7 +1576,7 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Setting spending cap: %1 in %2 for %3</source>
-        <translation>Se setează limita de cheltuieli: %1 în %2 pentru %3</translation>
+        <translation>Se setează limita: %1 în %2 pentru %3</translation>
     </message>
     <message>
         <source>Sending %1 %2 from %3 to %4</source>
@@ -1692,7 +1692,7 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Spending cap set: %1 in %2 for %3</source>
-        <translation>Limită de cheltuieli setată: %1 în %2 pentru %3</translation>
+        <translation>Limită setată: %1 în %2 pentru %3</translation>
     </message>
     <message>
         <source>Minted infinite %1 tokens for %2 using %3</source>
@@ -1832,11 +1832,11 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>%1 was banned from %2</source>
-        <translation>%1 a fost blocat din %2</translation>
+        <translation>%1 a fost interzis în %2</translation>
     </message>
     <message>
         <source>%1 unbanned from %2</source>
-        <translation>%1 deblocat în %2</translation>
+        <translation>%1 readmis în %2</translation>
     </message>
     <message>
         <source>%1 was kicked from %2</source>
@@ -1924,11 +1924,11 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Mute Community</source>
-        <translation>Dezactivează sunetul comunității</translation>
+        <translation>Fără sunet</translation>
     </message>
     <message>
         <source>Unmute Community</source>
-        <translation>Activează sunetul comunității</translation>
+        <translation>Cu sunet</translation>
     </message>
     <message>
         <source>Mark as read</source>
@@ -2227,7 +2227,7 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Market Cap</source>
-        <translation>Capitalizare de piață</translation>
+        <translation>Capitalizare</translation>
     </message>
     <message>
         <source>Day Low</source>
@@ -2298,15 +2298,15 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Custom order</source>
-        <translation>Ordine personalizată</translation>
+        <translation>Ordine proprie</translation>
     </message>
     <message>
         <source>Edit custom order →</source>
-        <translation>Editează ordinea personalizată →</translation>
+        <translation>Editează ordinea →</translation>
     </message>
     <message>
         <source>Create custom order →</source>
-        <translation>Creează ordine personalizată →</translation>
+        <translation>Creează ordine →</translation>
     </message>
     <message>
         <source>Community minted</source>
@@ -2336,7 +2336,7 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Update PIN &amp; authenticate</source>
-        <translation>Actualizează PIN și autentifică</translation>
+        <translation>Schimbă PIN-ul și autentifică</translation>
     </message>
 </context>
 <context>
@@ -2366,7 +2366,7 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Backup recovery phrase</source>
-        <translation>Fă o copie a frazei de recuperare</translation>
+        <translation>Notează fraza de recuperare</translation>
     </message>
 </context>
 <context>
@@ -2457,11 +2457,11 @@ din „%1” în „%2”</translation>
     <name>BackupView</name>
     <message>
         <source>Instant backup</source>
-        <translation>Copie de siguranță instantanee</translation>
+        <translation>Backup instant</translation>
     </message>
     <message>
         <source>By default, backups run automatically every 30 minutes, but you can trigger one instantly with Backup now.</source>
-        <translation>În mod implicit, copiile de siguranță se creează automat la fiecare 30 de minute, dar poți crea una imediat cu Creează acum.</translation>
+        <translation>În mod implicit, backupul se creează automat la fiecare 30 de minute, dar poți crea unul imediat cu Creează acum.</translation>
     </message>
     <message>
         <source>Backup now</source>
@@ -2469,23 +2469,23 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Backup data</source>
-        <translation>Date pentru copia de siguranță</translation>
+        <translation>Date de backup</translation>
     </message>
     <message>
         <source>By default, Status backs up your chat list and contacts, joined community IDs and descriptions, app settings, profile data, and wallet watch accounts. To also back up your 1-on-1, group chat, and community messages, enable Back up your messages</source>
-        <translation>Implicit, Status face copii de siguranță pentru lista de chat-uri și contacte, ID-urile și descrierile comunităților alăturate, setările aplicației, datele profilului și conturile urmărite din portofel. Pentru mesajele 1-la-1, de grup și din comunități, activează Copie de siguranță mesaje</translation>
+        <translation>Implicit, Status face backup pentru lista de chat-uri și contacte, ID-urile și descrierile comunităților alăturate, setările aplicației, datele profilului și conturile urmărite din portofel. Pentru mesajele 1-la-1, de grup și din comunități, activează Backup mesaje</translation>
     </message>
     <message>
         <source>Backup your messages</source>
-        <translation>Copie de siguranță mesaje</translation>
+        <translation>Backup mesaje</translation>
     </message>
     <message>
         <source>Backup location</source>
-        <translation>Locația copiei de siguranță</translation>
+        <translation>Locația backupului</translation>
     </message>
     <message>
         <source>Choose a folder to store your backup files or use the default one.</source>
-        <translation>Alege un dosar pentru copiile de siguranță sau folosește dosarul implicit.</translation>
+        <translation>Alege un dosar pentru fișierele de backup sau folosește dosarul implicit.</translation>
     </message>
     <message>
         <source>Browse</source>
@@ -2497,11 +2497,11 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Click Import backup file, then locate and select the backup file for your Status profile.</source>
-        <translation>Apasă pe Importă fișierul copiei de siguranță, apoi găsește și selectează fișierul pentru profilul tău Status.</translation>
+        <translation>Apasă pe Importă backup, apoi găsește și selectează fișierul de backup al profilului tău Status.</translation>
     </message>
     <message>
         <source>Import backup file</source>
-        <translation>Importă fișierul copiei de siguranță</translation>
+        <translation>Importă backup</translation>
     </message>
     <message>
         <source>Success importing local data</source>
@@ -2509,31 +2509,31 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Error importing backup file: %1</source>
-        <translation>Eroare la importul copiei de siguranță: %1</translation>
+        <translation>Eroare la importul backupului: %1</translation>
     </message>
     <message>
         <source>Select your backup directory</source>
-        <translation>Alege dosarul copiilor de siguranță</translation>
+        <translation>Alege dosarul de backup</translation>
     </message>
     <message>
         <source>Select your backup file</source>
-        <translation>Alege fișierul copiei de siguranță</translation>
+        <translation>Alege fișierul de backup</translation>
     </message>
     <message>
         <source>Supported backup formats (%1)</source>
-        <translation>Formate acceptate pentru copia de siguranță (%1)</translation>
+        <translation>Formate de backup acceptate (%1)</translation>
     </message>
     <message>
         <source>Backups are automatic (every 30 mins), secure (encrypted with your profile private key), and private (your data is stored &lt;b&gt;only&lt;/b&gt; on your device).</source>
-        <translation>Copiile de siguranță sunt automate (la fiecare 30 de minute), securizate (criptate cu cheia privată a profilului) și private (datele sunt stocate &lt;b&gt;numai&lt;/b&gt; pe dispozitivul tău).</translation>
+        <translation>Backupurile sunt automate (la fiecare 30 de minute), securizate (criptate cu cheia privată a profilului) și private (datele sunt stocate &lt;b&gt;numai&lt;/b&gt; pe dispozitivul tău).</translation>
     </message>
     <message>
         <source>Choose a folder to store your backup files in.</source>
-        <translation>Alege un dosar pentru fișierele copiilor de siguranță.</translation>
+        <translation>Alege un dosar pentru fișierele de backup.</translation>
     </message>
     <message>
         <source>Backups are stored in the Status folder in Files.</source>
-        <translation>Copiile de siguranță sunt în dosarul Status din Fișiere.</translation>
+        <translation>Backupurile sunt în dosarul Status din Fișiere.</translation>
     </message>
     <message>
         <source>Locate in Files</source>
@@ -2541,7 +2541,7 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Locate your backup directory in Files</source>
-        <translation>Găsește dosarul copiilor de siguranță în Fișiere</translation>
+        <translation>Găsește dosarul de backup în Fișiere</translation>
     </message>
 </context>
 <context>
@@ -2632,7 +2632,7 @@ din „%1” în „%2”</translation>
     <name>BlockContactConfirmationDialog</name>
     <message>
         <source>Block user</source>
-        <translation>Blochează utilizatorul</translation>
+        <translation>Blochează</translation>
     </message>
     <message>
         <source>You will not see %1’s messages but %1 can still see your messages in mutual group chats and communities. %1 will be unable to message you.</source>
@@ -2648,7 +2648,7 @@ din „%1” în „%2”</translation>
     </message>
     <message>
         <source>Remove trust mark</source>
-        <translation>Elimină marcajul de încredere</translation>
+        <translation>Elimină încrederea</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2912,15 +2912,15 @@ Vrei să ignori verificarea de securitate și să continui?</translation>
     </message>
     <message>
         <source>Copy file path</source>
-        <translation>Copiază calea fișierului</translation>
+        <translation>Copiază calea</translation>
     </message>
     <message>
         <source>Developer Tools</source>
-        <translation>Instrumente de dezvoltare</translation>
+        <translation>Instrumente dezvoltator</translation>
     </message>
     <message>
         <source>Force reload</source>
-        <translation>Reîncarcă forțat</translation>
+        <translation>Reîncarcă</translation>
     </message>
     <message>
         <source>Clear site data</source>
@@ -3270,11 +3270,11 @@ Vrei să ignori verificarea de securitate și să continui?</translation>
     </message>
     <message>
         <source>Unmute Channel</source>
-        <translation>Activează sunetul canalului</translation>
+        <translation>Cu sunet</translation>
     </message>
     <message>
         <source>Unmute Chat</source>
-        <translation>Activează sunetul chatului</translation>
+        <translation>Cu sunet</translation>
     </message>
     <message>
         <source>Mark as Read</source>
@@ -3655,15 +3655,15 @@ neacceptat</translation>
     </message>
     <message>
         <source>Custom order</source>
-        <translation>Ordine personalizată</translation>
+        <translation>Ordine proprie</translation>
     </message>
     <message>
         <source>Edit custom order →</source>
-        <translation>Editează ordinea personalizată →</translation>
+        <translation>Editează ordinea →</translation>
     </message>
     <message>
         <source>Create custom order →</source>
-        <translation>Creează ordine personalizată →</translation>
+        <translation>Creează ordine →</translation>
     </message>
     <message>
         <source>Clear filter</source>
@@ -3829,11 +3829,11 @@ neacceptat</translation>
     </message>
     <message>
         <source>Unmute Community</source>
-        <translation>Activează sunetul comunității</translation>
+        <translation>Cu sunet</translation>
     </message>
     <message>
         <source>Mute Community</source>
-        <translation>Dezactivează sunetul comunității</translation>
+        <translation>Fără sunet</translation>
     </message>
     <message>
         <source>Invite People</source>
@@ -3968,11 +3968,11 @@ neacceptat</translation>
     </message>
     <message>
         <source>Mute category</source>
-        <translation>Dezactivează sunetul categoriei</translation>
+        <translation>Fără sunet</translation>
     </message>
     <message>
         <source>Unmute category</source>
-        <translation>Activează sunetul categoriei</translation>
+        <translation>Cu sunet</translation>
     </message>
     <message>
         <source>Edit Category</source>
@@ -4108,7 +4108,7 @@ neacceptat</translation>
     </message>
     <message>
         <source>Requirements check pending</source>
-        <translation>Verificare cerințe în așteptare</translation>
+        <translation>Verificare în așteptare</translation>
     </message>
     <message>
         <source>Checking permissions to join failed</source>
@@ -4120,11 +4120,11 @@ neacceptat</translation>
     </message>
     <message>
         <source>Share all addresses to join</source>
-        <translation>Distribuie toate adresele ca să te alături</translation>
+        <translation>Alătură-te distribuind toate adresele</translation>
     </message>
     <message>
         <source>Select addresses to share</source>
-        <translation>Selectează adresele de partajat</translation>
+        <translation>Alege adresele de partajat</translation>
     </message>
     <message>
         <source>Community &lt;b&gt;%1&lt;/b&gt; has no intro message...</source>
@@ -4360,7 +4360,7 @@ neacceptat</translation>
     </message>
     <message>
         <source>Always trust links to &lt;b&gt;%1&lt;/b&gt;</source>
-        <translation>Ai mereu încredere în linkurile către &lt;b&gt;%1&lt;/b&gt;</translation>
+        <translation>Permite mereu linkurile către &lt;b&gt;%1&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Open</source>
@@ -4439,7 +4439,7 @@ neacceptat</translation>
     </message>
     <message>
         <source>Complete back up</source>
-        <translation>Finalizează copia de siguranță</translation>
+        <translation>Finalizează</translation>
     </message>
     <message>
         <source>Store Your Phrase Offline and Complete Your Back Up</source>
@@ -4630,7 +4630,7 @@ Vei rămâne conectat, iar fraza de recuperare va rămâne în întregime sub co
     </message>
     <message>
         <source>✓ Username available!</source>
-        <translation>✓ Nume de utilizator disponibil!</translation>
+        <translation>✓ Nume disponibil!</translation>
     </message>
     <message>
         <source>Username is already connected with your chat key and can be used inside Status.</source>
@@ -5050,7 +5050,7 @@ Conectează-te cu noua parolă.</translation>
     </message>
     <message>
         <source>Save changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
     <message>
         <source>Close without saving</source>
@@ -5070,7 +5070,7 @@ Conectează-te cu noua parolă.</translation>
     </message>
     <message>
         <source>Set channel color</source>
-        <translation>Setează culoarea canalului</translation>
+        <translation>Culoare canal</translation>
     </message>
     <message>
         <source>Import chat history</source>
@@ -5489,7 +5489,7 @@ Trimite o cerere de contact persoanei cu care vrei să conversezi. Veți putea c
     </message>
     <message>
         <source>Start fresh</source>
-        <translation>Începe de la zero</translation>
+        <translation>De la zero</translation>
     </message>
     <message>
         <source>Create a new profile from scratch</source>
@@ -5520,7 +5520,7 @@ Trimite o cerere de contact persoanei cu care vrei să conversezi. Veți putea c
     <name>CurrenciesModel</name>
     <message>
         <source>US Dollars</source>
-        <translation>Dolari americani</translation>
+        <translation>Dolari SUA</translation>
     </message>
     <message>
         <source>British Pound</source>
@@ -6237,7 +6237,7 @@ Trimite o cerere de contact persoanei cu care vrei să conversezi. Veți putea c
     </message>
     <message>
         <source>Set or change PUK</source>
-        <translation>Setează sau schimbă PUK-ul</translation>
+        <translation>Setează/schimbă PUK-ul</translation>
     </message>
     <message>
         <source>Remove everything from Keycard</source>
@@ -6254,7 +6254,7 @@ Trimite o cerere de contact persoanei cu care vrei să conversezi. Veți putea c
     <message>
         <source>In case you lost Keycard, want to create a backup or import a
 key pair. Keycard will be required for signing</source>
-        <translation>Dacă ai pierdut dispozitivul Keycard, vrei să creezi o copie de siguranță sau să imporți o
+        <translation>Dacă ai pierdut dispozitivul Keycard, vrei să creezi o copie de rezervă sau să imporți o
 pereche de chei. Keycard va fi necesar pentru semnare</translation>
     </message>
     <message>
@@ -6556,11 +6556,11 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>DownloadRecordMenu</name>
     <message>
         <source>Share file</source>
-        <translation>Distribuie fișierul</translation>
+        <translation>Distribuie</translation>
     </message>
     <message>
         <source>Copy file path</source>
-        <translation>Copiază calea fișierului</translation>
+        <translation>Copiază calea</translation>
     </message>
     <message>
         <source>Share URL</source>
@@ -6621,7 +6621,7 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>ENSPopup</name>
     <message>
         <source>Primary username</source>
-        <translation>Nume de utilizator principal</translation>
+        <translation>ENS principal</translation>
     </message>
     <message>
         <source>Apply</source>
@@ -6727,7 +6727,7 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     </message>
     <message>
         <source>Asset icon</source>
-        <translation>Pictograma activului</translation>
+        <translation>Pictogramă</translation>
     </message>
     <message>
         <source>Collectible artwork</source>
@@ -6735,7 +6735,7 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     </message>
     <message>
         <source>Upload asset icon</source>
-        <translation>Încarcă pictograma activului</translation>
+        <translation>Încarcă pictograma</translation>
     </message>
     <message>
         <source>Upload collectible artwork</source>
@@ -6961,7 +6961,7 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     </message>
     <message>
         <source>Save Changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
     <message>
         <source>RPC URL change requires logging in again</source>
@@ -7189,23 +7189,23 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     </message>
     <message>
         <source>Enable on-device message backup?</source>
-        <translation>Activezi copia de siguranță a mesajelor pe dispozitiv?</translation>
+        <translation>Activezi backupul local al mesajelor?</translation>
     </message>
     <message>
         <source>Backups let you restore your 1-on-1, group, and community messages if you need to reinstall the app or switch devices. You can skip this step now and enable it anytime under: &lt;i&gt;Settings &gt; On-device backup &gt; Backup data&lt;/i&gt;</source>
-        <translation>Copiile de siguranță îți permit să restaurezi mesajele individuale, de grup și din comunități dacă reinstalezi aplicația sau schimbi dispozitivul. Poți omite pasul și le poți activa oricând din: &lt;i&gt;Setări &gt; Copie de siguranță pe dispozitiv &gt; Date pentru copia de siguranță&lt;/i&gt;</translation>
+        <translation>Backupul îți permite să restaurezi mesajele individuale, de grup și din comunități dacă reinstalezi aplicația sau schimbi dispozitivul. Poți omite pasul și îl poți activa oricând din: &lt;i&gt;Setări &gt; Backup local &gt; Date de backup&lt;/i&gt;</translation>
     </message>
     <message>
         <source>Enable on-device backup?</source>
-        <translation>Activezi copia de siguranță pe dispozitiv?</translation>
+        <translation>Activezi backupul local?</translation>
     </message>
     <message>
         <source>On-device backups are:&lt;br&gt;&lt;b&gt;Automatic&lt;/b&gt; –  created every 30 minutes&lt;br&gt;&lt;b&gt;Secure&lt;/b&gt; – encrypted with your profile’s private key&lt;br&gt;&lt;b&gt;Private&lt;/b&gt; – stored only on your device</source>
-        <translation>Copiile de siguranță pe dispozitiv sunt:&lt;br&gt;&lt;b&gt;Automate&lt;/b&gt; –  create la fiecare 30 de minute&lt;br&gt;&lt;b&gt;Securizate&lt;/b&gt; – criptate cu cheia privată a profilului tău&lt;br&gt;&lt;b&gt;Private&lt;/b&gt; – stocate doar pe dispozitivul tău</translation>
+        <translation>Backupurile locale sunt:&lt;br&gt;&lt;b&gt;Automate&lt;/b&gt; –  create la fiecare 30 de minute&lt;br&gt;&lt;b&gt;Securizate&lt;/b&gt; – criptate cu cheia privată a profilului tău&lt;br&gt;&lt;b&gt;Private&lt;/b&gt; – stocate doar pe dispozitivul tău</translation>
     </message>
     <message>
         <source>To enable backups, choose a folder to store your backup files under the &lt;b&gt;Backup location&lt;/b&gt; setting.&lt;br&gt;&lt;br&gt;You can also &lt;b&gt;optionally&lt;/b&gt; back up your &lt;b&gt;1-on-1, group, and community messages&lt;/b&gt; by turning on the &lt;b&gt;Backup your messages&lt;/b&gt; toggle under the &lt;b&gt;Backup data&lt;/b&gt; setting.</source>
-        <translation>Pentru a activa copiile de siguranță, alege un dosar în setarea &lt;b&gt;Locația copiei de siguranță&lt;/b&gt;.&lt;br&gt;&lt;br&gt;Poți &lt;b&gt;opțional&lt;/b&gt; crea copii de siguranță pentru &lt;b&gt;mesajele individuale, de grup și din comunități&lt;/b&gt; activând &lt;b&gt;Creează copii pentru mesaje&lt;/b&gt; în &lt;b&gt;Date pentru copia de siguranță&lt;/b&gt;.</translation>
+        <translation>Pentru a activa backupul, alege un dosar în setarea &lt;b&gt;Locația backupului&lt;/b&gt;.&lt;br&gt;&lt;br&gt;Poți face &lt;b&gt;opțional&lt;/b&gt; backup și pentru &lt;b&gt;mesajele individuale, de grup și din comunități&lt;/b&gt; activând &lt;b&gt;Backup mesaje&lt;/b&gt; în &lt;b&gt;Date de backup&lt;/b&gt;.</translation>
     </message>
     <message>
         <source>Go to settings</source>
@@ -7247,11 +7247,11 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>EnsAddedView</name>
     <message>
         <source>ENS usernames</source>
-        <translation>Nume de utilizator ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>Username added</source>
-        <translation>Nume de utilizator adăugat</translation>
+        <translation>ENS adăugat</translation>
     </message>
     <message>
         <source>%1 is now connected with your chat key and can be used in Status.</source>
@@ -7266,11 +7266,11 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>EnsConnectedView</name>
     <message>
         <source>ENS usernames</source>
-        <translation>Nume de utilizator ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>Username added</source>
-        <translation>Nume de utilizator adăugat</translation>
+        <translation>ENS adăugat</translation>
     </message>
     <message>
         <source>%1 will be connected once the transaction is complete.</source>
@@ -7301,15 +7301,15 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     </message>
     <message>
         <source>Remove username</source>
-        <translation>Elimină numele de utilizator</translation>
+        <translation>Elimină numele</translation>
     </message>
     <message>
         <source>Release username</source>
-        <translation>Eliberează numele de utilizator</translation>
+        <translation>Eliberează numele</translation>
     </message>
     <message>
         <source>Username locked. You won&apos;t be able to release it until %1</source>
-        <translation>Nume de utilizator blocat. Nu îl vei putea elibera până la %1</translation>
+        <translation>Nume blocat. Nu îl vei putea elibera până la %1</translation>
     </message>
     <message>
         <source>Back</source>
@@ -7320,15 +7320,15 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>EnsListView</name>
     <message>
         <source>ENS usernames</source>
-        <translation>Nume de utilizator ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>Add username</source>
-        <translation>Adaugă nume de utilizator</translation>
+        <translation>Adaugă ENS</translation>
     </message>
     <message>
         <source>Your usernames</source>
-        <translation>Numele tale de utilizator</translation>
+        <translation>ENS-urile tale</translation>
     </message>
     <message>
         <source>(pending)</source>
@@ -7360,7 +7360,7 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     </message>
     <message>
         <source>You’re displaying your ENS username in chats</source>
-        <translation>Afișezi numele tău de utilizator ENS în chat-uri</translation>
+        <translation>ENS-ul este afișat în chat-uri</translation>
     </message>
 </context>
 <context>
@@ -7394,11 +7394,11 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>EnsRegisteredView</name>
     <message>
         <source>ENS usernames</source>
-        <translation>Nume de utilizator ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>Username added</source>
-        <translation>Nume de utilizator adăugat</translation>
+        <translation>ENS adăugat</translation>
     </message>
     <message>
         <source>Nice! You own %1.stateofus.eth once the transaction is complete.</source>
@@ -7417,11 +7417,11 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>EnsReleasedView</name>
     <message>
         <source>ENS usernames</source>
-        <translation>Nume de utilizator ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>Username removed</source>
-        <translation>Nume de utilizator eliminat</translation>
+        <translation>ENS eliminat</translation>
     </message>
     <message>
         <source>The username %1 will be removed and your deposit will be returned once the transaction is mined</source>
@@ -7522,7 +7522,7 @@ pereche de chei. Keycard va fi necesar pentru semnare</translation>
     <name>EnsTermsAndConditionsView</name>
     <message>
         <source>ENS usernames</source>
-        <translation>Nume de utilizator ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>Wallet address</source>
@@ -7575,7 +7575,7 @@ Adaugă-l și încearcă din nou.</translation>
     </message>
     <message>
         <source>Reconnect username</source>
-        <translation>Reconectează numele de utilizator</translation>
+        <translation>Reconectează ENS</translation>
     </message>
     <message>
         <source>Reconnect</source>
@@ -7586,7 +7586,7 @@ Adaugă-l și încearcă din nou.</translation>
     <name>EnsWelcomeView</name>
     <message>
         <source>Get a universal username</source>
-        <translation>Obține un nume de utilizator universal</translation>
+        <translation>Obține un nume universal</translation>
     </message>
     <message>
         <source>ENS names transform those crazy-long addresses into unique usernames.</source>
@@ -7951,7 +7951,7 @@ pentru a semna folosind cheile stocate pe acest dispozitiv.</translation>
     </message>
     <message>
         <source>Mute all messages</source>
-        <translation>Dezactivează sunetul tuturor mesajelor</translation>
+        <translation>Fără sunet pentru mesaje</translation>
     </message>
     <message>
         <source>Personal @ Mentions</source>
@@ -8528,7 +8528,7 @@ Sigur vrei să faci asta?</translation>
     </message>
     <message>
         <source>Click</source>
-        <translation>Apasă pe</translation>
+        <translation>Apasă</translation>
     </message>
     <message>
         <source>Navigate to the</source>
@@ -8654,7 +8654,7 @@ Sigur vrei să faci asta?</translation>
     </message>
     <message>
         <source>Sync new device</source>
-        <translation>Sincronizează dispozitivul nou</translation>
+        <translation>Sincronizează dispozitiv</translation>
     </message>
     <message>
         <source>Paste the</source>
@@ -8728,7 +8728,7 @@ Sigur vrei să faci asta?</translation>
     </message>
     <message>
         <source>Back up now</source>
-        <translation>Fă copia de siguranță acum</translation>
+        <translation>Notează acum</translation>
     </message>
 </context>
 <context>
@@ -9413,7 +9413,7 @@ app: %2</translation>
     <name>ImportLocalBackupPage</name>
     <message>
         <source>Import local backup</source>
-        <translation>Importă copia de siguranță locală</translation>
+        <translation>Importă backup local</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -9421,15 +9421,15 @@ app: %2</translation>
     </message>
     <message>
         <source>Backup files (%1)</source>
-        <translation>Fișiere cu copii de siguranță (%1)</translation>
+        <translation>Fișiere de backup (%1)</translation>
     </message>
     <message>
         <source>Import the backup file for your Status profile, or skip this step and import it later from Settings &gt; On-device backups</source>
-        <translation>Importă fișierul copiei de siguranță pentru profilul tău Status sau omite acest pas și importă-l mai târziu din Setări &gt; Copii de siguranță pe dispozitiv</translation>
+        <translation>Importă fișierul de backup pentru profilul tău Status sau omite acest pas și importă-l mai târziu din Setări &gt; Backup local</translation>
     </message>
     <message>
         <source>Import backup file</source>
-        <translation>Importă copia de siguranță</translation>
+        <translation>Importă backup</translation>
     </message>
 </context>
 <context>
@@ -9510,7 +9510,7 @@ app: %2</translation>
     </message>
     <message>
         <source>Save Changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
 </context>
 <context>
@@ -9692,7 +9692,7 @@ app: %2</translation>
     </message>
     <message>
         <source>Requirements check pending...</source>
-        <translation>Verificarea cerințelor în așteptare...</translation>
+        <translation>Verificare în așteptare...</translation>
     </message>
     <message>
         <source>Encryption key has not arrived yet...</source>
@@ -10209,7 +10209,7 @@ app: %2</translation>
     </message>
     <message>
         <source>Profile key pair has been moved to Keycard</source>
-        <translation>Perechea de chei a profilului a fost mutată pe Keycard</translation>
+        <translation>Cheile profilului au fost mutate pe Keycard</translation>
     </message>
     <message>
         <source>Re-encrypting data may take some time</source>
@@ -10279,7 +10279,7 @@ corupe, profilul Status se va pierde, iar Status nu va mai putea fi repornit.</t
     </message>
     <message>
         <source>Profile key pair has been moved to Status</source>
-        <translation>Perechea de chei a profilului a fost mutată în Status</translation>
+        <translation>Cheile profilului au fost mutate în Status</translation>
     </message>
     <message>
         <source>Status password is now required to log in and sign.</source>
@@ -10303,7 +10303,7 @@ corupe, profilul Status se va pierde, iar Status nu va mai putea fi repornit.</t
     </message>
     <message>
         <source>Set or change PUK</source>
-        <translation>Setează sau schimbă PUK-ul</translation>
+        <translation>Setează/schimbă PUK-ul</translation>
     </message>
     <message>
         <source>Setting your Keycard PUK...</source>
@@ -10735,7 +10735,7 @@ corupe, profilul Status se va pierde, iar Status nu va mai putea fi repornit.</t
     </message>
     <message>
         <source>Spell Check</source>
-        <translation>Verificare ortografică</translation>
+        <translation>Ortografie</translation>
     </message>
     <message>
         <source>On Desktop, spell check uses only local app dictionaries. On Mobile, the suggestions use your device&apos;s keyboard, so privacy depends on its settings</source>
@@ -10759,7 +10759,7 @@ corupe, profilul Status se va pierde, iar Status nu va mai putea fi repornit.</t
     </message>
     <message>
         <source>Use 24-Hour Time</source>
-        <translation>Folosește formatul 24 de ore</translation>
+        <translation>Format 24 de ore</translation>
     </message>
     <message>
         <source>Change language</source>
@@ -10869,7 +10869,7 @@ corupe, profilul Status se va pierde, iar Status nu va mai putea fi repornit.</t
     <name>LinkPreviewSettingsCardMenu</name>
     <message>
         <source>Link previews</source>
-        <translation>Previzualizări linkuri</translation>
+        <translation>Previzualizări</translation>
     </message>
     <message>
         <source>Show for this message</source>
@@ -10881,7 +10881,7 @@ corupe, profilul Status se va pierde, iar Status nu va mai putea fi repornit.</t
     </message>
     <message>
         <source>Never show previews</source>
-        <translation>Nu afișa niciodată previzualizările</translation>
+        <translation>Fără previzualizări</translation>
     </message>
 </context>
 <context>
@@ -11155,7 +11155,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>1. Copy backup file</source>
-        <translation>1. Copiază fișierul copiei de siguranță</translation>
+        <translation>1. Copiază fișierul de backup</translation>
     </message>
     <message>
         <source>3. Restore your Status profile(s)</source>
@@ -11163,11 +11163,11 @@ a eșuat</translation>
     </message>
     <message>
         <source>If you have multiple profiles, repeat for each one:&lt;ul&gt;&lt;li&gt;On the Welcome screen, open the profile menu → Log in.&lt;li&gt;Select Log in with Recovery Phrase.&lt;li&gt;Enter your recovery phrase.&lt;li&gt;Create a new password.&lt;li&gt;Import the backup file from Step 1, or skip and import later from &lt;i&gt;Settings &gt; On-device backup&lt;/i&gt;.</source>
-        <translation>Dacă ai mai multe profiluri, repetă pentru fiecare:&lt;ul&gt;&lt;li&gt;Pe ecranul de bun venit, deschide meniul profilului → Conectează-te.&lt;li&gt;Selectează Conectează-te cu fraza de recuperare.&lt;li&gt;Introdu fraza de recuperare.&lt;li&gt;Creează o parolă nouă.&lt;li&gt;Importă fișierul copiei de siguranță de la Pasul 1 sau omite și importă mai târziu din &lt;i&gt;Setări &gt; Copie de siguranță pe dispozitiv&lt;/i&gt;.</translation>
+        <translation>Dacă ai mai multe profiluri, repetă pentru fiecare:&lt;ul&gt;&lt;li&gt;Pe ecranul de bun venit, deschide meniul profilului → Conectează-te.&lt;li&gt;Selectează Conectează-te cu fraza de recuperare.&lt;li&gt;Introdu fraza de recuperare.&lt;li&gt;Creează o parolă nouă.&lt;li&gt;Importă fișierul de backup de la Pasul 1 sau omite și importă mai târziu din &lt;i&gt;Setări &gt; Backup local&lt;/i&gt;.</translation>
     </message>
     <message>
         <source>Save your Status profile backup file to a different folder, as it will be erased when you reinstall Status. If you have multiple profiles, save all their backup files.</source>
-        <translation>Salvează fișierul copiei de siguranță a profilului Status într-un alt folder, deoarece va fi șters când reinstalezi Status. Dacă ai mai multe profiluri, salvează toate fișierele lor de copie de siguranță.</translation>
+        <translation>Salvează fișierul de backup al profilului Status într-un alt folder, deoarece va fi șters când reinstalezi Status. Dacă ai mai multe profiluri, salvează toate fișierele lor de backup.</translation>
     </message>
 </context>
 <context>
@@ -11685,7 +11685,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Auto-refresh tokens lists</source>
-        <translation>Actualizează automat listele de tokenuri</translation>
+        <translation>Auto-actualizare liste</translation>
     </message>
     <message>
         <source>Token lists</source>
@@ -11704,7 +11704,7 @@ a eșuat</translation>
     <name>MarkAsIDVerifiedDialog</name>
     <message>
         <source>Mark as trusted</source>
-        <translation>Marchează ca de încredere</translation>
+        <translation>De încredere</translation>
     </message>
     <message>
         <source>Mark users as trusted only if you&apos;re 100% sure who they are.</source>
@@ -11719,7 +11719,7 @@ a eșuat</translation>
     <name>MarkAsUntrustedPopup</name>
     <message>
         <source>Mark as untrusted</source>
-        <translation>Marchează ca de neîncredere</translation>
+        <translation>De neîncredere</translation>
     </message>
     <message>
         <source>%1 will be marked as untrusted. This mark will only be visible to you.</source>
@@ -11727,7 +11727,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Remove trust mark</source>
-        <translation>Elimină marcajul de încredere</translation>
+        <translation>Elimină încrederea</translation>
     </message>
     <message>
         <source>Remove contact</source>
@@ -11944,23 +11944,23 @@ a eșuat</translation>
     </message>
     <message>
         <source>Accept pending</source>
-        <translation>Acceptare în așteptare</translation>
+        <translation>Acceptare în curs</translation>
     </message>
     <message>
         <source>Reject pending</source>
-        <translation>Respingere în așteptare</translation>
+        <translation>Respingere în curs</translation>
     </message>
     <message>
         <source>Ban pending</source>
-        <translation>Interzicere în așteptare</translation>
+        <translation>Interzicere în curs</translation>
     </message>
     <message>
         <source>Unban pending</source>
-        <translation>Debanare în așteptare</translation>
+        <translation>Readmitere în curs</translation>
     </message>
     <message>
         <source>Kick pending</source>
-        <translation>Excludere în așteptare</translation>
+        <translation>Excludere în curs</translation>
     </message>
     <message>
         <source>View messages</source>
@@ -11976,7 +11976,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Unban</source>
-        <translation>Ridică interdicția</translation>
+        <translation>Readmite</translation>
     </message>
     <message>
         <source>Accept</source>
@@ -12180,7 +12180,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>GIF link previews</source>
-        <translation>Previzualizări linkuri GIF</translation>
+        <translation>Previzualizări GIF</translation>
     </message>
     <message>
         <source>Allow show GIF previews</source>
@@ -12200,7 +12200,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Never show previews</source>
-        <translation>Nu afișa niciodată previzualizările</translation>
+        <translation>Fără previzualizări</translation>
     </message>
     <message>
         <source>Receive community messages &amp; requests from non-contacts</source>
@@ -12278,7 +12278,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Mint Owner token</source>
-        <translation>Emite tokenul de proprietar</translation>
+        <translation>Emite token proprietar</translation>
     </message>
     <message>
         <source>Sign transaction - Mint %1 tokens</source>
@@ -12302,7 +12302,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Retry mint</source>
-        <translation>Reîncearcă emiterea</translation>
+        <translation>Reîncearcă</translation>
     </message>
     <message>
         <source>Refresh</source>
@@ -12421,7 +12421,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Mint Owner token</source>
-        <translation>Emite tokenul de proprietar</translation>
+        <translation>Emite token proprietar</translation>
     </message>
     <message>
         <source>Assets</source>
@@ -12441,7 +12441,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Retry mint</source>
-        <translation>Reîncearcă emiterea</translation>
+        <translation>Reîncearcă</translation>
     </message>
 </context>
 <context>
@@ -12475,7 +12475,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Share file</source>
-        <translation>Distribuie fișierul</translation>
+        <translation>Distribuie</translation>
     </message>
     <message>
         <source>Save to Downloads</source>
@@ -12503,7 +12503,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Force reload</source>
-        <translation>Forțează reîncărcarea</translation>
+        <translation>Reîncarcă</translation>
     </message>
     <message>
         <source>Clear site data</source>
@@ -12530,7 +12530,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Edit custom Link</source>
-        <translation>Editează linkul personalizat</translation>
+        <translation>Editează linkul</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -12596,11 +12596,11 @@ a eșuat</translation>
     <name>MuteChatMenuItem</name>
     <message>
         <source>Mute Channel</source>
-        <translation>Dezactivează sunetul canalului</translation>
+        <translation>Fără sunet</translation>
     </message>
     <message>
         <source>Mute Chat</source>
-        <translation>Dezactivează sunetul chatului</translation>
+        <translation>Fără sunet</translation>
     </message>
     <message>
         <source>For 15 mins</source>
@@ -12840,7 +12840,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>To pair your devices and sync your profile, make sure:&lt;br&gt;&lt;ul&gt;&lt;li&gt;Both devices are on the same non-mobile network&lt;/li&gt;&lt;li&gt;You&apos;re logged in on the other device&lt;/li&gt;&lt;li&gt;No firewall or VPN is blocking local network access&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>Pentru a-ți asocia dispozitivele și a-ți sincroniza profilul, asigură-te că:&lt;br&gt;&lt;ul&gt;&lt;li&gt;Ambele dispozitive sunt pe aceeași rețea care nu este mobilă&lt;/li&gt;&lt;li&gt;Ești conectat pe celălalt dispozitiv&lt;/li&gt;&lt;li&gt;Niciun firewall sau VPN nu blochează accesul la rețeaua locală&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation>Pentru a-ți asocia dispozitivele și a-ți sincroniza profilul, asigură-te că:&lt;br&gt;&lt;ul&gt;&lt;li&gt;Ambele dispozitive sunt în aceeași rețea care nu este mobilă&lt;/li&gt;&lt;li&gt;Ești conectat pe celălalt dispozitiv&lt;/li&gt;&lt;li&gt;Niciun firewall sau VPN nu blochează accesul la rețeaua locală&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -13836,7 +13836,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Undo delete</source>
-        <translation>Anulează ștergerea</translation>
+        <translation>Restaurează</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -13987,15 +13987,15 @@ a eșuat</translation>
     <name>PermissionsHelpers</name>
     <message>
         <source>Any ENS username</source>
-        <translation>Orice nume de utilizator ENS</translation>
+        <translation>Orice ENS</translation>
     </message>
     <message>
         <source>ENS username on &apos;%1&apos; domain</source>
-        <translation>Nume de utilizator ENS pe domeniul „%1”</translation>
+        <translation>ENS pe domeniul „%1”</translation>
     </message>
     <message>
         <source>ENS username &apos;%1&apos;</source>
-        <translation>Nume de utilizator ENS „%1”</translation>
+        <translation>ENS „%1”</translation>
     </message>
 </context>
 <context>
@@ -14196,7 +14196,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Share addresses to rejoin %1</source>
-        <translation>Distribuie adresele ca să te alături din nou la %1</translation>
+        <translation>Distribuie adresele ca să revii în %1</translation>
     </message>
     <message>
         <source>Image saved to %1</source>
@@ -14493,7 +14493,7 @@ a eșuat</translation>
     <name>ProfileContextMenu</name>
     <message>
         <source>Mark as trusted</source>
-        <translation>Marchează ca de încredere</translation>
+        <translation>De încredere</translation>
     </message>
     <message>
         <source>Review contact request</source>
@@ -14513,11 +14513,11 @@ a eșuat</translation>
     </message>
     <message>
         <source>Remove trusted mark</source>
-        <translation>Elimină marcajul de încredere</translation>
+        <translation>Elimină încrederea</translation>
     </message>
     <message>
         <source>Unblock user</source>
-        <translation>Deblochează utilizatorul</translation>
+        <translation>Deblochează</translation>
     </message>
     <message>
         <source>Remove from group</source>
@@ -14525,7 +14525,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Mark as untrusted</source>
-        <translation>Marchează ca de neîncredere</translation>
+        <translation>De neîncredere</translation>
     </message>
     <message>
         <source>Remove untrusted mark</source>
@@ -14537,7 +14537,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Block user</source>
-        <translation>Blochează utilizatorul</translation>
+        <translation>Blochează</translation>
     </message>
 </context>
 <context>
@@ -14595,11 +14595,11 @@ a eșuat</translation>
     </message>
     <message>
         <source>Block user</source>
-        <translation>Blochează utilizatorul</translation>
+        <translation>Blochează</translation>
     </message>
     <message>
         <source>Unblock user</source>
-        <translation>Deblochează utilizatorul</translation>
+        <translation>Deblochează</translation>
     </message>
     <message>
         <source>Contact Request Pending</source>
@@ -14611,7 +14611,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Mark as trusted</source>
-        <translation>Marchează ca de încredere</translation>
+        <translation>De încredere</translation>
     </message>
     <message>
         <source>Edit nickname</source>
@@ -14635,7 +14635,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Remove trusted mark</source>
-        <translation>Elimină marcajul de încredere</translation>
+        <translation>Elimină încrederea</translation>
     </message>
     <message>
         <source>Remove nickname</source>
@@ -14643,7 +14643,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Mark as untrusted</source>
-        <translation>Marchează ca de neîncredere</translation>
+        <translation>De neîncredere</translation>
     </message>
     <message>
         <source>Remove untrusted mark</source>
@@ -14702,7 +14702,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Log in again</source>
-        <translation>Conectează-te din nou</translation>
+        <translation>Reconectează-te</translation>
     </message>
 </context>
 <context>
@@ -14759,7 +14759,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Preview as %1</source>
-        <translation>Previzualizează ca %1</translation>
+        <translation>Vezi ca %1</translation>
     </message>
 </context>
 <context>
@@ -15166,7 +15166,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Twitter username</source>
-        <translation>Nume de utilizator Twitter</translation>
+        <translation>Nume Twitter</translation>
     </message>
     <message>
         <source>Owner</source>
@@ -15286,7 +15286,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Sync to pair devices</source>
-        <translation>Sincronizează pentru a asocia dispozitivele</translation>
+        <translation>Asociază dispozitivele</translation>
     </message>
     <message>
         <source>Open WEB links</source>
@@ -15490,7 +15490,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Remove trust mark</source>
-        <translation>Elimină marcajul de încredere</translation>
+        <translation>Elimină încrederea</translation>
     </message>
     <message>
         <source>Mark %1 as untrusted</source>
@@ -15505,7 +15505,7 @@ a eșuat</translation>
     <name>RemoveIDVerificationDialog</name>
     <message>
         <source>Remove trust mark</source>
-        <translation>Elimină marcajul de încredere</translation>
+        <translation>Elimină încrederea</translation>
     </message>
     <message>
         <source>%1 will no longer be marked as trusted. This is only visible to you.</source>
@@ -15633,14 +15633,14 @@ a eșuat</translation>
     </message>
     <message>
         <source>Save changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
 </context>
 <context>
     <name>RenameKeypairPopup</name>
     <message>
         <source>Rename key pair</source>
-        <translation>Redenumește perechea de chei</translation>
+        <translation>Redenumește</translation>
     </message>
     <message>
         <source>Same name</source>
@@ -15648,11 +15648,11 @@ a eșuat</translation>
     </message>
     <message>
         <source>Key pair name already in use</source>
-        <translation>Numele perechii de chei este deja folosit</translation>
+        <translation>Numele cheii este deja folosit</translation>
     </message>
     <message>
         <source>Key pair name</source>
-        <translation>Numele perechii de chei</translation>
+        <translation>Numele cheii</translation>
     </message>
     <message>
         <source>Accounts derived from this key pair</source>
@@ -15664,7 +15664,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Save changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
 </context>
 <context>
@@ -15871,7 +15871,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Custom search engine URL prefix</source>
-        <translation>Prefix URL al motorului de căutare personalizat</translation>
+        <translation>Prefix URL motor de căutare</translation>
     </message>
     <message>
         <source>URL must start with http:// or https://</source>
@@ -16006,7 +16006,7 @@ a eșuat</translation>
     <name>SelectKeyPairState</name>
     <message>
         <source>Select key pair</source>
-        <translation>Selectează perechea de chei</translation>
+        <translation>Alege cheile</translation>
     </message>
     <message>
         <source>I understand that moving this key pair will require using Keycard to sign</source>
@@ -16014,7 +16014,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Profile key pair</source>
-        <translation>Perechea de chei a profilului</translation>
+        <translation>Cheile profilului</translation>
     </message>
     <message>
         <source>Key pair</source>
@@ -16048,7 +16048,7 @@ a eșuat</translation>
     <name>SelectMasterKey</name>
     <message>
         <source>Add new master key</source>
-        <translation>Adaugă o cheie principală nouă</translation>
+        <translation>Adaugă o cheie principală</translation>
     </message>
     <message>
         <source>Import using recovery phrase</source>
@@ -16197,7 +16197,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Review Send</source>
-        <translation>Revizuiește trimiterea</translation>
+        <translation>Verifică detaliile</translation>
     </message>
 </context>
 <context>
@@ -16258,7 +16258,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Gas amount too low, the transaction would fail</source>
-        <translation>Cantitatea de gaz este prea mică, tranzacția ar eșua</translation>
+        <translation>Gaz insuficient; tranzacția ar eșua</translation>
     </message>
     <message>
         <source>Max fees</source>
@@ -16390,7 +16390,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Save changes</source>
-        <translation>Salvează modificările</translation>
+        <translation>Salvează</translation>
     </message>
     <message>
         <source>Save for later</source>
@@ -16417,7 +16417,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Back up recovery phrase</source>
-        <translation>Fă copia de siguranță a frazei de recuperare</translation>
+        <translation>Notează fraza de recuperare</translation>
     </message>
     <message>
         <source>Recovery phrase</source>
@@ -16437,7 +16437,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>ENS usernames</source>
-        <translation>Nume de utilizator ENS</translation>
+        <translation>ENS</translation>
     </message>
     <message>
         <source>This section is going through a redesign.</source>
@@ -16505,7 +16505,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>On-device backup</source>
-        <translation>Copie de siguranță pe dispozitiv</translation>
+        <translation>Backup local</translation>
     </message>
 </context>
 <context>
@@ -16519,7 +16519,7 @@ a eșuat</translation>
     <name>SetupSyncingPopup</name>
     <message>
         <source>Sync a New Device</source>
-        <translation>Sincronizează un dispozitiv nou</translation>
+        <translation>Sincronizează dispozitiv</translation>
     </message>
     <message>
         <source>Sync code</source>
@@ -16690,7 +16690,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Requirements check pending</source>
-        <translation>Verificarea cerințelor este în așteptare</translation>
+        <translation>Verificarea este în așteptare</translation>
     </message>
     <message>
         <source>Checking permissions failed</source>
@@ -16698,11 +16698,11 @@ a eșuat</translation>
     </message>
     <message>
         <source>Save changes &amp; leave %1</source>
-        <translation>Salvează modificările și părăsește %1</translation>
+        <translation>Salvează și părăsește %1</translation>
     </message>
     <message>
         <source>Save changes &amp; update my permissions</source>
-        <translation>Salvează modificările și actualizează permisiunile mele</translation>
+        <translation>Salvează și actualizează permisiunile</translation>
     </message>
     <message>
         <source>Reveal all addresses</source>
@@ -16718,7 +16718,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Share all addresses to join</source>
-        <translation>Distribuie toate adresele ca să te alături</translation>
+        <translation>Alătură-te distribuind toate adresele</translation>
     </message>
     <message numerus="yes">
         <source>Share %n address(s) to join</source>
@@ -16753,7 +16753,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Join %1</source>
-        <translation>Alătură-te la %1</translation>
+        <translation>Intră în %1</translation>
     </message>
     <message>
         <source>Become a TokenMaster</source>
@@ -16792,7 +16792,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Share all addresses to join</source>
-        <translation>Distribuie toate adresele ca să te alături</translation>
+        <translation>Alătură-te distribuind toate adresele</translation>
     </message>
     <message numerus="yes">
         <source>Share %n address(s) to join</source>
@@ -16905,11 +16905,11 @@ a eșuat</translation>
     </message>
     <message>
         <source>Update password &amp; sign</source>
-        <translation>Actualizează parola și semnează</translation>
+        <translation>Schimbă parola și semnează</translation>
     </message>
     <message>
         <source>Update PIN &amp; sign</source>
-        <translation>Actualizează PIN-ul și semnează</translation>
+        <translation>Schimbă PIN-ul și semnează</translation>
     </message>
     <message>
         <source>Failed to sign with the authorized credentials</source>
@@ -17162,7 +17162,7 @@ a eșuat</translation>
     <name>StatusChatInfoButton</name>
     <message>
         <source>Unmute</source>
-        <translation>Activează sunetul</translation>
+        <translation>Cu sunet</translation>
     </message>
     <message numerus="yes">
         <source>%Ln pinned message(s)</source>
@@ -17348,7 +17348,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Unmute</source>
-        <translation>Activează sunetul</translation>
+        <translation>Cu sunet</translation>
     </message>
 </context>
 <context>
@@ -18176,7 +18176,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Set spending cap</source>
-        <translation>Setează limita de cheltuieli</translation>
+        <translation>Setează limita</translation>
     </message>
     <message>
         <source>Account</source>
@@ -18249,7 +18249,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Lowest fee</source>
-        <translation>Cea mai mică taxă</translation>
+        <translation>Taxă minimă</translation>
     </message>
     <message>
         <source>Best return</source>
@@ -18435,7 +18435,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Lowest fee</source>
-        <translation>Cea mai mică taxă</translation>
+        <translation>Taxă minimă</translation>
     </message>
     <message>
         <source>Lowest network cost</source>
@@ -18505,7 +18505,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Device name</source>
-        <translation>Numele dispozitivului</translation>
+        <translation>Nume dispozitiv</translation>
     </message>
     <message>
         <source>Device name can not be empty</source>
@@ -18664,7 +18664,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Ensure both devices are on the same local network</source>
-        <translation>Asigură-te că ambele dispozitive sunt pe aceeași rețea locală</translation>
+        <translation>Asigură-te că ambele dispozitive sunt în aceeași rețea locală</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -18699,7 +18699,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Sync a New Device</source>
-        <translation>Sincronizează un dispozitiv nou</translation>
+        <translation>Sincronizează dispozitiv</translation>
     </message>
     <message>
         <source>You own your data. Sync it among your devices.</source>
@@ -18715,7 +18715,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Scan or enter sync code</source>
-        <translation>Scanează sau introdu codul de sincronizare</translation>
+        <translation>Scanează sau introdu codul</translation>
     </message>
     <message>
         <source>How to get a sync code</source>
@@ -18723,7 +18723,7 @@ a eșuat</translation>
     </message>
     <message>
         <source>Unpair Device</source>
-        <translation>Dezasociază dispozitivul</translation>
+        <translation>Dezasociază</translation>
     </message>
     <message>
         <source>Are you sure you want to unpair this device?</source>
@@ -18930,7 +18930,7 @@ Această acțiune nu poate fi anulată.</translation>
     </message>
     <message>
         <source>Wallet (Swap, Send, Token data, etc.)</source>
-        <translation>Portofel (Swap, Trimite, date de tokenuri etc.)</translation>
+        <translation>Portofel (Swap, Trimite, date despre tokenuri etc.)</translation>
     </message>
     <message>
         <source>Market (Token data, prices, and news, etc.)</source>
@@ -19033,11 +19033,11 @@ Această acțiune nu poate fi anulată.</translation>
     </message>
     <message>
         <source>Mute thread</source>
-        <translation>Dezactivează sunetul firului</translation>
+        <translation>Fără sunet</translation>
     </message>
     <message>
         <source>Unmute thread</source>
-        <translation>Activează sunetul firului</translation>
+        <translation>Cu sunet</translation>
     </message>
     <message>
         <source>Mark as read</source>
@@ -19203,15 +19203,15 @@ Această acțiune nu poate fi anulată.</translation>
     </message>
     <message>
         <source>Profile changes saved</source>
-        <translation>Modificările profilului s-au salvat</translation>
+        <translation>Profil salvat</translation>
     </message>
     <message>
         <source>Profile changes could not be saved</source>
-        <translation>Modificările profilului nu s-au salvat</translation>
+        <translation>Salvarea profilului a eșuat</translation>
     </message>
     <message>
         <source>Trust mark removed for %1</source>
-        <translation>Marcajul de încredere eliminat pentru %1</translation>
+        <translation>Încredere eliminată pentru %1</translation>
     </message>
     <message>
         <source>Contact removed</source>
@@ -19227,19 +19227,19 @@ Această acțiune nu poate fi anulată.</translation>
     </message>
     <message>
         <source>Backup failed</source>
-        <translation>Copia de siguranță a eșuat</translation>
+        <translation>Backupul a eșuat</translation>
     </message>
     <message>
         <source>Check Settings &gt; Backups to see the details and try again</source>
-        <translation>Verifică Setări &gt; Copii de siguranță pentru detalii și încearcă din nou</translation>
+        <translation>Verifică Setări &gt; Backup local pentru detalii și încearcă din nou</translation>
     </message>
     <message>
         <source>Your data backup restored successfully</source>
-        <translation>Copia de siguranță a datelor a fost restaurată</translation>
+        <translation>Backupul datelor a fost restaurat</translation>
     </message>
     <message>
         <source>Import failed. Make sure the backup file matches your profile key.</source>
-        <translation>Importul a eșuat. Fișierul copiei de siguranță trebuie să corespundă cheii profilului.</translation>
+        <translation>Importul a eșuat. Fișierul de backup trebuie să corespundă cheii profilului.</translation>
     </message>
 </context>
 <context>
@@ -19678,7 +19678,7 @@ Această acțiune nu poate fi anulată.</translation>
     </message>
     <message>
         <source>Bridging</source>
-        <translation>Se face Bridge</translation>
+        <translation>Bridge în curs</translation>
     </message>
     <message>
         <source>Bridged</source>
@@ -19726,11 +19726,11 @@ Această acțiune nu poate fi anulată.</translation>
     </message>
     <message>
         <source>Setting spending cap</source>
-        <translation>Se setează limita de cheltuieli</translation>
+        <translation>Se setează limita</translation>
     </message>
     <message>
         <source>Spending cap set</source>
-        <translation>Limită de cheltuieli setată</translation>
+        <translation>Limită setată</translation>
     </message>
     <message>
         <source>Interaction</source>
@@ -19958,7 +19958,7 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     </message>
     <message>
         <source>Mint %1 Owner token</source>
-        <translation>Emite tokenul de proprietar %1</translation>
+        <translation>Emite token proprietar %1</translation>
     </message>
 </context>
 <context>
@@ -19997,14 +19997,14 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     </message>
     <message>
         <source>Send %1 owner token</source>
-        <translation>Trimite tokenul de proprietar %1</translation>
+        <translation>Trimite token proprietar %1</translation>
     </message>
 </context>
 <context>
     <name>UnblockContactConfirmationDialog</name>
     <message>
         <source>Unblock user</source>
-        <translation>Deblochează utilizatorul</translation>
+        <translation>Deblochează</translation>
     </message>
     <message>
         <source>Unblocking %1 will allow new messages you receive from %1 to reach you.</source>
@@ -20259,11 +20259,11 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     </message>
     <message>
         <source>Add new user</source>
-        <translation>Adaugă un utilizator nou</translation>
+        <translation>Adaugă utilizator</translation>
     </message>
     <message>
         <source>Add existing Status user</source>
-        <translation>Adaugă un utilizator Status existent</translation>
+        <translation>Adaugă utilizator Status</translation>
     </message>
     <message>
         <source>Lost Keycard</source>
@@ -20356,7 +20356,7 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     </message>
     <message>
         <source>Restored from backup. Import key pair to use derived accounts.</source>
-        <translation>Restaurat din copia de siguranță. Importă perechea de chei ca să folosești conturile derivate.</translation>
+        <translation>Restaurat din backup. Importă perechea de chei ca să folosești conturile derivate.</translation>
     </message>
     <message>
         <source>Import key pair to use derived accounts</source>
@@ -20724,7 +20724,7 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     </message>
     <message>
         <source>Rename key pair</source>
-        <translation>Redenumește perechea de chei</translation>
+        <translation>Redenumește</translation>
     </message>
     <message>
         <source>Remove key pair and derived accounts</source>
@@ -21112,7 +21112,7 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     </message>
     <message>
         <source>no best route found</source>
-        <translation>nu s-a găsit cea mai bună rută</translation>
+        <translation>nicio rută găsită</translation>
     </message>
     <message>
         <source>cannot check balance</source>
