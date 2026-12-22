@@ -8,6 +8,13 @@ from pages.messaging.chat_page import ChatPage
 from pages.messaging.message_context_menu_page import MessageContextMenuPage
 from tests.messaging.peer_base import PeerChatBase
 
+# Picker shortname and the text the tests expect (normalised). The picker's
+# catalogue holds both with U+FE0F appended: "\U0001f44d\ufe0f", "\u2764\ufe0f".
+PICKER_EMOJI = [
+    pytest.param("thumbsup", "\U0001f44d", id="thumbsup"),
+    pytest.param("heart", "\u2764", id="heart"),
+]
+
 
 def _unique_message(prefix: str = "test") -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
@@ -213,16 +220,16 @@ class TestMessageActions(PeerChatBase):
                 f"the peer holds reactions on the message, none from the phone: {reactions!r}"
             )
 
-    @pytest.mark.spec("SC-MTYP-04")
     @pytest.mark.xfail_ios("status-app#22806: composer toolbar buttons are not in the iOS accessibility tree")
-    async def test_send_emoji_via_picker(self) -> None:
+    @pytest.mark.parametrize(("shortname", "expected"), PICKER_EMOJI)
+    async def test_send_emoji_via_picker(self, shortname: str, expected: str) -> None:
         """An emoji chosen from the picker is posted to the chat."""
         chat_page = self.chat_page()
 
         async with self.step("Send emoji from the picker"):
             count_before = chat_page.message_count()
             known = self.peer_message_ids()
-            assert chat_page.send_emoji_to_chat("thumbsup", timeout=self.UI_TIMEOUT), (
+            assert chat_page.send_emoji_to_chat(shortname, timeout=self.UI_TIMEOUT), (
                 "Failed to send emoji via picker"
             )
 
@@ -230,8 +237,15 @@ class TestMessageActions(PeerChatBase):
             assert chat_page.wait_for_message_count(
                 count_before + 1, timeout=self.UI_TIMEOUT,
             ), "Emoji message should appear in the chat"
+            assert chat_page.wait_for_newest_message_body(expected), (
+                f"The newest message should read {expected!r}, "
+                f"it reads {chat_page.newest_message_body()!r}"
+            )
 
         async with self.step("Verify it reached the other participant"):
             # The picker chooses the text, so the peer is matched on "new from
             # the phone" rather than on a sentinel.
-            await self.await_new_message_on_peer(known)
+            received = await self.await_new_message_on_peer(known)
+            assert ChatPage.normalise_body(received.get("text")) == expected, (
+                f"The peer received {received.get('text')!r}, expected {expected!r}"
+            )
