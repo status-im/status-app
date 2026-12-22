@@ -192,6 +192,52 @@ Item {
             compareSend(spy, "First reply", "Custom title")
         }
 
+        function test_expandedInputStaysExpandedWhilePending() {
+            const panel = makePanel({initialText: "First reply"})
+            const collapsed = panel.chatInput.height
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryVerify(() => panel.chatInput.height > collapsed)
+            panel.pending = true
+            verify(panel.chatInput.expanded)
+            panel.pending = false
+            verify(panel.chatInput.expanded)
+        }
+
+        function test_expandedInputCoversTheParentMessage() {
+            const panel = makePanel({initialText: "First reply"})
+            tryVerify(() => isRightAbove(panel, panel.chatInput))
+            const content = findChild(panel, "parentMessageContent")
+            const parentTop = content.mapToItem(panel, 0, 0).y
+            const collapsed = panel.chatInput.height
+
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryCompare(panel.chatInput, "height", panel.height)
+            // the parent message keeps its place, under the input
+            compare(content.mapToItem(panel, 0, 0).y, parentTop)
+            compare(panel.chatInput.mapToItem(panel, 0, 0).y, 0)
+
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryCompare(panel.chatInput, "height", collapsed)
+            verify(isRightAbove(panel, panel.chatInput))
+        }
+
+        function test_errorIsVisibleAboveTheExpandedInput() {
+            const panel = makePanel({initialText: "Retained reply"})
+            mouseClick(findChild(panel.chatInput, "statusChatInputHandle"))
+            tryCompare(panel.chatInput, "expansionProgress", 1)
+
+            panel.error = "Couldn't create thread. Try again."
+            const error = findChild(panel, "newThreadError")
+            const inputTop = () => panel.chatInput.mapToItem(panel, 0, 0).y
+            tryVerify(() => inputTop() > 0)
+            tryVerify(() => error.mapToItem(panel, 0, 0).y >= 0
+                            && error.mapToItem(panel, 0, error.height).y <= inputTop())
+            compare(panel.chatInput.expanded, true)
+
+            panel.error = ""
+            tryVerify(() => inputTop() === 0)
+        }
+
         function test_errorKeepsDraftAndAllowsRetry() {
             const panel = makePanel({initialText: "Retained reply", initialThreadName: "Retained title"})
             const spy = createTemporaryObject(spyComponent, root, {target: panel})
@@ -267,6 +313,57 @@ Item {
 
             root.parentHeight = 2500
             tryVerify(() => isRightAbove(panel, panel.chatInput))
+        }
+
+        function test_parentCanBeScrolledAboveTheExpandedInput_data() {
+            return [{tag: "short", parentHeight: 80}, {tag: "tall", parentHeight: 2000}]
+        }
+
+        function test_parentCanBeScrolledAboveTheExpandedInput(data) {
+            root.parentHeight = data.parentHeight
+            const panel = makePanel({initialText: "First reply"})
+            const input = panel.chatInput
+            tryVerify(() => isRightAbove(panel, input))
+            const flickable = findChild(panel, "newThreadParentScrollView").flickable
+            const content = findChild(panel, "parentMessageContent")
+            const parentEnd = () => content.mapToItem(panel, 0, content.height).y
+            const inputTop = () => input.mapToItem(panel, 0, 0).y
+            const gap = inputTop() - parentEnd()
+            const before = parentEnd()
+
+            const handle = findChild(input, "statusChatInputHandle")
+            const start = handle.mapToItem(panel, handle.width / 2, handle.height / 2)
+            const drag = up => {
+                const y = handle.mapToItem(panel, 0, handle.height / 2).y
+                mousePress(panel, start.x, y)
+                for (let i = 1; i <= 10; i++)
+                    mouseMove(panel, start.x, y - up * i / 10, 10)
+                wait(200)
+                mouseRelease(panel, start.x, y - up)
+                wait(300)
+            }
+            drag(250)
+            compare(parentEnd(), before, "covered, not moved")
+
+            const touch = touchEvent(panel)
+            for (let n = 0; n < 6; n++) {
+                const from = inputTop() - 40
+                touch.press(0, panel, 100, from).commit()
+                for (let i = 1; i <= 8; i++) {
+                    wait(16)
+                    touch.move(0, panel, 100, from - 10 * i).commit()
+                }
+                wait(150)
+                touch.release(0, panel, 100, from - 80).commit()
+                tryVerify(() => !flickable.moving)
+            }
+            fuzzyCompare(inputTop() - parentEnd(), gap, 1)
+
+            // stays there with the input
+            drag(-80)
+            fuzzyCompare(inputTop() - parentEnd(), gap, 1)
+            input.collapse()
+            tryVerify(() => isRightAbove(panel, input))
         }
 
         function test_tallParentKeepsUserScrollPosition() {

@@ -498,6 +498,7 @@ Item {
                 return
 
             d.shownChatContentModule = d.activeChatContentModule
+            chatInput.collapse()
 
             if (!d.activeChatContentModule) {
                 chatInput.isEdit = false
@@ -734,6 +735,7 @@ Item {
                 disabledTooltipText: root.disabledTooltipText
                 areTestNetworksEnabled: root.areTestNetworksEnabled
                 extraLeftPadding: root.extraLeftPadding
+                coveredHeight: chatInput.height - chatInput.restingHeight
                 usersModel: root.usersModel
                 joined: root.joined
 
@@ -788,12 +790,18 @@ Item {
             Item {
                 id: chatInputItem
                 Layout.fillWidth: true
-                Layout.preferredHeight: chatInput.height
+                // Expanded, the input covers the messages up to the chat's header
+                Layout.preferredHeight: chatInput.restingHeight
 
                 StatusChatInput {
                     id: chatInput
+                    anchors.bottom: parent.bottom
                     width: parent.width
                     visible: !!d.activeChatContentModule
+
+                    expandable: true
+                    maximumExpandedHeight: root.height
+                    maximumSuggestionsHeight: root.height - chatInput.height - Theme.padding
 
                     Theme.padding: Theme.defaultPadding
 
@@ -922,6 +930,7 @@ Item {
                             Global.playSendMessageSound()
 
                             chatInput.setText("")
+                            chatInput.collapse()
                             d.activeChatContentModule.inputAreaModule.removeAllPaymentRequestPreviewData()
                         }
                     }
