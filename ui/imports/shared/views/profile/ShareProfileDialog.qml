@@ -28,30 +28,62 @@ StatusDialog {
     required property bool usesDefaultName
     required property string largeImage
 
+    readonly property bool landscape: parent && parent.width >= parent.height
+    readonly property int preferredPortraitWidth: 500
+
     title: isCurrentUser ? qsTr("Share profile to invite contacts") : qsTr("%1's profile").arg(displayName)
 
     footer: null
 
-    width: 500
+    width: landscape
+           ? Math.max(0, Math.min(680, parent.width - 2 * (Theme.padding
+                                      + Math.max(parent.SafeArea.margins.left, parent.SafeArea.margins.right))))
+           : preferredPortraitWidth
 
     topPadding: Theme.padding
-    bottomPadding: Theme.xlPadding
+    bottomPadding: landscape ? Theme.padding : Theme.xlPadding
     horizontalPadding: 0
 
     StatusScrollView {
+        id: scrollView
+
         anchors.fill: parent
         contentWidth: availableWidth
 
-        ColumnLayout {
+        horizontalPadding: root.landscape ? padding : 0
+        verticalPadding: root.landscape ? 0 : padding
+
+        // Size the dialog from the desired content height. The QR tile can then
+        // shrink to the actual viewport height when the dialog is capped.
+        implicitHeight: topPadding + bottomPadding
+                        + (root.landscape ? Math.max(layout.preferredQrSize, details.implicitHeight)
+                                          : layout.preferredQrSize + layout.stackedDetailsHeight)
+
+        GridLayout {
+            id: layout
+
+            readonly property real preferredPortraitMargin: scrollView.padding + 40
+            readonly property real portraitSideMargin: Math.max(Theme.halfPadding,
+                Math.min(preferredPortraitMargin, Math.floor((scrollView.availableWidth - emojiHashInput.implicitWidth) / 2)))
+            readonly property real stackedDetailsHeight: details.implicitHeight + rowSpacing
+            readonly property real preferredQrSize: Math.max(0, root.landscape
+                ? Math.min(224, (width - columnSpacing) * 0.4, width - columnSpacing - emojiHashInput.implicitWidth)
+                : Math.min(scrollView.availableWidth, root.preferredPortraitWidth) - 2 * preferredPortraitMargin)
+            readonly property int qrSize: Math.floor(Math.max(0, Math.min(preferredQrSize,
+                scrollView.availableHeight - (root.landscape ? 0 : stackedDetailsHeight))))
+
             anchors.left: parent.left
-            anchors.leftMargin: 40
+            anchors.leftMargin: root.landscape ? 0 : portraitSideMargin
             anchors.right: parent.right
-            anchors.rightMargin: 40
-            spacing: Theme.halfPadding
+            anchors.rightMargin: anchors.leftMargin
+            columns: root.landscape ? 2 : 1
+            columnSpacing: Theme.padding
+            rowSpacing: Theme.halfPadding
 
             Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: width
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: layout.qrSize
+                Layout.preferredHeight: layout.qrSize
                 color: StatusColors.white
 
                 Image {
@@ -72,8 +104,8 @@ StatusDialog {
                         userColor: Utils.colorForColorId(Theme.palette, root.colorId)
 
                         interactive: false
-                        imageWidth: 78
-                        imageHeight: 78
+                        imageWidth: root.landscape ? Math.round(parent.width * 0.2) : 78
+                        imageHeight: imageWidth
                     }
 
                     StatusMouseArea {
@@ -90,73 +122,86 @@ StatusDialog {
                 }
             }
 
-            StatusBaseText {
-                Layout.topMargin: Theme.smallPadding
+            ColumnLayout {
+                id: details
+
                 Layout.fillWidth: true
-                text: qsTr("Profile link")
-            }
+                spacing: Theme.halfPadding
 
-            StatusBaseInput {
-                id: profileLinkInput
-                readonly property string shareLinkText: root.isCurrentUser ? qsTr("Privacy first! Join me on Status for truly private and secure chats. Use my profile link to download Status and connect: %1").arg(root.linkToProfile)
-                                                                           : qsTr("Connect with %1 on Status: %2").arg(root.displayName).arg(root.linkToProfile)
-
-                objectName: "profileLinkInput"
-                Layout.fillWidth: true
-                Layout.preferredHeight: 44
-                leftPadding: Theme.padding
-                rightPadding: Theme.halfPadding
-                topPadding: 0
-                bottomPadding: 0
-                placeholder.rightPadding: Theme.halfPadding
-                placeholder.elide: Text.ElideMiddle
-                placeholderText: root.linkToProfile
-                placeholderTextColor: Theme.palette.directColor1
-                edit.readOnly: true
-                background.color: "transparent"
-                background.border.color: Theme.palette.baseColor2
-                rightComponent: SQUtils.Utils.isMobile ? shareButton : copyButton
-            }
-
-            Component {
-                id: shareButton
-                ShareButton {
-                    textToShare: profileLinkInput.shareLinkText
+                StatusBaseText {
+                    Layout.topMargin: root.landscape ? 0 : Theme.smallPadding
+                    Layout.fillWidth: true
+                    text: qsTr("Profile link")
                 }
-            }
 
-            Component {
-                id: copyButton
-                CopyButton {
-                    textToCopy: profileLinkInput.shareLinkText
-                    tooltipText: root.isCurrentUser ? qsTr("Copy invitation & link") : qsTr("Copy link")
+                StatusBaseInput {
+                    id: profileLinkInput
+                    readonly property string shareLinkText: root.isCurrentUser ? qsTr("Privacy first! Join me on Status for truly private and secure chats. Use my profile link to download Status and connect: %1").arg(root.linkToProfile)
+                                                                               : qsTr("Connect with %1 on Status: %2").arg(root.displayName).arg(root.linkToProfile)
+
+                    objectName: "profileLinkInput"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+                    leftPadding: Theme.padding
+                    rightPadding: Theme.halfPadding
+                    topPadding: 0
+                    bottomPadding: 0
+                    placeholder.rightPadding: Theme.halfPadding
+                    placeholder.elide: Text.ElideMiddle
+                    placeholderText: root.linkToProfile
+                    placeholderTextColor: Theme.palette.directColor1
+                    edit.readOnly: true
+                    background.color: "transparent"
+                    background.border.color: Theme.palette.baseColor2
+                    rightComponent: SQUtils.Utils.isMobile ? shareButton : copyButton
                 }
-            }
 
-            StatusBaseText {
-                Layout.topMargin: Theme.halfPadding
-                Layout.fillWidth: true
-                text: qsTr("Emoji hash")
-            }
-
-            StatusBaseInput {
-                objectName: "emojiHashInput"
-                Layout.fillWidth: true
-                Layout.preferredHeight: 44
-                leftPadding: Theme.padding
-                rightPadding: Theme.halfPadding
-                topPadding: 0
-                bottomPadding: 0
-                edit.readOnly: true
-                background.color: "transparent"
-                background.border.color: Theme.palette.baseColor2
-                leftComponent: EmojiHash {
-                    emojiHash: root.emojiHash
-                    oneRow: true
+                Component {
+                    id: shareButton
+                    ShareButton {
+                        textToShare: profileLinkInput.shareLinkText
+                    }
                 }
-                rightComponent: CopyButton {
-                    textToCopy: emojiHash.join("")
-                    tooltipText: qsTr("Copy emoji hash")
+
+                Component {
+                    id: copyButton
+                    CopyButton {
+                        textToCopy: profileLinkInput.shareLinkText
+                        tooltipText: root.isCurrentUser ? qsTr("Copy invitation & link") : qsTr("Copy link")
+                    }
+                }
+
+                StatusBaseText {
+                    Layout.topMargin: Theme.halfPadding
+                    Layout.fillWidth: true
+                    text: qsTr("Emoji hash")
+                }
+
+                StatusBaseInput {
+                    id: emojiHashInput
+
+                    objectName: "emojiHashInput"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+                    leftPadding: Theme.padding
+                    rightPadding: Theme.halfPadding
+                    topPadding: 0
+                    bottomPadding: 0
+                    edit.readOnly: true
+                    background.color: "transparent"
+                    background.border.color: Theme.palette.baseColor2
+                    leftComponent: EmojiHash {
+                        objectName: "profileEmojiHash"
+                        emojiHash: root.emojiHash
+                        oneRow: true
+                        // Below this width the full-size hash and copy button need more than the available row.
+                        compact: !root.landscape && scrollView.width < 344
+                    }
+                    rightComponent: CopyButton {
+                        objectName: "profileEmojiHashCopyButton"
+                        textToCopy: emojiHash.join("")
+                        tooltipText: qsTr("Copy emoji hash")
+                    }
                 }
             }
         }
