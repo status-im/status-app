@@ -388,7 +388,7 @@ Loader {
         } else if (deferCloseOnPressOutside) {
             // Android long-press: put the menu's bottom-right corner at the press point (the
             // menu opens up and to the left of the finger) so it isn't hidden under the finger.
-            const menuWidth = d.contextMenu?.maxImplicitWidth || 0
+            const menuWidth = d.contextMenu?.width || 0
             const menuHeight = d.contextMenu?.implicitHeight || 0
             popupPoint = Qt.point(point.x - menuWidth / 2, point.y - menuHeight - root.Theme.defaultSmallPadding)
         }
@@ -1225,11 +1225,11 @@ Loader {
                         d.contextMenuHoverAnchor = delegate
                         root.openMessageContextMenu(delegate, Qt.point(0, 0), delegate.selectedText, {
                                                         positionProvider: contextMenu => {
-                                                            if (!root.item)
-                                                            return Qt.point(0, 0)
+                                                            if (!root.item || !contextMenu)
+                                                                return Qt.point(0, 0)
 
-                                                            const menuWidth = contextMenu?.maxImplicitWidth || 234
-                                                            const menuHeight = contextMenu?.implicitHeight || 0
+                                                            const menuWidth = contextMenu.width
+                                                            const menuHeight = contextMenu.implicitHeight
                                                             const x = Math.max(0, delegate.width - menuWidth - Theme.padding)
                                                             const pos = delegate.mapToItem(root.item, x, -menuHeight + 1)
 

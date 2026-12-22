@@ -30,6 +30,16 @@ Item {
         }
     }
 
+    Component {
+        id: phoneWindowComponent
+
+        Window {
+            width: 360
+            height: 640
+            visible: true
+        }
+    }
+
     SignalSpy {
         id: copySpy
         signalName: "copyToClipboard"
@@ -105,7 +115,7 @@ Item {
             oneRow.open()
             compare(oneRow.expanded, false)
             compare(oneRow.maxImplicitWidth, 328)
-            compare(Math.round(oneRow.width), 328)
+            compare(oneRow.width, 328)
             verifyNoHorizontalOverflow(oneRow)
             compare(findChild(oneRow, "messageContextMenu_reactionsRow").countLimit, 3)
             oneRow.close()
@@ -113,8 +123,8 @@ Item {
             const expanded = createMenu({ openExpanded: true })
             expanded.open()
             compare(expanded.expanded, true)
-            compare(expanded.maxImplicitWidth, 234)
-            compare(Math.round(expanded.width), 234)
+            compare(expanded.maxImplicitWidth, 328)
+            compare(expanded.width, 328)
             verifyNoHorizontalOverflow(expanded)
             const expandedReactionsRow = findChild(expanded, "messageContextMenu_reactionsRow")
             verify(!!expandedReactionsRow)
@@ -126,13 +136,23 @@ Item {
             expanded.close()
         }
 
-        function test_moreExpandsReactionsToFitWidth() {
-            const menu = createMenu({ openExpanded: false })
+        function test_moreKeepsWidth_data() {
+            return [
+                { tag: "with-reactions", reactionsHidden: false },
+                { tag: "without-reactions", reactionsHidden: true }
+            ]
+        }
+
+        function test_moreKeepsWidth(data) {
+            const menu = createMenu({ emojiReactionLimitReached: data.reactionsHidden })
             menu.open()
 
             const reactionsRow = findChild(menu, "messageContextMenu_reactionsRow")
             verify(!!reactionsRow)
             compare(reactionsRow.countLimit, 3)
+            compare(reactionsRow.visible, !data.reactionsHidden)
+            compare(menu.width, 328)
+            verifyNoHorizontalOverflow(menu)
 
             const moreButton = singleRowAction(menu, "messageContextMenu_expand")
             verify(!!moreButton)
@@ -141,7 +161,7 @@ Item {
             compare(menu.expanded, true)
             compare(reactionsRow.countLimit, 0)
             compare(menu.maxImplicitWidth, 328)
-            compare(Math.round(menu.width), 328)
+            compare(menu.width, 328)
             verifyNoHorizontalOverflow(menu)
 
             menu.close()
@@ -160,6 +180,48 @@ Item {
             verify(texts.indexOf(qsTr("Delete")) >= 0)
             verify(texts.indexOf(qsTr("Copy")) < 0)
 
+            menu.close()
+        }
+
+        function test_fixedWidthFitsAtWindowEdge() {
+            const window = createTemporaryObject(phoneWindowComponent, root)
+            verify(!!window)
+            const menu = createTemporaryObject(menuComponent, window.contentItem)
+            verify(!!menu)
+            menu.popup(Qt.point(window.width - 1, 120))
+
+            tryCompare(menu, "opened", true)
+            compare(menu.width, 328)
+            verify(menu.x >= 0 && menu.x + menu.width <= window.width)
+
+            mouseClick(singleRowAction(menu, "messageContextMenu_expand"))
+
+            compare(menu.expanded, true)
+            compare(menu.width, 328)
+            verify(menu.x >= 0 && menu.x + menu.width <= window.width)
+            menu.close()
+        }
+
+        function test_longActionLabelWrapsAtFixedWidth() {
+            const menu = createMenu({ openExpanded: true })
+            menu.open()
+
+            const reply = findAction(menu, "messageContextMenu_replyTo")
+            verify(!!reply)
+            const index = Array.from({ length: menu.count }).findIndex((_, i) => menu.actionAt(i) === reply)
+            const item = menu.itemAt(index)
+            verify(!!item)
+            const label = item.contentItem.children[0]
+            compare(label.lineCount, 1)
+            const singleLineHeight = item.height
+
+            reply.text = "Reply to this message with a longer translated label that needs several lines"
+
+            tryVerify(() => label.lineCount > 1)
+            tryVerify(() => item.height > singleLineHeight && label.height >= label.contentHeight)
+            verify(!label.truncated)
+            compare(menu.width, 328)
+            verifyNoHorizontalOverflow(menu)
             menu.close()
         }
 
