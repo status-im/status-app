@@ -31,6 +31,8 @@ StatusDialog {
     focus: visible
     padding: Theme.padding
 
+    onAboutToShow: derivationPathWritten.checked = false
+
     QtObject {
         id: d
         readonly property int checkboxHeight: 24
@@ -116,7 +118,7 @@ StatusDialog {
 
     footer: StatusDialogFooter {
         spacing: Theme.padding
-        bottomPadding: root.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: root.padding + root.footerSafeArea
         rightButtons: ObjectModel {
             StatusFlatButton {
                 objectName: "RemoveAccountPopup-CancelButton"

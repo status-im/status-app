@@ -18,6 +18,8 @@ libQt6VirtualKeyboard
 platforminputcontexts_qtvirtualkeyboard
 libQt6Lottie
 VectorImageGenerator
+# Qt 6.12: needs VectorImageGenerator; no QtQuick.VectorImage user
+libQt6QuickVectorImage_
 libplugins_vectorimageformats_
 libQt6Quick3DUtils
 qmldbg_quick3dprofiler

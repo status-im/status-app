@@ -159,6 +159,7 @@ Control {
     // Quick actions are visible when actionId is non-empty.
     property string avatarId: ""
     property string actionId: ""
+    property string singleActionText: ""
 
     // ──────────────────────────────────────────────────────────────────────────
     // Card states
@@ -453,6 +454,7 @@ Control {
                         StatusButton {
                             Layout.fillWidth: true
                             objectName: "notificationDeclineBtn"
+                            visible: root.singleActionText === ""
                             text: qsTr("Decline")
                             size: StatusBaseButton.Size.Small
                             type: StatusBaseButton.Type.Danger
@@ -461,7 +463,7 @@ Control {
                         StatusButton {
                             Layout.fillWidth: true
                             objectName: "notificationAcceptBtn"
-                            text: qsTr("Accept")
+                            text: root.singleActionText || qsTr("Accept")
                             size: StatusBaseButton.Size.Small
                             type: StatusBaseButton.Type.Normal
                             onClicked: root.acceptRequested()

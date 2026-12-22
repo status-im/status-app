@@ -13,7 +13,8 @@ Action {
     enum Type {
         Normal,
         Danger,
-        Success
+        Success,
+        Warning
     }
 
     property int type: StatusAction.Type.Normal
@@ -43,6 +44,8 @@ Action {
             return root.Theme.palette.dangerColor1
         if (type === StatusAction.Type.Success)
             return root.Theme.palette.successColor1
+        if (type === StatusAction.Type.Warning)
+            return root.Theme.palette.indirectColor1
         return root.Theme.palette.primaryColor1
     }
 }

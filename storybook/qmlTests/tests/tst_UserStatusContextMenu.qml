@@ -2,6 +2,8 @@ import QtQuick
 import QtTest
 
 import Models
+import StatusQ.Core.Theme
+import StatusQ.Popups
 import shared.popups
 import utils
 
@@ -62,6 +64,16 @@ Item {
         signalName: "quitRequested"
     }
 
+    SignalSpy {
+        id: setPasswordSpy
+        signalName: "setPasswordRequested"
+    }
+
+    SignalSpy {
+        id: createOrLoginSpy
+        signalName: "createOrLoginRequested"
+    }
+
     TestCase {
         name: "UserStatusContextMenu"
         when: windowShown
@@ -88,6 +100,10 @@ Item {
             settingsSpy.clear()
             statusSpy.clear()
             signOutSpy.clear()
+            setPasswordSpy.target = null
+            setPasswordSpy.clear()
+            createOrLoginSpy.target = null
+            createOrLoginSpy.clear()
             quitSpy.clear()
         }
 
@@ -287,6 +303,108 @@ Item {
 
             compare(findAction(menu, "userStatusQuitAction").visible, false)
             compare(findAction(menu, "userStatusSignOutAction").visible, true)
+        }
+
+        function test_passwordSetupReplacesSignOut() {
+            const menu = createMenu({ signOutAvailable: false, passwordSetupAvailable: true })
+
+            compare(findAction(menu, "userStatusSignOutAction").visible, false)
+            const setPassword = findAction(menu, "userStatusSetPasswordAction")
+            const createOrLogin = findAction(menu, "userStatusCreateOrLoginAction")
+            compare(setPassword.visible, true)
+            compare(setPassword.text, qsTr("Set password for this profile"))
+            compare(setPassword.icon.name, "password")
+            compare(createOrLogin.visible, true)
+            compare(createOrLogin.text, qsTr("Create new profile or Log in"))
+            compare(createOrLogin.icon.name, "profile")
+
+            const settingsY = findAction(menu, "userStatusSettingsAction").mapToItem(menu.contentItem, 0, 0).y
+            const alwaysOnlineY = findAction(menu, "userStatusMenuAlwaysOnlineAction").mapToItem(menu.contentItem, 0, 0).y
+            const setPasswordY = setPassword.mapToItem(menu.contentItem, 0, 0).y
+            const createOrLoginY = createOrLogin.mapToItem(menu.contentItem, 0, 0).y
+            verify(settingsY < setPasswordY && setPasswordY < createOrLoginY && createOrLoginY < alwaysOnlineY)
+        }
+
+        function itemTextColor(item) {
+            return item.contentItem.children[0].color
+        }
+
+        function test_passwordSectionHasBannerColorsWhenHighlighted() {
+            const menu = createMenu({ passwordSetupAvailable: true, passwordSetupHighlighted: true })
+
+            for (const name of ["userStatusSetPasswordAction", "userStatusCreateOrLoginAction"]) {
+                const item = findAction(menu, name)
+                verify(item.visible)
+                compare(item.action.type, StatusAction.Type.Warning)
+                compare(item.background.color, Theme.palette.warningColor1)
+                compare(itemTextColor(item), Theme.palette.indirectColor1)
+            }
+        }
+
+        function test_passwordSectionIsPlainUntilHighlighted() {
+            const menu = createMenu({ passwordSetupAvailable: true })
+
+            const items = ["userStatusSetPasswordAction", "userStatusCreateOrLoginAction"]
+                .map(name => findAction(menu, name))
+            for (const item of items) {
+                verify(item.visible)
+                compare(item.action.type, StatusAction.Type.Normal)
+                compare(item.background.color, Qt.color("transparent"))
+                compare(itemTextColor(item), Theme.palette.directColor1)
+            }
+
+            menu.passwordSetupHighlighted = true
+            for (const item of items)
+                compare(item.background.color, Theme.palette.warningColor1)
+        }
+
+        function test_passwordSectionItemsRippleOnPress_data() {
+            return [
+                { tag: "plain", highlighted: false },
+                { tag: "highlighted", highlighted: true },
+            ]
+        }
+        function test_passwordSectionItemsRippleOnPress(data) {
+            const menu = createMenu({ passwordSetupAvailable: true, passwordSetupHighlighted: data.highlighted })
+            const item = findAction(menu, "userStatusSetPasswordAction")
+            verify(!findChild(item, "statusMenuItemRipple"))
+            mousePress(item)
+            tryVerify(() => !!findChild(item, "statusMenuItemRipple"))
+            mouseRelease(item)
+        }
+
+        function test_regularProfileHasNoPasswordSection() {
+            const menu = createMenu()
+
+            compare(findAction(menu, "userStatusSetPasswordAction").visible, false)
+            compare(findAction(menu, "userStatusCreateOrLoginAction").visible, false)
+        }
+
+        function test_passwordSectionActionsEmitRequested() {
+            let menu = createMenu({ passwordSetupAvailable: true })
+            setPasswordSpy.target = menu
+            triggerAction(menu, "userStatusSetPasswordAction")
+            tryCompare(setPasswordSpy, "count", 1)
+            tryCompare(menu, "opened", false)
+
+            menu = createMenu({ passwordSetupAvailable: true })
+            createOrLoginSpy.target = menu
+            triggerAction(menu, "userStatusCreateOrLoginAction")
+            tryCompare(createOrLoginSpy, "count", 1)
+        }
+
+        // A phone's bottom sheet can be shorter than the menu with the password section
+        function test_lastItemReachableWhenShorterThanContent() {
+            const menu = createMenu({ isMobile: true, signOutAvailable: false, passwordSetupAvailable: true })
+            menu.height = 300
+
+            const view = menu.contentItem.flickable
+            verify(!!view)
+            tryVerify(() => view.contentHeight > view.height)
+            menu.contentItem.scrollEnd()
+            const last = findAction(menu, "userStatusMenuAutomaticAction")
+            const lastBottom = last.mapToItem(view, 0, last.height).y
+            verify(lastBottom <= view.height + 1)
         }
     }
 }

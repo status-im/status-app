@@ -18,6 +18,7 @@
 
 import unittest, os, json
 import ./support/qt_app
+import ./support/second_instance
 import nimqml
 import app/core/eventemitter
 import app/core/custom_urls/url_scheme_event
@@ -58,9 +59,9 @@ suite "share_intake_wake":
     let cacheDir = cacheBase / ShareIntakeCacheDirName
     let events = createEventEmitter()
     let urlSchemeEvent = newUrlSchemeEvent()
-    let singleInstance = newSingleInstance("share_intake_wake_test", "")
+    let singleInstance = newSingleInstance("share_intake_wake_test")
     let slot = newPendingIntakeSlot(slotDir)
-    let manager = newUrlsManager(events, urlSchemeEvent, singleInstance, "", slot)
+    let manager = newUrlsManager(events, urlSchemeEvent, singleInstance, @[], slot)
     var sharedTexts: seq[string] = @[]
     var sharedImagePaths: seq[seq[string]] = @[]
     events.on(SIGNAL_EXTERNAL_SHARE_INTAKE) do(e: Args):
@@ -71,10 +72,6 @@ suite "share_intake_wake":
   teardown:
     removeDir(slotDir)
     removeDir(cacheBase)
-
-  test "preserves the internal thread notification deep link":
-    let deepLink = "status-app://thread-notification?chatId=chat-id&threadId=thread-id&messageId=message-id"
-    check convertInternalLinkToExternal(deepLink) == deepLink
 
   test "wake url delivers the slot share payload to the intake seam":
     manager.appReady()
@@ -216,7 +213,7 @@ suite "share_intake_wake":
     slot.write($ %*{"type": "share", "text": "pic", "imagePaths": [referenced]})
 
     let freshManager = newUrlsManager(events, urlSchemeEvent, singleInstance,
-      "", slot, cacheDir)
+      @[], slot, cacheDir)
 
     check not fileExists(leftover)
     check fileExists(referenced)
@@ -333,7 +330,7 @@ suite "share_intake_wake":
     # Android's host-less http/https filter can deliver any web URL, and there
     # the slot is inactive — so it must reach the routing seam, not the wake path.
     let inactiveSlot = newPendingIntakeSlot("")
-    let browserManager = newUrlsManager(events, urlSchemeEvent, singleInstance, "",
+    let browserManager = newUrlsManager(events, urlSchemeEvent, singleInstance, @[],
       inactiveSlot)
     browserManager.appReady()
     var browserTabUrls: seq[string] = @[]
@@ -344,3 +341,80 @@ suite "share_intake_wake":
     drainEvents()
 
     check browserTabUrls == @["https://share-intake"]
+
+  test "a file url keeps its spaces and opens as a file, not a deep link":
+    var openedFiles: seq[string] = @[]
+    var deepLinks: seq[string] = @[]
+    events.on(SIGNAL_EXTERNAL_FILE_INTAKE) do(e: Args):
+      openedFiles.add(ExternalFileIntakeArgs(e).fileUrl)
+    events.on(SIGNAL_STATUS_URL_ACTIVATED) do(e: Args):
+      deepLinks.add(StatusUrlArgs(e).url)
+    manager.appReady()
+
+    statusq_urlscheme_emit_deeplink(urlSchemeEvent.vptr,
+      "file:///Users/me/My Docs/a b.pdf".cstring)
+    drainEvents()
+    manager.onUrlActivated("file:///My Docs/a.pdf\n")
+    manager.onUrlActivated("file:///C:/Docs/a.pdf")
+    drainEvents()
+
+    check openedFiles == @[
+      "file:///Users/me/My Docs/a b.pdf",
+      "file:///My Docs/a.pdf",
+      "file:///C:/Docs/a.pdf",
+    ]
+    check deepLinks.len == 0
+
+  test "a file the platform hands over reaches the file signal, copy flag included":
+    var files: seq[ExternalFileIntakeArgs] = @[]
+    events.on(SIGNAL_EXTERNAL_FILE_INTAKE) do(e: Args):
+      files.add(ExternalFileIntakeArgs(e))
+    manager.appReady()
+
+    statusq_urlscheme_emit_file(urlSchemeEvent.vptr, "file:///Users/me/In Place.pdf".cstring, false)
+    statusq_urlscheme_emit_file(urlSchemeEvent.vptr, "file:///nonexistent/Inbox/copy.pdf".cstring, true)
+    drainEvents()
+
+    check files.len == 2
+    check files[0].fileUrl == "file:///Users/me/In Place.pdf"
+    check not files[0].refused
+    # A copy that is gone is refused; only a copy is checked at all.
+    check files[1].refused
+
+  test "links and files given at launch wait for appReady, the last one wins":
+    var openedFiles: seq[string] = @[]
+    var deepLinks: seq[string] = @[]
+    events.on(SIGNAL_EXTERNAL_FILE_INTAKE) do(e: Args):
+      openedFiles.add(ExternalFileIntakeArgs(e).fileUrl)
+    events.on(SIGNAL_STATUS_URL_ACTIVATED) do(e: Args):
+      deepLinks.add(StatusUrlArgs(e).url)
+
+    let launchManager = newUrlsManager(events, urlSchemeEvent, singleInstance,
+      @["status-app://u/abc", "file:///home/me/%D0%A4%D0%BE%D1%82%D0%BE%201.png"])
+    drainEvents()
+    check openedFiles.len == 0
+
+    launchManager.appReady()
+    check openedFiles == @["file:///home/me/%D0%A4%D0%BE%D1%82%D0%BE%201.png"]
+    check deepLinks.len == 0
+
+  test "files a second instance forwards each open as a file, links keep their route":
+    var openedFiles: seq[string] = @[]
+    var deepLinks: seq[string] = @[]
+    events.on(SIGNAL_EXTERNAL_FILE_INTAKE) do(e: Args):
+      openedFiles.add(ExternalFileIntakeArgs(e).fileUrl)
+    events.on(SIGNAL_STATUS_URL_ACTIVATED) do(e: Args):
+      deepLinks.add(StatusUrlArgs(e).url)
+    # Its own socket: earlier tests keep theirs listening under the suite's name.
+    let name = "share_intake_forward_" & $getCurrentProcessId()
+    let receiving = newSingleInstance(name)
+    let forwardManager = newUrlsManager(events, urlSchemeEvent, receiving, @[])
+    forwardManager.appReady()
+
+    runSecondInstance(name,
+      ["file:///home/me/a%20b.png", "status-app://u/abc", "file:///home/me/c%23d.pdf"])
+    processEventsUntil(proc(): bool = openedFiles.len == 2 and deepLinks.len == 1)
+
+    check openedFiles == @["file:///home/me/a%20b.png", "file:///home/me/c%23d.pdf"]
+    check deepLinks == @["status-app://u/abc"]
+    receiving.delete()

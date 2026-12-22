@@ -99,8 +99,7 @@ proc newModule*(delegate: delegate_interface.AccessInterface,
   result.advancedModule = advanced_module.newModule(result, events, settingsService, stickersService,
     nodeConfigurationService, advancedService)
   result.devicesModule = devices_module.newModule(result, events, settingsService, devicesService)
-  result.syncModule = sync_module.newModule(result, events, settingsService, nodeConfigurationService,
-    generalService, devicesService)
+  result.syncModule = sync_module.newModule(result, events, generalService, devicesService)
   result.logosNetworkModule = logos_network_module.newModule(result, generalService)
   result.notificationsModule = notifications_module.newModule(result, events, settingsService, chatService,
     contactsService, communityService)

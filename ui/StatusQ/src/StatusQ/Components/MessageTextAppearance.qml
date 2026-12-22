@@ -14,6 +14,12 @@ ChatTextAppearance {
     hoverHighlightColor: theme.palette.primaryColor3
     mentionColor: theme.palette.primaryColor1
     mentionBackground: theme.palette.baseColor2
+    // With hoverHighlightColor and inlineLinkRadius, the whole inline link
+    // style, so anything else showing an inline link, like the chat input or
+    // the quote of a reply, can take it here.
+    inlineLinkColor: theme.palette.primaryColor1
+    inlineLinkBackground: theme.palette.baseColor2
+    inlineLinkRadius: theme.radius
     quoteColor: theme.palette.baseColor1
     codeBackground: theme.palette.baseColor4
     codeBorderColor: theme.palette.baseColor2

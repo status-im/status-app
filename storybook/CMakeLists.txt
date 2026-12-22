@@ -29,10 +29,10 @@ if(MSVC)
 endif()
 
 if (APPLE)
-    set(MACOS_VERSION_MIN_FLAGS -mmacosx-version-min=14.0)
+    set(MACOS_VERSION_MIN_FLAGS -mmacosx-version-min=14.4)
 endif()
 
-find_package(QT 6.11 NAMES Qt6 REQUIRED COMPONENTS Core)
+find_package(QT 6.12.1 NAMES Qt6 REQUIRED COMPONENTS Core)
 
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Core CorePrivate Gui GuiPrivate Quick QuickControls2 Test
     QuickTest Qml WebView Multimedia Widgets REQUIRED)
@@ -137,6 +137,7 @@ add_executable(QmlTests
     qmlTests/textdocumenttester.h
     qmlTests/fakevideosource.h
     qmlTests/appstatedriver.h
+    qmlTests/backkeysender.h
     ../vendor/QR-Code-generator/c/qrcodegen.c
     ${TEST_QML_FILES})
 

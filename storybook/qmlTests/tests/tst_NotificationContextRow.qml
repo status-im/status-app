@@ -170,6 +170,35 @@ Item {
             compare(words[0].y, 0)
         }
 
+        function test_threadTitleKeepsSpaces() {
+            const title = "Group parent from A36"
+            controlUnderTest = createTemporaryObject(componentUnderTest, root, {
+                primaryText: "Group",
+                tertiaryText: title,
+                tertiaryIconName: "thread"
+            })
+            verify(!!controlUnderTest)
+            verify(waitForPolish(controlUnderTest))
+
+            const words = controlUnderTest.contentItem.children.filter(child => child.objectName === "tertiaryWord")
+            compare(words.length, 4)
+            const metrics = Qt.createQmlObject("import QtQuick; FontMetrics {}", root)
+            metrics.font = findChild(words[0], "tertiaryText").font
+            const spaceWidth = metrics.advanceWidth(" ")
+            verify(spaceWidth > 0)
+
+            for (let i = 1; i < words.length; ++i) {
+                const prev = findChild(words[i - 1], "tertiaryText")
+                const next = findChild(words[i], "tertiaryText")
+                const prevEnd = prev.mapToItem(controlUnderTest, prev.contentWidth, 0)
+                const nextStart = next.mapToItem(controlUnderTest, 0, 0)
+                compare(nextStart.y, prevEnd.y, "words share a line")
+                verify(nextStart.x - prevEnd.x >= spaceWidth - 0.5,
+                       `gap before "${next.text}" is ${nextStart.x - prevEnd.x}, a space is ${spaceWidth}`)
+            }
+            metrics.destroy()
+        }
+
         function test_propertyChanges() {
             controlUnderTest = createTemporaryObject(componentUnderTest, root, {
                 primaryText: "Initial"

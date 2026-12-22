@@ -31,8 +31,9 @@ private slots:
     {
         LanguageService service;
         QVERIFY(service.setProperty("userUID", QStringLiteral("dictionary-test")));
+        const auto defaultLang = service.property("defaultSpellcheckLanguageCode").toString();
         const auto available = service.property("availableSpellcheckLanguages").value<QSet<QString>>();
-        QVERIFY(available.contains(QStringLiteral("en_US")));
+        QVERIFY(available.contains(defaultLang));
         QVERIFY(available.contains(QStringLiteral("cs_CZ")));
         QVERIFY(!available.contains(QStringLiteral("missing_dic")));
         QVERIFY(!available.contains(QStringLiteral("missing_aff")));
@@ -43,8 +44,11 @@ private slots:
     void toggleSpellcheckLanguage() {
         LanguageService service;
         QVERIFY(service.setProperty("userUID", QStringLiteral("toggle-test")));
+        const auto defaultLang =
+            service.property("defaultSpellcheckLanguageCode").toString();
+        QCOMPARE(defaultLang, "en_GB"_L1); // expectation; not checked against the impl on purpose
         auto active = service.property("activeSpellcheckLanguages").toStringList();
-        QCOMPARE(active, QStringList{"en_US"_L1});
+        QCOMPARE(active, QStringList{defaultLang});
 
         const auto available = service.property("availableSpellcheckLanguages").value<QSet<QString>>();
         QVERIFY(available.size() > 1);
@@ -53,17 +57,17 @@ private slots:
         active = service.property("activeSpellcheckLanguages").toStringList();
         QCOMPARE(active.size(), 2);
         QVERIFY(active.contains("cs_CZ"_L1));
-        QVERIFY(active.contains("en_US"_L1));
+        QVERIFY(active.contains(defaultLang));
 
-        service.toggleSpellcheckLanguage("en_US"_L1, false);
+        service.toggleSpellcheckLanguage(defaultLang, false);
         active = service.property("activeSpellcheckLanguages").toStringList();
         QCOMPARE(active.size(), 1);
         QVERIFY(active.contains("cs_CZ"_L1));
 
         service.toggleSpellcheckLanguage("cs_CZ"_L1, false);
         QCOMPARE(service.property("activeSpellcheckLanguages").toStringList(), QStringList());
-        service.toggleSpellcheckLanguage("en_US"_L1, true);
-        QCOMPARE(service.property("activeSpellcheckLanguages").toStringList(), QStringList{"en_US"_L1});
+        service.toggleSpellcheckLanguage(defaultLang, true);
+        QCOMPARE(service.property("activeSpellcheckLanguages").toStringList(), QStringList{defaultLang});
     }
 
     void spellcheckOptionsArePersisted_data()

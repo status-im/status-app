@@ -240,10 +240,15 @@ StatusDialog {
 
         rightButtons: ObjectModel {
             StatusButton {
-                enabled: d.validChatKey && messageInput.valid && !d.contactRequestAlreadySent && !d.isOwnKey
+                enabled: d.validChatKey && !d.contactRequestAlreadySent && !d.isOwnKey
+                         && (messageInput.valid || messageInput.composing)
+                focusPolicy: Qt.TabFocus
                 objectName: "SendContactRequestModal_Send_Button"
                 text: qsTr("Send Contact Request")
                 onClicked: {
+                    if (!messageInput.commitAndValidate())
+                        return
+
                     root.contactsStore.sendContactRequest(d.resolvedFullPubKey, messageInput.text)
                     root.close()
                 }

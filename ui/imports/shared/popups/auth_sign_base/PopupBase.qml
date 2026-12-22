@@ -176,7 +176,7 @@ StatusDialog {
                 onClicked: {
                     if (!contentLoader.item)
                         return
-                    d.performPasswordActionInternal()
+                    d.performPasswordActionInternal(contentLoader.item.password)
                 }
             }
             StatusButton {
@@ -240,8 +240,7 @@ StatusDialog {
                 value = value.slice(Constants.keychain.dekPrefix.length)
                 d.lastSecretWasLegacy = false
             }
-            contentLoader.item.password = value
-            d.performPasswordActionInternal()
+            d.performPasswordActionInternal(value)
         }
     }
 
@@ -349,10 +348,9 @@ StatusDialog {
             root.keychain.requestGetCredential("authenticate", root.useKeyUid)
         }
 
-        function performPasswordActionInternal() {
+        function performPasswordActionInternal(password) {
             if (!contentLoader.item || !root.performPasswordAction)
                 return
-            const password = contentLoader.item.password
             d.success = false
             d.verifying = true
 
@@ -361,12 +359,12 @@ StatusDialog {
             d.verifying = false
 
             if (!success) {
-                if (contentLoader.item.wrongPassword !== undefined) {
-                    contentLoader.item.wrongPassword = true
-                }
-                if (d.usingBiometrics && d.credentialCameFromBiometrics) {
+                if (d.credentialCameFromBiometrics && !d.credentialMismatchAfterBiometrics) {
                     d.credentialMismatchAfterBiometrics = true
                     d.autoFocusPasswordInput = true
+                    contentLoader.item.savedPasswordOutdated = true
+                } else {
+                    contentLoader.item.wrongPassword = true
                 }
                 return
             }
@@ -505,7 +503,7 @@ StatusDialog {
         id: enterPasswordComponent
         EnterPassword {
             autoFocusInput: d.autoFocusPasswordInput
-            onAccepted: d.performPasswordActionInternal()
+            onAccepted: d.performPasswordActionInternal(password)
         }
     }
 

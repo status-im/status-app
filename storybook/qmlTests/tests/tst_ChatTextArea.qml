@@ -153,6 +153,37 @@ Item {
             compare([pill.x, pill.y, pill.width, pill.height], before)
         }
 
+        function test_pastedMentionsKeepWidth() {
+            control.spellCheckEnabled = false
+            control.anchors.fill = undefined
+            const findPills = (item) => {
+                let found = []
+                for (const child of item.children) {
+                    if (child.objectName === "chatTextAreaMentionPill")
+                        found.push(child)
+                    found = found.concat(findPills(child))
+                }
+                return found
+            }
+            control.width = 200
+            // Pasted copies of a mention fill lines and wrap: each pill keeps
+            // the mention's width, whether it ends a line or joins one.
+            control.insertMention(0, "@alice", "0xabc")
+            control.selectAll()
+            control.copySelection()
+            control.cursorPosition = control.length
+            for (let i = 0; i < 5; ++i)
+                control.pasteText()
+            let pills = []
+            tryVerify(() => (pills = findPills(control)).length === 6)
+            pills.sort((a, b) => a.position - b.position)
+            verify(pills[5].y > pills[0].y)
+            verify(pills[0].width > 0)
+            for (const pill of pills)
+                tryVerify(() => Math.abs(pill.width - pills[0].width) < 1, 5000,
+                          "pill at %1 is %2 wide".arg(pill.position).arg(pill.width))
+        }
+
         function test_spellCheck_preservesQuoteBarGeometry() {
             control.text = "> hello world\n> breaksss "
             control.cursorPosition = control.length
@@ -417,13 +448,13 @@ Item {
         function test_getText_serializesMentionToPubKey() {
             control.text = ""
             control.insertMention(0, "@alice", "0xabc")
-            compare(control.textWithMentions(), "@0xabc")
+            compare(control.sendableText(), "@0xabc")
         }
 
         // loadText() detects textual mentions and rebuilds them as pills (name resolved from the
         // supplied map); getText() then round-trips back to the same wire text.
         function test_loadText_buildsPillsAndRoundTrips() {
-            const key = "0x" + "a".repeat(130) // a detectable uncompressed key
+            const key = "0x04" + "a".repeat(128) // a detectable uncompressed key
             const names = {}
             names[key] = "Alice"
             names["0x00001"] = "everyone"
@@ -440,7 +471,265 @@ Item {
             compare(b.pubKey, "0x00001")
             compare(b.name, "@everyone")
 
-            compare(control.textWithMentions(), wire)
+            compare(control.sendableText(), wire)
+        }
+
+        // A pill directly followed by punctuation (#23430 ")", #23380 "'s") is sent as
+        // "@0x…" glued to that text; loading it back must still give pills, not raw keys.
+        function test_mentionFollowedByPunctuation_roundTrips_data() {
+            return [
+                { tag: "closing paren", before: "(", after: ")" },
+                { tag: "apostrophe s", before: "", after: "'s reply" },
+                { tag: "everyone + paren", before: "(", after: ")", everyone: true },
+                { tag: "everyone + apostrophe", before: "", after: "'s", everyone: true },
+            ]
+        }
+        function test_mentionFollowedByPunctuation_roundTrips(data) {
+            const key = data.everyone ? "0x00001" : "0x04" + "c".repeat(128)
+            control.text = ""
+            control.insert(0, data.before)
+            control.insertMention(control.length, "@alice", key)
+            control.insert(control.length, data.after)
+
+            const wire = data.before + "@" + key + data.after
+            compare(control.sendableText(), wire)
+
+            // start from an empty editor, so the pill below comes from loadText() alone
+            control.text = ""
+            tryCompare(mentionsRepeater, "count", 0)
+
+            const names = {}
+            names[key] = "Alice"
+            control.loadText(wire, names)
+            tryCompare(mentionsRepeater, "count", 1)
+            compare(mentionsRepeater.itemAt(0).pubKey, key)
+            compare(mentionsRepeater.itemAt(0).name, "@Alice")
+            compare(control.sendableText(), wire)
+        }
+
+        // An id directly followed by a letter or a digit is plain text (same as in status-go).
+        function test_mentionFollowedByLetterOrDigit_isPlainText_data() {
+            return [
+                { tag: "letters", id: "0x04" + "c".repeat(128), after: "xyz" },
+                { tag: "everyone + letter", id: "0x00001", after: "s" },
+                { tag: "everyone + hex", id: "0x00001", after: "f3a9c" },
+            ]
+        }
+        function test_mentionFollowedByLetterOrDigit_isPlainText(data) {
+            const names = {}
+            names[data.id] = "Alice"
+            const wire = "@" + data.id + data.after
+            control.loadText(wire, names)
+            compare(control.sendableText(), wire)
+            compare(control.text, wire)
+            compare(mentionsRepeater.count, 0)
+        }
+
+        // ── a mention is kept apart from a letter or a digit ───────────────────────
+
+        // Fills the input with `before`, a pill and `after`; the caret goes right after the pill.
+        function setMentionText(before, after) {
+            control.text = before
+            control.insertMention(control.length, "@alice", "0xabc")
+            control.insert(control.length, after)
+            control.forceActiveFocus()
+            control.cursorPosition = before.length + 1
+            tryCompare(mentionsRepeater, "count", 1)
+        }
+
+        function test_typingAfterMention_data() {
+            return [
+                { tag: "lower case letter", key: "a", expected: " a" },
+                { tag: "upper case letter", key: "A", expected: " A" },
+                { tag: "digit", key: "7", expected: " 7" },
+                { tag: "apostrophe", key: "'", expected: "'" },
+                { tag: "closing paren", key: ")", expected: ")" },
+                { tag: "underscore", key: "_", expected: "_" },
+                { tag: "space", key: " ", expected: " " },
+            ]
+        }
+        function test_typingAfterMention(data) {
+            setMentionText("hi ", "")
+            keyClick(data.key)
+            compare(control.sendableText(), "hi @0xabc" + data.expected)
+            compare(control.cursorPosition, control.length)
+            keyClick("b")
+            compare(control.sendableText(), "hi @0xabc" + data.expected + "b")
+        }
+
+        function test_typingAfterMention_replacesSelection() {
+            setMentionText("", " foo bar")
+            control.select(1, 5)
+            keyClick("x")
+            compare(control.sendableText(), "@0xabc x bar")
+            compare(control.cursorPosition, 3)
+        }
+
+        function test_typingAwayFromMention_addsNoSpace() {
+            setMentionText("a", " b")
+            control.cursorPosition = 1 // right before the pill
+            keyClick("x")
+            compare(control.sendableText(), "ax@0xabc b")
+        }
+
+        // The space goes away and comes back together with the typed text.
+        function test_typingAfterMention_undoIsOneStep() {
+            setMentionText("", "")
+            keyClick("a")
+            compare(control.sendableText(), "@0xabc a")
+            keySequence(StandardKey.Undo)
+            compare(control.sendableText(), "@0xabc")
+            keySequence(StandardKey.Redo)
+            compare(control.sendableText(), "@0xabc a")
+        }
+
+        // The space and the letter need two characters.
+        function test_typingAfterMention_characterLimit() {
+            setMentionText("", "")
+            control.characterLimit = 2
+            limitSpy.clear()
+            keyClick("a")
+            compare(control.sendableText(), "@0xabc")
+            compare(limitSpy.count, 1)
+            control.characterLimit = 3
+            keyClick("a")
+            compare(control.sendableText(), "@0xabc a")
+        }
+
+        function test_imeCommitAfterMention_data() {
+            return [
+                { tag: "word", commit: "hello", expected: " hello" },
+                { tag: "cyrillic", commit: "привет", expected: " привет" },
+                { tag: "letter outside the BMP", commit: "\u{1D4B3}", expected: " \u{1D4B3}" },
+                { tag: "punctuation", commit: ")", expected: ")" },
+                { tag: "emoji", commit: "\u{1F600}", expected: "\u{1F600}" },
+            ]
+        }
+        function test_imeCommitAfterMention(data) {
+            setMentionText("", "")
+            imeTester.setPreedit(control, data.commit)
+            imeTester.commit(control, data.commit)
+            compare(control.sendableText(), "@0xabc" + data.expected)
+            compare(control.cursorPosition, control.length)
+        }
+
+        // Removing what stands between a mention and a letter or a digit leaves a space.
+        function test_deletionNextToMention_data() {
+            return [
+                { tag: "backspace on the space", after: " bob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "delete on the space", after: " bob", caret: 1, key: Qt.Key_Delete, expected: " bob" },
+                { tag: "backspace before a digit", after: " 7", caret: 2, key: Qt.Key_Backspace, expected: " 7" },
+                { tag: "backspace on punctuation", after: "-bob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "backspace on an emoji", after: "\u{1F600}bob", caret: 3, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "backspace on a line break", after: "\nbob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+                { tag: "delete before a quote", after: "\n> bob", caret: 1, key: Qt.Key_Delete, expected: " bob" },
+                { tag: "selection", after: " foo bar", select: 6, key: Qt.Key_Backspace, expected: " bar" },
+                { tag: "cut", after: " foo bar", select: 6, key: Qt.Key_X, modifiers: Qt.ControlModifier, expected: " bar" },
+                // not glued: the key works as usual
+                { tag: "backspace before punctuation", after: " )", caret: 2, key: Qt.Key_Backspace, expected: ")" },
+                { tag: "backspace at the end", after: " ", caret: 2, key: Qt.Key_Backspace, expected: "" },
+                { tag: "one of two spaces", after: "  bob", caret: 2, key: Qt.Key_Backspace, expected: " bob" },
+            ]
+        }
+        function test_deletionNextToMention(data) {
+            setMentionText("", data.after)
+            if (data.select)
+                control.select(1, data.select)
+            else
+                control.cursorPosition = data.caret
+            keyClick(data.key, data.modifiers ?? Qt.NoModifier)
+            compare(control.sendableText(), "@0xabc" + data.expected)
+            compare(control.cursorPosition, 1)
+        }
+
+        function test_wordDeletionNextToMention() {
+            setMentionText("", " bob")
+            keySequence(StandardKey.DeleteEndOfWord)
+            compare(control.sendableText(), "@0xabc bob")
+
+            setMentionText("", "-bob")
+            control.cursorPosition = 2
+            keySequence(StandardKey.DeleteStartOfWord)
+            compare(control.sendableText(), "@0xabc bob")
+        }
+
+        // The kept space doesn't trap the caret: the next Backspace removes the mention.
+        function test_backspaceOverKeptSpace_thenRemovesMention() {
+            setMentionText("", " bob")
+            control.cursorPosition = 2
+            keyClick(Qt.Key_Backspace)
+            keyClick(Qt.Key_Backspace)
+            compare(control.sendableText(), " bob")
+        }
+
+        function test_deletionNextToMention_undoIsOneStep() {
+            setMentionText("", "-bob")
+            control.cursorPosition = 2
+            keyClick(Qt.Key_Backspace)
+            compare(control.sendableText(), "@0xabc bob")
+            keyClick(Qt.Key_Z, Qt.ControlModifier)
+            compare(control.sendableText(), "@0xabc-bob")
+        }
+
+        function test_imeDeletionNextToMention() {
+            setMentionText("", " bob")
+            control.cursorPosition = 2
+            imeTester.replace(control, -1, 1, "")
+            compare(control.sendableText(), "@0xabc bob")
+            control.cursorPosition = control.length
+            imeTester.replace(control, -1, 1, "")
+            compare(control.sendableText(), "@0xabc bo")
+        }
+
+        function test_pasteAfterMention_data() {
+            return [
+                { tag: "text", text: "bob", expected: " bob" },
+                { tag: "digit", text: "1", expected: " 1" },
+                { tag: "punctuation", text: ", bob", expected: ", bob" },
+                { tag: "leading space", text: " bob", expected: " bob" },
+            ]
+        }
+        function test_pasteAfterMention(data) {
+            setMentionText("", "")
+            ClipboardUtils.setText(data.text)
+            control.pasteText()
+            compare(control.sendableText(), "@0xabc" + data.expected)
+            compare(control.cursorPosition, control.length)
+            keyClick(Qt.Key_Z, Qt.ControlModifier)
+            compare(control.sendableText(), "@0xabc")
+        }
+
+        function test_pasteMentionBeforeText() {
+            setMentionText("", "bob")
+            control.select(0, 1)
+            control.copySelection()
+            control.loadText("bob", {})
+            control.cursorPosition = 0
+            control.pasteText()
+            compare(control.sendableText(), "@0xabc bob")
+        }
+
+        function test_typingOverSelectedMention() {
+            setMentionText("", " bob")
+            control.select(0, 1)
+            keyClick("x")
+            compare(control.sendableText(), "x bob")
+        }
+
+        function test_pasteAfterMention_characterLimit() {
+            setMentionText("", "")
+            control.characterLimit = 4
+            limitSpy.clear()
+            ClipboardUtils.setText("bob")
+            control.pasteText()
+            compare(control.sendableText(), "@0xabc")
+            compare(limitSpy.count, 1)
+        }
+
+        function test_removeFormattingNextToMention() {
+            setMentionText("", "**bob**")
+            control.removeFormatting(4, "bold")
+            compare(control.sendableText(), "@0xabc bob")
         }
 
         // Unknown pub keys fall back to the pub key itself; the system tag to "everyone".
@@ -448,7 +737,37 @@ Item {
             control.loadText("@0x00001", ({}))
             tryCompare(mentionsRepeater, "count", 1)
             compare(mentionsRepeater.itemAt(0).name, "@everyone")
-            compare(control.textWithMentions(), "@0x00001")
+            compare(control.sendableText(), "@0x00001")
+        }
+
+        // loadText() replaces the content (e.g. on a chat switch) without an undo step, so undo
+        // can't bring back another chat's text (#21870); typing after the load stays undoable.
+        function test_loadText_startsFreshUndoHistory() {
+            control.forceActiveFocus()
+            control.loadText("", ({}))
+            keyClick(Qt.Key_A)
+            keyClick(Qt.Key_B)
+            compare(control.text, "ab")
+            verify(control.canUndo)
+
+            control.loadText("other chat draft", ({}))
+            compare(control.text, "other chat draft")
+            verify(!control.canUndo)
+            verify(!control.canRedo)
+
+            keySequence(StandardKey.Undo)
+            compare(control.text, "other chat draft")
+
+            control.loadText("", ({}))
+            verify(!control.canUndo)
+            keySequence(StandardKey.Undo)
+            compare(control.text, "")
+
+            keyClick(Qt.Key_C)
+            compare(control.text, "c")
+            verify(control.canUndo)
+            keySequence(StandardKey.Undo)
+            compare(control.text, "")
         }
 
         // ── emoji shortcode context (":" trigger) ───────────────────────────────
@@ -884,6 +1203,54 @@ Item {
             compare(mentionsRepeater.itemAt(0).pubKey, "0xabc")
         }
 
+        // ── mentionsEnabled: false ──────────────────────────────────────────────
+
+        function test_mentionsDisabled_atNeverStartsAMention() {
+            control.mentionsEnabled = false
+            control.text = "hi @ab"
+            control.forceActiveFocus()
+            control.cursorPosition = 6
+            compare(control.enteringSuggestion, false)
+            compare(control.mentionsFilter, "")
+        }
+
+        function test_mentionsDisabled_pastingPillMimeInsertsPlainText() {
+            makeMentionDoc()
+            control.forceActiveFocus()
+            control.selectAll()
+            keyClick(Qt.Key_C, Qt.ControlModifier)
+
+            control.mentionsEnabled = false
+            control.text = ""
+            control.cursorPosition = 0
+            keyClick(Qt.Key_V, Qt.ControlModifier)
+
+            tryCompare(control, "text", "A@aliceB")
+            compare(mentionsRepeater.count, 0)
+        }
+
+        function test_mentionsDisabled_loadTextKeepsTextualMentions() {
+            const key = "0x04" + "a".repeat(128)
+            const names = {}
+            names[key] = "Alice"
+            const wire = "hi @" + key + " and @0x00001 done"
+
+            control.mentionsEnabled = false
+            control.loadText(wire, names)
+
+            compare(control.text, wire)
+            compare(mentionsRepeater.count, 0)
+            compare(control.sendableText(), wire)
+        }
+
+        function test_mentionsDisabled_insertMentionIsNoOp() {
+            control.mentionsEnabled = false
+            control.text = "A"
+            control.insertMention(1, "@alice", "0xabc")
+            compare(control.text, "A")
+            compare(mentionsRepeater.count, 0)
+        }
+
         // Cut removes the selection (and its mention); a subsequent paste restores it.
         function test_cut_removesSelectionThenPasteRestores() {
             const M = makeMentionDoc()
@@ -1087,6 +1454,17 @@ Item {
         }
 
         // ── paste URL over selection: link wrapping ──────────────────────────────
+
+        // A link typed right before a mention ends there: the mention's object
+        // character is not part of the URL.
+        function test_linkEndsBeforeMention() {
+            const url = "https://status.im/about"
+            control.loadText("see " + url)
+            control.insertMention(control.length, "@alice", "0xabc")
+            tryCompare(linksRepeater, "count", 1)
+            compare(linksRepeater.itemAt(0).text, url)
+            compare(linksRepeater.itemAt(0).length, url.length)
+        }
 
         // Pasting a URL while plain text is selected wraps the selection as the link's label
         // ("[selection](url)") instead of replacing it, with the caret left just after the ")".
@@ -1337,7 +1715,7 @@ Item {
 
             imeTester.commit(control, " ")
 
-            compare(control.textWithMentions(), "hi " + slightlySmiling + " ")
+            compare(control.sendableText(), "hi " + slightlySmiling + " ")
         }
 
         // A new-line committed through the IME converts the emoticon too. Outside a quote block, so
@@ -1350,7 +1728,7 @@ Item {
 
             imeTester.commit(control, "\n")
 
-            compare(control.textWithMentions(), "hi " + slightlySmiling + "\n")
+            compare(control.sendableText(), "hi " + slightlySmiling + "\n")
         }
 
         // ── IME preedit (composition) awareness ──────────────────────────────────
@@ -1392,7 +1770,7 @@ Item {
             imeTester.setPreedit(control, "x")
             control.convertAsciiEmoji()
 
-            compare(control.textWithMentions(), ":)")
+            compare(control.sendableText(), ":)")
         }
 
         // ── image paste ─────────────────────────────────────────────────────────
@@ -1565,17 +1943,17 @@ Item {
         // sequence and leave a dangling joiner. The whole cluster must go at once.
         function test_backspaceEmoji_removesZwjSequence() {
             backspaceAtEnd("A" + zwjFamily)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         function test_backspaceEmoji_removesFlag() {
             backspaceAtEnd("A" + flag)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         function test_backspaceEmoji_removesSkinToneModifier() {
             backspaceAtEnd("A" + tonedThumb)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         function test_backspaceEmoji_removesWholeSequence_data() {
@@ -1593,19 +1971,19 @@ Item {
 
         function test_backspaceEmoji_removesWholeSequence(data) {
             backspaceAtEnd("A" + data.text)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // Two adjacent flags are two clusters: one Backspace removes only the last flag.
         function test_backspaceEmoji_adjacentFlagsRemovedOneAtATime() {
             backspaceAtEnd("A" + flag + "\u{1F1E9}\u{1F1EA}")
-            compare(control.textWithMentions(), "A" + flag)
+            compare(control.sendableText(), "A" + flag)
         }
 
         // Single-unit content is untouched: it still falls through to native handling.
         function test_backspaceEmoji_plainTextStillDeletesOneUnit() {
             backspaceAtEnd("AB")
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // Clusters other than emoji keep the native behaviour: Backspace removes only the
@@ -1627,7 +2005,7 @@ Item {
 
         function test_backspaceNonEmojiCluster_removesLastCodePoint(data) {
             backspaceAtEnd("A" + data.text)
-            compare(control.textWithMentions(), "A" + data.expected)
+            compare(control.sendableText(), "A" + data.expected)
         }
 
         // Being left to native handling, such deletions keep Qt's undo coalescing.
@@ -1635,10 +2013,10 @@ Item {
             backspaceAtEnd("Aक्ष")
             keyClick(Qt.Key_Backspace)
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "Aक्ष")
+            compare(control.sendableText(), "Aक्ष")
         }
 
         // Undo restoring a vowel sign after a flagged consonant must not leave the stale
@@ -1654,12 +2032,12 @@ Item {
 
             keyClick(Qt.Key_Backspace)
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), "क")
+            compare(control.sendableText(), "क")
             tryVerify(() => !checker.checkPending && checker.issues.length === 1)
             compare(checker.issues[0].word, "क")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "किx")
+            compare(control.sendableText(), "किx")
             compare(control.cursorPosition, 3)
             compare(control.cursorRectangle.x, endX)
         }
@@ -1671,7 +2049,7 @@ Item {
             control.forceActiveFocus()
             control.cursorPosition = 0
             keyClick(Qt.Key_Delete)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // A selection is deleted as a selection, cluster expansion must not interfere.
@@ -1680,7 +2058,7 @@ Item {
             control.forceActiveFocus()
             control.select(0, 1)
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), zwjFamily + "B")
+            compare(control.sendableText(), zwjFamily + "B")
         }
 
         // Word-delete keeps its native behaviour (removes the whole preceding word).
@@ -1689,7 +2067,7 @@ Item {
             control.forceActiveFocus()
             control.cursorPosition = control.length
             keyClick(Qt.Key_Backspace, Qt.ControlModifier)
-            compare(control.textWithMentions(), "hello ")
+            compare(control.sendableText(), "hello ")
         }
 
         // ── Backspace over emoji: undo/redo ─────────────────────────────────────
@@ -1703,16 +2081,16 @@ Item {
             control.cursorPosition = control.length
 
             keyClick(Qt.Key_Backspace)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + zwjFamily)
+            compare(control.sendableText(), "A" + zwjFamily)
             compare(control.cursorPosition, control.length) // caret after the restored emoji
 
             // Further undos must never expose a half-restored sequence (setting .text is
             // not itself on the undo stack, so this one is a no-op).
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + zwjFamily)
+            compare(control.sendableText(), "A" + zwjFamily)
         }
 
         function test_backspaceEmoji_redoRemovesItAgain() {
@@ -1722,10 +2100,10 @@ Item {
 
             keyClick(Qt.Key_Backspace)
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + zwjFamily)
+            compare(control.sendableText(), "A" + zwjFamily)
 
             keySequence(StandardKey.Redo)
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
         }
 
         // Pins how a run mixing native and intercepted deletions undoes, so the interaction
@@ -1736,14 +2114,14 @@ Item {
             control.cursorPosition = control.length
 
             keyClick(Qt.Key_Backspace) // native: drops "B"
-            compare(control.textWithMentions(), "A" + emoji)
+            compare(control.sendableText(), "A" + emoji)
             keyClick(Qt.Key_Backspace) // intercepted: drops the emoji
-            compare(control.textWithMentions(), "A")
+            compare(control.sendableText(), "A")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + emoji)
+            compare(control.sendableText(), "A" + emoji)
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), "A" + emoji + "B")
+            compare(control.sendableText(), "A" + emoji + "B")
         }
 
         // Deleting an emoji that sits next to a mention still undoes as one step, so the
@@ -1753,14 +2131,14 @@ Item {
             control.forceActiveFocus()
             control.insertMention(0, "@alice", "0xabc")
             control.insert(control.length, zwjFamily)
-            const withBoth = control.textWithMentions()
+            const withBoth = control.sendableText()
             control.cursorPosition = control.length
 
             keyClick(Qt.Key_Backspace)
-            verify(!control.textWithMentions().includes(zwjFamily), "emoji removed")
+            verify(!control.sendableText().includes(zwjFamily), "emoji removed")
 
             keySequence(StandardKey.Undo)
-            compare(control.textWithMentions(), withBoth)
+            compare(control.sendableText(), withBoth)
         }
 
         // ── emoji in the input ──────────────────────────────────────────────────
@@ -1772,7 +2150,7 @@ Item {
         function test_emoji_keptAsUnicode() {
             control.text = "A" + emoji + "B"
             compare(control.length, 4) // A + 2 surrogate units + B
-            compare(control.textWithMentions(), "A" + emoji + "B")
+            compare(control.sendableText(), "A" + emoji + "B")
         }
 
         // The emoji picker path inserts the character as plain text.
@@ -1782,7 +2160,7 @@ Item {
             control.insert(0, emoji + " ")
 
             compare(control.length, 3) // 2 surrogate units + space
-            compare(control.textWithMentions(), emoji + " ")
+            compare(control.sendableText(), emoji + " ")
         }
 
         // ── ASCII emoticon conversion ───────────────────────────────────────────
@@ -1799,7 +2177,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hello " + slightlySmiling + " ")
+            compare(control.sendableText(), "hello " + slightlySmiling + " ")
         }
 
         // Enter converts too, so "hi :)" + newline doesn't leave the emoticon behind.
@@ -1811,7 +2189,7 @@ Item {
 
             keyClick(Qt.Key_Return)
 
-            compare(control.textWithMentions(), "hi " + slightlySmiling + "\n")
+            compare(control.sendableText(), "hi " + slightlySmiling + "\n")
         }
 
         // The longest emoticon wins: ">:)" must not be matched as ":)".
@@ -1823,7 +2201,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hey " + smilingDevil + " ")
+            compare(control.sendableText(), "hey " + smilingDevil + " ")
         }
 
         // Opt-in: nothing happens while the property is off (the default).
@@ -1835,7 +2213,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hello :) ")
+            compare(control.sendableText(), "hello :) ")
         }
 
         // The emoticon must be a whole word — "hello:)" is left alone.
@@ -1847,7 +2225,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "hello:) ")
+            compare(control.sendableText(), "hello:) ")
         }
 
         // Emoticons inside a code span/block stay verbatim.
@@ -1859,7 +2237,7 @@ Item {
 
             keyClick(Qt.Key_Space)
 
-            compare(control.textWithMentions(), "`:) `")
+            compare(control.sendableText(), "`:) `")
         }
 
         // convertAsciiEmoji() lets the host force the conversion (e.g. right before sending)
@@ -1871,7 +2249,7 @@ Item {
 
             control.convertAsciiEmoji()
 
-            compare(control.textWithMentions(), "hello " + slightlySmiling)
+            compare(control.sendableText(), "hello " + slightlySmiling)
         }
 
         // Remove + insert form a single undo step, so one Ctrl+Z brings the emoticon back.
@@ -1882,11 +2260,11 @@ Item {
             control.forceActiveFocus()
 
             control.convertAsciiEmoji()
-            compare(control.textWithMentions(), "hello " + slightlySmiling)
+            compare(control.sendableText(), "hello " + slightlySmiling)
 
             keyClick(Qt.Key_Z, Qt.ControlModifier)
 
-            compare(control.textWithMentions(), "hello :)")
+            compare(control.sendableText(), "hello :)")
         }
 
         // ── nodeAt: AST-based caret formatting (delimiters belong to their node) ──────
@@ -2283,7 +2661,7 @@ Item {
         function test_empty_defaultState() {
             compare(control.length, 0)
             compare(control.text, "")
-            compare(control.textWithMentions(), "")
+            compare(control.sendableText(), "")
         }
 
         // Typing markdown-neutral characters lands verbatim. (The old "every ASCII char" test no
@@ -2293,7 +2671,7 @@ Item {
             typeText("Hello World 123")
 
             compare(control.text, "Hello World 123")
-            compare(control.textWithMentions(), "Hello World 123")
+            compare(control.sendableText(), "Hello World 123")
         }
 
         // Arrow-key navigation across a multi-line document. Shift+Enter yields real newlines, so
@@ -2472,13 +2850,13 @@ Item {
         // A mention survives edits to the surrounding text and keeps serializing to its pub key.
         function test_mention_survivesSurroundingEdits() {
             makeHelloMention()
-            compare(control.textWithMentions(), "Hello @0x0JohnDoe!")
+            compare(control.sendableText(), "Hello @0x0JohnDoe!")
 
             control.cursorPosition = control.length
             keyClick(Qt.Key_Backspace) // remove the trailing "!"
 
             tryCompare(mentionsRepeater, "count", 1)
-            compare(control.textWithMentions(), "Hello @0x0JohnDoe")
+            compare(control.sendableText(), "Hello @0x0JohnDoe")
             compare(mentionsRepeater.itemAt(0).pubKey, "0x0JohnDoe")
         }
 
@@ -2492,7 +2870,7 @@ Item {
             keyClick("s")
             tryCompare(mentionsRepeater, "count", 0)
             compare(control.text, "Hels")
-            compare(control.textWithMentions(), "Hels")
+            compare(control.sendableText(), "Hels")
         }
     }
 }

@@ -6,4 +6,16 @@ QtObject {
     function setShowUsersList(show) {
         showUsersList = show
     }
+
+    property bool chatLandingPage: true
+
+    function setChatLandingPage(showLandingPage) {
+        chatLandingPage = showLandingPage
+    }
+
+    property bool termsBannerDismissed: false
+
+    function dismissTermsBanner() {
+        termsBannerDismissed = true
+    }
 }

@@ -34,7 +34,7 @@ SortFilterProxyModel {
             function getName(type, item, key) {
                 if (type === Constants.TokenType.ENS)
                     return key
-                return item ? item.symbol || item.shortName || item.name : ""
+                return item ? (item.symbol || item.shortName || item.name || "") : ""
             }
 
             function getAssetText(key, amount, symbol, criterionName, criterionDecimals) {
@@ -70,7 +70,7 @@ SortFilterProxyModel {
                 let name = getName(type, item, key)
 
                 if (name === "")
-                    name = defaultText
+                    name = defaultText || criterionName || key
 
                 return PermissionsHelpers.setHoldingsTextFormat(type, name, amount, 0)
             }
@@ -107,7 +107,7 @@ SortFilterProxyModel {
                 let icon = PermissionsHelpers.getTokenIconByKey(collectiblesModel, true, key)
                 if (Constants.isDefaultTokenIcon(icon)) {
                     const item = root.getTokenByKeyOrGroupKeyFromAllTokens(key)
-                    if (!!item){
+                    if (!!item && !!item.logoUri) {
                         icon = item.logoUri
                     }
                 }

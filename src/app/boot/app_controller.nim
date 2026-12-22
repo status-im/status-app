@@ -218,8 +218,7 @@ proc newAppController*(statusFoundation: StatusFoundation): AppController =
     result.networkService)
   result.devicesService = devices_service.newService(statusFoundation.events, statusFoundation.threadpool,
     result.settingsService, result.accountsService, result.walletAccountService)
-  result.mailserversService = mailservers_service.newService(statusFoundation.events, statusFoundation.threadpool,
-    result.settingsService, result.nodeConfigurationService)
+  result.mailserversService = mailservers_service.newService(statusFoundation.events, statusFoundation.threadpool)
   result.nodeService = node_service.newService(statusFoundation.events, statusFoundation.threadpool, result.settingsService,
     result.nodeConfigurationService)
   result.gifService = gif_service.newService(result.settingsService, statusFoundation.events, statusFoundation.threadpool)
@@ -399,7 +398,7 @@ proc start*(self: AppController, firstSession: bool): Result[void, string] =
   self.devicesService.init()
 
   if not self.resumeLogin:
-    return self.onboardingModule.load()
+    return self.onboardingModule.load(coldStart = firstSession)
   self.initializeQmlContext()
   self.finishAppLoading()
   self.appReady()
@@ -407,6 +406,7 @@ proc start*(self: AppController, firstSession: bool): Result[void, string] =
 
 proc load(self: AppController) =
   self.settingsService.init()
+  self.privacyService.init()
 
   self.mergeLegacyPublicKeySettings()
   self.buildAndRegisterUserProfile()
@@ -523,6 +523,7 @@ proc buildAndRegisterUserProfile(self: AppController) =
   singletonInstance.userProfile.setThumbnailImage(loggedInAccount.images.thumbnail)
   singletonInstance.userProfile.setLargeImage(loggedInAccount.images.large)
   singletonInstance.userProfile.setCurrentUserStatus(currentUserStatus.statusType.int)
+  singletonInstance.userProfile.setZeroOnboarded(loggedInAccount.zeroOnboarded)
 
   singletonInstance.setSessionContextProperty("userProfile", self.userProfileVariant)
 

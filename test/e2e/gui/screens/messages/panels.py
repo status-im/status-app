@@ -14,13 +14,19 @@ from gui.elements.text_edit import TextEdit
 from gui.objects_map import communities_names, messaging_names
 from driver.objects_access import walk_children
 from helpers.chat_helper import skip_message_backup_popup_if_visible
+from helpers.thread_helper import (
+    messages_list_notifications_count,
+    messages_list_row_muted,
+    wait_for_messages_list_row_muted,
+)
 
 
 class LeftPanel(QObject):
 
     def __init__(self):
         super().__init__(messaging_names.contactsColumnView_chatList)
-        self._start_chat_button = Button(messaging_names.mainWindow_startChatButton_StatusIconTabButton)
+        self._add_menu_button = Button(messaging_names.messagesList_addMenuButton)
+        self._start_chat_menu_item = Button(messaging_names.messagesList_startChatMenuItem)
         self._search_text_edit = TextEdit(messaging_names.mainWindow_search_edit_TextEdit)
         self._chats_list = List(messaging_names.chatList_ListView)
         self._chat_list_item = QObject(dict(messaging_names.chatList_StatusChatListItem))
@@ -36,6 +42,24 @@ class LeftPanel(QObject):
             if name:
                 chats_list.append(name)
         return chats_list
+
+    @allure.step('Get notifications count for chat list item')
+    def notifications_count(self, chat_name: str) -> int:
+        return messages_list_notifications_count(self._chat_list_item.real_name, chat_name)
+
+    @allure.step('Chat list item is muted')
+    def row_is_muted(self, chat_name: str) -> bool:
+        return messages_list_row_muted(self._chat_list_item.real_name, chat_name)
+
+    @allure.step('Wait until chat list item {chat_name!r} is muted')
+    def wait_until_row_muted(self, chat_name: str):
+        wait_for_messages_list_row_muted(self._chat_list_item.real_name, chat_name)
+
+    @allure.step('Visible name of chat list item {chat_name}')
+    def visible_name(self, chat_name: str) -> str:
+        self._chat_list_item.real_name['objectName'] = chat_name
+        self._chat_list_item.wait_until_appears()
+        return str(self._chat_list_item.object.name)
 
     @allure.step('Click chat item')
     def click_chat_by_name(self, chat_name: str, attempts: int = 4):
@@ -54,10 +78,11 @@ class LeftPanel(QObject):
                 else:
                     raise Exception(f"Failed to open ChatView after {attempts} attempts: {e}")
 
-    @allure.step('Click start chat button')
+    @allure.step('Open the Add menu and choose New chat')
     def start_chat(self):
         self.wait_until_appears()
-        self._start_chat_button.click(x=1, y=1)
+        self._add_menu_button.click()
+        self._start_chat_menu_item.click()
         from gui.screens.messages.chat import CreateChatView
         return CreateChatView()
 

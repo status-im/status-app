@@ -14,6 +14,7 @@ import utils
 import Storybook
 import Models
 import Mocks
+import mainui
 
 SplitView {
     id: root
@@ -23,6 +24,8 @@ SplitView {
     QtObject {
         id: d
         property string uuid
+        // Serves Global.passwordRequiredFor, as in the app
+        readonly property ZeroOnboardingGate gate: ZeroOnboardingGate { zeroOnboarded: false }
         property var debounceFetchProviderUrl: Backpressure.debounce(root, 500, function() {
             d.buyCryptoStore.providerUrlReady(d.uuid, "xxxx")
         })

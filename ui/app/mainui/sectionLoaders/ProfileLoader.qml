@@ -59,7 +59,6 @@ StatusSectionLoader {
     required property int theme
     required property var whitelistedDomainsModel
     required property real nativeWindowDpr // baseline/native DPR of the respective Screen
-    required property int syncingBadgeCount
 
     property int settingsSubsection: isPortraitMode ? -1 : Constants.settingsSubsection.profile // load and select Profile on desktop; nothing on mobile, just the left panel list
     property int settingsSubSubsection: -1
@@ -68,6 +67,15 @@ StatusSectionLoader {
         if (root.item && root.item.forceSubsectionNavigation) {
             root.item.forceSubsectionNavigation()
         }
+    }
+
+    // A `settings/<linkKey>` link may arrive before the section is loaded
+    function openSubsectionByLinkKey(linkKey: string) {
+        if (root.item) {
+            root.item.openSubsectionByLinkKey(linkKey)
+            return
+        }
+        d.pendingLinkKey = linkKey
     }
 
     // Signals re-emitted so AppMain can mutate appMainLocalSettings / Theme outside the loader
@@ -127,12 +135,10 @@ StatusSectionLoader {
             dismissedReceivedRequestContactsModel:  root.contactsAdaptor.dismissedReceivedRequestContacts,
             isKeycardEnabled:                       Qt.binding(() => root.featureFlagsStore.keycardEnabled),
             isBrowserEnabled:                       Qt.binding(() => root.featureFlagsStore.browserEnabled),
-            messageLinkSharingFeatureEnabled:       Qt.binding(() => root.featureFlagsStore.messageLinkSharingEnabled),
             privacyModeFeatureEnabled:              Qt.binding(() => root.featureFlagsStore.privacyModeFeatureEnabled),
             minimizeOnCloseOptionVisible:           Qt.binding(() => root.systemTrayIconAvailable),
             theme:                                  Qt.binding(() => root.theme),
             nativeWindowDpr:                        Qt.binding(() => root.nativeWindowDpr),
-            syncingBadgeCount:                      Qt.binding(() => root.syncingBadgeCount),
             whitelistedDomainsModel:                Qt.binding(() => root.whitelistedDomainsModel),
             leftPanelWidthOverride:                 Qt.binding(() => root.leftPanelWidthOverride),
         })
@@ -152,6 +158,18 @@ StatusSectionLoader {
         item.settingsSubsection = Qt.binding(() => root.settingsSubsection)
         item.settingsSubSubsection = Qt.binding(() => root.settingsSubSubsection)
         item.visible = true
+
+        if (d.pendingLinkKey) {
+            const linkKey = d.pendingLinkKey
+            d.pendingLinkKey = ""
+            item.openSubsectionByLinkKey(linkKey)
+        }
+    }
+
+    QtObject {
+        id: d
+
+        property string pendingLinkKey
     }
 
     Connections {

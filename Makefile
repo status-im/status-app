@@ -77,6 +77,7 @@ BUILD_MSG := "\\x1B[92mBuilding:\\x1B[39m"
 	flatpak-clean \
 	macos-icon-assets \
 	platform-cleanup \
+	FORCE \
 	nimble-deps
 
 all: nim_status_client
@@ -114,12 +115,12 @@ endif
 NIM_MATH_LIB := --passL:"-lm"
 
 ifeq ($(mkspecs),macx)
- CFLAGS := -mmacosx-version-min=14.0
+ CFLAGS := -mmacosx-version-min=14.4
  export CFLAGS
- CGO_CFLAGS := -mmacosx-version-min=14.0
+ CGO_CFLAGS := -mmacosx-version-min=14.4
  export CGO_CFLAGS
  LIB_EXT := dylib
- MACOSX_DEPLOYMENT_TARGET := 14.0
+ MACOSX_DEPLOYMENT_TARGET := 14.4
  export MACOSX_DEPLOYMENT_TARGET
  PKG_TARGET := pkg-macos
  RUN_TARGET := run-macos
@@ -317,11 +318,17 @@ else ifeq ($(mkspecs),win32)
 PLATFORM_TARGET := windows-$(or $(QT_ARCH),$(shell uname -m))
 endif
 
-# Order-only prerequisite: delete shared vendor artifacts (qrcodegen, nim-sds, libstatus) when the build platform/arch changes.
-platform-cleanup:
+# Delete shared vendor artifacts (qrcodegen, nim-sds, libstatus) when the build platform/arch changes; the sentinel file is rewritten only then.
 ifneq ($(PLATFORM_TARGET),)
+PLATFORM_SENTINEL := .platform-target
+$(PLATFORM_SENTINEL): FORCE
 	scripts/platform_pre_build_cleanup.sh "$(PLATFORM_TARGET)"
 endif
+
+platform-cleanup: $(PLATFORM_SENTINEL)
+
+# Empty target: anything depending on FORCE is always rebuilt.
+FORCE:
 
 INCLUDE_DEBUG_SYMBOLS ?= false
 ifeq ($(INCLUDE_DEBUG_SYMBOLS),true)
@@ -528,7 +535,7 @@ check-status-go-tkl:
 $(STATUSGO): check-status-go-tkl | force-rebuild-status-go
 
 # Rebuild libsds independently after platform switch cleanup deletes it.
-$(NIMSDS_LIBFILE): nimble.paths | platform-cleanup
+$(NIMSDS_LIBFILE): nimble.paths $(PLATFORM_SENTINEL)
 	echo -e $(BUILD_MSG) "nim-sds"
 	$(STATUSGO_MAKE_PARAMS) $(MAKE) -C vendor/status-go build-libsds SHELL=/bin/sh \
 		$(call statusgo_nim_config,$(LIB_NIM_PARAMS_DESKTOP)) $(HANDLE_OUTPUT)
@@ -643,7 +650,7 @@ endif
 
 QRCODEGEN := vendor/QR-Code-generator/c/libqrcodegen.a
 
-$(QRCODEGEN): | deps platform-cleanup
+$(QRCODEGEN): $(PLATFORM_SENTINEL) | deps
 	echo -e $(BUILD_MSG) "QR-Code-generator"
 	+ cd vendor/QR-Code-generator/c && \
 	  $(MAKE) $(QRCODEGEN_MAKE_PARAMS) $(HANDLE_OUTPUT)
@@ -1126,6 +1133,8 @@ run-linux-gdb: nim_status_client
 	LD_LIBRARY_PATH="$(QT_LIBDIR)":"$(NIMSDS_LIBDIR)":"$(STATUSGO_LIBDIR)":"$(STATUSKEYCARD_QT_LIBDIR)":"$(STATUSQ_LIB_PATH)":"$(EXTRA_LIBS_PATH)":"$(LD_LIBRARY_PATH)" \
 	gdb -ex=r ./bin/nim_status_client $(ARGS)
 
+LSREGISTER := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
 run-macos: nim_status_client
 	mkdir -p bin/StatusDev.app/Contents/{MacOS,Resources}
 	cp Info.dev.plist bin/StatusDev.app/Contents/Info.plist
@@ -1138,6 +1147,11 @@ run-macos: nim_status_client
 	[ "$(MONITORING)" = "false" ] || cp -R monitoring bin/StatusDev.app/Contents/monitoring
 	cd bin/StatusDev.app/Contents/MacOS && \
 		ln -fs ../../../nim_status_client ./
+	# macOS refuses notifications unless the signing identifier matches the bundle id and the bundle is registered.
+	# codesign refuses the custom icon left on the binary by the previous run.
+	xattr -cr bin/nim_status_client
+	codesign --force --sign - --identifier "$$(plutil -extract CFBundleIdentifier raw Info.dev.plist)" bin/nim_status_client
+	$(LSREGISTER) -f bin/StatusDev.app || echo "Warning: could not register bin/StatusDev.app, notifications may not work" >&2
 	fileicon set bin/nim_status_client status-dev.icns
 	echo -e "\033[92mRunning:\033[39m bin/StatusDev.app/Contents/MacOS/nim_status_client"
 	DYLD_LIBRARY_PATH="$(STATUSGO_LIBDIR)":"$(STATUSKEYCARD_QT_LIBDIR)":"$(STATUSQ_LIB_PATH)":"$(EXTRA_LIBS_PATH)":"$(DYLD_LIBRARY_PATH)" \
@@ -1146,7 +1160,7 @@ run-macos: nim_status_client
 # Launches an already built AND signed dev bundle without rebuilding or recreating the bundle symlink (check docs/internal/macos-secure-storage-testing.md).
 run-macos-signed:
 	@[ ! -L bin/StatusDev.app/Contents/MacOS/nim_status_client ] || \
-		{ echo "bin/StatusDev.app is unsigned (binary is still a symlink) — run 'make run' once, quit, then scripts/sign-macos-dev.sh"; exit 1; }
+		{ echo "bin/StatusDev.app is not signed with a team identity (binary is still a symlink) — run 'make run' once, quit, then scripts/sign-macos-dev.sh"; exit 1; }
 	echo -e "\033[92mRunning:\033[39m bin/StatusDev.app/Contents/MacOS/nim_status_client (signed)"
 	# The signed bundle holds a COPY of the binary, and dev builds derive their data dir
 	# from the executable location — pin it to the same repo-root Status/ that a plain

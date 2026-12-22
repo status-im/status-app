@@ -1,6 +1,6 @@
 .pragma library
 
-var appearanceProperties = ["font", "color", "linkColor", "codeBackground", "codeFontFamily", "codeBorderColor", "codeBlockPadding", "codeBlockRadius", "lineHeight", "selectionColor", "selectionTextColor", "hoverHighlightColor", "quoteBarColor", "quoteBarWidth", "quoteSpacing", "emojiOnlyPixelSize", "editedMarkerFontSize", "editedMarkerColor", "mentionColor", "mentionBackground", "quoteColor"]
+var appearanceProperties = ["font", "color", "linkColor", "codeBackground", "codeFontFamily", "codeBorderColor", "codeBlockPadding", "codeBlockRadius", "lineHeight", "selectionColor", "selectionTextColor", "hoverHighlightColor", "quoteBarColor", "quoteBarWidth", "quoteSpacing", "emojiOnlyPixelSize", "editedMarkerFontSize", "editedMarkerColor", "mentionColor", "mentionBackground", "inlineLinkColor", "inlineLinkBackground", "quoteColor"]
 
 function create(testCase, component, parent, properties) {
     const values = Object.assign({}, properties || {})

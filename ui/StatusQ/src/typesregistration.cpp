@@ -5,6 +5,7 @@
 #include "StatusQ/browserbackendcapabilities.h"
 #include "StatusQ/clipboardutils.h"
 #include "StatusQ/incubationhints.h"
+#include "StatusQ/syncedframenotifier.h"
 #include "StatusQ/constantrole.h"
 #include "StatusQ/contextmenueventfilter.h"
 #include "StatusQ/chattextitem.h"
@@ -69,6 +70,8 @@ extern void registerNativeIndicatorItemType();
 #endif
 #if defined(Q_OS_IOS)
 extern void registerNativePasteButtonItemType();
+extern "C" void statusq_linkSceneKeyWindowFix();
+extern "C" void statusq_installEdgeSwipeBack();
 #endif
 #if defined(Q_OS_IOS) || defined(Q_OS_MACOS)
 extern "C" void statusq_linkAccessibilityCrashFilter();
@@ -99,6 +102,7 @@ void registerStatusQTypes() {
                 QStringLiteral("InputMethodEvent is created by InputMethodEventFilter"));
     qmlRegisterType<RXValidator>("StatusQ", 0, 1, "RXValidator");
     qmlRegisterType<RowBinder>("StatusQ", 0, 1, "RowBinder");
+    qmlRegisterType<SyncedFrameNotifier>("StatusQ", 0, 1, "SyncedFrameNotifier");
     qmlRegisterType<SkeletonTileItem>("StatusQ", 0, 1, "SkeletonTileItem");
     qmlRegisterType<RippleItem>("StatusQ", 0, 1, "RippleItem");
     qmlRegisterType<DelegatePool>("StatusQ", 0, 1, "DelegatePool");
@@ -256,6 +260,11 @@ void registerStatusQTypes() {
     registerNativePasteButtonItemType();
 #else
     qmlRegisterType<NativePasteButtonItem>("StatusQ.Controls", 0, 1, "NativePasteButtonItem");
+#endif
+
+#if defined(Q_OS_IOS)
+    statusq_linkSceneKeyWindowFix();
+    statusq_installEdgeSwipeBack();
 #endif
 
 #if defined(Q_OS_IOS) || defined(Q_OS_MACOS)

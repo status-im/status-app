@@ -102,6 +102,7 @@ StackView {
 
     signal startTokenHoldersManagement(int chainId, string address)
     signal stopTokenHoldersManagement()
+    signal viewMessagesRequested(string contactId, string displayName)
 
     signal enableNetwork(int chainId)
 
@@ -686,10 +687,7 @@ StackView {
                 Global.openProfilePopup(contactId)
             }
 
-            onViewMessagesRequested: {
-                // TODO: https://github.com/status-im/status-app/issues/11860
-                console.warn("View Messages is not implemented yet")
-            }
+            onViewMessagesRequested: (contactId, displayName) => root.viewMessagesRequested(contactId, displayName)
 
             onRemoteDestructRequested: {
                 if (token.isPrivilegedToken) {

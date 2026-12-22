@@ -56,7 +56,6 @@ SplitView {
             isProduction: ctrlProduction.checked
             isFleetSelectionEnabled: ctrlIsFleetSelectionEnabled.checked
             isBrowserEnabled: ctrlIsBrowserEnabled.checked
-            messageLinkSharingFeatureEnabled: ctrlMessageLinkSharingFeatureEnabled.checked
             minimizeOnCloseOptionVisible: ctrlMinimizeOnCloseOptionVisible.checked
 
             walletStore: WalletStore {
@@ -81,6 +80,8 @@ SplitView {
                 }
 
                 property bool wakuV2LightClientEnabled
+                property string messagingBackend: "go-waku"
+                readonly property bool isMessagingBackendOverridden: false
                 property bool isDebugEnabled
                 readonly property bool isRuntimeLogLevelSet: ctrlRuntimeLoglevelSet.checked
                 property bool refreshTokenEnabled
@@ -89,7 +90,6 @@ SplitView {
                 property double scrollDeceleration
                 property double scrollVelocity
                 property bool isManageCommunityOnTestModeEnabled
-                property bool copyMessageLinksEnabled
 
                 property int logMaxBackups: 3
                 readonly property double logsFolderSizeBytes: 42
@@ -109,6 +109,10 @@ SplitView {
                 function setWakuV2LightClientEnabled(lightMode) {
                     wakuV2LightClientEnabled = lightMode
                 }
+                function setMessagingBackend(backend) {
+                    messagingBackend = backend
+                    return true
+                }
                 function setCustomScrollingEnabled(custom) {
                     isCustomScrollingEnabled = custom
                 }
@@ -125,9 +129,6 @@ SplitView {
                 function toggleExperimentalFeature(feat) {
                     if (feat === experimentalFeatures.browser)
                         advancedView.localAccountSettings.isBrowserEnabled = !advancedView.localAccountSettings.isBrowserEnabled
-                }
-                function toggleCopyMessageLinksEnabled() {
-                    copyMessageLinksEnabled = !copyMessageLinksEnabled
                 }
 
                 readonly property var experimentalFeatures: QtObject {
@@ -165,11 +166,6 @@ SplitView {
                     id: ctrlIsBrowserEnabled
                     text: "Browser enabled"
                     checked: true
-                }
-                CheckBox {
-                    id: ctrlMessageLinkSharingFeatureEnabled
-                    text: "Message link sharing enabled"
-                    checked: false
                 }
                 CheckBox {
                     id: ctrlMinimizeOnCloseOptionVisible

@@ -15,6 +15,7 @@
 #include "storybook_nim.h"
 
 #include "appstatedriver.h"
+#include "backkeysender.h"
 #include "fakevideosource.h"
 #include "inputmethodtester.h"
 #include "objectcounter.h"
@@ -32,6 +33,14 @@ class Setup : public QObject
     QTemporaryDir m_settingsDirectory;
 
 public slots:
+    void applicationAvailable() {
+        // Same as the desktop app (src/nim_status_client.nim); read when a window is created.
+        qputenv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "0"_ba);
+        // Same as the desktop app: native styles (macOS, Windows) warn on every customized
+        // StatusQ control even though the customization is applied.
+        qputenv("QT_QUICK_CONTROLS_IGNORE_CUSTOMIZATION_WARNINGS", "1"_ba);
+    }
+
     void qmlEngineAvailable(QQmlEngine *engine) {
         Q_INIT_RESOURCE(storybook);
 
@@ -75,8 +84,20 @@ public slots:
         qmlRegisterType<InputMethodTester>("Storybook.Testing", 1, 0, "InputMethodTester");
         qmlRegisterType<FakeVideoSource>("Storybook.Testing", 1, 0, "FakeVideoSource");
         qmlRegisterType<AppStateDriver>("Storybook.Testing", 1, 0, "AppStateDriver");
+        qmlRegisterType<BackKeySender>("Storybook.Testing", 1, 0, "BackKeySender");
         qmlRegisterType<ObjectCounter>("Storybook.Testing", 1, 0, "ObjectCounter");
         qmlRegisterType<TextDocumentTester>("Storybook.Testing", 1, 0, "TextDocumentTester");
+
+        qmlRegisterType(QUrl::fromLocalFile(QML_IMPORT_ROOT u"/../ui/StatusQ/src/StatusQ/Components/private/statusMessage/StatusTextMessage.qml"_s),
+                        "Storybook.Testing", 1, 0, "BenchmarkTextMessage");
+        qmlRegisterType(QUrl::fromLocalFile(QML_IMPORT_ROOT u"/pages/InlineLinkTextPage.qml"_s),
+                        "Storybook.Testing", 1, 0, "InlineLinkTextPage");
+        qmlRegisterType(QUrl::fromLocalFile(QML_IMPORT_ROOT u"/pages/ProfileLinksPage.qml"_s),
+                        "Storybook.Testing", 1, 0, "ProfileLinksPage");
+        qmlRegisterType(QUrl::fromLocalFile(QML_IMPORT_ROOT u"/pages/InlineLinkIntegrationPage.qml"_s),
+                        "Storybook.Testing", 1, 0, "InlineLinkIntegrationPage");
+        qmlRegisterType(QUrl::fromLocalFile(QML_IMPORT_ROOT u"/../ui/app/AppLayouts/Chat/stores/MessageStore.qml"_s),
+                        "Storybook.Testing", 1, 0, "MessageStoreUnderTest");
 
         // Register the same context-property mocks the storybook app uses (e.g. userProfile),
         // so components that read them (via Utils) behave the same under test.

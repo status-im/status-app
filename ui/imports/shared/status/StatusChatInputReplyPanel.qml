@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import StatusQ
 import StatusQ.Components
 import StatusQ.Core
 import StatusQ.Controls
@@ -14,20 +15,41 @@ Control {
     objectName: "statusChatInputReplyArea"
 
     property string nameText
+    // The replied-to message's text as sent (markdown, mentions as "@0x…"),
+    // shown as the quote of the reply in the chat shows it.
     property string messageText
+    // pubKey -> display name of the mentions in messageText.
+    property var mentionsMap: ({})
+    // URL -> resolved link: the message's Status links show as inline links.
+    property var inlineLinks: ({})
     property string extraContentText
+
+    readonly property list<chatTextSegment> messageSegments:
+        root.messageText ? MarkdownUtils.toChatTextSegments(root.messageText, root.mentionsMap) : []
 
     property url avatarImage
     property color avatarColor: Theme.palette.miscColor5
 
     signal closeClicked
 
-    onNameTextChanged: replyText.updateText()
-    onMessageTextChanged: replyText.updateText()
-    onExtraContentTextChanged: replyText.updateText()
-
     QtObject {
         id: d
+
+        // The sender's name in bold, then the message.
+        readonly property list<chatTextSegment> segments: {
+            const name = {text: root.nameText, bold: true}
+            const message = Array.from(root.messageSegments)
+            return message.length ? [name, {text: " "}].concat(message) : [name]
+        }
+
+        // Lines 1.1 times the font height apart.
+        readonly property int lineHeight: Math.round(metrics.height * 1.1)
+
+        readonly property ChatTextAppearance appearance: ReplyTextAppearance {
+            theme: root.Theme
+            font.pixelSize: Theme.tertiaryTextFontSize
+            lineHeight: d.lineHeight
+        }
 
         readonly property bool hasImage: avatarImg.status === Image.Ready
 
@@ -103,60 +125,38 @@ Control {
         }
 
 
-        Item {
+        ChatSingleLineTextItem {
+            id: replyText
+
+            objectName: "statusChatInputReplyText"
+
+            // Wraps into the room left, whatever its one-line width.
             Layout.fillWidth: true
+            Layout.preferredWidth: 0
             Layout.alignment: Qt.AlignTop
 
-            implicitHeight: replyText.implicitHeight
+            appearance: d.appearance
+            maximumLineCount: 3
+            segments: replyLinks.item ? replyLinks.item.segments : d.segments
+            // Kept whole: the message is elided before it.
+            trailingText: root.extraContentText
 
-            StatusBaseText {
-                id: replyText
+            FontMetrics {
+                id: metrics
 
-                anchors.left: parent.left
-                anchors.right: parent.right
+                font: d.appearance.font
+            }
 
-                lineHeight: 1.1
-                font.pixelSize: Theme.tertiaryTextFontSize
+            // Inline links show as their labels with their icons, as in the
+            // quote of a reply in the chat.
+            Loader {
+                id: replyLinks
 
-                wrapMode: Text.Wrap
-                maximumLineCount: 3
-                elide: Text.ElideRight
-
-                FontMetrics {
-                    id: metrics
-
-                    font: replyText.font
-                }
-
-                function updateText() {
-                    if (width === 0) {
-                        text = ""
-                        return
-                    }
-
-                    function wrap(name, message, extraContent) {
-                        return `<b>${name}</b> ${StringUtils.escapeHtml(message)} <font color=\"${Theme.palette.baseColor1}\">${extraContent}</font>`
-                    }
-
-                    const nameText = root.nameText
-                    const extraContentText = root.extraContentText
-
-                    const averageCharWidth = metrics.averageCharacterWidth / 1.5
-                    const middleTextEstimatedWidth = width * maximumLineCount / averageCharWidth
-                                                   - nameText.length - extraContentText.length
-
-                    const initialText = root.messageText.substring(0, middleTextEstimatedWidth)
-
-                    text = wrap(nameText, initialText, extraContentText)
-
-                    for (let i = 0, middle = text; truncated && middle.length > 0; i++) {
-                        middle = initialText.substring(0, initialText.length - i).trim()
-                        text = wrap(nameText, middle + "…", extraContentText)
-                    }
-                }
-
-                onWidthChanged: {
-                    updateText()
+                active: Object.keys(root.inlineLinks ?? {}).length > 0
+                sourceComponent: StatusInlineLinkSupport {
+                    textItem: replyText
+                    sourceSegments: d.segments
+                    links: root.inlineLinks
                 }
             }
         }

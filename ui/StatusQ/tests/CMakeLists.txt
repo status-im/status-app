@@ -125,6 +125,15 @@ target_compile_definitions(TestRenderSizedImage PRIVATE
     TEST_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/TestComponents/assets/")
 add_test(NAME TestRenderSizedImage COMMAND TestRenderSizedImage)
 
+add_executable(TestRoundedAnimatedImage src/tst_roundedanimatedimage.cpp)
+target_link_libraries(TestRoundedAnimatedImage PRIVATE Qt::Test Qt::Gui Qt::Network Qt::Qml Qt::Quick Qt::QuickPrivate StatusQ)
+target_compile_definitions(TestRoundedAnimatedImage PRIVATE
+    STATUSQ_MODULE_IMPORT_PATH="${STATUSQ_MODULE_IMPORT_PATH}"
+    TEST_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/TestComponents/assets/")
+add_test(NAME TestRoundedAnimatedImage COMMAND TestRoundedAnimatedImage)
+add_test(NAME TestRoundedAnimatedImage2x COMMAND TestRoundedAnimatedImage localGifUsesThe2xFileSize)
+set_tests_properties(TestRoundedAnimatedImage2x PROPERTIES ENVIRONMENT "QT_SCALE_FACTOR=2")
+
 add_executable(TestImagePreparation src/tst_imagepreparation.cpp)
 target_link_libraries(TestImagePreparation PRIVATE Qt::Test Qt::Gui Qt::Qml StatusQ)
 target_compile_definitions(TestImagePreparation PRIVATE
@@ -155,6 +164,10 @@ add_executable(TestBackgroundGraphicsRelease src/tst_backgroundgraphicsrelease.c
 target_link_libraries(TestBackgroundGraphicsRelease PRIVATE Qt::Test Qt::Gui Qt::Quick StatusQ)
 add_test(NAME TestBackgroundGraphicsRelease COMMAND TestBackgroundGraphicsRelease)
 
+qt_add_executable(TestOpenedFileIntake src/tst_openedfileintake.cpp)
+target_link_libraries(TestOpenedFileIntake PRIVATE Qt::Test StatusQ)
+add_test(NAME TestOpenedFileIntake COMMAND TestOpenedFileIntake)
+
 add_executable(TestIncubationController src/tst_incubationcontroller.cpp)
 target_link_libraries(TestIncubationController PRIVATE Qt::Test Qt::Gui Qt::Qml Qt::Quick StatusQ)
 add_test(NAME TestIncubationController COMMAND TestIncubationController)
@@ -162,6 +175,10 @@ add_test(NAME TestIncubationController COMMAND TestIncubationController)
 add_executable(TestKeyboardState src/tst_keyboardstate.cpp)
 target_link_libraries(TestKeyboardState PRIVATE Qt::Test Qt::Gui Qt::Quick StatusQ)
 add_test(NAME TestKeyboardState COMMAND TestKeyboardState)
+
+add_executable(TestSyncedFrameNotifier src/tst_syncedframenotifier.cpp)
+target_link_libraries(TestSyncedFrameNotifier PRIVATE Qt::Test Qt::Gui Qt::Quick StatusQ)
+add_test(NAME TestSyncedFrameNotifier COMMAND TestSyncedFrameNotifier)
 
 qt_add_executable(TestAudioUtils src/tst_audioutils.cpp)
 target_link_libraries(TestAudioUtils PRIVATE Qt::Test Qt::Gui Qt::Multimedia StatusQ)
@@ -175,4 +192,8 @@ if(NOT ANDROID AND NOT IOS)
     qt_add_executable(TestRestartApplication src/tst_restartapplication.cpp)
     target_link_libraries(TestRestartApplication PRIVATE Qt::Test Qt::Network Qt::Quick StatusQ)
     add_test(NAME TestRestartApplication COMMAND TestRestartApplication)
+
+    qt_add_executable(TestBrowserLocalFileGrants src/tst_browserlocalfilegrants.cpp)
+    target_link_libraries(TestBrowserLocalFileGrants PRIVATE Qt::Test StatusQ)
+    add_test(NAME TestBrowserLocalFileGrants COMMAND TestBrowserLocalFileGrants)
 endif()

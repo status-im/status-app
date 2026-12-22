@@ -13,6 +13,7 @@ import constants as main_constants
 import statusq_bridge
 import app/core/signal_handler
 import app/core/custom_urls/url_scheme_event
+import app/core/intake/launch_args
 import app/core/intake/pending_intake_slot
 import app/core/prepared_attachments
 import app/global/single_instance
@@ -116,9 +117,8 @@ proc startPprofFromEnv() =
 proc determineResourcePath(): string =
   result = if defined(windows) and defined(production): "/../resources/resources.rcc" else: "/../resources.rcc"
 
-proc determineOpenUri(): string =
-  if OPENURI.len > 0:
-    result = OPENURI
+proc determineLaunchUris(launchDir: string): seq[string] =
+  launchUris(OPENURI, LAUNCH_ARGS, launchDir)
 
 proc determineStatusAppIconPath(): string =
   if main_constants.IS_MACOS or defined(windows):
@@ -269,6 +269,8 @@ proc mainProc() =
         echo("sigaction error!")
         quit()
 
+  # A relative path on the command line is relative to where Status was started.
+  let launchDir = getCurrentDir()
   if main_constants.IS_MACOS and defined(production):
     setCurrentDir(getAppDir())
 
@@ -291,7 +293,7 @@ proc mainProc() =
 
   let isExperimental = isExperimental()
   let resourcesPath = determineResourcePath()
-  let openUri = determineOpenUri()
+  let launchUris = determineLaunchUris(launchDir)
   let statusAppIconPath = determineStatusAppIconPath()
 
   # setup (a smaller) QSG atlas size on mobile
@@ -301,6 +303,23 @@ proc mainProc() =
       putEnv("QSG_ATLAS_WIDTH", MobileQsgAtlasSize)
     if not existsEnv("QSG_ATLAS_HEIGHT"):
       putEnv("QSG_ATLAS_HEIGHT", MobileQsgAtlasSize)
+
+  # Qt 6.12 replays a held finger as a mouse hover every 100 ms, raising hover-only UI on
+  # long-press (https://github.com/alexjba/qtbug-touch-frame-sync-hover). Without a mouse the
+  # frame-synchronous hover is not needed; with one, 0 keeps the Qt 6.11 behaviour of
+  # replaying only when the scene changed, so content scrolled under the cursor still hovers.
+  if not existsEnv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL"):
+    when defined(ios) or defined(android):
+      putEnv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "-1")
+    else:
+      putEnv("QT_QUICK_FRAME_SYNCHRONOUS_HOVER_INTERVAL", "0")
+
+  # The QtQuick Controls style is left to the platform on purpose (pinning one blocks the
+  # native context menu on iOS), so on macOS/Windows/iOS a native style is active. StatusQ
+  # controls customize background/contentItem and set their own paddings, which native
+  # styles warn about on every instance even though the customization is applied.
+  if not existsEnv("QT_QUICK_CONTROLS_IGNORE_CUSTOMIZATION_WARNINGS"):
+    putEnv("QT_QUICK_CONTROLS_IGNORE_CUSTOMIZATION_WARNINGS", "1")
 
   # Required by the WalletConnectSDK view right after creating the QGuiApplication instance
   statusq_initializeWebEngine()
@@ -336,7 +355,9 @@ proc mainProc() =
   QCoreApplication.setOrganizationName("Status")
   QCoreApplication.setOrganizationDomain("status.app")
   QCoreApplication.setApplicationVersion(APP_VERSION)
-  QGuiApplication.setDesktopFileName("nim-status")
+  # The .desktop entry this window belongs to: Flatpak's app id, else the
+  # entry the AppImage installs.
+  QGuiApplication.setDesktopFileName(getEnv("FLATPAK_ID", "nim-status"))
 
   let app = newQGuiApplication()
   singletonInstance.setApplication(app)
@@ -357,7 +378,7 @@ proc mainProc() =
     discard QQmlDebuggingEnabler.startTcpDebugServer(qmlDebugPort.cint,
       QQmlDebuggingEnablerStartModeEnum.WaitForClient)
 
-  let singleInstance = newSingleInstance(($keccak256.digest(DATADIR))[0..31], openUri)
+  let singleInstance = newSingleInstance(($keccak256.digest(DATADIR))[0..31], launchUris)
   let urlSchemeEvent = newUrlSchemeEvent()
   urlSchemeEvent.setInstance()
   # App Group hand-off slot written by the iOS share extension; the dir is
@@ -368,7 +389,7 @@ proc mainProc() =
   # the copies the still-pending slot payload references).
   # Process lifetime: an intake that arrives while no session is ready (signed out)
   # waits for the next one.
-  let urlsManager = newUrlsManager(nil, urlSchemeEvent, singleInstance, openUri,
+  let urlsManager = newUrlsManager(nil, urlSchemeEvent, singleInstance, launchUris,
     pendingIntakeSlot, $statusq_shareintake_cache_dir())
   # The image send deletes the prepared Attachments it carried once sent.
   setPreparedAttachmentsDir($statusq_prepared_attachments_dir())

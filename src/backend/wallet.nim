@@ -239,7 +239,7 @@ proc setFeeMode*(feeMode: int, routerInputParamsUuid: string, pathName: string, 
       return rpcResponse.error.message
 
 ## Sets the fee mode for the provided path (should not be user for any but the custom fee mode)
-## `nonce` is the nonce of the tx
+## `nonce` is the nonce the user chose, negative if none
 ## `gasAmount` is the gas amount of the tx
 ## `maxFeesPerGas` is the max fees per gas of the tx
 ## `priorityFee` is the priority fee of the tx
@@ -255,12 +255,13 @@ proc setCustomTxDetails*(nonce: int, gasAmount: uint64, gasPrice: string, maxFee
 
   let pathTxCustomParams = %* {
     "gasFeeMode": GasFeeCustom,
-    "nonce": nonce,
     "gasAmount": gasAmount,
     "gasPrice": gasPrice,
     "maxFeesPerGas": maxFeesPerGas,
     "priorityFee": priorityFee,
   }
+  if nonce >= 0:
+    pathTxCustomParams["nonce"] = %* nonce
 
   var pathTxIdentity = %* {
       "routerInputParamsUuid": routerInputParamsUuid,

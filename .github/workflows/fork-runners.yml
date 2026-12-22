@@ -1,0 +1,43 @@
+name: fork runners
+
+# A pull request runs the workflow files it brings, so one from a fork could
+# name our own machines as its runners. This check reads the workflow files the
+# pull request changes, as text, and fails when one names a runner that is not
+# a GitHub-hosted one.
+#
+# It runs from the base branch (pull_request_target), so the pull request
+# cannot change it, and it starts before anyone approves the workflows of the
+# fork. It does not stop them: read its result before you approve.
+on:
+  pull_request_target:
+    paths:
+      - .github/**
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: fork-runners-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: runners
+    if: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The base branch. Nothing of the pull request is checked out or run: its files are read through the API.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-fork-runners.sh
+          sparse-checkout-cone-mode: false
+      - name: Runners of the changed workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/ci-fork-runners.sh

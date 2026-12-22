@@ -198,15 +198,18 @@ SplitView {
                                        logs.logEvent("StatusChatInput:openGifPopupRequest --> Open GIF Popup Request!")
                                        root.openGifTestPopup(params, cbOnGifSelected, cbOnClose)
                                    }
-            onEditCancelRequested: logs.logEvent("StatusChatInput::editCancelRequested")
+            onEditCancelRequested: {
+                logs.logEvent("StatusChatInput::editCancelRequested")
+                editModeCheckBox.checked = false
+            }
         }
     }
 
     LogsAndControlsPanel {
         id: logsAndControlsPanel
 
-        SplitView.minimumHeight: 350
-        SplitView.preferredHeight: 350
+        SplitView.minimumHeight: 400
+        SplitView.preferredHeight: 400
 
         logsView.logText: logs.logText
 

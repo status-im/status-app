@@ -116,6 +116,11 @@ Flickable {
     // overridden.
     property Component placeholder: null
 
+    // The owner may give a fresh population time to arrive before showing its
+    // placeholder. The fill still reserves space and stages rows as usual.
+    property bool showFillPlaceholder: true
+    onShowFillPlaceholderChanged: d.applyPlaceholder()
+
     // Ask for more by itself when a band the user can see still has content
     // behind it. The band - widened by prefetchMargin - is the trigger area,
     // so a view with no placeholder reserves nothing and pages only when told
@@ -234,6 +239,11 @@ Flickable {
     // one to hang a skeleton on.
     readonly property bool initialLoading: d.initialLoading
 
+    // True once the viewport-filling placeholder is visible. Edge placeholders
+    // do not cover the viewport.
+    readonly property bool fillPlaceholderVisible: d.placeholderItem?.parent === fillBand
+                                                   && d.placeholderItem.visible
+
     // "I would like more rows at this edge." Nothing is promised. The argument
     // is an Edge; it is typed int because a QML-declared enum cannot be a
     // signal parameter type.
@@ -248,6 +258,9 @@ Flickable {
     // fired for positionViewAtRowOffset(): that one restores a position the
     // reader already had, and should pass unnoticed.
     signal rowPositioned(int row)
+
+    // Fired when the viewport moves because of user input.
+    signal userScrolled()
 
     // Asks for more at one edge, once. Ignored while that edge is loading or has
     // nothing more to give.
@@ -330,6 +343,10 @@ Flickable {
     function positionViewAtRowOffset(row, offset) {
         return d.requestPosition(row, WindowedView.PositionMode.Beginning,
                                  offset)
+    }
+
+    function stopWheelScroll() {
+        d.stopWheelScroll()
     }
 
     // The content edge the model's first and last row sit at - the bottom and
@@ -689,7 +706,7 @@ Flickable {
                 return null
 
             if (fillBand.visible)
-                return fillBand
+                return root.showFillPlaceholder ? fillBand : null
 
             const start = d.bandInViewport(topBand)
             const end = d.bandInViewport(bottomBand)
@@ -1449,8 +1466,15 @@ Flickable {
             // A jump must not outlive the user's next move - the same lifetime
             // the resize anchor has.
             d.cancelPosition()
+            root.userScrolled()
 
             if (!d.loading && d.wave.length === 0) {
+                d.releaseAnchor()
+                return
+            }
+
+            if ((!d.requestedAtEdge || d.requestedAtTop) && root.stickToBottom
+                    && d.atBottomOfContent()) {
                 d.releaseAnchor()
                 return
             }
@@ -1497,7 +1521,9 @@ Flickable {
             // Requesting at the top grows above and trims below, so a row at
             // the viewport top survives; at the bottom it is the other way round.
             d.releaseAnchor()
-            d.armAnchor(atTop)
+            // A reader at the newest row keeps following it while older rows load.
+            if (!(atTop && root.stickToBottom && d.atBottomOfContent()))
+                d.armAnchor(atTop)
 
             d.requestedAtTop = atTop
             d.requestedAtEdge = true
@@ -1555,10 +1581,11 @@ Flickable {
                 d.noProgressIntervals = 0
                 d.requestedAtEdge = false
 
-                // No edge to grow from, so hold the reading position: the row
-                // at the viewport top stays put while rows come and go.
+                // Keep following the bottom through owner batches too. A row
+                // anchor would hold the old viewport when new messages arrive.
                 d.releaseAnchor()
-                d.armAnchor(true)
+                if (!(root.stickToBottom && d.atBottomOfContent()))
+                    d.armAnchor(true)
             }
 
             // A staged wave may be settling; it must not reveal while the batch
@@ -1642,6 +1669,11 @@ Flickable {
         function completeWave() {
             settleTimer.stop()
             d.finishing = true
+
+            // The bottom pin yields to movement. Hold an existing row across
+            // the reveal if the batch started without a reading anchor.
+            if (root.moving && !d.anchorItem && d.pendingRow < 0)
+                d.armAnchor(!d.requestedAtEdge || d.requestedAtTop)
 
             const edge = d.edgeAlignment()
             const arrived = d.waveArrived()

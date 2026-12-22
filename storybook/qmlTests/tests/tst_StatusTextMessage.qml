@@ -10,7 +10,7 @@ Item {
     id: root
     width: 800
     height: 800
-    readonly property string pubKey: "0x" + "c".repeat(130)
+    readonly property string pubKey: "0x04" + "c".repeat(128)
     readonly property string address: "0x" + "a".repeat(40)
     Item { id: focusSink; x: 750; width: 10; height: 10 }
 

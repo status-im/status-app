@@ -144,6 +144,15 @@ proc normalizedWeiHexValue*(weiHex: string): string =
 proc gweiToWeiHexValue*(gwei: float64): string =
   "0x" & stripLeadingZeros(stint.u256(int64(gwei * 1e9)).toHex)
 
+## Empty text means a fee the chain doesn't use: zero.
+proc weiToHexValue*(wei: string): string =
+  if not wei.allCharsInSet(Digits):
+    raise newException(ValueError, "invalid wei amount: '" & wei & "'")
+  let parsed = wei.parse(UInt256)
+  if wei.len > 0 and $parsed != stripLeadingZeros(wei):  # stint wraps on overflow
+    raise newException(ValueError, "wei amount out of range: " & wei)
+  "0x" & stripLeadingZeros(parsed.toHex)
+
 ## EIP-8037 TX_MAX_TOTAL_GAS_LIMIT (2^32 - 1); keep in sync with Constants.maxTxGasAmount.
 const MaxTxGasAmount* = 4_294_967_295'u64
 

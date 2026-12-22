@@ -3,6 +3,7 @@
 #define   URL        "https://status.app"
 #define   ExeName    "Status.exe"
 #define   IcoName    "status.ico"
+#define   FileProgId "StatusApp.File"
 
 [Setup]
 
@@ -23,6 +24,8 @@ UninstallDisplayIcon={app}\{#ExeName}
 DefaultGroupName={#Name}
 CloseApplications=yes
 ArchitecturesInstallIn64BitMode=x64
+; Explorer rereads "Open with" once the [Registry] entries are written
+ChangesAssociations=yes
 
 ; output dir for installer
 OutputBaseFileName={#BaseName}
@@ -78,6 +81,28 @@ Root: HKCR; Subkey: "status-app"; ValueType: "string"; ValueData: "URL:status-ap
 Root: HKCR; Subkey: "status-app"; ValueType: "string"; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCR; Subkey: "status-app\DefaultIcon"; ValueType: "string"; ValueData: "{app}\Status.exe,1"
 Root: HKCR; Subkey: "status-app\shell\open\command"; ValueType: "string"; ValueData: """{app}\bin\Status.exe"" ""--uri=%1"""
+
+; "Open with": Status is offered for the file types below (those of
+; CFBundleDocumentTypes in Info.plist) and is never made their default.
+; An OpenWithProgids entry only adds it to the list the user picks from.
+Root: HKCR; Subkey: "{#FileProgId}"; ValueType: "string"; ValueData: "{#Name}"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "{#FileProgId}\DefaultIcon"; ValueType: "string"; ValueData: "{app}\bin\{#ExeName},0"
+Root: HKCR; Subkey: "{#FileProgId}\shell\open"; ValueType: "string"; ValueName: "FriendlyAppName"; ValueData: "{#Name}"
+Root: HKCR; Subkey: "{#FileProgId}\shell\open\command"; ValueType: "string"; ValueData: """{app}\bin\{#ExeName}"" ""%1"""
+Root: HKCR; Subkey: ".png\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".jpg\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".jpeg\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".gif\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".webp\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".bmp\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".txt\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".json\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".pdf\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".mp3\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".wav\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCR; Subkey: ".webm\OpenWithProgids"; ValueType: "string"; ValueName: "{#FileProgId}"; ValueData: ""; Flags: uninsdeletevalue
+; The name shown for Status.exe when the user browses to it in "Open with"
+Root: HKCR; Subkey: "Applications\{#ExeName}"; ValueType: "string"; ValueName: "FriendlyAppName"; ValueData: "{#Name}"; Flags: uninsdeletekey
 
 [Code]
 function IsAppRunning(const FileName : string): Boolean;

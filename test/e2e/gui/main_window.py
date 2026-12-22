@@ -7,16 +7,16 @@ import allure
 import configs
 import constants.colors
 import driver
+from driver.obj import colour_hex
 from configs.timeouts import APP_LOAD_TIMEOUT_MSEC
 from constants import UserAccount, CommunityData
 from gui.components.activity_center import ActivityCenter
 from gui.components.changes_detected_popup import ChangesDetectedToastMessage
-from gui.components.education_popup import EducationPopup
-from gui.objects_map.names import continue_StatusButton
 from gui.screens.market import MarketScreen
 from helpers.chat_helper import skip_message_backup_popup_if_visible
 from gui.components.context_menu import ContextMenu
 from gui.components.splash_screen import SplashScreen
+from gui.components.community.enable_message_backup_popup import EnableMessageBackupPopup
 from gui.components.online_identifier import OnlineIdentifier
 from gui.elements.button import Button
 from gui.elements.object import QObject
@@ -25,13 +25,18 @@ from gui.objects_map import names
 from gui.screens.community import CommunityScreen
 from gui.screens.community_portal import CommunitiesPortal
 from gui.screens.messages import MessagesScreen
-from gui.screens.onboarding import OnboardingWelcomeToStatusView, ReturningLoginView
+from gui.screens.onboarding import ReturningLoginView
 from gui.screens.settings import SettingsScreen
 from gui.components.qr_code_scanner_popup import QRCodeScannerPopup
 from gui.screens.wallet import WalletScreen
 from gui.screens.browser import BrowserScreen
 from gui.screens.home import HomeScreen
-from helpers.onboarding_helper import skip_education_popup_if_visible
+from helpers.onboarding_helper import (
+    open_create_profile_view,
+    set_zero_profile_password_from_menu,
+    skip_post_login_popups_if_visible,
+    wait_until_zero_profile_main_window,
+)
 from scripts.tools.image import Image
 from scripts.utils.decorators import open_with_retries
 
@@ -90,9 +95,19 @@ class MainLeftPanel(QObject):
         return self.home_button
 
     @allure.step('Click Chat button and open Messages screen')
-    @open_with_retries(MessagesScreen)
     def open_messages_screen(self):
-        return self.messages_button
+        last_exception = None
+        for attempt in range(1, 4):
+            try:
+                LOG.info('Attempt #%s to open MessagesScreen', attempt)
+                self.messages_button.click()
+                skip_message_backup_popup_if_visible()
+                return MessagesScreen().wait_until_appears()
+            except Exception as e:
+                LOG.info('Failed to open MessagesScreen with %s', e)
+                last_exception = e
+                time.sleep(0.5)
+        raise Exception(f'Failed to open MessagesScreen after 3 attempts: {last_exception}')
 
     @allure.step('Open Settings screen from the profile context menu')
     def open_settings(self) -> SettingsScreen:
@@ -122,6 +137,9 @@ class MainLeftPanel(QObject):
     @allure.step('Click and open online identifier')
     @open_with_retries(OnlineIdentifier)
     def open_online_identifier(self):
+        backup_popup = EnableMessageBackupPopup()
+        if backup_popup.is_visible:
+            skip_message_backup_popup_if_visible()
         return self.profile_button
 
     @allure.step('Get communities names')
@@ -145,17 +163,18 @@ class MainLeftPanel(QObject):
         create_community_form = communities_portal.open_create_community_popup()
         assert isinstance(community_data, CommunityData)
         app_screen = create_community_form.create_community(community_data)
+        skip_message_backup_popup_if_visible()
         return app_screen
 
     @property
     @allure.step('Get user badge color')
     def user_badge_color(self) -> str:
-        return str(self.profile_button.object.badge.color.name)
+        return colour_hex(self.profile_button.object.badge.color)
 
     @property
     @allure.step('Get avatar background color')
     def avatar_background_color(self) -> str:
-        return str(self.profile_button.object.identicon.asset.bgColor.name).upper()
+        return colour_hex(self.profile_button.object.identicon.asset.bgColor).upper()
 
     @allure.step('Verify: User is online')
     def user_is_online(self) -> bool:
@@ -259,22 +278,35 @@ class MainWindow(Window):
         self.left_panel = MainLeftPanel()
         self.home = HomeScreen()
 
+    def _set_display_name(self, user_account: UserAccount):
+        if not user_account.set_display_name:
+            return
+        # since we now struggle with 3 words names, I need to change display name first
+        settings_screen = MainLeftPanel().open_settings()
+        profile = settings_screen.left_panel.open_profile_settings()
+        profile.set_name(user_account.name)
+        ChangesDetectedToastMessage().save_changes()
+        user_account.profile_name = user_account.name
+
     @allure.step('Create new profile')
     def create_profile(self, user_account: UserAccount):
-        welcome_screen = OnboardingWelcomeToStatusView().wait_until_appears()
-        profile_view = welcome_screen.open_create_your_profile_view()
-        create_password_view = profile_view.open_password_view()
+        # TODO: remove when proper signing is in place.
+        # Ad-hoc macOS builds have no keychain, so a silent profile is not created.
+        if configs.system.get_platform() == 'Darwin':
+            return self.create_profile_from_welcome(user_account)
+        wait_until_zero_profile_main_window(self)
+        set_zero_profile_password_from_menu(self, user_account.password)
+        skip_post_login_popups_if_visible()
+        self._set_display_name(user_account)
+        return self
+
+    @allure.step('Create a profile from Welcome')
+    def create_profile_from_welcome(self, user_account: UserAccount):
+        create_password_view = open_create_profile_view().open_password_view()
         create_password_view.create_password(user_account.password)
         SplashScreen().wait_until_appears().wait_until_hidden(APP_LOAD_TIMEOUT_MSEC)
-        skip_education_popup_if_visible()
-        if user_account.set_display_name:
-            # since we now struggle with 3 words names, I need to change display name first
-            left_panel = MainLeftPanel()
-            settings_screen = left_panel.open_settings()
-            profile = settings_screen.left_panel.open_profile_settings()
-            profile.set_name(user_account.name)
-            ChangesDetectedToastMessage().save_changes()
-            user_account.profile_name = user_account.name
+        skip_post_login_popups_if_visible()
+        self._set_display_name(user_account)
         return self
 
     @allure.step('Log in returning user')
@@ -282,7 +314,7 @@ class MainWindow(Window):
         splash_screen = ReturningLoginView().log_in(user_account)
         splash_screen.wait_until_appears()
         splash_screen.wait_until_hidden(APP_LOAD_TIMEOUT_MSEC)
-        skip_education_popup_if_visible()
+        skip_post_login_popups_if_visible()
         return self
 
     @allure.step('Authorize user')

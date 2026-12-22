@@ -1,0 +1,6 @@
+<resources>
+    <!-- The logo also when a notification, a share or a link starts the app -->
+    <style name="Theme.AppSplash" parent="Base.Theme.AppSplash">
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+    </style>
+</resources>

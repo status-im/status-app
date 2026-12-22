@@ -348,10 +348,7 @@ StatusSectionLayout {
                 onUnbanUserClicked: root.rootStore.unbanUserFromCommunity(id)
                 onAcceptRequestToJoin: root.acceptRequestToJoinCommunityRequested(id, root.community.id)
                 onDeclineRequestToJoin: root.declineRequestToJoinCommunityRequested(id, root.community.id)
-                onViewMemberMessagesClicked: {
-                    root.rootStore.loadCommunityMemberMessages(root.community.id, pubKey)
-                    Global.openCommunityMemberMessagesPopupRequested(root.rootStore, root.chatCommunitySectionModule, pubKey, displayName)
-                }
+                onViewMemberMessagesClicked: (pubKey, displayName) => d.openMemberMessages(pubKey, displayName)
                 onInviteNewPeopleClicked: Global.openInviteFriendsToCommunityPopup(root.community, root.chatCommunitySectionModule, null)
             }
         }
@@ -421,6 +418,17 @@ StatusSectionLayout {
 
             sourceComponent: MintTokensSettingsPanel {
                 id: mintTokensSettingsPanel
+
+                onViewMessagesRequested: (contactId, holderName) => {
+                    const preferredName = StatusQUtils.ModelUtils.getByKey(
+                        membersModelAdaptor.joinedMembers, "pubKey", contactId, "preferredDisplayName")
+                    const alias = preferredName || holderName
+                            ? ""
+                            : root.rootStore.generateAlias(contactId)
+                    const displayName = MemberMessageName.memberMessageDisplayName(
+                        preferredName, holderName, alias)
+                    d.openMemberMessages(contactId, displayName)
+                }
 
                 // by design
                 preferredContentWidth: d.preferredContentWidth
@@ -596,10 +604,16 @@ StatusSectionLayout {
 
                 assetsModel: SortFilterProxyModel {
                     sourceModel: renamedTokensBySymbolModel
-                    filters: ValueFilter {
-                        roleName: "tokenType"
-                        value: Constants.TokenType.ERC20
-                    }
+                    filters: [
+                        ValueFilter {
+                            roleName: "tokenType"
+                            value: Constants.TokenType.ERC20
+                        },
+                        ValueFilter {
+                            roleName: "deployState"
+                            value: Constants.ContractTransactionStatus.Completed
+                        }
+                    ]
                     proxyRoles: [
                         ConstantRole {
                             name: "category"
@@ -617,6 +631,10 @@ StatusSectionLayout {
                         ValueFilter {
                             roleName: "tokenType"
                             value: Constants.TokenType.ERC721
+                        },
+                        ValueFilter {
+                            roleName: "deployState"
+                            value: Constants.ContractTransactionStatus.Completed
                         },
                         AnyOf {
                             ValueFilter {
@@ -691,6 +709,11 @@ StatusSectionLayout {
         readonly property TransactionFeesBroker feesBroker: TransactionFeesBroker {
             communityTokensStore: root.rootStore.communityTokensStore
             active: root.Window.window.active
+        }
+
+        function openMemberMessages(pubKey: string, displayName: string) {
+            root.rootStore.loadCommunityMemberMessages(root.community.id, pubKey)
+            Global.openCommunityMemberMessagesPopupRequested(root.rootStore, root.chatCommunitySectionModule, pubKey, displayName)
         }
 
         function goTo(section: int, subSection: int) {

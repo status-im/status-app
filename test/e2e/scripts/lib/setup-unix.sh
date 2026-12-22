@@ -21,26 +21,10 @@ case "$platform" in
             echo "setup: this script is for Apple Silicon." >&2
             exit 1
         }
-        xcode-select -p >/dev/null 2>&1 || {
-            echo "setup: install Xcode Command Line Tools: xcode-select --install" >&2
-            exit 1
-        }
-        command -v cmake >/dev/null 2>&1 || {
-            echo "setup: install CMake: brew install cmake" >&2
-            exit 1
-        }
         ;;
     linux)
         [ "$(uname)" = Linux ] || {
             echo "setup: this script is for Linux." >&2
-            exit 1
-        }
-        command -v docker >/dev/null 2>&1 || {
-            echo "setup: install Docker" >&2
-            exit 1
-        }
-        docker info >/dev/null 2>&1 || {
-            echo "setup: start Docker" >&2
             exit 1
         }
         ;;
@@ -55,15 +39,46 @@ command -v git >/dev/null 2>&1 || {
     exit 1
 }
 
+# The plugin comes from its release. It is built from source for your own
+# checkout of it (PLUGIN_SRC) and for an app that runs on your own Qt (QT_PREFIX).
+get_plugin() { # <output directory> <build script>
+    if [ -z "${PLUGIN_SRC:-}" ] && [ -z "${QT_PREFIX:-}" ]; then
+        "$here/../inspector/download-plugin.sh" "$1"
+        return
+    fi
+    echo "setup: building the plugin from source" >&2
+    if [ "$platform" = macos ]; then
+        xcode-select -p >/dev/null 2>&1 || {
+            echo "setup: install Xcode Command Line Tools: xcode-select --install" >&2
+            exit 1
+        }
+        command -v cmake >/dev/null 2>&1 || {
+            echo "setup: install CMake: brew install cmake" >&2
+            exit 1
+        }
+    else
+        # The Linux build runs in a container.
+        command -v docker >/dev/null 2>&1 || {
+            echo "setup: install Docker" >&2
+            exit 1
+        }
+        docker info >/dev/null 2>&1 || {
+            echo "setup: start Docker" >&2
+            exit 1
+        }
+    fi
+    "$2" "$1"
+}
+
 py=$(ensure_python)
 case "$platform" in
     macos)
         out=${SETUP_PLUGIN_OUT:-$HOME/.cache/status-e2e-qt/qmlinspector-macos}
-        "$here/../inspector/build-plugin-macos.sh" "$out"
+        get_plugin "$out" "$here/../inspector/build-plugin-macos.sh"
         ;;
     linux)
         out=${SETUP_PLUGIN_OUT:-/tmp/qmlinspector}
-        "$here/../inspector/build-plugin.sh" "$out"
+        get_plugin "$out" "$here/../inspector/build-plugin.sh"
         ;;
 esac
 

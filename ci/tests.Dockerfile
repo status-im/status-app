@@ -1,6 +1,6 @@
 # Tag ci/build-image.sh gives ci/Dockerfile. The GitHub Actions job passes the
 # current one; this default is for Jenkins and a plain docker build.
-ARG BASE=ghcr.io/status-im/status-app-build:desktop-a41dc8662b7d
+ARG BASE=ghcr.io/status-im/status-app-build:desktop-7f75c31648f6
 FROM ${BASE}
 
 USER root
@@ -24,6 +24,7 @@ RUN curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor --ba
     librocksdb-dev libfuse2 \
     libpython3-dev \
     pcscd \
+    openjdk-17-jre-headless \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -g 999 docker && usermod -aG docker jenkins

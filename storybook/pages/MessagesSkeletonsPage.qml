@@ -42,8 +42,9 @@ SplitView {
                     Layout.fillWidth: !panelsRow.landscape
                     Layout.fillHeight: true
 
-                    onShareOwnProfileRequested: logs.logEvent("shareOwnProfileRequested")
-                    onStartChatClicked: logs.logEvent("startChatClicked")
+                    onStartChatClicked: logs.logEvent("MessagesListSkeleton::startChatClicked")
+                    onInviteToStatusRequested: logs.logEvent("MessagesListSkeleton::inviteToStatusRequested")
+                    onChatToBotRequested: logs.logEvent("MessagesListSkeleton::chatToBotRequested")
                 }
 
                 CommunityChannelsSkeleton {

@@ -153,6 +153,9 @@ SplitView {
             bottomItemsModel: sidebarAdaptor.bottomItemsModel
 
             acVisible: d.acVisible
+            passwordSetupAvailable: ctrlPasswordSetup.checked
+            signOutAvailable: !ctrlPasswordSetup.checked
+            profilePasswordSetupHighlighted: ctrlPasswordSetupHighlighted.checked
             acHasUnseenNotifications: ctrlAcHasUnseenNotifications.checked // <- ActivityCenterStore.hasUnseenNotifications
             acUnreadNotificationsCount: ctrlAcUnreadNotificationsCount.value // <- ActivityCenterStore.unreadNotificationsCount
 
@@ -305,6 +308,15 @@ SplitView {
                 Switch {
                     id: ctrlSettingsHasNotification
                     text: "Settings has notification"
+                }
+                Switch {
+                    id: ctrlPasswordSetup
+                    text: "Password setup (zero onboarded)"
+                }
+                Switch {
+                    id: ctrlPasswordSetupHighlighted
+                    text: "Password setup highlighted (banner closed)"
+                    enabled: ctrlPasswordSetup.checked
                 }
             }
 

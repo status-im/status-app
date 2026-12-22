@@ -1,5 +1,6 @@
-import std/[importutils, json, tables, sets, unittest]
+import std/[importutils, json, sequtils, tables, sets, unittest]
 import nimqml
+import ./support/qt_app
 
 import app/core/eventemitter
 import app/core/signals/types
@@ -7,22 +8,32 @@ import app/modules/main/chat_section/chat_content/io_interface as chat_content_i
 import app/modules/main/chat_section/chat_content/messages/module as messages_module
 import app_service/service/message/service as message_service
 import app/global/feature_flags
-import app/modules/main/chat_section/chat_content/messages/[controller, view]
+import app/global/global_singleton
+import app/global/user_profile
+import app/modules/main/chat_section/chat_content/messages/[controller, view, reading_positions]
 import app/modules/main/chat_section/chat_content/messages/io_interface as messages_interface
 import app/modules/shared_models/message_model
 import app/modules/shared_models/message_item
 import app_service/service/contacts/dto/contact_details
 import app_service/service/chat/service as chat_service
+import app_service/service/chat/dto/chat
 import app_service/service/contacts/service as contact_service
 import app_service/service/community/service as community_service
+import app_service/service/community/dto/community
 import app_service/service/message/message_cursor
-import app_service/service/message/dto/message
+import app_service/service/message/dto/[message, reaction]
 import app_service/service/message/dto/thread
 import app_service/common/types
 import backend/response_type
 
+ensureQtCoreApp()
+
 privateAccess(messages_module.Module)
 privateAccess(message_service.Service)
+privateAccess(chat_service.Service)
+privateAccess(community_service.Service)
+privateAccess(UserProfile)
+privateAccess(view.View)
 
 type
   OpenedThread = object
@@ -39,6 +50,7 @@ type
     namesAtCompletion: seq[string]
     deletions: seq[string]
     summaries: seq[ThreadDto]
+    inlineChanges: seq[JsonNode]
 
   SendDelegate = ref object of messages_interface.AccessInterface
     started, finished, errors: seq[string]
@@ -55,6 +67,9 @@ method onSendingFinished(self: SendDelegate, sendToken: string) =
 
 method onSendingMessageError(self: SendDelegate, error: string) =
   self.errors.add(error)
+
+method inlineLinkDataChanged(self: ThreadDetailsDelegate, changes: string) =
+  self.inlineChanges.add(parseJson(changes))
 
 method updateThreadDetails(self: ThreadDetailsDelegate) =
   self.names.add(self.controller.getThread().name)
@@ -78,6 +93,63 @@ method openThreadAsChat(self: MockDelegate, threadId, threadName, parentMessageI
     hasUnreadMessages: hasUnreadMessages, notificationsCount: notificationsCount))
 
 suite "thread navigation":
+  test "community updates clear stale thread state in a channel without reading the caches":
+    let events = createEventEmitter()
+    let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, nil, nil, nil, nil, nil, nil)
+    defer: module.delete()
+    module.view.setThreadDetails("Old thread", "Channel", true, deleted = true, followed = true)
+    module.view.setThreadMute(true, 123)
+
+    module.updateCommunityDetails(CommunityDto(id: "section"))
+
+    check module.view.threadName == ""
+    check module.view.threadParentChatName == ""
+    check not module.view.getCanEditThread()
+    check not module.view.getThreadDeleted()
+    check not module.view.getThreadFollowed()
+    check not module.view.threadMuted
+    check module.view.threadMuteTill == 0
+    check not module.canManageThreadById("")
+
+  test "thread headers and cards honor live channel permissions":
+    let events = createEventEmitter()
+    let messages = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, nil)
+    let communities = community_service.newService(events, nil, chats, nil, messages)
+    chats.chats["chat"] = ChatDto(id: "chat", chatType: ChatType.CommunityChat, canView: true)
+    communities.communities["section"] = CommunityDto(id: "section", isMember: true)
+    messages.onAsyncLoadChatThreadsForChats($(%* {
+      "chatIds": ["chat"], "threads": [{"threadId": "thread", "chatId": "chat",
+      "parentMessageId": "root", "creatorId": "creator"}]
+    }))
+    let profile = singletonInstance.userProfile
+    let previousPubKey = profile.pubKey
+    profile.pubKey = "creator"
+    defer: profile.pubKey = previousPubKey
+    let channel = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, nil, communities, chats, messages, nil, nil)
+    let thread = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, nil, communities, chats, messages, nil, nil, threadId = "thread")
+    defer:
+      channel.delete()
+      thread.delete()
+
+    thread.updateThreadDetails()
+    check thread.view.getCanEditThread() == THREADS_ENABLED
+    check channel.canManageThreadById("thread") == THREADS_ENABLED
+
+    thread.updateThreadCanView(false)
+    channel.updateThreadCanView(false)
+    check not thread.view.getCanEditThread()
+    check not channel.canManageThreadById("thread")
+    check chats.getChatById("chat").canView
+
+    thread.updateThreadCanView(true)
+    channel.updateThreadCanView(true)
+    check thread.view.getCanEditThread() == THREADS_ENABLED
+    check channel.canManageThreadById("thread") == THREADS_ENABLED
+
   test "new thread pending sends reach only the parent and preserve the title on replay":
     let events = createEventEmitter()
     let chats = chat_service.newService(events, nil, nil)
@@ -268,6 +340,25 @@ suite "thread navigation":
     check threadB.finished.len == 0
     check threadB.errors.len == 0
 
+  test "inline thread notifications reuse the existing subscription and disconnect":
+    let events = createEventEmitter()
+    let delegate = ThreadDetailsDelegate()
+    let reader = controller.newController(delegate, events, "section", "current", false,
+      nil, nil, nil, nil, nil, nil)
+    reader.init()
+    let loaded = ChatThreadsForChatsLoadedArgs(completedChatIds: @["other"], threads: @[
+      ThreadDto(chatId: "other", threadId: "one"),
+      ThreadDto(chatId: "other", threadId: "two")])
+    events.emit(SIGNAL_CHAT_THREADS_FOR_CHATS_LOADED, loaded)
+    require delegate.inlineChanges.len == 1
+    check delegate.inlineChanges[0]["chats"] == %*["other"]
+    events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: "other"))
+    check delegate.inlineChanges.len == 2
+    reader.delete()
+    events.emit(SIGNAL_CHAT_THREADS_FOR_CHATS_LOADED, loaded)
+    events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: "other"))
+    check delegate.inlineChanges.len == 2
+
   test "thread-only signals carry archive transitions without losing summaries":
     let events = createEventEmitter()
     let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
@@ -455,6 +546,27 @@ suite "thread navigation":
       check(not module.view.getMessageSearchOngoing())
       check(not module.view.isLoading())
 
+  # search, notification, Activity Center, pinned and deep-link jumps all go
+  # through scrollToMessage: a view built later still finds the jump
+  test "a jump to a loaded message is kept until a view takes it":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    let module = messages_module.newModule(MockDelegate(), events, "section-id", "chat-id",
+      true, contacts, communities, chats, service, nil, nil)
+    defer: module.delete()
+    module.newMessagesLoaded(@[MessageDto(id: "old-message", clock: 1)], @[])
+
+    module.controller.setSearchedMessageId("old-message")
+    module.view.setMessageSearchOngoing(true)
+    module.onGetMessageById(module.getMessageRequestId, "old-message",
+      MessageDto(id: "old-message", clock: 1), "")
+
+    check(module.view.readingPositions().takeJump() == "old-message")
+    check(module.view.readingPositions().takeJump() == "")
+
   test "thread reply visibility follows the feature flag for loaded and added messages":
     let events = createEventEmitter()
     let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
@@ -492,6 +604,102 @@ suite "thread navigation":
     let reply = module.view.model().findIndexForMessageId("reply")
     require reply >= 0
     check module.view.model().items[reply].responseToMessageWithId == "root"
+
+  test "an album image arriving during first-page loading is merged once":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, contacts, communities, chats, service, nil, nil, threadId = "root")
+    defer: module.delete()
+    service.chatThreadsByParentIdByChat["chat"] = {
+      "root": ThreadDto(chatId: "chat", threadId: "root", parentMessageId: "root")
+    }.toOrderedTable
+
+    let late = MessageDto(id: "late", albumId: "album", contentType: ContentType.Image, image: "late.png")
+    module.messagesAdded(@[late, late, MessageDto(id: "other", albumId: "other-album", image: "other.png")])
+    module.newMessagesLoaded(@[MessageDto(id: "root", threadId: "root", albumId: "album",
+      contentType: ContentType.Image, image: "root.png", albumImagesCount: 2, clock: 1)], @[])
+    module.messagesAdded(@[late])
+
+    let model = module.view.model()
+    let index = model.findIndexForMessageId("root")
+    require index >= 0
+    check model.items[index].albumMessageIds == @["root", "late"]
+    check model.items[index].albumMessageImages == @["root.png", "late.png"]
+    check model.findIndexForMessageId("other") == -1
+
+  test "sibling-first album histories use the canonical root metadata and reactions":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    for acrossPages in [false, true]:
+      let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+        true, contacts, communities, chats, service, nil, nil)
+      defer: module.delete()
+      let sibling = MessageDto(id: "sibling", albumId: "album", contentType: ContentType.Image,
+        image: "sibling.png", clock: 3, timestamp: 300, text: "Sibling caption")
+      let parent = MessageDto(id: "root", albumId: "album", contentType: ContentType.Image,
+        image: "root.png", startsThread: true, clock: 1, timestamp: 100, text: "Root caption")
+      let intervening = MessageDto(id: "intervening", clock: 2, timestamp: 200)
+      let siblingReaction = ReactionDto(id: "sibling-reaction", messageId: "sibling", emoji: "sibling")
+      let rootReaction = ReactionDto(id: "root-reaction", messageId: "root", emoji: "root")
+      if acrossPages:
+        module.newMessagesLoaded(@[sibling, intervening], @[siblingReaction])
+        module.newMessagesLoaded(@[parent], @[rootReaction])
+      else:
+        module.newMessagesLoaded(@[sibling, intervening, parent], @[siblingReaction, rootReaction])
+      let model = module.view.model()
+      let index = model.findIndexForMessageId("root")
+      require index >= 0
+      let item = model.items[index]
+      check item.id == "root"
+      check item.clock == 1
+      check item.timestamp == 100
+      check item.unparsedText == "Root caption"
+      check item.albumMessageImages == @["sibling.png", "root.png"]
+      check model.findIndexForMessageId("intervening") < index
+      check item.getReactionId("root", "") == "root-reaction"
+      check item.getReactionId("sibling", "") == ""
+      check model.findIndexForMessageId("sibling") == index
+
+  test "album root context renders the card on the first page and deduplicates the next page":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    let module = messages_module.newModule(MockDelegate(), events, "section", "chat",
+      true, contacts, communities, chats, service, nil, nil)
+    defer: module.delete()
+    let thread = ThreadDto(chatId: "chat", threadId: "root", parentMessageId: "root",
+      name: "Photos", messagesCount: 1)
+    service.chatThreadsByParentIdByChat["chat"] = {"root": thread}.toOrderedTable
+    let sibling = MessageDto(id: "sibling", albumId: "album", contentType: ContentType.Image,
+      image: "sibling.png", clock: 2)
+    let root = MessageDto(id: "root", albumId: "album", contentType: ContentType.Image,
+      image: "root.png", startsThread: true, clock: 1)
+    let reaction = ReactionDto(id: "root-reaction", messageId: "root", emoji: "root")
+
+    module.newMessagesLoaded(@[sibling, root], @[reaction])
+    let model = module.view.model()
+    let index = model.findIndexForMessageId("root")
+    require index >= 0
+    let item = model.items[index]
+    check item.id == "root"
+    check item.startsThread
+    check item.hasThread
+    check item.threadSummary.title == "Photos"
+    check item.getReactionId("root", "") == "root-reaction"
+
+    module.newMessagesLoaded(@[root], @[reaction])
+    check model.items.filterIt(it.albumId == "album").len == 1
+    check item.albumMessageIds == @["sibling", "root"]
+    check item.getReactionId("root", "") == "root-reaction"
 
   test "info thread snapshots settle empty lists and incremental updates preserve other rows":
     let events = createEventEmitter()
@@ -770,6 +978,9 @@ suite "thread navigation":
       service.asyncLoadChatThreadSummaries("chat-id")
       require(completed.len == 1)
       check(completed[0].name == "First")
+      completed = @[]
+      service.asyncLoadChatThreadSummaries("chat-id", notifyIfCached = false)
+      check(completed.len == 0)
       events.emit(chat_service.SIGNAL_CHAT_THREADS_UPDATED,
         chat_service.ChatThreadsUpdatedArgs(threads: @[
           ThreadDto(chatId: "chat-id", threadId: "thread-id", parentMessageId: "parent-id",
@@ -884,6 +1095,28 @@ suite "chat history before the messages module loads":
 
     check(service.msgCursor["chat-id"].isPending())
 
+  test "an invalidated chat reloads its model with restored messages":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let module = chatModule(events, service)
+    defer: module.delete()
+    module.controller.init()
+    service.msgCursor["chat-id"] = initMessageCursor("refresh", true, false)
+    module.view.model().insertItemBasedOnClock(
+      createMessageItemFromDtos(MessageDto(id: "old", clock: 1), "", ContactDetails(), false, ""))
+
+    events.emit(SIGNAL_MESSAGE_HISTORY_INVALIDATED, Args())
+    check module.view.model().findIndexForMessageId("old") == -1
+
+    service.onAsyncLoadMoreMessagesForChat($(%* {
+      "chatId": "chat-id",
+      "messages": [{"id": "old", "clock": 1}, {"id": "restored", "clock": 2}],
+      "messagesCursor": "next",
+      "reactions": []
+    }))
+    check module.view.model().findIndexForMessageId("old") >= 0
+    check module.view.model().findIndexForMessageId("restored") >= 0
+
 suite "threads and the chat history restart":
   proc contentModule(events: EventEmitter, service: message_service.Service,
       threadId: string): messages_module.Module =
@@ -939,3 +1172,98 @@ suite "threads and the chat history restart":
     }))
 
     check(thread.view.model().findIndexForMessageId("reply-1") >= 0)
+
+suite "inline metadata read bridge":
+  test "deleted thread links become unavailable without losing their cached tombstone":
+    singletonInstance.userProfile.setFixedData("", "", "me", false, false)
+    let events = createEventEmitter()
+    let chats = chat_service.Service()
+    chats.chats["chat"] = ChatDto(id: "chat", active: true,
+      chatType: ChatType.PrivateGroupChat, members: @[ChatMember(id: "me")])
+    let messages = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    messages.init()
+    let delegate = ThreadDetailsDelegate()
+    delegate.controller = controller.newController(delegate, events, "section", "current", false,
+      nil, nil, chats, messages, nil, nil)
+    delegate.controller.init()
+    defer: delegate.controller.delete()
+    for summariesLoaded in [false, true]:
+      messages.chatThreadSummariesLoadedChats.excl("chat")
+      messages.chatThreadSummariesLoadingChats.excl("chat")
+      if summariesLoaded: messages.chatThreadSummariesLoadedChats.incl("chat")
+      else: messages.chatThreadSummariesLoadingChats.incl("chat")
+      messages.chatThreadsByParentIdByChat["chat"] = {
+        "parent": ThreadDto(chatId: "chat", threadId: "thread", parentMessageId: "parent", name: "Plans")
+      }.toOrderedTable
+      check not delegate.controller.getInlineThreadDetails("chat", "thread", "")["contentUnavailable"].getBool
+      delegate.inlineChanges.setLen(0)
+      events.emit(chat_service.SIGNAL_CHAT_THREADS_UPDATED, chat_service.ChatThreadsUpdatedArgs(threads: @[
+        ThreadDto(chatId: "chat", threadId: "thread", parentMessageId: "parent", deleted: true)]))
+      require delegate.inlineChanges.len == 1
+      check delegate.inlineChanges[0]["chats"] == %*["chat"]
+      let data = delegate.controller.getInlineThreadDetails("chat", "thread", "")
+      check data["contentUnavailable"].getBool
+      check not data["noAccess"].getBool
+      check messages.getThreadById("chat", "thread").deleted
+
+  test "cached thread details respect group membership and channel visibility":
+    singletonInstance.userProfile.setFixedData("", "", "me", false, false)
+    let events = createEventEmitter()
+    let chats = chat_service.Service()
+    let communities = community_service.Service()
+    let messages = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    messages.chatThreadSummariesLoadedChats.incl("chat")
+    messages.chatThreadsByParentIdByChat["chat"] = {
+      "parent": ThreadDto(chatId: "chat", threadId: "thread", parentMessageId: "parent", name: "Plans")
+    }.toOrderedTable
+    let reader = controller.newController(ThreadDetailsDelegate(), events, "section", "current", false,
+      nil, communities, chats, messages, nil, nil)
+    defer: reader.delete()
+    for row in [
+      (chat: ChatDto(id: "chat", name: "Group", active: true, chatType: ChatType.PrivateGroupChat,
+        members: @[ChatMember(id: "me")]), readable: true),
+      (chat: ChatDto(id: "chat", name: "Group", active: true, chatType: ChatType.PrivateGroupChat,
+        members: @[ChatMember(id: "other")]), readable: false),
+      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "community", canView: true), readable: true),
+      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "community", canView: false), readable: false),
+      (chat: ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "missing-community", canView: true), readable: false)]:
+      chats.chats["chat"] = row.chat
+      if row.chat.communityId == "community":
+        communities.communities["community"] = CommunityDto(id: "community", isMember: true, chats: @[row.chat])
+      let data = reader.getInlineThreadDetails("chat", "thread", "")
+      check data["noAccess"].getBool == not row.readable
+      check data["threadName"].getStr == (if row.readable: "Plans" else: "")
+      check not data["contentUnavailable"].getBool
+      let missing = reader.getInlineThreadDetails("chat", "missing", "")
+      check missing["noAccess"].getBool == not row.readable
+      check missing["contentUnavailable"].getBool == row.readable
+
+  # A channel of a community the user isn't a member of is open to them, as to
+  # spectators, unless token permissions gate it or they are banned (#23379).
+  test "a community channel is open to a non-member unless token permissions gate it":
+    singletonInstance.userProfile.setFixedData("", "", "me", false, false)
+    let events = createEventEmitter()
+    let chats = chat_service.Service()
+    let communities = community_service.Service()
+    let messages = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let reader = controller.newController(ThreadDetailsDelegate(), events, "section", "current", false,
+      nil, communities, chats, messages, nil, nil)
+    defer: reader.delete()
+    for row in [
+      (community: CommunityDto(id: "community", isMember: false), tokenGated: false, noAccess: false),
+      (community: CommunityDto(id: "community", isMember: false), tokenGated: true, noAccess: true),
+      (community: CommunityDto(id: "community", isMember: false,
+        pendingAndBannedMembers: {"me": CommunityMemberPendingBanOrKick.Banned}.toTable),
+        tokenGated: false, noAccess: true),
+      # A member reads what canView allows.
+      (community: CommunityDto(id: "community", isMember: true), tokenGated: false, noAccess: true)]:
+      communities.communities["community"] = row.community
+      chats.chats["chat"] = ChatDto(id: "chat", name: "Channel", chatType: ChatType.CommunityChat,
+        communityId: "community", canView: false, tokenGated: row.tokenGated)
+      let data = reader.getInlineThreadDetails("chat", "", "message")
+      check data["noAccess"].getBool == row.noAccess
+      # A non-member doesn't have the channel's messages: nothing says the message is gone.
+      check not data["contentUnavailable"].getBool

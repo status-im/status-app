@@ -103,6 +103,7 @@ Item {
         }
 
         StatusSyncDeviceDelegate {
+            objectName: "activeSyncDevice"
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
             visible: !d.pairingFailed
@@ -139,6 +140,7 @@ Item {
 
         StatusListView {
             id: listView
+            objectName: "otherSyncDevices"
 
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
@@ -156,6 +158,16 @@ Item {
                         roleName: "installationId"
                         value: root.installationId
                         inverted: true
+                    },
+                    AnyOf {
+                        ValueFilter {
+                            roleName: "isCurrentDevice"
+                            value: true
+                        }
+                        ValueFilter {
+                            roleName: "enabled"
+                            value: true
+                        }
                     }
                 ]
             }

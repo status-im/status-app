@@ -1,6 +1,3 @@
-import random
-
-import allure
 import pytest
 from allure_commons._allure import step
 
@@ -16,8 +13,10 @@ def test_plus_button_manage_generated_account_custom_derivation_path(main_screen
         wallet_account = RandomWalletAccount()
         wallet = main_screen.left_panel.open_wallet()
         account_popup = wallet.left_panel.open_add_account_popup()
+        # Index 2 is on the first page. A higher index walks the page indicator,
+        # which only shows a few page numbers, and the address row does not appear.
         account_popup.set_name(wallet_account.name).set_derivation_path(
-            path_name, random.randrange(2, 100)).save_changes()
+            path_name, 2).save_changes()
 
         with step('Verify authentication popup does not appear when adding account'):
             assert_authenticate_popup_not_appears()

@@ -209,7 +209,6 @@ proc getChatDetails*(self: Controller, communityId, chatId: string): lent ChatDt
   return self.chatService.getChatById(fullId)
 
 proc searchMessages*(self: Controller, searchTerm: string) =
-  self.resultItems.clear
   self.searchTerm = searchTerm
   self.searchRequestId = $genUUID()
 
@@ -260,6 +259,16 @@ proc getContactNameAndImage*(self: Controller, contactId: string):
 proc addResultItemDetails*(self: Controller, itemId: string, sectionId = "", channelId = "", messageId = "", threadId = "") =
   self.resultItems[itemId] = ResultItemDetails(sectionId: sectionId, channelId: channelId, messageId: messageId, threadId: threadId)
 
+proc clearResultItemDetails*(self: Controller) =
+  self.resultItems.clear
+
+proc forgetChannelMessageResults*(self: Controller, chatId: string): seq[string] =
+  for id, details in self.resultItems:
+    if details.channelId == chatId and details.messageId.len > 0:
+      result.add(id)
+  for id in result:
+    self.resultItems.del(id)
+
 proc forgetThreadResults*(self: Controller, chatId, threadId: string): seq[string] =
   for id, details in self.resultItems:
     if details.channelId == chatId and details.threadId == threadId:
@@ -277,7 +286,8 @@ proc resultItemClicked*(self: Controller, itemId: string) =
   let data = ActiveSectionChatArgs(sectionId: itemDetails.sectionId,
     chatId: itemDetails.channelId,
     messageId: itemDetails.messageId,
-    threadId: itemDetails.threadId)
+    threadId: itemDetails.threadId,
+    preferOpenThreadPanel: true)
   self.events.emit(SIGNAL_MAKE_SECTION_CHAT_ACTIVE, data)
 
 proc getColorId*(self: Controller, pubkey: string): int =

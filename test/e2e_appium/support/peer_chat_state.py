@@ -33,6 +33,8 @@ def open_peer_chat_by_deeplink(device: DeviceContext, peer, attempts: int = DEEP
             raise
         except Exception as exc:
             logger.warning("deepLink attempt %d failed: %s", attempt, exc)
+        # A new profile is asked about notifications when its first chat opens.
+        chat_page.dismiss_push_notification_prompt(timeout=4)
         chat_page.dismiss_backup_prompt(timeout=4)
         if chat_page.wait_for_message_input(timeout=10):
             return True

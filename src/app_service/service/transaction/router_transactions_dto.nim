@@ -15,16 +15,22 @@ type
     code*: string
 
 const
+  ## Keep in sync with Constants.routerErrorCodes.errInternal.
+  InternalErrorCode* = -1
   ## status-go transfer.ErrRouteGasEstimateExpired
   ErrCodeRouteGasEstimateExpired* = "WT-005"
   ## status-go transfer.ErrGasBelowEstimate
   ErrCodeGasBelowEstimate* = "WT-006"
+  ## status-go transfer.ErrNonceTaken
+  ErrCodeNonceTaken* = "WT-007"
   ## View marker: nothing was sent, the route must be reviewed again.
   ## Keep in sync with Constants.walletSection.routeNeedsReview.
   RouteNeedsReviewError* = "routeNeedsReview"
+  ## Only for toasts. Keep in sync with Constants.walletSection.nonceTaken.
+  NonceTakenError* = "nonceTaken"
 
 proc routeNeedsReview*(self: ErrorResponse): bool =
-  not self.isNil and self.code in [ErrCodeRouteGasEstimateExpired, ErrCodeGasBelowEstimate]
+  not self.isNil and self.code in [ErrCodeRouteGasEstimateExpired, ErrCodeGasBelowEstimate, ErrCodeNonceTaken]
 
 ## RouteNeedsReviewError for a route to review again, otherwise the error details.
 proc errorForView*(self: ErrorResponse): string =
@@ -33,6 +39,11 @@ proc errorForView*(self: ErrorResponse): string =
   if self.routeNeedsReview():
     return RouteNeedsReviewError
   return self.details
+
+proc errorForToast*(self: ErrorResponse): string =
+  if not self.isNil and self.code == ErrCodeNonceTaken:
+    return NonceTakenError
+  return self.errorForView()
 
 type
   TansferDetails* = ref object

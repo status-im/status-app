@@ -1,3 +1,4 @@
+import std/options
 import uuids, chronicles
 import io_interface
 
@@ -45,7 +46,8 @@ proc delete*(self: Controller) =
 proc init*(self: Controller) =
   self.events.on(SIGNAL_ENS_USERNAME_AVAILABILITY_CHECKED) do(e:Args):
     let args = EnsUsernameAvailabilityArgs(e)
-    self.delegate.ensUsernameAvailabilityChecked(args.availabilityStatus, args.ownerAddress)
+    self.delegate.ensUsernameAvailabilityChecked(args.ensUsername, args.normalizedName, args.availabilityStatus,
+      args.ownerAddress, args.minLength)
 
   self.events.on(SIGNAL_ENS_USERNAME_DETAILS_FETCHED) do(e:Args):
     let args = EnsUsernameDetailsArgs(e)
@@ -57,11 +59,20 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_ENS_TRANSACTION_CONFIRMED) do(e:Args):
     let args = EnsTransactionArgs(e)
-    self.delegate.ensTransactionConfirmed(args.transactionType, args.ensUsername, args.txHash)
+    self.delegate.ensTransactionConfirmed(args.chainId, args.transactionType, args.ensUsername, args.txHash,
+      args.stillPending)
 
   self.events.on(SIGNAL_ENS_TRANSACTION_REVERTED) do(e:Args):
     let args = EnsTransactionArgs(e)
-    self.delegate.ensTransactionReverted(args.transactionType, args.ensUsername, args.txHash)
+    self.delegate.ensTransactionReverted(args.chainId, args.transactionType, args.ensUsername, args.txHash,
+      args.stillPending)
+
+  self.events.on(SIGNAL_ENS_SAVED_NAMES_RETRY) do(e:Args):
+    self.delegate.savedNamesRetryDue()
+
+  self.events.on(SIGNAL_ENS_USERNAMES_CONNECTION_CHECKED) do(e:Args):
+    let args = EnsUsernamesConnectionArgs(e)
+    self.delegate.ensUsernamesConnectionChecked(args.chainId, args.generation, args.checked)
 
   self.events.on(SIGNAL_ENS_REGISTERED_ADDRESS_FETCHED) do(e:Args):
     let args = EnsRegisteredAddressArgs(e)
@@ -76,6 +87,15 @@ proc checkEnsUsernameAvailability*(self: Controller, desiredEnsUsername: string,
 proc getMyPendingEnsUsernames*(self: Controller): seq[EnsUsernameDto] =
   return self.ensService.getMyPendingEnsUsernames()
 
+proc lookupMyEnsUsernames*(self: Controller): Option[seq[EnsUsernameDto]] =
+  return self.ensService.lookupMyEnsUsernames()
+
+proc isPendingEnsUsername*(self: Controller, chainId: int, ensUsername: string): bool =
+  return self.ensService.isPendingEnsUsername(chainId, ensUsername)
+
+proc scheduleSavedNamesRetry*(self: Controller) =
+  self.ensService.scheduleSavedNamesRetry()
+
 proc getAllMyEnsUsernames*(self: Controller, includePendingEnsUsernames: bool): seq[EnsUsernameDto] =
   return self.ensService.getAllMyEnsUsernames(includePendingEnsUsernames)
 
@@ -88,6 +108,9 @@ proc addEnsUsername*(self: Controller, chainId: int, ensUsername: string): bool 
 proc removeEnsUsername*(self: Controller, chainId: int, ensUsername: string): bool =
   return self.ensService.remove(chainId, ensUsername)
 
+proc checkEnsUsernamesConnection*(self: Controller, chainId: int, ensUsernames: seq[string], generation: int) =
+  self.ensService.checkEnsUsernamesConnection(chainId, ensUsernames, generation)
+
 proc getPreferredEnsUsername*(self: Controller): string =
   return self.settingsService.getPreferredName()
 
@@ -97,18 +120,22 @@ proc setPreferredName*(self: Controller, preferredName: string) =
   else:
     info "an error occurred saving prefered ens username", methodName="setPreferredName"
 
-proc fixPreferredName*(self: Controller, ignoreCurrentValue: bool = false) =
+proc fixPreferredName*(self: Controller, ignoreCurrentValue: bool = false, removedEnsUsername: string = "") =
   # TODO: Remove this workaround and make proper prefferedName-chainId database storage
-  if (not ignoreCurrentValue and singletonInstance.userProfile.getPreferredName().len > 0):
+  let currentPreferredName = singletonInstance.userProfile.getPreferredName()
+  if (not ignoreCurrentValue and currentPreferredName.len > 0):
     return
-  let ensUsernames = self.getAllMyEnsUsernames(false)
+  let saved = self.lookupMyEnsUsernames()
+  if saved.isNone:
+    return
   let currentChainId = self.getAppNetwork().chainId
   var firstEnsName = ""
-  for ensUsername in ensUsernames:
-    if ensUsername.chainId == currentChainId:
+  for ensUsername in saved.get:
+    if ensUsername.chainId == currentChainId and ensUsername.username != removedEnsUsername:
       firstEnsName = ensUsername.username
       break
-  self.setPreferredName(firstEnsName)
+  if firstEnsName != currentPreferredName:
+    self.setPreferredName(firstEnsName)
 
 proc getWalletDefaultAddress*(self: Controller): string =
   return self.walletAccountService.getWalletAccount(0).address

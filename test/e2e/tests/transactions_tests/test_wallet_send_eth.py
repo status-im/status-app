@@ -3,10 +3,10 @@ import time
 import pytest
 from allure_commons._allure import step
 
+from constants.networks import WalletNetworkNaming
 from constants.wallet import (
     WalletAddress,
     WalletHistoryTitles,
-    WalletNetworkNaming,
     WalletNetworkSettings,
 )
 from gui.components.wallet.send_popup import SendPopup

@@ -160,9 +160,33 @@ class WalletConnectDapp:
             command,
             cwd=str(_DAPP_DIR),
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
         )
         return self
+
+    def _log_dapp_diagnostics(self) -> None:
+        LOG.error('WalletConnect dApp status: %s', self._read_status())
+        process = self._process
+        if process is None or process.stderr is None:
+            return
+        # read() waits for EOF. On a phase timeout the dApp is still running,
+        # so stop it first or this blocks the test before the assertion.
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    return
+        try:
+            stderr = process.stderr.read().decode('utf-8', errors='replace').strip()
+        except OSError:
+            return
+        if stderr:
+            LOG.error('WalletConnect dApp stderr:\n%s', stderr)
 
     def _read_status(self) -> dict:
         if self._status_file is None or not self._status_file.exists():
@@ -198,7 +222,10 @@ class WalletConnectDapp:
 
         reached = driver.wait_until(_phase_reached, timeout_msec)
         if process_error:
+            self._log_dapp_diagnostics()
             raise AssertionError(process_error)
+        if not reached:
+            self._log_dapp_diagnostics()
         assert reached, (
             f'WalletConnect dApp did not reach phase {phase!r}, got {self._read_status()}'
         )

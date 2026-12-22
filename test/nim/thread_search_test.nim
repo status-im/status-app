@@ -8,12 +8,18 @@ import app/modules/main/app_search/controller as search_controller
 import app/modules/main/app_search/module as search_module
 import app/modules/main/app_search/view
 import app/modules/main/app_search/models/[chat_search_model, location_menu_sub_model]
+import app/modules/main/app_search/models/result_model
+import app/modules/main/app_search/models/result_item
 import app/modules/main/app_search/models/[location_menu_model, location_menu_item, location_menu_sub_item]
 import app_service/common/activity_center
+import app_service/common/types
 import app_service/service/message/service as message_service
 import app_service/service/message/dto/[message, thread]
 import app_service/service/chat/service as chat_service
 import app_service/service/chat/dto/chat
+import app_service/service/community/service as community_service
+import app_service/service/community/dto/community
+import app_service/service/contacts/service as contact_service
 
 import app/global/feature_flags
 import app/global/global_singleton
@@ -32,8 +38,10 @@ import app/modules/main/chat_section/chat_content/messages/io_interface as messa
 privateAccess(search_controller.Controller)
 privateAccess(search_module.Module)
 privateAccess(view.View)
+privateAccess(result_model.Model)
 privateAccess(message_service.Service)
 privateAccess(chat_service.Service)
+privateAccess(community_service.Service)
 privateAccess(LocalAccountSettings)
 
 type SearchDelegate = ref object of search_interface.AccessInterface
@@ -102,6 +110,88 @@ suite "thread switcher":
       search.setSwitcherOpen(false)
 
 suite "thread content search":
+  test "channel previews follow effective read access":
+    let events = createEventEmitter()
+    let chats = chat_service.newService(events, nil, nil)
+    let communities = community_service.newService(events, nil, chats, nil, nil)
+    let search = search_module.newModule(SwitcherDelegate(), events, nil, chats, communities, nil)
+    defer: search.delete()
+    const chatId = "channel"
+    const communityId = "community"
+    let cached = MessageDto(id: "cached", text: "cached preview", contentType: ContentType.Message)
+    var channel = ChatDto(id: chatId, communityId: communityId, name: "Channel",
+      chatType: ChatType.CommunityChat, active: true)
+    chats.chats[chatId] = channel
+    chats.chats[chatId].lastMessage = cached
+    communities.communities[communityId] = CommunityDto(id: communityId, isMember: true, chats: @[channel])
+    search.buildChatSearchModel()
+    let model = search.view.chatSearchModel()
+    require model.rowCount() == 1
+    var roles: Table[string, int]
+    for role, name in model.roleNames():
+      roles[name] = role
+    let index = model.createIndex(0, 0, nil)
+    defer: index.delete()
+    template preview(): string = model.data(index, roles["lastMessageUnparsedText"]).stringVal
+    check preview() == ""
+
+    channel.canView = true
+    communities.communities[communityId].chats[0] = channel
+    chats.updateOrAddChat(channel, preserveLastMessage = true)
+    search.updateChatItems(@[channel])
+    check preview() == "cached preview"
+
+    search.controller.addResultItemDetails("cached", communityId, chatId, "cached", "")
+    search.searchMessages("")
+    var navigated = false
+    events.on(SIGNAL_MAKE_SECTION_CHAT_ACTIVE) do(e: Args):
+      navigated = true
+    channel.canView = false
+    communities.communities[communityId].chats[0] = channel
+    search.updateChatItems(@[channel])
+    check preview() == ""
+    search.resultItemClicked("cached")
+    check not navigated
+
+    let arriving = MessageDto(id: "arriving", text: "new preview", contentType: ContentType.Message)
+    chats.chats[chatId].lastMessage = arriving
+    search.updateLastMessage(chatId, arriving, 1)
+    check preview() == ""
+
+    channel.canView = true
+    communities.communities[communityId].chats[0] = channel
+    search.updateChatItems(@[channel])
+    check preview() == "new preview"
+
+  test "search keeps contact requests, discord, bridge and image messages":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let contacts = contact_service.newService(events, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, contacts)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    const senderKey = "0x0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"
+    const chatId = "search-message-types"
+    chats.chats[chatId] = ChatDto(id: chatId, name: "Alice", active: true, chatType: ChatType.PrivateGroupChat)
+    let module = search_module.newModule(nil, events, contacts, chats, communities, service)
+    defer: module.delete()
+    module.controller.searchTerm = "hello"
+
+    module.onSearchMessagesDone(@[
+      MessageDto(id: "plain", chatId: chatId, `from`: senderKey, contentType: ContentType.Message, text: "plain hello"),
+      MessageDto(id: "request", chatId: chatId, `from`: senderKey, contentType: ContentType.ContactRequest, text: "please add me"),
+      MessageDto(id: "discord", chatId: chatId, `from`: senderKey, contentType: ContentType.DiscordMessage,
+        discordMessage: DiscordMessage(content: "from discord")),
+      MessageDto(id: "bridge", chatId: chatId, `from`: senderKey, contentType: ContentType.BridgeMessage,
+        bridgeMessage: BridgeMessage(content: "from the bridge")),
+      MessageDto(id: "image", chatId: chatId, `from`: senderKey, contentType: ContentType.Image, text: "photo caption"),
+      MessageDto(id: "sticker", chatId: chatId, `from`: senderKey, contentType: ContentType.Sticker, text: "sticker should stay hidden"),
+    ])
+
+    var texts = initHashSet[string]()
+    for item in module.view.searchResultModel().resultList:
+      texts.incl(result_item.content(item))
+    check texts == ["plain hello", "please add me", "from discord", "from the bridge", "photo caption"].toHashSet
+
   test "global search keeps the active parent and thread without scanning other chats":
     if THREADS_ENABLED:
       let events = createEventEmitter()
@@ -191,6 +281,7 @@ suite "thread content search":
     check destination.chatId == "parent"
     check destination.threadId == "thread"
     check destination.messageId == "message"
+    check destination.preferOpenThreadPanel
 
   test "thread menu ignores other chats and late completions":
     let module = search_module.newModule(nil, nil, nil, nil, nil, nil)
@@ -306,8 +397,10 @@ method onNotificationsUpdated(self: SectionDelegate, sectionId: string,
     sectionHasUnreadMessages: bool, sectionNotificationCount: int) =
   self.notifications.add((sectionId, sectionHasUnreadMessages, sectionNotificationCount))
 
-method scrollToMessage(self: ContentStub, messageId: string) =
+method scrollToMessage(self: ContentStub, messageId: string, fromMessageLink = false) =
   self.scrolledTo.add(messageId)
+
+method isLoaded(self: ContentStub): bool = true
 
 method onThreadRenamed(self: ContentStub, newName: string) =
   self.renamedTo.add(newName)
@@ -317,6 +410,7 @@ method onNotificationsUpdated(self: ContentStub, hasUnreadMessages: bool, notifi
 
 method updateThreadDetails(self: MessageUnreadStub) = discard
 method onChatThreadsLoaded(self: MessageUnreadStub, threads: seq[ThreadDto], listLoaded: bool) = discard
+method inlineLinkDataChanged(self: MessageUnreadStub, changes: string) = discard
 
 method onMarkMessageAsUnread(self: MessageUnreadStub, messageId: string) =
   self.marked.add(messageId)
@@ -347,6 +441,34 @@ proc newSectionHarness(service: message_service.Service, events: EventEmitter): 
     categoryOpened: true)])
 
 suite "thread search result navigation":
+  test "a matching open thread panel receives the result without changing the active chat":
+    if THREADS_ENABLED:
+      let events = createEventEmitter()
+      let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+      let section = newSectionHarness(service, events)
+      defer: section.delete()
+      section.chatsLoaded = true
+      section.controller.setActiveItem("parent")
+      let content = ContentStub()
+      section.chatContentModules["thread"] = content
+      section.onChatThreadsForChatsLoaded(@[
+        ThreadDto(chatId: "parent", threadId: "thread", parentMessageId: "root", name: "Thread")
+      ], @["parent"])
+
+      check not section.scrollToMessageInOpenThreadPanel("parent", "thread", "target")
+      section.view.setOpenThread("thread", "Thread", "parent")
+      check not section.scrollToMessageInOpenThreadPanel("parent", "other-thread", "target")
+      check not section.scrollToMessageInOpenThreadPanel("other-parent", "thread", "target")
+      check content.scrolledTo.len == 0
+      check section.scrollToMessageInOpenThreadPanel("parent", "thread", "target")
+      check content.scrolledTo == @["target"]
+      check section.controller.getActiveChatId() == "parent"
+      check section.activated.len == 0
+      check not section.panelClosed
+      check section.view.getOpenThreadId() == "thread"
+    else:
+      skip()
+
   test "unbuilt sections queue the latest complete navigation and cancel it on leaving":
     let events = createEventEmitter()
     let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)

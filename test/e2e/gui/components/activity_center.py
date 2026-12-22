@@ -1,16 +1,16 @@
 import logging
 import time
-import typing
 
 import allure
 
 import configs.timeouts
 import driver
-from helpers.chat_helper import skip_message_backup_popup_if_visible
+from constants.syncing import INSTALLATION_ID_RE, PairingActivityCenter
+from gui.components.pair_and_sync_dialog import PairAndSyncDialog
 from gui.elements.button import Button
 from gui.elements.object import QObject
-from gui.elements.scroll import Scroll
-from gui.objects_map import names, activity_center_names
+from gui.objects_map import activity_center_names
+from helpers.chat_helper import skip_message_backup_popup_if_visible
 
 LOG = logging.getLogger(__name__)
 
@@ -46,51 +46,67 @@ class ActivityCenter(QObject):
 
     def __init__(self):
         super().__init__(activity_center_names.activityCenterPanel)
-        self.activity_center_button = Scroll(names.activityCenterStatusFlatButton)
         self.activity_center_notification_card = QObject(activity_center_names.activityCenterNotificationCard)
-        self.scroll = Scroll(activity_center_names.activityCenterScrollView)
+        self._group_tab = Button(activity_center_names.activityCenterGroupButton)
         self.navigation_button = Button(activity_center_names.activityCenterNavigationButton)
         self._close_button = Button(activity_center_names.activityCenterCloseButton)
 
-    @property
-    @allure.step('Get contact items')
-    def contact_items(self) -> typing.List[ContactRequest]:
-        return [ContactRequest(item) for item in driver.find_all(self.activity_center_notification_card.real_name)]
-
-    @allure.step('Click activity center button')
+    @allure.step('Click activity center tab {text}')
     def click_activity_center_button(self, text: str):
-        started_at = time.monotonic()
-        self.activity_center_button.real_name['text'] = text
+        self._group_tab.real_name['text'] = text
 
-        while not self.activity_center_button.is_visible:
-            if time.monotonic() - started_at > 5:
-                raise TimeoutError(f'Activity center button with text "{text}" not found after {5} seconds')
-            self.navigation_button.click()
-        self.activity_center_button.click()
+        def tab_ready() -> bool:
+            if self._group_tab.is_visible and self._group_tab.is_enabled:
+                return True
+            if not self._group_tab.is_visible:
+                self.navigation_button.click()
+            return False
+
+        assert driver.wait_until(tab_ready, configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000), (
+            f'Activity center tab {text!r} did not become enabled'
+        )
+        self._group_tab.click()
         return self
+
+    @staticmethod
+    def _card_text(card, attr: str) -> str:
+        try:
+            value = getattr(card, attr, None)
+            return str(value).strip() if value not in (None, '') else ''
+        except Exception:
+            return ''
+
+    @staticmethod
+    def _label_matches(actual: str, expected: str) -> bool:
+        if not actual:
+            return False
+        if actual == expected or expected in actual:
+            return True
+        visible = actual.replace('…', '').replace('...', '').strip()
+        return len(visible) >= 4 and (expected.startswith(visible) or visible.startswith(expected))
+
+    @allure.step('Find notification with {attr} {text}')
+    def find_notification(
+            self, text: str, attr: str = 'title',
+            timeout_sec: int = configs.timeouts.MESSAGING_TIMEOUT_SEC):
+        deadline = time.monotonic() + timeout_sec
+        while time.monotonic() < deadline:
+            for card in driver.find_all(self.activity_center_notification_card.real_name):
+                if self._label_matches(self._card_text(card, attr), text):
+                    return card
+            time.sleep(0.25)
+        raise TimeoutError(f'Notification with {attr} {text!r} not found')
 
     @allure.step('Find contact request')
     def find_contact_request_in_list(
             self, contact: str, timeout_sec: int = configs.timeouts.MESSAGING_TIMEOUT_SEC):
-        started_at = time.monotonic()
-        last_log_at = started_at
-        while time.monotonic() - started_at < timeout_sec:
-            requests = self.contact_items
-            for _request in requests:
-                if _request.contact_request == contact:
-                    LOG.info('find_contact_request_in_list: matched %r', contact)
-                    return _request
-            now = time.monotonic()
-            if now - last_log_at >= 5.0:
-                last_log_at = now
-                titles = [r.contact_request for r in requests]
-                LOG.info(
-                    'find_contact_request_in_list: still waiting for %r (%d cards: %s)',
-                    contact,
-                    len(requests),
-                    titles,
-                )
-        raise TimeoutError(f'Timed out after {timeout_sec} seconds: Contact request "{contact}" not found.')
+        return ContactRequest(self.find_notification(contact, 'title', timeout_sec))
+
+    @allure.step('Open notification card from activity center')
+    def open_notification_card(self, card):
+        self._scroll_notification_into_view(card)
+        driver.click(card)
+        return self
 
     @allure.step('Close activity center')
     def close(self):
@@ -143,3 +159,48 @@ class ActivityCenter(QObject):
         self.close()
         LOG.info('ActivityCenter: accept_contact_request finished')
         return self
+
+    def _card_plain_text(self, card) -> str:
+        parts = [
+            self._card_text(card, 'title'),
+            self._card_text(card, 'actionText'),
+            self._card_text(card, 'content'),
+            self._card_text(card, 'singleActionText'),
+        ]
+        return ' '.join(part for part in parts if part)
+
+    @allure.step('Check whether a pairing request is visible')
+    def pairing_request_visible(self, timeout_sec: int = 0) -> bool:
+        deadline = time.monotonic() + timeout_sec
+        while True:
+            for card in driver.find_all(self.activity_center_notification_card.real_name):
+                if self._label_matches(
+                        self._card_text(card, 'actionText'),
+                        PairingActivityCenter.NEW_DEVICE_DETECTED.value):
+                    return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.25)
+
+    @allure.step('Read this device installation ID from Activity Center')
+    def installation_id_from_sync_notification(
+            self, timeout_sec: int = configs.timeouts.MESSAGING_TIMEOUT_SEC) -> str:
+        card = self.find_notification(
+            PairingActivityCenter.SYNC_YOUR_PROFILE.value, 'actionText', timeout_sec)
+        match = INSTALLATION_ID_RE.search(self._card_plain_text(card))
+        assert match, f'Installation ID not found in {self._card_plain_text(card)!r}'
+        return match.group(0)
+
+    @allure.step('Open Pair and Sync for the incoming pairing request')
+    def open_pair_and_sync(self, timeout_sec: int = 120) -> PairAndSyncDialog:
+        pair_and_sync = PairingActivityCenter.PAIR_AND_SYNC.value
+        card = self.find_notification(
+            PairingActivityCenter.NEW_DEVICE_DETECTED.value, 'actionText', timeout_sec)
+        self._scroll_notification_into_view(card)
+        accept_button = Button(activity_center_names.notificationCardAcceptButton)
+        accept_button.wait_until_appears()
+        assert pair_and_sync in accept_button.text, (
+            f'Expected {pair_and_sync!r} action, got {accept_button.text!r}'
+        )
+        accept_button.click()
+        return PairAndSyncDialog().wait_until_appears()

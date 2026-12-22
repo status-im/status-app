@@ -2,7 +2,6 @@ import random
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 
-from constants.networks import WalletNetworkNaming
 from scripts.utils.generators import (
     random_picker_emojis,
     random_wallet_acc_keypair_name,
@@ -127,6 +126,7 @@ ASSET_DETAILS_INVALID_VALUES = frozenset({'', 'Dummy', 'N/A'})
 class DerivationPathValue(Enum):
     STATUS_ACCOUNT_DERIVATION_PATH = "m / 44' / 60' / 0' / 0 / 0"
     GENERATED_ACCOUNT_DERIVATION_PATH_1 = "m / 44' / 60' / 0' / 0 / 1"
+    ETHEREUM_DEFAULT_ACCOUNT = "m/44'/60'/0'/0/0"
 
 
 class WalletNetworkSettings(Enum):

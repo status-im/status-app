@@ -6,10 +6,10 @@ from allure_commons._allure import step
 
 import configs
 from constants import DEFAULT_PIN, KEYCARD_APPLET_VERSIONS
+from constants.networks import WalletNetworkNaming
 from constants.wallet import (
     WalletAddress,
     WalletHistoryTitles,
-    WalletNetworkNaming,
     WalletNetworkSettings,
 )
 from gui.components.wallet.send_popup import SendPopup
@@ -78,7 +78,10 @@ def test_wallet_send_0_eth_from_keycard(
     skip_post_login_popups_if_visible()
 
     wallet_account = open_wallet_account(main_window)
-    wait_for_account_assets_loaded(wallet_account)
+    wait_for_account_assets_loaded(
+        wallet_account,
+        timeout_msec=configs.timeouts.WALLET_TRANSACTION_SYNC_TIMEOUT_MSEC,
+    )
     send_popup = wallet_account.open_send_popup()
 
     with step('Select network'):

@@ -48,7 +48,6 @@ CalloutCard {
             else
                 root.clicked(mouse)
         }
-        cacheImage: localAnimationEnabled // GIFs can only loop/play properly with cache enabled
         Loader {
             width: 45
             height: 38

@@ -2,12 +2,15 @@ import logging
 
 import allure
 
+import driver
 from gui.components.authenticate_popup import AuthenticatePopup
+from gui.components.settings.resync_from_device_popup import ResyncFromDevicePopup
 from gui.components.settings.sync_new_device_popup import SyncNewDevicePopup
 from gui.components.settings.unpair_confirmation_popup import UnpairDeviceConfirmationPopup
 from gui.elements.button import Button
 from gui.elements.check_box import CheckBox
 from gui.elements.object import QObject
+from gui.elements.scroll import Scroll
 from gui.elements.text_label import TextLabel
 from gui.objects_map import settings_names
 
@@ -23,6 +26,7 @@ class SyncingSettingsView(QObject):
         self.sync_new_device_instructions_subtitle = TextLabel(settings_names.settings_Sync_New_Device_SubTitle)
         self.unpair_button = Button(settings_names.unpairButton)
         self.enable_message_syncing_checkbox = CheckBox(settings_names.enableMessageSyncingCheckBox)
+        self.resync_from_device_button = Button(settings_names.resyncFromDeviceButton)
 
     @allure.step('Click Unpair button')
     def open_unpair_confirmation(self):
@@ -50,3 +54,17 @@ class SyncingSettingsView(QObject):
                 last_exception = e
                 LOG.info(f'Attempt # {i} to open Authentication popup failed with {e}')
         raise LookupError(f'Could not open auth popup with {last_exception}')
+
+    @allure.step('Scan or enter a sync code for this profile')
+    def open_resync_from_device_popup(self):
+        scroll = Scroll(settings_names.settingsContentBase_ScrollView)
+        scroll.vertical_scroll_down(self.resync_from_device_button)
+        self.resync_from_device_button.click()
+        return ResyncFromDevicePopup().wait_until_appears()
+
+    @allure.step('Wait until another paired device is listed')
+    def wait_until_paired_device_listed(self, timeout_msec: int = 30000):
+        assert driver.wait_until(lambda: self.unpair_button.is_visible, timeout_msec), (
+            'Paired device with Unpair action did not appear in Syncing settings'
+        )
+        return self

@@ -27,12 +27,12 @@ Item {
         walletsBaseModel: WalletAccountsModel {}
         dappsBaseModel: DappsModel {}
 
-        syncingBadgeCount: 2
         messagingBadgeCount: 4
         showBackUpSeed: true
         backUpSeedBadgeCount: 1
         keycardEnabled: true
         showPassword: true
+        showSignOut: true
 
         searchPhrase: controlUnderTest ? controlUnderTest.searchPhrase : ""
 

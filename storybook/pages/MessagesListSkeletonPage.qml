@@ -33,8 +33,9 @@ SplitView {
 
                     createChatOpened: createChatSwitch.checked
 
-                    onShareOwnProfileRequested: logs.logEvent("MessagesListSkeleton::shareOwnProfileRequested")
                     onStartChatClicked: logs.logEvent("MessagesListSkeleton::startChatClicked")
+                    onInviteToStatusRequested: logs.logEvent("MessagesListSkeleton::inviteToStatusRequested")
+                    onChatToBotRequested: logs.logEvent("MessagesListSkeleton::chatToBotRequested")
                 }
             }
         }

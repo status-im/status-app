@@ -203,7 +203,6 @@ ColumnLayout {
             }
 
             StatusButton {
-
                 objectName: "syncCodeCopyButton"
 
                 anchors.verticalCenter: parent.verticalCenter
@@ -226,19 +225,9 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         horizontalAlignment: Text.AlignHCenter
-        visible: !d.codeExpired
         font.pixelSize: Theme.primaryTextFontSize
         color: Theme.palette.baseColor1
-        text: root.importCodeInstructions
-    }
-
-    StatusBaseText {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        horizontalAlignment: Text.AlignHCenter
-        visible: d.codeExpired
-        font.pixelSize: Theme.primaryTextFontSize
-        color: Theme.palette.baseColor1
-        text: root.codeExpiredMessage
+        wrapMode: Text.Wrap
+        text: d.codeExpired ? root.codeExpiredMessage : root.importCodeInstructions
     }
 }

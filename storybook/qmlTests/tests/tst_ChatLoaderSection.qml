@@ -4,6 +4,7 @@ import QtTest
 import StatusQ
 import StatusQ.Components
 import StatusQ.Core.Theme
+import StatusQ.Layout
 
 import utils
 
@@ -31,8 +32,17 @@ Item {
     width: 1000
     height: 700
 
+    property bool sectionActive: true
+    property bool portraitMode: false
+    property bool chromeSized: true
+    property bool sessionStores: true
+
+    SignalSpy { id: shareOwnProfileSpy; signalName: "shareOwnProfileRequested" }
+    SignalSpy { id: supportBotChatSpy; signalName: "supportBotChatRequested" }
+
     ListModel { id: chatsModel }
     ListModel { id: messagesModel }
+    ListModel { id: secondChatMessages }
 
     QtObject {
         id: d
@@ -51,7 +61,6 @@ Item {
                     type: Constants.chatType.oneToOne,
                     muted: false,
                     active: false,
-                    loaderActive: false,
                     blocked: false,
                     hasUnreadMessages: false,
                     notificationsCount: 0,
@@ -63,6 +72,7 @@ Item {
                     sortTimestamp: 0,
                     categoryOpened: true,
                     hidden: false,
+                    hiddenByCollapsedThreads: false,
                     usesDefaultName: false,
                     onlineStatus: 1,
                     requiresPermissions: false,
@@ -78,14 +88,14 @@ Item {
             }
         }
 
-        function buildMessages(count) {
-            messagesModel.clear()
+        function buildMessages(count, model = messagesModel, prefix = "msg-") {
+            model.clear()
             const now = Date.now()
             for (let i = 0; i < count; ++i) {
                 const own = i % 3 === 1
                 const ts = now - (count - i) * 60000
-                messagesModel.append({
-                    id: "msg-" + i,
+                model.append({
+                    id: prefix + i,
                     prevMsgIndex: i - 1,
                     nextMsgIndex: i + 1,
                     prevMsgTimestamp: ts - 60000,
@@ -164,8 +174,6 @@ Item {
             for (let i = 0; i < chatsModel.count; ++i) {
                 const isActive = chatsModel.get(i).itemId === id
                 chatsModel.setProperty(i, "active", isActive)
-                if (isActive)
-                    chatsModel.setProperty(i, "loaderActive", true)
             }
             d.activeChatId = id
             sectionModuleMock.activeItem = ({ id: id })
@@ -178,6 +186,7 @@ Item {
 
         property var model: chatsModel
         property var activeItem: ({ id: "" })
+        property bool chatsLoaded: false
         property bool amIMember: true
         property bool requiresTokenPermissionToJoin: false
         property bool isWaitingOnNewCommunityOwnerToConfirmRequestToRejoin: false
@@ -208,11 +217,12 @@ Item {
             property string chatName
             property string parentChatId: chatId
             property bool getChatIdMisreportsParent: false
+            property int chatType: Constants.chatType.oneToOne
 
             readonly property var chatDetails: QtObject {
                 readonly property string id: contentModule.chatId
                 readonly property string name: contentModule.chatName
-                readonly property int type: Constants.chatType.oneToOne
+                readonly property int type: contentModule.chatType
                 readonly property bool active: contentModule.chatId === d.activeChatId
                 readonly property bool muted: false
                 readonly property bool hasUnreadMessages: false
@@ -228,11 +238,12 @@ Item {
             }
 
             readonly property var messagesModule: QtObject {
-                readonly property var model: messagesModel
+                property var model: messagesModel
                 readonly property bool loading: false
                 readonly property string threadId: contentModule.parentChatId !== contentModule.chatId ? contentModule.chatId : ""
                 readonly property string threadName: contentModule.chatName
                 readonly property string threadParentChatName: "Contact 0"
+                readonly property int chatType: contentModule.chatType
                 readonly property bool canEditThread: false
                 readonly property bool threadEditPending: false
 
@@ -241,6 +252,13 @@ Item {
                 signal reactionActionFailed()
                 signal scrollToMessage(string messageId)
                 signal moreMessagesLoaded()
+
+                readonly property var readingPositions: QtObject {
+                    property string record
+                    function takeJump() { return "" }
+                    function getRecord(threadId) { return record }
+                    function setRecord(threadId, value) { record = value }
+                }
 
                 function getChatId() {
                     return contentModule.getChatIdMisreportsParent ? contentModule.chatId
@@ -289,20 +307,21 @@ Item {
 
     Loader {
         id: harness
-        anchors.fill: parent
+        width: root.chromeSized ? parent.width : 0
+        height: parent.height
         active: false
 
         sourceComponent: ChatLoader {
             textAppearance: root.textAppearance
             previewAppearance: root.previewAppearance
             messageHeaderServices: root.messageHeaderServices
-            active: true
+            active: root.sectionActive
 
             userUID: "0xdeadbeef"
             sectionName: "Chat"
 
             rootStore: appRootStoreMock
-            contactsStore: contactsStoreMock
+            contactsStore: root.sessionStores ? contactsStoreMock : null
             accountSettingsStore: accountSettingsStoreMock
             featureFlagsStore: featureFlagsStoreMock
             sharedRootStore: sharedRootStoreMock
@@ -318,7 +337,7 @@ Item {
             contactsAdaptor: contactsAdaptorMock
             popupHandler: null
             createChatViewOpened: false
-            isPortraitMode: false
+            isPortraitMode: root.portraitMode
         }
     }
 
@@ -327,10 +346,15 @@ Item {
         when: windowShown
 
         function init() {
+            // Code queued with Qt.callLater must not run on a view torn down
+            // in the meantime (a chat or section switch).
+            failOnWarning(/QQmlVMEMetaObject: Internal error|exception occurred during delayed function evaluation/)
             ChatStores.ChatStoresConfig.chatSectionModule = sectionModuleMock
             d.buildChats(300)
             d.buildMessages(150)
             d.setActiveChat("chat-0")
+            sectionModuleMock.chatsLoaded = true
+            accountSettingsStoreMock.chatLandingPage = false
         }
 
         function cleanup() {
@@ -338,9 +362,342 @@ Item {
             ChatStores.ChatStoresConfig.chatSectionModule = null
             ChatStores.ChatStoresConfig.currentChatContentModule = null
             d.contentModules = ({})
-                    }
+            secondChatMessages.clear()
+            shareOwnProfileSpy.target = null
+            shareOwnProfileSpy.clear()
+            supportBotChatSpy.target = null
+            supportBotChatSpy.clear()
+            root.sectionActive = true
+            root.portraitMode = false
+            root.chromeSized = true
+            root.sessionStores = true
+            accountSettingsStoreMock.showUsersList = false
+            sectionModuleMock.chatsLoaded = false
+            appRootStoreMock.navToMsgDetails = false
+        }
+
+        // The chrome is up, as in the app, before the section loads
+        function makePortraitChrome(expectedPanel = StatusSectionLayout.LeftPanel) {
+            root.portraitMode = true
+            root.sectionActive = false
+            harness.active = true
+            const layout = findChild(harness.item, "sectionChrome")
+            layout.criteria = [true, true]
+            tryCompare(layout, "isPortrait", true)
+            // The app starts in portrait: no rotation under way
+            tryCompare(layout, "geometryTransitionOngoing", false)
+            compare(layout.currentIndex, expectedPanel)
+            return layout
+        }
+
+        function test_portraitWithOnlyUnselectedSelfChatStartsOnTheLandingPage() {
+            d.buildChats(1)
+            chatsModel.setProperty(0, "itemId", "0xdeadbeef")
+            d.setActiveChat("")
+            // A new profile's default
+            accountSettingsStoreMock.chatLandingPage = true
+            accountSettingsStoreMock.showUsersList = true
+            const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
+            const loader = harness.item
+            const view = findChild(layout, "portraitLoader").item.contentItem
+            const positions = []
+            const record = () => positions.push(view.contentX)
+            view.contentXChanged.connect(record)
+
+            root.sectionActive = true
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+
+            // Up before the section has loaded
+            verify(loader.status !== Loader.Ready)
+            const standInSlot = findChild(loader, "centerPanelSkeleton")
+            verify(!!findChild(standInSlot, "emptyChatPanelImage"))
+            waitForRendering(layout)
+
+            // Fills the panel's slot, as the loaded page will
+            const standIn = findChild(standInSlot, "emptyChatPanelImage").parent
+            verify(standIn.visible)
+            compare(standInSlot.width, layout.centerPanelSlotWidth)
+            compare(standInSlot.height, layout.centerPanelSlotHeight)
+            compare(standIn.mapToItem(standInSlot, 0, 0, standIn.width, standIn.height),
+                    Qt.rect(0, 0, standInSlot.width, standInSlot.height))
+
+            // Until the loaded page takes over
+            tryVerify(() => !standInSlot.item, 60000)
+            compare(loader.status, Loader.Ready)
+            compare(loader.item.centerPanel.status, Loader.Ready)
+            // A slide the members list flag sets off would have started by now
+            wait(500)
+            view.contentXChanged.disconnect(record)
+
+            const landingPage = findChild(loader.item, "emptyChatPanelImage").parent
+            const pageSlot = loader.item.centerPanel
+            verify(landingPage.visible)
+            compare(landingPage.mapToItem(pageSlot, 0, 0, landingPage.width, landingPage.height),
+                    Qt.rect(0, 0, pageSlot.width, pageSlot.height))
+
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            compare(layout.showRightPanel, false)
+            compare(accountSettingsStoreMock.showUsersList, false)
+            compare(accountSettingsStoreMock.chatLandingPage, true)
+            const landingPageX = view.currentItem.x
+            verify(landingPageX > 0)
+            verify(positions.every(x => x === 0 || x === landingPageX),
+                   "slid through " + JSON.stringify(positions))
+        }
+
+        function test_portraitWithChatsStartsOnTheList() {
+            const layout = makePortraitChrome()
+            const loader = harness.item
+
+            root.sectionActive = true
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+            verify(!findChild(loader, "emptyChatPanelImage"))
+
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            wait(500)
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+            compare(accountSettingsStoreMock.chatLandingPage, false)
+        }
+
+        // A later start shows the section before its chats are loaded
+        function test_portraitOpensOnTheLandingPageRememberedFromTheLastStart() {
+            d.buildChats(0)
+            d.setActiveChat("")
+            accountSettingsStoreMock.chatLandingPage = true
+            const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
+            const loader = harness.item
+            verify(!!findChild(findChild(loader, "centerPanelSkeleton"), "emptyChatPanelImage"))
+
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            wait(500)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            compare(accountSettingsStoreMock.chatLandingPage, true)
+        }
+
+        function test_portraitOpensOnTheLandingPageWhenTheProfilesSettingsComeLater() {
+            d.buildChats(0)
+            d.setActiveChat("")
+            const layout = makePortraitChrome()
+
+            accountSettingsStoreMock.chatLandingPage = true
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+        }
+
+        function test_portraitGoesToTheListWhenChatsCameSinceTheLastStart() {
+            accountSettingsStoreMock.chatLandingPage = true
+            const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
+            const loader = harness.item
+
+            root.sectionActive = true
+            tryCompare(layout, "currentIndex", StatusSectionLayout.LeftPanel)
+            tryCompare(accountSettingsStoreMock, "chatLandingPage", false)
+
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            wait(500)
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+        }
+
+        // The landing page is a place to go back to the list from
+        function test_portraitLeavesTheListAloneOnceTheUserWentBackToIt() {
+            d.buildChats(0)
+            d.setActiveChat("")
+            accountSettingsStoreMock.chatLandingPage = true
+            const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
+            layout.setCurrentIndex(StatusSectionLayout.LeftPanel)
+
+            root.sectionActive = true
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+        }
+
+        // A resumed session builds the section before its window has a size
+        function test_portraitOpensOnTheLandingPageOnceTheChromeHasASize() {
+            d.buildChats(0)
+            d.setActiveChat("")
+            accountSettingsStoreMock.chatLandingPage = true
+            root.chromeSized = false
+            const layout = makePortraitChrome()
+            const view = findChild(layout, "portraitLoader").item.contentItem
+            const positions = []
+            const record = () => positions.push(view.contentX)
+            view.contentXChanged.connect(record)
+
+            root.chromeSized = true
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+            wait(500)
+            view.contentXChanged.disconnect(record)
+
+            verify(view.currentItem.x > 0)
+            compare(positions, [view.currentItem.x])
+        }
+
+        // Without a size the window counts as portrait, whatever the device
+        function test_landscapeBuiltWithoutASizeKeepsTheMembersListFlag() {
+            d.buildChats(0)
+            d.setActiveChat("")
+            accountSettingsStoreMock.chatLandingPage = true
+            accountSettingsStoreMock.showUsersList = true
+            root.chromeSized = false
+            root.portraitMode = true
+            root.sectionActive = false
+            harness.active = true
+            const layout = findChild(harness.item, "sectionChrome")
+
+            // The size is there before the mode follows it
+            root.chromeSized = true
+            root.portraitMode = false
+            wait(100)
+
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+            compare(accountSettingsStoreMock.showUsersList, true)
+        }
+
+        function test_portraitOpensOnTheLandingPageWhenTheSizeComesAfterTheSection() {
+            d.buildChats(0)
+            d.setActiveChat("")
+            root.chromeSized = false
+            const layout = makePortraitChrome()
+            const loader = harness.item
+
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+
+            root.chromeSized = true
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+        }
+
+        function test_portraitLeavesTheListAloneWhenTheSizeComesBack() {
+            const layout = makePortraitChrome()
+            const loader = harness.item
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+
+            // The last chat is gone since the section opened
+            d.buildChats(0)
+            d.setActiveChat("")
+            root.chromeSized = false
+            root.chromeSized = true
+            wait(100)
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+        }
+
+        function test_portraitStaysOnAChatStartedFromTheLandingPage() {
+            d.buildChats(0)
+            d.setActiveChat("")
+            const layout = makePortraitChrome()
+            const loader = harness.item
+            root.sectionActive = true
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+
+            // As the support bot's chat, asked for while the section still loads
+            verify(loader.status !== Loader.Ready)
+            d.buildChats(1)
+            d.setActiveChat("chat-0")
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            wait(500)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            compare(accountSettingsStoreMock.chatLandingPage, false)
+        }
+
+        function test_portraitKeepsExplicitChatWhenChatsBecomeReady() {
+            d.setActiveChat("")
+            sectionModuleMock.chatsLoaded = false
+            accountSettingsStoreMock.chatLandingPage = true
+            const layout = makePortraitChrome(StatusSectionLayout.CentralPanel)
+            const loader = harness.item
+
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            d.setActiveChat("chat-1")
+            // The view can consume the request before the backend marks the model ready.
+            tryCompare(appRootStoreMock, "navToMsgDetails", false)
+            sectionModuleMock.chatsLoaded = true
+
+            tryCompare(accountSettingsStoreMock, "chatLandingPage", false)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+        }
+
+        // The stand-ins are up before the session's stores
+        function test_standInsAskToShareTheProfileWithoutTheContactsStore() {
+            root.sessionStores = false
+            accountSettingsStoreMock.chatLandingPage = true
+            makePortraitChrome(StatusSectionLayout.CentralPanel)
+            const loader = harness.item
+            shareOwnProfileSpy.target = loader
+
+            findChild(loader, "centerPanelSkeleton").item.shareChatKeyClicked()
+            compare(shareOwnProfileSpy.count, 1)
+        }
+
+        function test_standInHoldsTheSupportBotChatUntilTheContactsStoreIsThere() {
+            root.sessionStores = false
+            accountSettingsStoreMock.chatLandingPage = true
+            makePortraitChrome(StatusSectionLayout.CentralPanel)
+            const loader = harness.item
+            supportBotChatSpy.target = loader
+
+            findChild(loader, "centerPanelSkeleton").item.supportBotChatRequested()
+            compare(supportBotChatSpy.count, 0)
+
+            root.sessionStores = true
+            tryCompare(supportBotChatSpy, "count", 1)
+        }
 
         // Members-panel skeleton behavior is covered by tst_ChatViewMembersSkeleton.
+
+        function test_messengerChatVisible() {
+            d.setActiveChat("")
+            harness.active = true
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [false, true]
+            tryCompare(layout, "isPortrait", false)
+            compare(loader.messengerChatVisible, false)
+
+            d.setActiveChat("not-rendered")
+            compare(loader.messengerChatVisible, false)
+
+            d.setActiveChat("chat-0")
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+
+            loader.activityCenterOpen = true
+            compare(loader.messengerChatVisible, false)
+            loader.activityCenterOpen = false
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+
+            d.setActiveChat("")
+            tryCompare(loader, "messengerChatVisible", false)
+
+            const selfChatId = "0xdeadbeef"
+            chatsModel.setProperty(1, "itemId", selfChatId)
+            d.setActiveChat(selfChatId)
+            tryVerify(() => {
+                const content = findChild(loader, "chatContentViewColumn")
+                return content && content.chatId === selfChatId && content.visible
+            }, 60000)
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            loader.createChatViewOpened = true
+            compare(loader.messengerChatVisible, false)
+            loader.createChatViewOpened = false
+            tryCompare(loader, "messengerChatVisible", true)
+            loader.visible = false
+            compare(loader.messengerChatVisible, false)
+            loader.visible = true
+
+            layout.criteria = [true, false]
+            tryCompare(layout, "isPortrait", true)
+            layout.setCurrentIndex(StatusSectionLayout.LeftPanel)
+            tryCompare(loader, "messengerChatVisible", false)
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+        }
 
         function findAllIn(item, name, out) {
             if (!item)
@@ -414,8 +771,54 @@ Item {
             const backButton = findChild(layout, "toolBarBackButton")
             verify(!!backButton)
             tryCompare(backButton, "visible", true)
+            waitForNextFrame(layout)
             mouseClick(backButton)
             tryCompare(d, "activeChatId", parentId)
+        }
+
+        function test_threadParentLink_data() {
+            return [
+                {tag: "direct landscape", type: Constants.chatType.oneToOne, portrait: false, expectedLabel: "Contact 0"},
+                {tag: "direct portrait", type: Constants.chatType.oneToOne, portrait: true, expectedLabel: "Contact 0"},
+                {tag: "group landscape", type: Constants.chatType.privateGroupChat, portrait: false, expectedLabel: "Contact 0"},
+                {tag: "group portrait", type: Constants.chatType.privateGroupChat, portrait: true, expectedLabel: "Contact 0"},
+                {tag: "public channel landscape", type: Constants.chatType.publicChat, portrait: false, expectedLabel: "# Contact 0"},
+                {tag: "public channel portrait", type: Constants.chatType.publicChat, portrait: true, expectedLabel: "# Contact 0"}
+            ]
+        }
+
+        function test_threadParentLink(data) {
+            const parentId = "chat-0"
+            const threadId = "chat-2"
+            const thread = d.contentModuleFor(threadId)
+            thread.parentChatId = parentId
+            thread.chatType = data.type
+            d.contentModuleFor(parentId).chatType = data.type
+            chatsModel.setProperty(0, "type", data.type)
+            chatsModel.setProperty(2, "type", data.type)
+            chatsModel.setProperty(2, "isThread", true)
+            chatsModel.setProperty(2, "parentChatId", parentId)
+
+            harness.active = true
+            const loader = harness.item
+            tryVerify(() => loader.status === Loader.Ready, 60000)
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [data.portrait, true]
+            tryCompare(layout, "isPortrait", data.portrait)
+            layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            d.setActiveChat(threadId)
+
+            let link
+            tryVerify(() => {
+                link = findChild(layout, "threadParentLink")
+                return link && link.visible && link.enabled && link.width > 0
+            })
+            compare(link.text, data.expectedLabel)
+            tryCompare(layout, "geometryTransitionOngoing", false)
+            waitForNextFrame(layout)
+            mouseClick(link)
+            tryCompare(d, "activeChatId", parentId)
+            compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
         }
 
         // waitForRendering waits for the next frame; when the view has
@@ -433,6 +836,56 @@ Item {
                     return lv
             }
             return null
+        }
+
+        function test_reopeningLoadedChatDoesNotFlashSkeleton() {
+            d.buildMessages(22)
+            d.buildMessages(10, secondChatMessages, "other-")
+            d.contentModuleFor("chat-1").messagesModule.model = secondChatMessages
+            harness.active = true
+            const loader = harness.item
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            tryVerify(() => !!activeReadyLogView(loader), 10000)
+            const log = activeReadyLogView(loader)
+            waitForNextFrame(log)
+
+            log.contentY = Math.max(0, log.contentHeight - log.height * 1.5)
+            verify(!log.atBottom)
+            waitForNextFrame(log)
+            let anchor = -1
+            for (let row = 0; row < log.rowCount; ++row) {
+                if (log.viewportOffsetToRow(row) >= 0
+                        && log.viewportOffsetToRow(row) < log.itemAtRow(row).height) {
+                    anchor = row
+                    break
+                }
+            }
+            verify(anchor >= 0, "a message at the top of the viewport can be restored")
+            const key = log.keyAtRow(anchor)
+            const offset = log.viewportOffsetToRow(anchor)
+
+            d.setActiveChat("chat-1")
+            tryVerify(() => !!activeReadyLogView(loader) && log.keyAtRow(0) === "other-0", 10000)
+            waitForNextFrame(log)
+
+            let flash = false
+            const observeFill = () => {
+                if (log.parent.chatId === "chat-0")
+                    flash = flash || log.fillPlaceholderVisible
+            }
+            log.fillPlaceholderVisibleChanged.connect(observeFill)
+            d.setActiveChat("chat-0")
+            compare(log.parent.chatId, "chat-0")
+            observeFill()
+            verify(!findChild(log.parent.parent, "chatMessagesSkeleton"))
+            tryVerify(() => !!activeReadyLogView(loader) && log.keyAtRow(0) === "msg-0", 10000)
+            waitForNextFrame(log)
+            log.fillPlaceholderVisibleChanged.disconnect(observeFill)
+
+            verify(!flash, "reopening a loaded chat should reveal its rows without a skeleton")
+            compare(log.rowForKey("other-0"), -1)
+            compare(findAllIn(loader, "chatLogView", []).length, 1)
+            fuzzyCompare(log.viewportOffsetToRow(log.rowForKey(key)), offset, 1)
         }
 
         // Switching to a chat must cost the same whether its history holds

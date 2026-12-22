@@ -3,6 +3,7 @@ import QtTest
 
 import StatusQ
 import StatusQ.TestHelpers
+import StatusQ.Core.Utils as SQUtils
 
 import AppLayouts.Onboarding
 import AppLayouts.Onboarding.stores
@@ -15,13 +16,20 @@ import Models
 Item {
     id: root
 
+    property var pendingCredentialsAtStart: []
+
     width: 1200
     height: 700
 
     readonly property string dummyDekHex: "a".repeat(64)
+    property var loginModel: accountsModel
 
     LoginAccountsModel {
         id: accountsModel
+    }
+
+    ListModel {
+        id: emptyModel
     }
 
     Component {
@@ -50,7 +58,8 @@ Item {
             }
 
             secureStorage: SecureStorage {
-                readonly property bool available: true
+                property bool available: true
+                property int getStatus: SecureStorage.StatusSuccess
                 property var creds: ({})
                 property var deleteCalls: []
 
@@ -59,6 +68,8 @@ Item {
                                                         : SecureStorage.StatusNotFound
                 }
                 function getCredential(account) {
+                    if (getStatus !== SecureStorage.StatusSuccess)
+                        return { status: getStatus, credential: "" }
                     const value = creds[account]
                     return { status: value === undefined ? SecureStorage.StatusNotFound
                                                          : SecureStorage.StatusSuccess,
@@ -88,9 +99,9 @@ Item {
             // The storybook stub of OnboardingStore is empty; the API used by the
             // wrapper and layout is declared here (same pattern as tst_OnboardingLayout)
             onboardingStore: OnboardingStore {
-                property var loginAccountsModel: accountsModel
+                property var loginAccountsModel: root.loginModel
 
-                readonly property int keycardState: -1
+                property int keycardState: -1
                 readonly property string keycardUID: ""
                 readonly property string keycardKeyUID: ""
                 readonly property int syncState: 0
@@ -110,7 +121,34 @@ Item {
                 function validateLocalPairingConnectionString(connectionString) { return false }
                 function inputConnectionStringForBootstrapping(connectionString) {}
                 function finishOnboardingFlow(flow, data) { return "" }
-                function loginRequested(keyUid, method, data) {}
+                property var loginRequestedCalls: []
+                function loginRequested(keyUid, method, data) {
+                    loginRequestedCalls.push({ keyUid, method, data })
+                }
+
+                property string zeroOnboardedKeyUid: ""
+                property bool refusesLogins: false
+                function canLogIn(keyUid) {
+                    return !refusesLogins
+                            && (keyUid === zeroOnboardedKeyUid
+                                || !!SQUtils.ModelUtils.getByKey(loginAccountsModel, "keyUid", keyUid))
+                }
+                property bool zeroOnboardingAllowed: false
+                property int startZeroOnboardingCalls: 0
+                function startZeroOnboarding() {
+                    startZeroOnboardingCalls++
+                    return ""
+                }
+                property var deleteMultiaccountCalls: []
+                function deleteMultiaccountRequested(keyUid) {
+                    deleteMultiaccountCalls.push(keyUid)
+                    if (keyUid === zeroOnboardedKeyUid)
+                        zeroOnboardedKeyUid = ""
+                }
+                property var zeroOnboardedCredentialsToRemove: root.pendingCredentialsAtStart.slice()
+                function confirmZeroOnboardedCredentialRemoved(keyUid) {
+                    zeroOnboardedCredentialsToRemove = zeroOnboardedCredentialsToRemove.filter(k => k !== keyUid)
+                }
                 property var selectLoginAccountCalls: []
                 function selectLoginAccount(keyUid) {
                     selectLoginAccountCalls.push(keyUid)
@@ -135,6 +173,10 @@ Item {
     StatusTestCase {
         name: "StartupOnboardingWrapper_autoLoginFallback"
         when: windowShown
+
+        function init() {
+            root.loginModel = accountsModel
+        }
 
         property var wrapper: null
 
@@ -176,6 +218,71 @@ Item {
             compare(wrapper.secureStorage.creds["uid_2"], "dek:" + root.dummyDekHex)
         }
 
+        function startSilentLogin() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.autoLoginEnabled = true
+            return findChild(wrapper, "startupOnboardingLayout")
+        }
+
+        function test_silentStartupPendingWhileTheSavedCredentialLogsIn() {
+            startSilentLogin()
+            compare(wrapper.silentStartupPending, true)
+        }
+
+        function test_silentStartupNotPendingAfterTheSavedCredentialFails() {
+            const layout = startSilentLogin()
+            wrapper.onboardingStore.accountLoginError("stale dek", false)
+
+            compare(wrapper.silentStartupPending, false)
+            compare(layout.stack.currentItem, layout.stack.loginScreen)
+        }
+
+        function test_silentStartupNotPendingOnceTheLoadingScreenIsGone() {
+            const layout = startSilentLogin()
+            layout.unwindToLoginScreen()
+
+            compare(wrapper.silentStartupPending, false)
+        }
+
+        // The next login error is the user's own: shown, and no credential dropped for it
+        function test_silentLoginNotPassedOnLeavesNoAttemptBehind() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.onboardingStore.refusesLogins = true
+            wrapper.secureStorage.creds["uid_1"] = "dek:" + root.dummyDekHex
+            wrapper.autoLoginEnabled = true
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            tryVerify(() => layout.autoLoginAttempted)
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+            compare(layout.silentStartupPending, false)
+
+            wrapper.onboardingStore.accountLoginError("wrong password", true)
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+        }
+
+        // Left for the login screen without a login error
+        function test_abandonedSilentLoginLeavesNoAttemptBehind() {
+            startSilentLogin()
+            wrapper.onboardingStore.keycardState = Onboarding.KeycardState.Cancelled
+            compare(wrapper.silentStartupPending, false)
+
+            wrapper.onboardingStore.accountLoginError("wrong password", true)
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
+        }
+
+        function test_silentStartupNotPendingWithoutSavedCredential() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.silentStartupPending, false)
+        }
+
         // Lifecycle cleanup (keycard conversion): the store's delete request removes
         // the silent credential through the wrapper's real handler.
         function test_stayLoggedInDeleteRequestRemovesCredential() {
@@ -213,6 +320,29 @@ Item {
             compare(wrapper.secureStorage.creds["uid_1"], "dek:" + root.dummyDekHex)
         }
 
+        // Shown without a transition, and gone with its animation wherever the loader got to
+        function test_loadingScreenComesAndGoesAtOnce() {
+            wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            const layout = findChild(wrapper, "startupOnboardingLayout")
+            tryVerify(() => !!layout.stack.currentItem)
+
+            layout.finished(Onboarding.OnboardingFlow.CreateProfileWithPassword, {})
+            compare(layout.stack.currentItem.objectName, "splashScreenV2")
+            verify(!layout.stack.busy)
+
+            const animator = findChild(layout.stack.currentItem, "startupLoadingAnimator")
+            compare(animator.running, true)
+            animatorDestroyedSpy.target = animator.Component
+            wrapper.destroy()
+            tryCompare(animatorDestroyedSpy, "count", 1, 1000)
+        }
+
+        SignalSpy {
+            id: animatorDestroyedSpy
+            signalName: "destruction"
+        }
+
         // A failed MANUAL login must keep showing the error on the login screen
         // (red border + "Password incorrect") — the wrapper's splash cleanup must not
         // recreate the screen and lose the error state the layout just set (#23055).
@@ -234,6 +364,7 @@ Item {
             layout.loginRequested("uid_1", Onboarding.LoginMethod.Password, { password: "wrong" })
             tryVerify(() => layout.stack.currentItem !== layout.stack.loginScreen,
                       2000, "the splash must be pushed above the login screen")
+            compare(wrapper.silentStartupPending, false)
 
             wrapper.onboardingStore.accountLoginError("login failed", true)
 
@@ -336,6 +467,346 @@ Item {
 
             compare(wrapper.secureStorage.deleteCalls.length, 0)
             compare(wrapper.onboardingStore.stayLoggedIn, true)
+        }
+    }
+
+    StatusTestCase {
+        name: "StartupOnboardingWrapper_zeroOnboarding"
+        when: windowShown
+
+        readonly property string zeroKeyUid: "uid_zero"
+
+        function init() {
+            root.loginModel = emptyModel
+        }
+
+        // A device whose only profile, if any, is the zero-onboarded one (left out of the login list)
+        function createWrapper(zeroOnboardedKeyUid, zeroOnboardingAllowed) {
+            const wrapper = createTemporaryObject(wrapperComponent, root)
+            verify(!!wrapper)
+            wrapper.onboardingStore.zeroOnboardedKeyUid = zeroOnboardedKeyUid
+            wrapper.onboardingStore.zeroOnboardingAllowed = zeroOnboardingAllowed
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+            return wrapper
+        }
+
+        function layoutOf(wrapper) {
+            return findChild(wrapper, "startupOnboardingLayout")
+        }
+
+        function test_createsProfileWhenAllowed() {
+            const wrapper = createWrapper("", true)
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
+            tryVerify(() => layoutOf(wrapper).stack.currentItem.objectName === "splashScreenV2")
+            compare(wrapper.silentStartupPending, true)
+        }
+
+        function test_noCreationWithoutSecureStorage() {
+            const wrapper = createWrapper("", true)
+            wrapper.secureStorage.available = false
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+            compare(layoutOf(wrapper).currentPageName, "WelcomePage")
+        }
+
+        // Reachable but refusing writes (Linux locked keyring)
+        function test_noCreationWhenStorageRefusesWrites_data() {
+            return [
+                { tag: "unavailable", status: SecureStorage.StatusUnavailable },
+                { tag: "indeterminate", status: SecureStorage.StatusIndeterminate },
+            ]
+        }
+        function test_noCreationWhenStorageRefusesWrites(data) {
+            const wrapper = createWrapper("", true)
+            wrapper.secureStorage.setStatus = data.status
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+            compare(layoutOf(wrapper).currentPageName, "WelcomePage")
+        }
+
+        function test_writeProbeLeavesNothingStored() {
+            const wrapper = createWrapper("", true)
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
+            compare(Object.keys(wrapper.secureStorage.creds).length, 0)
+            compare(wrapper.secureStorage.deleteCalls.length, 1)
+        }
+
+        function test_noCreationWhenNotAllowed() {
+            const wrapper = createWrapper("", false)
+            wrapper.autoLoginEnabled = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+        }
+
+        // A failed creation shows Welcome and is not retried in that run
+        function test_failedCreationFallsBackToWelcomeOnce() {
+            const wrapper = createWrapper("", true)
+            wrapper.autoLoginEnabled = true
+            wrapper.onboardingStore.accountLoginError("creation failed", false)
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+            compare(wrapper.silentStartupPending, false)
+
+            wrapper.autoLoginEnabled = false
+            wrapper.autoLoginEnabled = true
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
+        }
+
+        function notice(wrapper) {
+            return findChild(wrapper, "existingProfileUnavailableNotice")
+        }
+
+        // The profile exists but could not be opened this run
+        function test_unavailableProfileNotice_data() {
+            return [
+                { tag: "storage unreachable", unreachable: true, unavailable: false, missing: false, loginFails: false },
+                { tag: "storage unavailable", unreachable: false, unavailable: true, missing: false, loginFails: false },
+                { tag: "credential not found", unreachable: false, unavailable: false, missing: true, loginFails: false },
+                { tag: "login failed", unreachable: false, unavailable: false, missing: false, loginFails: true },
+            ]
+        }
+        function test_unavailableProfileNotice(data) {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            if (!data.missing)
+                wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            if (data.unreachable)
+                wrapper.secureStorage.getStatus = SecureStorage.StatusUnavailable
+            if (data.unavailable)
+                wrapper.secureStorage.available = false
+            wrapper.autoLoginEnabled = true
+            if (data.loginFails)
+                wrapper.onboardingStore.accountLoginError("file is not a database", false)
+
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+            tryVerify(() => !!notice(wrapper) && notice(wrapper).visible)
+            compare(notice(wrapper).text, qsTr("Your existing profile couldn't be opened on this device. Restart the app to try again. Creating a new profile or logging in will delete it."))
+        }
+
+        // After "Create / Log in" → Continue the user already knows
+        function test_noNoticeAfterSignOut() {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.getStatus = SecureStorage.StatusUnavailable
+            verify(!notice(wrapper) || !notice(wrapper).visible)
+        }
+
+        function test_noNoticeWithoutZeroOnboardedProfile() {
+            const wrapper = createWrapper("", false)
+            wrapper.secureStorage.available = false
+            wrapper.autoLoginEnabled = true
+            verify(!notice(wrapper) || !notice(wrapper).visible)
+        }
+
+        function test_removedProfilesCredentialsDeleted() {
+            const wrapper = createWrapper("", false)
+            wrapper.secureStorage.creds["uid_old"] = "dek:" + root.dummyDekHex
+            wrapper.secureStorage.deleteCalls = []
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_old", "uid_older"]
+
+            compare(wrapper.secureStorage.deleteCalls, ["uid_old", "uid_older"])
+            verify(wrapper.secureStorage.creds["uid_old"] === undefined)
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, [])
+        }
+
+        // The start-up removal runs before the wrapper exists, and the storage arrives later
+        function test_credentialsPendingAtStartDeleted() {
+            root.pendingCredentialsAtStart = ["uid_old"]
+            const wrapper = createWrapper("", false)
+            root.pendingCredentialsAtStart = []
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, [])
+
+            const storage = wrapper.secureStorage
+            wrapper.secureStorage = null
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_older"]
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, ["uid_older"])
+            wrapper.secureStorage = storage
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, [])
+        }
+
+        // NotSupported comes only from the stub backend, which never stored anything
+        function test_notSupportedCountsAsRemoved() {
+            const wrapper = createWrapper("", false)
+            wrapper.secureStorage.deleteStatus = SecureStorage.StatusNotSupported
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_old"]
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, [])
+        }
+
+        function test_failedCredentialDeletionStaysPending() {
+            const wrapper = createWrapper("", false)
+            wrapper.secureStorage.deleteStatus = SecureStorage.StatusUnavailable
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_old"]
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, ["uid_old"])
+
+            wrapper.secureStorage.deleteStatus = SecureStorage.StatusSuccess
+            wrapper.secureStorage = wrapper.secureStorage
+            wrapper.onboardingStore.zeroOnboardedCredentialsToRemove = ["uid_old"]
+            compare(wrapper.onboardingStore.zeroOnboardedCredentialsToRemove, [])
+        }
+
+        // Opened although it is not in the login list
+        function test_opensZeroOnboardedProfile() {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            wrapper.autoLoginEnabled = true
+
+            const calls = wrapper.onboardingStore.loginRequestedCalls
+            compare(calls.length, 1)
+            compare(calls[0].keyUid, zeroKeyUid)
+            compare(calls[0].data.dek, root.dummyDekHex)
+            tryVerify(() => layoutOf(wrapper).stack.currentItem.objectName === "splashScreenV2")
+            compare(wrapper.silentStartupPending, true)
+        }
+
+        // "Not found" only means this build can't see it (another access group, a restored data dir)
+        function test_keepsProfileWhenCredentialCannotBeRead_data() {
+            return [
+                { tag: "unavailable", status: SecureStorage.StatusUnavailable, credential: undefined },
+                { tag: "generic error", status: SecureStorage.StatusGenericError, credential: undefined },
+                { tag: "not found", status: SecureStorage.StatusSuccess, credential: undefined },
+                { tag: "not supported", status: SecureStorage.StatusNotSupported, credential: undefined },
+                { tag: "not a DEK", status: SecureStorage.StatusSuccess, credential: "password" },
+            ]
+        }
+
+        function test_keepsProfileWhenCredentialCannotBeRead(data) {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.getStatus = data.status
+            if (data.credential !== undefined)
+                wrapper.secureStorage.creds[zeroKeyUid] = data.credential
+            wrapper.autoLoginEnabled = true
+
+            const store = wrapper.onboardingStore
+            compare(store.loginRequestedCalls.length, 0)
+            compare(store.deleteMultiaccountCalls.length, 0)
+            compare(wrapper.secureStorage.deleteCalls.length, 0)
+            compare(layoutOf(wrapper).currentPageName, "WelcomePage")
+            compare(wrapper.silentStartupPending, false)
+
+            // No new zero-onboarded profile in this run
+            store.zeroOnboardingAllowed = true
+            wrapper.autoLoginEnabled = false
+            wrapper.autoLoginEnabled = true
+            compare(store.startZeroOnboardingCalls, 0)
+        }
+
+        // Mobile: a launch while the device is locked finds the storage locked; the user opens the app later
+        function lockedLaunch(zeroOnboardedKeyUid, zeroOnboardingAllowed, retryWhenActivated, unreachable) {
+            const wrapper = createWrapper(zeroOnboardedKeyUid, zeroOnboardingAllowed)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            layoutOf(wrapper).retryWhenActivated = retryWhenActivated
+            layoutOf(wrapper).applicationActive = false
+            if (unreachable)
+                wrapper.secureStorage.getStatus = SecureStorage.StatusUnavailable
+            else
+                wrapper.secureStorage.available = false
+            wrapper.autoLoginEnabled = true
+            return wrapper
+        }
+
+        function unlockAndActivate(wrapper) {
+            wrapper.secureStorage.available = true
+            wrapper.secureStorage.getStatus = SecureStorage.StatusSuccess
+            layoutOf(wrapper).applicationActive = true
+        }
+
+        function test_reopensProfileWhenActivatedAfterLockedLaunch_data() {
+            return [
+                { tag: "storage unavailable", unreachable: false },
+                { tag: "storage unreachable", unreachable: true },
+            ]
+        }
+        function test_reopensProfileWhenActivatedAfterLockedLaunch(data) {
+            const wrapper = lockedLaunch(zeroKeyUid, false, true, data.unreachable)
+            tryVerify(() => !!notice(wrapper) && notice(wrapper).visible)
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+
+            unlockAndActivate(wrapper)
+
+            const calls = wrapper.onboardingStore.loginRequestedCalls
+            compare(calls.length, 1)
+            compare(calls[0].keyUid, zeroKeyUid)
+            compare(wrapper.onboardingStore.deleteMultiaccountCalls.length, 0)
+            verify(!notice(wrapper) || !notice(wrapper).visible)
+        }
+
+        function test_createsProfileWhenActivatedAfterLockedLaunch() {
+            const wrapper = lockedLaunch("", true, true, false)
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+
+            unlockAndActivate(wrapper)
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
+        }
+
+        // iOS before the first unlock: the store is there but refuses the probe write
+        function test_createsProfileWhenActivatedAfterRefusedWrite() {
+            const wrapper = createWrapper("", true)
+            layoutOf(wrapper).retryWhenActivated = true
+            layoutOf(wrapper).applicationActive = false
+            wrapper.secureStorage.setStatus = SecureStorage.StatusUnavailable
+            wrapper.autoLoginEnabled = true
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 0)
+
+            wrapper.secureStorage.setStatus = SecureStorage.StatusSuccess
+            layoutOf(wrapper).applicationActive = true
+
+            compare(wrapper.onboardingStore.startZeroOnboardingCalls, 1)
+        }
+
+        // Desktop keeps showing Welcome until the next start
+        function test_noRetryWhenActivatedOnDesktop() {
+            const wrapper = lockedLaunch(zeroKeyUid, false, false, false)
+            unlockAndActivate(wrapper)
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+        }
+
+        function test_noRetryOnceAFlowStarted() {
+            const wrapper = lockedLaunch(zeroKeyUid, false, true, false)
+            waitForRendering(layoutOf(wrapper))
+            mouseClick(findChild(wrapper, "btnCreateProfile"))
+            tryCompare(layoutOf(wrapper), "currentPageName", "CreateProfilePage")
+            unlockAndActivate(wrapper)
+
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 0)
+        }
+
+        // A failed login is kept for the next start, not repeated
+        function test_noRetryAfterLoginError() {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            layoutOf(wrapper).retryWhenActivated = true
+            layoutOf(wrapper).applicationActive = false
+            wrapper.autoLoginEnabled = true
+            wrapper.onboardingStore.accountLoginError("file is not a database", false)
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
+
+            layoutOf(wrapper).applicationActive = true
+            compare(wrapper.onboardingStore.loginRequestedCalls.length, 1)
+        }
+
+        // A wrong key and a corrupted database look the same: never delete on a login error
+        function test_loginErrorOfZeroOnboardedProfile_data() {
+            return [
+                { tag: "wrong key", wrongPassword: true, removed: false },
+                { tag: "transient", wrongPassword: false, removed: false },
+            ]
+        }
+
+        function test_loginErrorOfZeroOnboardedProfile(data) {
+            const wrapper = createWrapper(zeroKeyUid, false)
+            wrapper.secureStorage.creds[zeroKeyUid] = "dek:" + root.dummyDekHex
+            wrapper.autoLoginEnabled = true
+
+            wrapper.onboardingStore.accountLoginError("login failed", data.wrongPassword)
+
+            compare(wrapper.onboardingStore.deleteMultiaccountCalls.length, data.removed ? 1 : 0)
+            compare(wrapper.secureStorage.creds[zeroKeyUid] === undefined, data.removed)
+            tryCompare(layoutOf(wrapper), "currentPageName", "WelcomePage")
         }
     }
 

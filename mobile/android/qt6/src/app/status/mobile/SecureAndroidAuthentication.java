@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
-import android.hardware.fingerprint.FingerprintManager;
 import android.os.Build;
 import android.os.CancellationSignal;
 import android.util.Base64;
@@ -119,10 +118,15 @@ public final class SecureAndroidAuthentication {
                     default: return BIOMETRIC_STATUS_UNKNOWN;
                 }
             } else {
-                // API 23–28: fingerprint-only exposure
-                FingerprintManager fm = mContext.getSystemService(FingerprintManager.class);
-                if (fm == null || !fm.isHardwareDetected()) return BIOMETRIC_ERROR_NO_HARDWARE;
-                if (!fm.hasEnrolledFingerprints()) return BIOMETRIC_ERROR_NONE_ENROLLED;
+                // API 28: fingerprint-only exposure. FingerprintManager is gone from the
+                // API 37 SDK but still present on these devices, so reach it reflectively.
+                Object fm = mContext.getSystemService("fingerprint");
+                if (fm == null || !(Boolean) fm.getClass().getMethod("isHardwareDetected").invoke(fm)) {
+                    return BIOMETRIC_ERROR_NO_HARDWARE;
+                }
+                if (!(Boolean) fm.getClass().getMethod("hasEnrolledFingerprints").invoke(fm)) {
+                    return BIOMETRIC_ERROR_NONE_ENROLLED;
+                }
                 return BIOMETRIC_SUCCESS;
             }
         } catch (Throwable t) {

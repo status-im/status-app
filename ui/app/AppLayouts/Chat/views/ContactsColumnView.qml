@@ -8,7 +8,6 @@ import StatusQ.Core.Utils as SQUtils
 import StatusQ.Core.Theme
 import StatusQ.Controls
 import StatusQ.Components
-import StatusQ.Popups
 
 import utils
 import shared
@@ -18,10 +17,8 @@ import shared.views.chat
 
 import SortFilterProxyModel
 
-import "../panels"
-import "../popups"
+import AppLayouts.Chat.panels
 import AppLayouts.Chat.stores
-import AppLayouts.Communities.popups
 
 Item {
     id: root
@@ -36,6 +33,8 @@ Item {
     property RootStore store
     property Component threadContextMenu
 
+    property bool isPortraitMode
+
     QtObject {
         id: d
 
@@ -44,19 +43,49 @@ Item {
         readonly property int scrollBarWidth: Math.max(root.Theme.halfPadding, 8)
         // 1px scrollbar inset and 1px gap before it
         readonly property int scrollBarSpacing: 2
+
+        readonly property SortFilterProxyModel baseModel: SortFilterProxyModel {
+            sourceModel: root.chatSectionModule.model
+            filters: [
+                // Non-archived threads are listed when followed or currently opened.
+                AnyOf {
+                    ValueFilter {
+                        roleName: "isThread"
+                        value: false
+                    }
+                    AllOf {
+                        ValueFilter {
+                            roleName: "archived"
+                            value: false
+                        }
+                        AnyOf {
+                            ValueFilter {
+                                roleName: "followed"
+                                value: true
+                            }
+                            ValueFilter {
+                                roleName: "active"
+                                value: true
+                            }
+                        }
+                    }
+                }
+            ]
+        }
     }
 
-    signal shareOwnProfileRequested()
-    signal openAppSearch()
     signal addRemoveGroupMemberClicked()
     signal chatItemClicked(string id)
-    signal renameThreadRequested(string threadId, string threadName, string parentChatId)
+    signal connectOrFindRequested()
+    signal inviteToStatusRequested()
+    signal chatToBotRequested()
+    signal centerPanelRequested()
 
     // main layout
     ColumnLayout {
         anchors {
             fill: parent
-            topMargin: Theme.smallPadding
+            topMargin: Theme.padding
         }
         spacing: Theme.halfPadding
 
@@ -70,7 +99,6 @@ Item {
 
             createChatOpened: root.store.openCreateChat
 
-            onShareOwnProfileRequested: root.shareOwnProfileRequested()
             onStartChatClicked: {
                 if (root.store.openCreateChat) {
                     Global.closeCreateChatView()
@@ -78,11 +106,15 @@ Item {
                     Global.openCreateChatView()
                 }
             }
+            onConnectOrFindRequested: root.connectOrFindRequested()
+            onInviteToStatusRequested: root.inviteToStatusRequested()
+            onChatToBotRequested: root.chatToBotRequested()
         }
 
         // search field
         SearchBox {
             id: searchInput
+            readonly property bool isSearching: visible && !!text
             Layout.fillWidth: true
             Layout.leftMargin: Theme.halfPadding
             Layout.rightMargin: d.scrollBarWidth + d.scrollBarSpacing
@@ -102,52 +134,44 @@ Item {
         // chat list
         StatusChatList {
             id: channelList
+            selfChatId: root.store.myPublicKey()
             objectName: "ContactsColumnView_chatList"
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.leftMargin: d.listContentLeftMargin
             model: SortFilterProxyModel {
-                sourceModel: root.chatSectionModule.model
+                id: filteredModel
+                sourceModel: d.baseModel
                 filters: [
-                    // Non-archived threads are listed when followed or currently opened.
-                    AnyOf {
-                        ValueFilter {
-                            roleName: "isThread"
-                            value: false
-                        }
-                        AllOf {
-                            ValueFilter {
-                                roleName: "archived"
-                                value: false
-                            }
-                            AnyOf {
-                                ValueFilter {
-                                    roleName: "followed"
-                                    value: true
-                                }
-                                ValueFilter {
-                                    roleName: "active"
-                                    value: true
-                                }
-                            }
-                        }
+                    ValueFilter {
+                        roleName: "hiddenByCollapsedThreads"
+                        value: false
+                        enabled: !searchInput.isSearching
                     },
                     SQUtils.SearchFilter {
                         roleName: "name"
                         searchPhrase: searchInput.text
-                        enabled: searchInput.visible && !!searchPhrase
+                        enabled: searchInput.isSearching
                     }
                 ]
                 sorters: FastExpressionSorter {
-                    expectedRoles: ["sortTimestamp", "isThread", "position"]
+                    expectedRoles: ["sortTimestamp", "isThread", "position", "itemId", "parentChatId"]
                     expression: {
                         if (modelLeft.sortTimestamp !== modelRight.sortTimestamp)
                             return modelLeft.sortTimestamp > modelRight.sortTimestamp ? -1 : 1
 
+                        if (modelLeft.position !== modelRight.position)
+                            return modelLeft.position - modelRight.position
+
+                        const leftChatId = modelLeft.isThread ? modelLeft.parentChatId : modelLeft.itemId
+                        const rightChatId = modelRight.isThread ? modelRight.parentChatId : modelRight.itemId
+                        if (leftChatId !== rightChatId)
+                            return leftChatId < rightChatId ? -1 : 1
+
                         if (modelLeft.isThread !== modelRight.isThread)
                             return modelLeft.isThread ? 1 : -1
 
-                        return modelLeft.position - modelRight.position
+                        return 0
                     }
                 }
             }
@@ -159,12 +183,15 @@ Item {
             }
             onChatItemClicked: (id) => root.chatItemClicked(id)
             onChatItemUnmuted: (id) => root.chatSectionModule.unmuteChat(id)
+            onToggleCollapsedThreads: (chatId, collapsed) => root.chatSectionModule.toggleCollapsedThreads(chatId, collapsed)
 
             threadPopupMenu: root.threadContextMenu
 
             popupMenu: ChatContextMenuView {
                 id: chatContextMenuView
                 showDebugOptions: root.store.isDebugEnabled
+                isSelfChat: chatContextMenuView.chatType === Constants.chatType.oneToOne
+                            && root.store.isCurrentUser(chatContextMenuView.chatId)
 
                 openHandler: function (id) {
                     let jsonObj = root.chatSectionModule.getItemAsJson(id)
@@ -232,6 +259,17 @@ Item {
                     root.addRemoveGroupMemberClicked()
                 }
             }
+        }
+
+        StatusButton {
+            Layout.alignment: Qt.AlignRight
+            Layout.rightMargin: Theme.padding
+            Layout.bottomMargin: Theme.padding
+            text: qsTr("Get started >>")
+            type: StatusBaseButton.Type.Primary
+            visible: d.baseModel.count <= 6 // 5 + selfchat
+                     && root.isPortraitMode
+            onClicked: root.centerPanelRequested()
         }
     }
 }

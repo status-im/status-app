@@ -124,10 +124,10 @@ SplitView {
                 textRole: "text"
                 valueRole: "value"
                 model: [
-                    { text: "All members", value: MembersTabPanel.TabType.AllMembers },
-                    { text: "Banned Members", value: MembersTabPanel.TabType.BannedMembers },
-                    { text: "Pending Members", value: MembersTabPanel.TabType.PendingRequests },
-                    { text: "Declined Members", value: MembersTabPanel.TabType.DeclinedRequests },
+                    { text: "All members", value: Constants.CommunityMembershipSubSections.Members },
+                    { text: "Banned Members", value: Constants.CommunityMembershipSubSections.BannedMembers },
+                    { text: "Pending Members", value: Constants.CommunityMembershipSubSections.MembershipRequests },
+                    { text: "Declined Members", value: Constants.CommunityMembershipSubSections.RejectedMembers },
                 ]
             }
 

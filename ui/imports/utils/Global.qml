@@ -64,7 +64,13 @@ QtObject {
     signal openConfirmHideCollectiblePopup(string collectibleSymbol, string collectibleName, string collectibleImage, bool isCommunityToken)
 
     signal requestOpenLink(string link)
-    signal linkOpenedExternally(string link)
+    // Own wallet addresses are revealed only once the profile has a password
+    signal copyOwnAddressRequested(string address)
+    signal openOwnAddressLinkRequested(string link)
+    // Runs action at once, or after the profile gets a password; onCancel when it does not
+    signal passwordRequiredFor(var action, var onCancel)
+    /** inStatus: opened in the app's own browser **/
+    signal linkOpenedExternally(string link, bool inStatus)
     signal activateDeepLink(string link)
 
     signal setNthEnabledSectionActive(int nthSection)
@@ -76,6 +82,7 @@ QtObject {
     signal switchToCommunityChannelsView(string communityId)
     signal createCommunityPopupRequested(bool isDiscordImport)
     signal importCommunityPopupRequested()
+    signal communityMenuRequested(var community, var button)
     signal communityIntroPopupRequested(string communityId, string name, string introMessage,
                                         string imageSrc, bool isInvitationPending)
     signal communityShareAddressesPopupRequested(string communityId, string name, string imageSrc)
@@ -83,7 +90,6 @@ QtObject {
     signal openEditSharedAddressesFlow(string communityId)
 
     signal shareProfileDialogRequested(string publicKey)
-    signal openNavigationEducationPopupRequested()
 
     signal playSendMessageSound()
     signal playNotificationSound()

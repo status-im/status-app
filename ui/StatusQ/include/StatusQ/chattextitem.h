@@ -42,6 +42,8 @@ class ChatTextItem : public QQuickItem
     //     bold: bool, italic: bool, strikethrough: bool, underline: bool,
     //     code: bool, mention: bool,
     //     href: string,            // anchor target; appearance resolves its color
+    //     inlineIconOffsets: [int], // text offsets reserving space for QML icons
+    //     copyText: string,        // source copied when the complete span is selected
     //     newBlock: bool,          // start a new paragraph before this segment
     //     codeBlock: bool,         // the segment is a code block: a paragraph of
     //                              // its own, in codeFontFamily, framed;
@@ -55,6 +57,12 @@ class ChatTextItem : public QQuickItem
     // `hasSourceClassification` distinguishes a supplied false classification
     // from an unspecified one when values are copied through QML.
     Q_PROPERTY(QList<ChatTextSegment> segments READ segments WRITE setSegments NOTIFY segmentsChanged)
+    // Squares reserved for QML decorations ({segmentIndex, href, iconIndex,
+    // rect}) as of the last layout. Notifies only when they change.
+    Q_PROPERTY(QVariantList inlineIconRects READ inlineIconRects NOTIFY inlineIconRectsChanged)
+    // Notifies only when the number of icons changes: a model for a Repeater
+    // that keeps its delegates across relayouts.
+    Q_PROPERTY(int inlineIconCount READ inlineIconCount NOTIFY inlineIconCountChanged)
 
     // Localized, selectable " (edited)" suffix. Inline after normal text;
     // outside the decoration after a trailing quote or code block. Empty
@@ -90,7 +98,8 @@ class ChatTextItem : public QQuickItem
                NOTIFY persistentSelectionChanged)
 
     // Plain text of the current selection, paragraph separators normalised to
-    // newlines. Empty when nothing is selected.
+    // newlines. Complete inline spans use copyText when supplied. Empty when
+    // nothing is selected.
     Q_PROPERTY(QString selectedText READ selectedText NOTIFY selectionChanged)
 
     // Anchor under the pointer, updated by hoverAt(). Empty when none.
@@ -115,6 +124,11 @@ public:
 
     QList<ChatTextSegment> segments() const;
     void setSegments(const QList<ChatTextSegment>& segments);
+    QVariantList inlineIconRects() const;
+    int inlineIconCount() const;
+    // Inline link backgrounds ({rect, href, color, roundLeft, roundRight}) in
+    // item coordinates, as painted. For tests.
+    Q_INVOKABLE QVariantList inlineLinkRects() const;
 
     bool edited() const;
     void setEdited(bool edited);
@@ -175,6 +189,8 @@ public:
 signals:
     void appearanceChanged();
     void segmentsChanged();
+    void inlineIconRectsChanged();
+    void inlineIconCountChanged();
     void editedChanged();
     void textChanged();
     void contentHeightChanged();
@@ -189,6 +205,8 @@ signals:
     void highlightedLinkChanged();
     void emojiOnlyChanged();
     void linkActivated(const QString& link);
+
+    void hoveredChanged(bool hovered);
 
 protected:
     QSGNode* updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*) override;
@@ -228,7 +246,8 @@ private:
         MarkerAppearance = 8,
         EmojiAppearance = 16,
         MentionForegroundAppearance = 32,
-        QuoteAppearance = 64
+        QuoteAppearance = 64,
+        InlineLinkForegroundAppearance = 128
     };
     struct AppearanceRange
     {
@@ -268,6 +287,18 @@ private:
     // neither the document nor its layout.
     QVector<std::pair<QRectF, QColor>> computeBackgrounds() const;
 
+    // Inline link backgrounds: one per line a span occupies, rounded only at
+    // the span's real start and end, so a wrapped link reads as one thing.
+    struct InlineBackground {
+        QRectF rect;
+        QColor color;
+        QString href;
+        bool roundLeft;
+        bool roundRight;
+    };
+    QVector<InlineBackground> computeInlineBackgrounds() const;
+    bool hasInlineLinkBackgrounds() const;
+
     // Snaps a character position to the nearest grapheme-cluster boundary at or
     // before it. Without this a drag can cut an emoji ZWJ sequence or a
     // combining mark in half, and the selected text comes out mangled.
@@ -280,6 +311,18 @@ private:
     std::unique_ptr<QTextDocument> m_document;
     using Segment = ChatTextSegment;
     QVector<Segment> m_segments;
+    struct InlineIcon { int position; int index; };
+    struct InlineSpan {
+        int start;
+        int end;
+        int segmentIndex;
+        QList<InlineIcon> icons;
+        bool trailingPadding;
+        bool pill; // has a background: inlineIconOffsets were supplied
+    };
+    QVector<InlineSpan> m_inlineSpans;
+    QVariantList computeInlineIconRects() const;
+    QVariantList m_inlineIconRects; // as of the last layout
     bool m_edited = false;
     QString m_hoveredLink;
     QString m_highlightedLink;
