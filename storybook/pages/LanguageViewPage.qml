@@ -28,7 +28,7 @@ SplitView {
             contentWidth: parent.width - 150
 
             // translation language
-            availableLanguages: ["de", "cs", "en", "en_CA", "en_US", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "be", "bg", "kk", "ro", "ru", "sr", "sr_Latn"]
+            availableLanguages: ["de", "cs", "en", "en_CA", "en_US", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "be", "bg", "kk", "ro", "ru", "sr", "sr_Latn", "pl"]
             currentLanguage: "en"
 
             onChangeLanguageRequested: function(newLanguageCode) {
