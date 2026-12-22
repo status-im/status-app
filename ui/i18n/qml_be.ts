@@ -4,7 +4,7 @@
 <context>
     <name>A11YInformationTag</name>
     <message>
-        <source>Accessibility services on your device may access screen content. Check your device's %1.</source>
+        <source>Accessibility services on your device may access screen content. Check your device&apos;s %1.</source>
         <translation>Службы спецыяльных магчымасцей на вашай прыладзе могуць мець доступ да змесціва экрана. Праверце %1 вашай прылады.</translation>
     </message>
     <message>
@@ -12,16 +12,16 @@
         <translation>Налады &gt; Спецыяльныя магчымасці</translation>
     </message>
     <message>
-        <source>Accessibility services on your computer may access screen content. Check your operating system's %1.</source>
-        <translation>Службы спецыяльных магчымасцей на вашым камп'ютары могуць мець доступ да змесціва экрана. Праверце %1 вашай аперацыйнай сістэмы.</translation>
+        <source>Accessibility services on your computer may access screen content. Check your operating system&apos;s %1.</source>
+        <translation>Службы спецыяльных магчымасцей на вашым камп&apos;ютары могуць мець доступ да змесціва экрана. Праверце %1 вашай аперацыйнай сістэмы.</translation>
     </message>
     <message>
-        <source>Accessibility services on your device may access screen content. Check your device's Accessibility settings.</source>
+        <source>Accessibility services on your device may access screen content. Check your device&apos;s Accessibility settings.</source>
         <translation>Службы спецыяльных магчымасцей на вашай прыладзе могуць мець доступ да змесціва экрана. Праверце налады спецыяльных магчымасцей прылады.</translation>
     </message>
     <message>
-        <source>Accessibility services on your computer may access screen content. Check your operating system's Accessibility settings.</source>
-        <translation>Службы спецыяльных магчымасцей на вашым камп'ютары могуць мець доступ да змесціва экрана. Праверце налады спецыяльных магчымасцей аперацыйнай сістэмы.</translation>
+        <source>Accessibility services on your computer may access screen content. Check your operating system&apos;s Accessibility settings.</source>
+        <translation>Службы спецыяльных магчымасцей на вашым камп&apos;ютары могуць мець доступ да змесціва экрана. Праверце налады спецыяльных магчымасцей аперацыйнай сістэмы.</translation>
     </message>
 </context>
 <context>
@@ -63,7 +63,7 @@
         <translation>logos-delivery-go</translation>
     </message>
     <message>
-        <source>Status App's GitHub Repositories</source>
+        <source>Status App&apos;s GitHub Repositories</source>
         <translation>Рэпазіторыі Status App на GitHub</translation>
     </message>
     <message>
@@ -122,7 +122,8 @@
     </message>
     <message>
         <source>Activity fetched for %1 / %2 addresses</source>
-        <translation>Актыўнасць: %1 / %2 адрасоў</translation></message>
+        <translation>Актыўнасць: %1 / %2 адрасоў</translation>
+    </message>
     <message>
         <source>Activity unknown</source>
         <translation>Актыўнасць невядомая</translation>
@@ -148,7 +149,8 @@
     </message>
     <message>
         <source>Copy address</source>
-        <translation>Капіяваць адрас</translation></message>
+        <translation>Капіяваць адрас</translation>
+    </message>
     <message>
         <source>Edit</source>
         <translation>Змяніць</translation>
@@ -310,11 +312,13 @@
         <translation>Вас выключылі з супольнасці</translation>
     </message>
     <message>
-        <source>You have been &lt;font color='%1'&gt;banned&lt;/font&gt; from community</source>
-        <translation>Вас &lt;font color='%1'&gt;заблакавалі&lt;/font&gt; ў супольнасці</translation></message>
+        <source>You have been &lt;font color=&apos;%1&apos;&gt;banned&lt;/font&gt; from community</source>
+        <translation>Вас &lt;font color=&apos;%1&apos;&gt;заблакавалі&lt;/font&gt; ў супольнасці</translation>
+    </message>
     <message>
-        <source>You have been &lt;font color='%1'&gt;unbanned&lt;/font&gt; in community</source>
-        <translation>Вас &lt;font color='%1'&gt;разблакавалі&lt;/font&gt; ў супольнасці</translation></message>
+        <source>You have been &lt;font color=&apos;%1&apos;&gt;unbanned&lt;/font&gt; in community</source>
+        <translation>Вас &lt;font color=&apos;%1&apos;&gt;разблакавалі&lt;/font&gt; ў супольнасці</translation>
+    </message>
     <message>
         <source>You’re received a token in community</source>
         <translation>Вы атрымалі токен у супольнасці</translation>
@@ -357,7 +361,8 @@
     </message>
     <message>
         <source>Pair and Sync</source>
-        <translation>Спараваць</translation></message>
+        <translation>Спараваць</translation>
+    </message>
     <message>
         <source>Sync your profile</source>
         <translation>Сінхранізаваць профіль</translation>
@@ -388,7 +393,8 @@
     </message>
     <message>
         <source>Failed</source>
-        <translation>Памылка</translation></message>
+        <translation>Памылка</translation>
+    </message>
     <message>
         <source>Declined</source>
         <translation>Адхілена</translation>
@@ -414,7 +420,7 @@
     </message>
     <message>
         <source>Turn it on to get updates about new features and announcements. You can also enable this anytime in Privacy &amp; Security settings.</source>
-        <translation>Уключыце гэта, каб атрымліваць навіны пра новыя функцыі і аб'явы. Гэта таксама можна зрабіць у наладах прыватнасці і бяспекі.</translation>
+        <translation>Уключыце гэта, каб атрымліваць навіны пра новыя функцыі і аб&apos;явы. Гэта таксама можна зрабіць у наладах прыватнасці і бяспекі.</translation>
     </message>
     <message>
         <source>Status News RSS is off</source>
@@ -426,7 +432,7 @@
     </message>
     <message>
         <source>Turn them on to get updates about new features and announcements. You can also enable this anytime in Notifications and Sound settings.</source>
-        <translation>Уключыце іх, каб атрымліваць навіны пра новыя функцыі і аб'явы. Гэта таксама можна зрабіць у наладах апавяшчэнняў і гуку.</translation>
+        <translation>Уключыце іх, каб атрымліваць навіны пра новыя функцыі і аб&apos;явы. Гэта таксама можна зрабіць у наладах апавяшчэнняў і гуку.</translation>
     </message>
     <message>
         <source>Activity</source>
@@ -558,7 +564,8 @@
     </message>
     <message>
         <source>Failed</source>
-        <translation>Памылка</translation></message>
+        <translation>Памылка</translation>
+    </message>
     <message>
         <source>Pending</source>
         <translation>Чакае</translation>
@@ -612,7 +619,8 @@
     </message>
     <message>
         <source>Last month</source>
-        <translation>Мінулы месяц</translation></message>
+        <translation>Мінулы месяц</translation>
+    </message>
     <message>
         <source>Custom range</source>
         <translation>Уласны дыяпазон</translation>
@@ -622,7 +630,8 @@
     <name>ActivityStatusFilterSubMenu</name>
     <message>
         <source>Failed</source>
-        <translation>Памылка</translation></message>
+        <translation>Памылка</translation>
+    </message>
     <message>
         <source>Pending</source>
         <translation>Чакае</translation>
@@ -705,7 +714,7 @@
         <translation>Паўторна імпартуйце пару ключоў %1, каб дадаць рахункі</translation>
     </message>
     <message>
-        <source>Adding accounts to the &lt;b&gt;%1&lt;/b&gt; key pair isn't possible due to recent improvements in how key pairs are stored. Please remove this key pair from the app and import it again from your Keycard — after that you'll be able to add accounts to it. Your keys are safe: removing the key pair from the app doesn't affect the Keycard, and importing it back takes only a moment.&lt;br/&gt;&lt;br/&gt;• Go to Settings → Wallet → click the three dots on the &lt;b&gt;%1&lt;/b&gt; key pair → Remove key pair and derived accounts&lt;br/&gt;• Go to Settings → Keycard → Read Keycard → Add key pair to Status wallet</source>
+        <source>Adding accounts to the &lt;b&gt;%1&lt;/b&gt; key pair isn&apos;t possible due to recent improvements in how key pairs are stored. Please remove this key pair from the app and import it again from your Keycard — after that you&apos;ll be able to add accounts to it. Your keys are safe: removing the key pair from the app doesn&apos;t affect the Keycard, and importing it back takes only a moment.&lt;br/&gt;&lt;br/&gt;• Go to Settings → Wallet → click the three dots on the &lt;b&gt;%1&lt;/b&gt; key pair → Remove key pair and derived accounts&lt;br/&gt;• Go to Settings → Keycard → Read Keycard → Add key pair to Status wallet</source>
         <translation>Дадаць рахункі да пары ключоў &lt;b&gt;%1&lt;/b&gt; немагчыма з-за нядаўніх паляпшэнняў захоўвання пар ключоў. Прыбярыце гэтую пару ключоў з праграмы і зноў імпартуйце яе з Keycard. Пасля гэтага вы зможаце дадаваць да яе рахункі. Вашы ключы ў бяспецы: прыбіранне пары ключоў з праграмы не ўплывае на Keycard, а паўторны імпарт займае толькі хвіліну.&lt;br/&gt;&lt;br/&gt;• Перайдзіце ў Налады → Кашалёк → націсніце тры кропкі на пары ключоў &lt;b&gt;%1&lt;/b&gt; → Прыбраць пару ключоў і вытворныя рахункі&lt;br/&gt;• Перайдзіце ў Налады → Keycard → Прачытаць Keycard → Дадаць пару ключоў у кашалёк Status</translation>
     </message>
     <message>
@@ -730,7 +739,8 @@
     </message>
     <message>
         <source>Confirm recovery phrase</source>
-        <translation>Пацвердзіць фразу</translation></message>
+        <translation>Пацвердзіць фразу</translation>
+    </message>
 </context>
 <context>
     <name>AddAccountStore</name>
@@ -900,7 +910,8 @@
     </message>
     <message>
         <source>Add %1 link</source>
-        <translation>Дадаць %1</translation></message>
+        <translation>Дадаць %1</translation>
+    </message>
     <message>
         <source>custom</source>
         <translation>уласны</translation>
@@ -931,10 +942,12 @@
     </message>
     <message>
         <source>Username</source>
-        <translation>Імя</translation></message>
+        <translation>Імя</translation>
+    </message>
     <message>
         <source>Invalid %1</source>
-        <translation>Недапушчальна: %1</translation></message>
+        <translation>Недапушчальна: %1</translation>
+    </message>
     <message>
         <source>link</source>
         <translation>спасылка</translation>
@@ -1006,7 +1019,7 @@
     </message>
     <message numerus="yes">
         <source>%n invalid</source>
-        <comment>invalid addresses, where "addresses" is implicit</comment>
+        <comment>invalid addresses, where &quot;addresses&quot; is implicit</comment>
         <translation>
             <numerusform>%n несапраўдны</numerusform>
             <numerusform>%n несапраўдныя</numerusform>
@@ -1040,7 +1053,7 @@
 <context>
     <name>AdvancedView</name>
     <message>
-        <source>This feature is experimental and is meant for testing purposes by core contributors and the community. It's not meant for real use and makes no claims of security or integrity of funds or data. Use at your own risk.</source>
+        <source>This feature is experimental and is meant for testing purposes by core contributors and the community. It&apos;s not meant for real use and makes no claims of security or integrity of funds or data. Use at your own risk.</source>
         <translation>Гэта эксперыментальная функцыя для тэсціравання асноўнымі ўдзельнікамі праекта і супольнасцю. Яна не прызначана для рэальнага выкарыстання і не дае гарантый бяспекі ці цэласнасці сродкаў або даных. Выкарыстоўвайце на свой рызык.</translation>
     </message>
     <message>
@@ -1089,10 +1102,12 @@
     </message>
     <message>
         <source>Oldest message</source>
-        <translation>Найстарэйшае</translation></message>
+        <translation>Найстарэйшае</translation>
+    </message>
     <message>
         <source>Max sync gap</source>
-        <translation>Макс. разрыў сінхр.</translation></message>
+        <translation>Макс. разрыў сінхр.</translation>
+    </message>
     <message numerus="yes">
         <source>%n day(s)</source>
         <translation>
@@ -1107,7 +1122,8 @@
     </message>
     <message>
         <source>App database</source>
-        <translation>База праграмы</translation></message>
+        <translation>База праграмы</translation>
+    </message>
     <message>
         <source>Wallet database</source>
         <translation>База даных кашалька</translation>
@@ -1258,7 +1274,8 @@
     </message>
     <message>
         <source>Clear old logs</source>
-        <translation>Ачысціць логі</translation></message>
+        <translation>Ачысціць логі</translation>
+    </message>
     <message>
         <source>Archive Protocol</source>
         <translation>Пратакол архіва</translation>
@@ -1345,7 +1362,8 @@
     </message>
     <message>
         <source>Refetch</source>
-        <translation>Абнавіць</translation></message>
+        <translation>Абнавіць</translation>
+    </message>
     <message>
         <source>Done</source>
         <translation>Гатова</translation>
@@ -1387,8 +1405,9 @@
     </message>
     <message>
         <source>%1 on</source>
-        <comment>It means that a given token is deployed 'on' a given network, e.g. '2 MCT on Ethereum'. The name of the network is preceded by an icon, so it is not part of this phrase.</comment>
-        <translation>%1 у</translation></message>
+        <comment>It means that a given token is deployed &apos;on&apos; a given network, e.g. &apos;2 MCT on Ethereum&apos;. The name of the network is preceded by an icon, so it is not part of this phrase.</comment>
+        <translation>%1 у</translation>
+    </message>
 </context>
 <context>
     <name>AirdropsSettingsPanel</name>
@@ -1429,7 +1448,7 @@
         <translation>Пачаць</translation>
     </message>
     <message>
-        <source>Token airdropping can only be performed by admins that hodl the Community's TokenMaster token. If you would like this permission, contact the Community founder (they will need to mint the Community Owner token before they can airdrop this to you).</source>
+        <source>Token airdropping can only be performed by admins that hodl the Community&apos;s TokenMaster token. If you would like this permission, contact the Community founder (they will need to mint the Community Owner token before they can airdrop this to you).</source>
         <translation>Airdrop токенаў могуць выконваць толькі адміны, якія трымаюць токен TokenMaster супольнасці. Калі вам патрэбны гэты дазвол, звярніцеся да заснавальніка супольнасці (спачатку ён павінен выпусціць токен уладальніка супольнасці, а потым зможа перадаць яго вам праз Airdrop).</translation>
     </message>
     <message>
@@ -1438,7 +1457,8 @@
     </message>
     <message>
         <source>Mint Owner token</source>
-        <translation>Токен уладальніка</translation></message>
+        <translation>Токен уладальніка</translation>
+    </message>
     <message>
         <source>New airdrop</source>
         <translation>Новы Airdrop</translation>
@@ -1481,18 +1501,18 @@
 <context>
     <name>AppMain</name>
     <message>
-        <source>"%1" successfully added</source>
-        <translation>"%1" паспяхова дададзена</translation>
+        <source>&quot;%1&quot; successfully added</source>
+        <translation>&quot;%1&quot; паспяхова дададзена</translation>
     </message>
     <message>
-        <source>"%1" successfully removed</source>
-        <translation>"%1" паспяхова прыбрана</translation>
+        <source>&quot;%1&quot; successfully removed</source>
+        <translation>&quot;%1&quot; паспяхова прыбрана</translation>
     </message>
     <message>
         <source>You successfully renamed your key pair
-from "%1" to "%2"</source>
+from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Вы паспяхова перайменавалі пару ключоў
-з "%1" на "%2"</translation>
+з &quot;%1&quot; на &quot;%2&quot;</translation>
     </message>
     <message>
         <source>Test network settings for %1 updated</source>
@@ -1511,7 +1531,7 @@ from "%1" to "%2"</source>
         <translation>Стварыце QR-код зноў і паспрабуйце імпартаваць яшчэ раз</translation>
     </message>
     <message>
-        <source>Make sure you're importing the exported key pair on paired device</source>
+        <source>Make sure you&apos;re importing the exported key pair on paired device</source>
         <translation>Пераканайцеся, што імпартуеце экспартаваную пару ключоў на спараванай прыладзе</translation>
     </message>
     <message>
@@ -1563,28 +1583,12 @@ from "%1" to "%2"</source>
         <translation>Адпраўка %1 %2 з %3 на %4</translation>
     </message>
     <message>
-        <source>Couldn't open this message. It may be unavailable or you may not have access.</source>
+        <source>Couldn&apos;t open this message. It may be unavailable or you may not have access.</source>
         <translation>Не ўдалося адкрыць гэта паведамленне. Магчыма, яно недаступнае або ў вас няма доступу.</translation>
     </message>
     <message>
-        <source>Couldn't open this thread. It may be unavailable or you may not have access.</source>
+        <source>Couldn&apos;t open this thread. It may be unavailable or you may not have access.</source>
         <translation>Не ўдалося адкрыць гэтую галіну. Магчыма, яна недаступная або ў вас няма доступу.</translation>
-    </message>
-    <message>
-        <source>Network fees changed</source>
-        <translation>Камісіі сеткі змяніліся</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Транзакцыя не адпраўлена</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Папярэдняя транзакцыя яшчэ чакае. Праверце гэтую яшчэ раз.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Нічога не адпраўлена. Праверце транзакцыю яшчэ раз.</translation>
     </message>
     <message>
         <source>Swapping %1 to %2 in %3</source>
@@ -1831,7 +1835,7 @@ from "%1" to "%2"</source>
         <translation>Ідзе сінхранізацыя. Не выключайце прыладу і не закрывайце праграму.</translation>
     </message>
     <message>
-        <source>Couldn't open this link. It may be unavailable or you may not have access.</source>
+        <source>Couldn&apos;t open this link. It may be unavailable or you may not have access.</source>
         <translation>Не ўдалося адкрыць гэтую спасылку. Магчыма, яна недаступная або ў вас няма доступу.</translation>
     </message>
     <message>
@@ -1840,23 +1844,23 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>This device is now the control node for the %1 Community</source>
-        <translation>Гэта прылада цяпер з'яўляецца кантрольным вузлом супольнасці %1</translation>
+        <translation>Гэта прылада цяпер з&apos;яўляецца кантрольным вузлом супольнасці %1</translation>
     </message>
     <message>
-        <source>'%1' community imported</source>
-        <translation>Супольнасць '%1' імпартавана</translation>
+        <source>&apos;%1&apos; community imported</source>
+        <translation>Супольнасць &apos;%1&apos; імпартавана</translation>
     </message>
     <message>
         <source>Importing community is in progress</source>
         <translation>Ідзе імпарт супольнасці</translation>
     </message>
     <message>
-        <source>Failed to import community '%1'</source>
-        <translation>Не ўдалося імпартаваць супольнасць '%1'</translation>
+        <source>Failed to import community &apos;%1&apos;</source>
+        <translation>Не ўдалося імпартаваць супольнасць &apos;%1&apos;</translation>
     </message>
     <message>
-        <source>Import community '%1' was canceled</source>
-        <translation>Імпарт супольнасці '%1' скасаваны</translation>
+        <source>Import community &apos;%1&apos; was canceled</source>
+        <translation>Імпарт супольнасці &apos;%1&apos; скасаваны</translation>
     </message>
     <message>
         <source>Not Connected to P2P network</source>
@@ -1904,14 +1908,16 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>Mute Community</source>
-        <translation>Без гуку</translation></message>
+        <translation>Без гуку</translation>
+    </message>
     <message>
         <source>Unmute Community</source>
         <translation>Уключыць гук супольнасці</translation>
     </message>
     <message>
         <source>Mark as read</source>
-        <translation>Прачытана</translation></message>
+        <translation>Прачытана</translation>
+    </message>
     <message>
         <source>Edit Shared Addresses</source>
         <translation>Змяніць агульныя адрасы</translation>
@@ -1925,8 +1931,8 @@ from "%1" to "%2"</source>
         <translation>Пакінуць супольнасць</translation>
     </message>
     <message>
-        <source>The import of ‘%1’ from Discord to Status was stopped: &lt;a href='#'&gt;Critical issues found&lt;/a&gt;</source>
-        <translation>Імпарт ‘%1’ з Discord у Status спынены: &lt;a href='#'&gt;знойдзены крытычныя праблемы&lt;/a&gt;</translation>
+        <source>The import of ‘%1’ from Discord to Status was stopped: &lt;a href=&apos;#&apos;&gt;Critical issues found&lt;/a&gt;</source>
+        <translation>Імпарт ‘%1’ з Discord у Status спынены: &lt;a href=&apos;#&apos;&gt;знойдзены крытычныя праблемы&lt;/a&gt;</translation>
     </message>
     <message>
         <source>‘%1’ was successfully imported from Discord to Status</source>
@@ -2025,8 +2031,8 @@ from "%1" to "%2"</source>
         <translation>Пастаўшчыкі NFT недаступныя. Не ўдаецца атрымаць NFT.</translation>
     </message>
     <message>
-        <source>Collectibles providers down for &lt;a href='#'&gt;multiple chains&lt;/a&gt;. Collectibles for these chains cannot be retrieved.</source>
-        <translation>Пастаўшчыкі NFT недаступныя для &lt;a href='#'&gt;некалькіх сетак&lt;/a&gt;. Не ўдаецца атрымаць NFT у гэтых сетках.</translation>
+        <source>Collectibles providers down for &lt;a href=&apos;#&apos;&gt;multiple chains&lt;/a&gt;. Collectibles for these chains cannot be retrieved.</source>
+        <translation>Пастаўшчыкі NFT недаступныя для &lt;a href=&apos;#&apos;&gt;некалькіх сетак&lt;/a&gt;. Не ўдаецца атрымаць NFT у гэтых сетках.</translation>
     </message>
     <message>
         <source>Collectibles providers down for %1. Collectibles for this chain are as of %2.</source>
@@ -2085,8 +2091,8 @@ from "%1" to "%2"</source>
         <translation>%1 паспяхова прыбраны з захаваных адрасоў</translation>
     </message>
     <message>
-        <source>POKT &amp; Infura down for &lt;a href='#'&gt;multiple chains&lt;/a&gt;. Token balances for those chains cannot be retrieved.</source>
-        <translation>POKT і Infura недаступныя для &lt;a href='#'&gt;некалькіх сетак&lt;/a&gt;. Не ўдаецца атрымаць балансы токенаў у гэтых сетках.</translation>
+        <source>POKT &amp; Infura down for &lt;a href=&apos;#&apos;&gt;multiple chains&lt;/a&gt;. Token balances for those chains cannot be retrieved.</source>
+        <translation>POKT і Infura недаступныя для &lt;a href=&apos;#&apos;&gt;некалькіх сетак&lt;/a&gt;. Не ўдаецца атрымаць балансы токенаў у гэтых сетках.</translation>
     </message>
 </context>
 <context>
@@ -2144,7 +2150,8 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>Restart to apply</source>
-        <translation>Перазапуск</translation></message>
+        <translation>Перазапуск</translation>
+    </message>
     <message>
         <source>Save</source>
         <translation>Захаваць</translation>
@@ -2297,7 +2304,7 @@ from "%1" to "%2"</source>
         <translation>Анімаваныя выявы могуць быць не большыя за %1 КБ і %2 px</translation>
     </message>
     <message>
-        <source>This image can't be sent</source>
+        <source>This image can&apos;t be sent</source>
         <translation>Нельга адправіць гэтую выяву</translation>
     </message>
 </context>
@@ -2305,7 +2312,8 @@ from "%1" to "%2"</source>
     <name>AuthenticationPopup</name>
     <message>
         <source>Authenticate</source>
-        <translation>Пацвердзіць</translation></message>
+        <translation>Пацвердзіць</translation>
+    </message>
     <message>
         <source>Update password &amp; authenticate</source>
         <translation>Абнавіць пароль і пацвердзіць асобу</translation>
@@ -2318,7 +2326,7 @@ from "%1" to "%2"</source>
 <context>
     <name>BackupSeedModal</name>
     <message>
-        <source>I've backed up phrase</source>
+        <source>I&apos;ve backed up phrase</source>
         <translation>Копія фразы зроблена</translation>
     </message>
     <message>
@@ -2342,7 +2350,8 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>Backup recovery phrase</source>
-        <translation>Захаваць фразу аднаўлення</translation></message>
+        <translation>Захаваць фразу аднаўлення</translation>
+    </message>
 </context>
 <context>
     <name>BackupSeedphraseKeepOrDelete</name>
@@ -2363,7 +2372,8 @@ from "%1" to "%2"</source>
     <name>BackupSeedphraseOutro</name>
     <message>
         <source>Confirm backup</source>
-        <translation>Пацвердзіць копію</translation></message>
+        <translation>Пацвердзіць копію</translation>
+    </message>
     <message>
         <source>Ensure you have written down your recovery phrase and have a safe place to keep it. Remember, anyone who has your recovery phrase has access to your funds.</source>
         <translation>Пераканайцеся, што запісалі фразу аднаўлення і маеце бяспечнае месца для яе захоўвання. Памятайце: любы, хто мае вашу фразу аднаўлення, атрымае доступ да вашых сродкаў.</translation>
@@ -2385,7 +2395,7 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>A 12-word phrase that gives full access to your funds and is the only way to recover them. Make sure nothing can see or record your screen.</source>
-        <translation>Фраза з 12 слоў, якая дае поўны доступ да вашых сродкаў і з'яўляецца адзіным спосабам іх аднавіць. Пераканайцеся, што ніхто і нішто не можа бачыць або запісваць ваш экран.</translation>
+        <translation>Фраза з 12 слоў, якая дае поўны доступ да вашых сродкаў і з&apos;яўляецца адзіным спосабам іх аднавіць. Пераканайцеся, што ніхто і нішто не можа бачыць або запісваць ваш экран.</translation>
     </message>
     <message>
         <source>Reveal recovery phrase</source>
@@ -2397,13 +2407,15 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>Confirm recovery phrase</source>
-        <translation>Пацвердзіць фразу</translation></message>
+        <translation>Пацвердзіць фразу</translation>
+    </message>
 </context>
 <context>
     <name>BackupSeedphraseVerify</name>
     <message>
         <source>Confirm recovery phrase</source>
-        <translation>Пацвердзіць фразу</translation></message>
+        <translation>Пацвердзіць фразу</translation>
+    </message>
     <message>
         <source>Confirm these words from your recovery phrase...</source>
         <translation>Пацвердзіце гэтыя словы з фразы аднаўлення...</translation>
@@ -2418,7 +2430,8 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>Wrong word</source>
-        <translation>Няправільна</translation></message>
+        <translation>Няправільна</translation>
+    </message>
     <message>
         <source>Continue</source>
         <translation>Працягнуць</translation>
@@ -2428,24 +2441,28 @@ from "%1" to "%2"</source>
     <name>BackupView</name>
     <message>
         <source>Instant backup</source>
-        <translation>Хуткая копія</translation></message>
+        <translation>Хуткая копія</translation>
+    </message>
     <message>
         <source>By default, backups run automatically every 30 minutes, but you can trigger one instantly with Backup now.</source>
         <translation>Па змаўчанні копіі ствараюцца аўтаматычна кожныя 30 хвілін, але вы можаце адразу запусціць іх праз «Зрабіць копію зараз».</translation>
     </message>
     <message>
         <source>Backup now</source>
-        <translation>Рэзерваваць</translation></message>
+        <translation>Рэзерваваць</translation>
+    </message>
     <message>
         <source>Backup data</source>
-        <translation>Копія даных</translation></message>
+        <translation>Копія даных</translation>
+    </message>
     <message>
         <source>By default, Status backs up your chat list and contacts, joined community IDs and descriptions, app settings, profile data, and wallet watch accounts. To also back up your 1-on-1, group chat, and community messages, enable Back up your messages</source>
         <translation>Па змаўчанні Status робіць копіі спісу чатаў і кантактаў, ідэнтыфікатараў і апісанняў супольнасцей, да якіх вы далучыліся, налад праграмы, даных профілю і адсочваемых рахункаў кашалька. Каб таксама рабіць копіі паведамленняў асабістых, групавых чатаў і супольнасцей, уключыце «Копія вашых паведамленняў»</translation>
     </message>
     <message>
         <source>Backup your messages</source>
-        <translation>Копія паведамленняў</translation></message>
+        <translation>Копія паведамленняў</translation>
+    </message>
     <message>
         <source>Backup location</source>
         <translation>Месца копіі</translation>
@@ -2468,7 +2485,8 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>Import backup file</source>
-        <translation>Імпартаваць копію</translation></message>
+        <translation>Імпартаваць копію</translation>
+    </message>
     <message>
         <source>Success importing local data</source>
         <translation>Лакальныя даныя паспяхова імпартаваны</translation>
@@ -2598,7 +2616,8 @@ from "%1" to "%2"</source>
     <name>BlockContactConfirmationDialog</name>
     <message>
         <source>Block user</source>
-        <translation>Заблакаваць</translation></message>
+        <translation>Заблакаваць</translation>
+    </message>
     <message>
         <source>You will not see %1’s messages but %1 can still see your messages in mutual group chats and communities. %1 will be unable to message you.</source>
         <translation>Вы не будзеце бачыць паведамленні %1, але %1 па-ранейшаму бачыць вашы паведамленні ў агульных групавых чатах і супольнасцях. %1 не зможа пісаць вам.</translation>
@@ -2645,7 +2664,7 @@ from "%1" to "%2"</source>
         <translation>Гэты файл нельга прайграць тут. Адкрыйце яго ў іншай праграме.</translation>
     </message>
     <message>
-        <source>Couldn't open the file</source>
+        <source>Couldn&apos;t open the file</source>
         <translation>Не ўдалося адкрыць файл</translation>
     </message>
 </context>
@@ -2701,7 +2720,8 @@ from "%1" to "%2"</source>
     </message>
     <message>
         <source>Bookmarked</source>
-        <translation>Закладка</translation></message>
+        <translation>Закладка</translation>
+    </message>
     <message>
         <source>Add to bookmarks</source>
         <translation>Дадаць у закладкі</translation>
@@ -2722,7 +2742,7 @@ from "%1" to "%2"</source>
 <context>
     <name>BrowserLayout</name>
     <message>
-        <source>Server's certificate not trusted</source>
+        <source>Server&apos;s certificate not trusted</source>
         <translation>Сертыфікат сервера недавераны</translation>
     </message>
     <message>
@@ -2740,6 +2760,10 @@ Do you wish to override the security check and continue?</source>
         <translation>Status цяпер праграма па змаўчанні для адкрыцця %1</translation>
     </message>
     <message>
+        <source>Android opened %1 in Status just once</source>
+        <translation>Android адкрыў %1 у Status толькі адзін раз</translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation>Дадаць закладку</translation>
     </message>
@@ -2748,17 +2772,20 @@ Do you wish to override the security check and continue?</source>
     <name>BrowserLinkContextMenu</name>
     <message>
         <source>Share link</source>
-        <translation>Падзяліцца</translation></message>
+        <translation>Падзяліцца</translation>
+    </message>
     <message>
         <source>Copy link</source>
         <translation>Капіяваць спасылку</translation>
     </message>
     <message>
         <source>Open in new tab</source>
-        <translation>Новая ўкладка</translation></message>
+        <translation>Новая ўкладка</translation>
+    </message>
     <message>
         <source>Download link</source>
-        <translation>Спампаваць</translation></message>
+        <translation>Спампаваць</translation>
+    </message>
     <message>
         <source>Download image</source>
         <translation>Спампаваць выяву</translation>
@@ -2772,7 +2799,8 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Bookmarked</source>
-        <translation>Закладка</translation></message>
+        <translation>Закладка</translation>
+    </message>
     <message>
         <source>Add to bookmarks</source>
         <translation>Дадаць у закладкі</translation>
@@ -2821,7 +2849,8 @@ Do you wish to override the security check and continue?</source>
     <name>BrowserSavedSessionContext</name>
     <message>
         <source>Start Page</source>
-        <translation>Старт</translation></message>
+        <translation>Старт</translation>
+    </message>
     <message>
         <source>New Tab</source>
         <translation>Новая ўкладка</translation>
@@ -2863,22 +2892,26 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Find in page</source>
-        <translation>Знайсці</translation></message>
+        <translation>Знайсці</translation>
+    </message>
     <message>
         <source>Copy file path</source>
-        <translation>Капіяваць шлях</translation></message>
+        <translation>Капіяваць шлях</translation>
+    </message>
     <message>
         <source>Developer Tools</source>
-        <translation>Інструменты</translation></message>
+        <translation>Інструменты</translation>
+    </message>
     <message>
         <source>Force reload</source>
-        <translation>Перазагрузіць</translation></message>
+        <translation>Перазагрузіць</translation>
+    </message>
     <message>
         <source>Clear site data</source>
         <translation>Ачысціць даныя сайта</translation>
     </message>
     <message>
-        <source>Use it to reset the current site if it doesn't load or work properly.</source>
+        <source>Use it to reset the current site if it doesn&apos;t load or work properly.</source>
         <translation>Скарыстайцеся гэтым, каб скінуць бягучы сайт, калі ён не загружаецца або працуе няправільна.</translation>
     </message>
     <message>
@@ -3096,20 +3129,20 @@ Do you wish to override the security check and continue?</source>
         <translation>%1 (вы)</translation>
     </message>
     <message>
-        <source>Welcome to the beginning of the &lt;span style='color: %1'&gt;%2&lt;/span&gt; group!</source>
-        <translation>Вітаем у пачатку групы &lt;span style='color: %1'&gt;%2&lt;/span&gt;!</translation>
+        <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt; group!</source>
+        <translation>Вітаем у пачатку групы &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;!</translation>
     </message>
     <message>
-        <source>Welcome to the beginning of the &lt;span style='color: %1'&gt;#%2&lt;/span&gt; channel!</source>
-        <translation>Вітаем у пачатку канала &lt;span style='color: %1'&gt;#%2&lt;/span&gt;!</translation>
+        <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt; channel!</source>
+        <translation>Вітаем у пачатку канала &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt;!</translation>
     </message>
     <message>
         <source>This is a private chat with yourself. Only you can read the messages you send here.</source>
         <translation>Гэта прыватны чат з сабой. Паведамленні, якія вы сюды адпраўляеце, можаце чытаць толькі вы.</translation>
     </message>
     <message>
-        <source>Any messages you send here are encrypted and can only be read by you and &lt;span style='color: %1'&gt;%2&lt;/span&gt;</source>
-        <translation>Любыя паведамленні, якія вы сюды адпраўляеце, зашыфраваныя і іх могуць чытаць толькі вы і &lt;span style='color: %1'&gt;%2&lt;/span&gt;</translation>
+        <source>Any messages you send here are encrypted and can only be read by you and &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;</source>
+        <translation>Любыя паведамленні, якія вы сюды адпраўляеце, зашыфраваныя і іх могуць чытаць толькі вы і &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;</translation>
     </message>
 </context>
 <context>
@@ -3186,7 +3219,7 @@ Do you wish to override the security check and continue?</source>
         <translation>Каб адпраўляць паведамленні, далучыцеся да гэтай супольнасці</translation>
     </message>
     <message>
-        <source>Sorry, you don't have permissions to post in this channel.</source>
+        <source>Sorry, you don&apos;t have permissions to post in this channel.</source>
         <translation>На жаль, у вас няма дазволу пісаць у гэтым канале.</translation>
     </message>
     <message>
@@ -3213,7 +3246,8 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Copy channel link</source>
-        <translation>Капіяваць спасылку</translation></message>
+        <translation>Капіяваць спасылку</translation>
+    </message>
     <message>
         <source>Edit name and image</source>
         <translation>Змяніць імя і выяву</translation>
@@ -3224,10 +3258,12 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Unmute Chat</source>
-        <translation>Уключыць чат</translation></message>
+        <translation>Уключыць чат</translation>
+    </message>
     <message>
         <source>Mark as Read</source>
-        <translation>Прачытана</translation></message>
+        <translation>Прачытана</translation>
+    </message>
     <message>
         <source>Edit Channel</source>
         <translation>Змяніць канал</translation>
@@ -3306,7 +3342,7 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Are you sure you want to close this chat? This will remove the chat from the list. Your chat history will be retained and shown the next time you message each other.</source>
-        <translation>Закрыць гэты чат? Ён будзе прыбраны са спісу. Гісторыя чата захаваецца і з'явіцца, калі вы зноў напішаце адно аднаму.</translation>
+        <translation>Закрыць гэты чат? Ён будзе прыбраны са спісу. Гісторыя чата захаваецца і з&apos;явіцца, калі вы зноў напішаце адно аднаму.</translation>
     </message>
     <message>
         <source>Are you sure you want to leave this chat?</source>
@@ -3371,7 +3407,7 @@ Do you wish to override the security check and continue?</source>
         <translation>Загрузка галін...</translation>
     </message>
     <message>
-        <source>Couldn't load threads</source>
+        <source>Couldn&apos;t load threads</source>
         <translation>Не ўдалося загрузіць галіны</translation>
     </message>
     <message>
@@ -3380,7 +3416,7 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Threads will appear here.</source>
-        <translation>Тут з'явяцца галіны.</translation>
+        <translation>Тут з&apos;явяцца галіны.</translation>
     </message>
     <message>
         <source>Retry</source>
@@ -3390,11 +3426,11 @@ Do you wish to override the security check and continue?</source>
 <context>
     <name>ChatMessagesView</name>
     <message>
-        <source>Couldn't add reaction</source>
+        <source>Couldn&apos;t add reaction</source>
         <translation>Не ўдалося дадаць рэакцыю</translation>
     </message>
     <message>
-        <source>Couldn't remove reaction</source>
+        <source>Couldn&apos;t remove reaction</source>
         <translation>Не ўдалося прыбраць рэакцыю</translation>
     </message>
     <message>
@@ -3402,11 +3438,11 @@ Do you wish to override the security check and continue?</source>
         <translation>Паспрабуйце пазней</translation>
     </message>
     <message>
-        <source>Couldn't load threads</source>
+        <source>Couldn&apos;t load threads</source>
         <translation>Не ўдалося загрузіць галіны</translation>
     </message>
     <message>
-        <source>Couldn't create thread</source>
+        <source>Couldn&apos;t create thread</source>
         <translation>Не ўдалося стварыць галіну</translation>
     </message>
     <message>
@@ -3444,7 +3480,7 @@ Do you wish to override the security check and continue?</source>
         <translation>Каб гэты чалавек атрымліваў вашы паведамленні, вы павінны быць узаемнымі кантактамі</translation>
     </message>
     <message>
-        <source>Just click this button to add them as contact. They will receive a notification. Once they accept the request, you'll be able to chat</source>
+        <source>Just click this button to add them as contact. They will receive a notification. Once they accept the request, you&apos;ll be able to chat</source>
         <translation>Націсніце гэтую кнопку, каб дадаць гэтага чалавека ў кантакты. Гэты чалавек атрымае апавяшчэнне. Пасля прыняцця запыту вы зможаце перапісвацца</translation>
     </message>
     <message>
@@ -3455,15 +3491,15 @@ Do you wish to override the security check and continue?</source>
 <context>
     <name>ChatView</name>
     <message>
-        <source>Couldn't follow thread</source>
+        <source>Couldn&apos;t follow thread</source>
         <translation>Не ўдалося падпісацца на галіну</translation>
     </message>
     <message>
-        <source>Couldn't unfollow thread</source>
+        <source>Couldn&apos;t unfollow thread</source>
         <translation>Не ўдалося адпісацца ад галіны</translation>
     </message>
     <message>
-        <source>Couldn't send thread reply. Try again.</source>
+        <source>Couldn&apos;t send thread reply. Try again.</source>
         <translation>Не ўдалося адправіць адказ у галіну. Паспрабуйце яшчэ раз.</translation>
     </message>
     <message>
@@ -3480,7 +3516,7 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Pinned messages will appear here.</source>
-        <translation>Тут з'явяцца замацаваныя паведамленні.</translation>
+        <translation>Тут з&apos;явяцца замацаваныя паведамленні.</translation>
     </message>
     <message>
         <source>Members</source>
@@ -3619,7 +3655,7 @@ file format</source>
     </message>
     <message>
         <source>Collectibles will appear here</source>
-        <translation>Тут з'явяцца NFT</translation>
+        <translation>Тут з&apos;явяцца NFT</translation>
     </message>
     <message>
         <source>Collectibles could not be loaded</source>
@@ -3662,7 +3698,7 @@ file format</source>
         <translation>NFT супольнасці выпускае супольнасць. Іх нельга праверыць, таму перад узаемадзеяннем заўсёды правярайце іх паходжанне і сапраўднасць. Калі сумняваецеся, спытайце даверанага ўдзельніка або адміна адпаведнай супольнасці.</translation>
     </message>
     <message>
-        <source>Hide '%1' collectibles</source>
+        <source>Hide &apos;%1&apos; collectibles</source>
         <translation>Схаваць NFT «%1»</translation>
     </message>
     <message>
@@ -3781,7 +3817,8 @@ file format</source>
     </message>
     <message>
         <source>Mute Community</source>
-        <translation>Без гуку</translation></message>
+        <translation>Без гуку</translation>
+    </message>
     <message>
         <source>Invite People</source>
         <translation>Запрасіць людзей</translation>
@@ -3806,19 +3843,19 @@ file format</source>
 <context>
     <name>CommunitiesPortalLayout</name>
     <message>
-        <source>Some communities couldn't be loaded.</source>
+        <source>Some communities couldn&apos;t be loaded.</source>
         <translation>Некаторыя супольнасці не ўдалося загрузіць.</translation>
     </message>
     <message>
-        <source>Couldn't load communities.</source>
+        <source>Couldn&apos;t load communities.</source>
         <translation>Не ўдалося загрузіць супольнасці.</translation>
     </message>
     <message>
-        <source>Some communities couldn't be loaded. Pull to refresh.</source>
+        <source>Some communities couldn&apos;t be loaded. Pull to refresh.</source>
         <translation>Некаторыя супольнасці не ўдалося загрузіць. Пацягніце, каб абнавіць.</translation>
     </message>
     <message>
-        <source>Couldn't load communities. Pull to refresh.</source>
+        <source>Couldn&apos;t load communities. Pull to refresh.</source>
         <translation>Не ўдалося загрузіць супольнасці. Пацягніце, каб абнавіць.</translation>
     </message>
     <message>
@@ -3831,7 +3868,8 @@ file format</source>
     </message>
     <message>
         <source>Join Community</source>
-        <translation>Далучыцца</translation></message>
+        <translation>Далучыцца</translation>
+    </message>
     <message>
         <source>Create New Community</source>
         <translation>Стварыць супольнасць</translation>
@@ -3890,8 +3928,9 @@ file format</source>
 <context>
     <name>CommunityBannedMemberCenterPanel</name>
     <message>
-        <source>You've been banned from &lt;b&gt;%1&lt;b&gt;</source>
-        <translation>Вас заблакавалі ў &lt;b&gt;%1&lt;b&gt;</translation></message>
+        <source>You&apos;ve been banned from &lt;b&gt;%1&lt;b&gt;</source>
+        <translation>Вас заблакавалі ў &lt;b&gt;%1&lt;b&gt;</translation>
+    </message>
 </context>
 <context>
     <name>CommunityColumnView</name>
@@ -3913,7 +3952,8 @@ file format</source>
     </message>
     <message>
         <source>Mute category</source>
-        <translation>Без гуку</translation></message>
+        <translation>Без гуку</translation>
+    </message>
     <message>
         <source>Unmute category</source>
         <translation>Уключыць гук катэгорыі</translation>
@@ -3927,11 +3967,11 @@ file format</source>
         <translation>Выдаліць катэгорыю</translation>
     </message>
     <message>
-        <source>Delete '%1' category</source>
+        <source>Delete &apos;%1&apos; category</source>
         <translation>Выдаліць катэгорыю «%1»</translation>
     </message>
     <message>
-        <source>Are you sure you want to delete '%1' category? Channels inside the category won't be deleted.</source>
+        <source>Are you sure you want to delete &apos;%1&apos; category? Channels inside the category won&apos;t be deleted.</source>
         <translation>Выдаліць катэгорыю «%1»? Каналы ўнутры яе выдалены не будуць.</translation>
     </message>
     <message>
@@ -3952,10 +3992,12 @@ file format</source>
     </message>
     <message>
         <source>Join Community</source>
-        <translation>Далучыцца</translation></message>
+        <translation>Далучыцца</translation>
+    </message>
     <message>
         <source>Request to join failed</source>
-        <translation>Запыт не ўдаўся</translation></message>
+        <translation>Запыт не ўдаўся</translation>
+    </message>
     <message>
         <source>Please try again later</source>
         <translation>Паспрабуйце пазней</translation>
@@ -3988,11 +4030,11 @@ file format</source>
         <translation>Не ўдалося атрымаць супольнасць</translation>
     </message>
     <message>
-        <source>We're fetching community...</source>
+        <source>We&apos;re fetching community...</source>
         <translation>Атрыманне супольнасці...</translation>
     </message>
     <message>
-        <source>It may be offline, or Status couldn't reach it</source>
+        <source>It may be offline, or Status couldn&apos;t reach it</source>
         <translation>Магчыма, яна не ў сетцы або Status не можа да яе падключыцца</translation>
     </message>
     <message>
@@ -4027,7 +4069,8 @@ file format</source>
     </message>
     <message>
         <source>No messages</source>
-        <translation>Няма паведамленняў</translation></message>
+        <translation>Няма паведамленняў</translation>
+    </message>
     <message>
         <source>Delete all messages by %1</source>
         <translation>Выдаліць усе паведамленні ад %1</translation>
@@ -4168,7 +4211,7 @@ file format</source>
         <translation>Не ўдалося выпусціць NFT</translation>
     </message>
     <message>
-        <source>Review token details before minting it as they can't be edited later</source>
+        <source>Review token details before minting it as they can&apos;t be edited later</source>
         <translation>Праверце звесткі токена перад выпускам: пазней іх нельга будзе змяніць</translation>
     </message>
     <message>
@@ -4330,7 +4373,7 @@ file format</source>
 <context>
     <name>ConfirmHideCommunityAssetsPopup</name>
     <message>
-        <source>Hide '%1' assets</source>
+        <source>Hide &apos;%1&apos; assets</source>
         <translation>Схаваць актывы «%1»</translation>
     </message>
     <message>
@@ -4380,7 +4423,8 @@ file format</source>
     </message>
     <message>
         <source>Complete back up</source>
-        <translation>Завяршыць копію</translation></message>
+        <translation>Завяршыць копію</translation>
+    </message>
     <message>
         <source>Store Your Phrase Offline and Complete Your Back Up</source>
         <translation>Захоўвайце фразу па-за сеткай і завяршыце стварэнне копіі</translation>
@@ -4593,19 +4637,19 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation>У гэтага імя карыстальніка няма рэзолвера. Спачатку задайце яго ў праграме ENS.</translation>
     </message>
     <message>
-        <source>This username's resolver can't hold a Status chat key.</source>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
         <translation>Рэзолвер гэтага імя карыстальніка не можа захоўваць ключ чата Status.</translation>
     </message>
     <message>
-        <source>Couldn't check this username. Try again.</source>
+        <source>Couldn&apos;t check this username. Try again.</source>
         <translation>Не ўдалося праверыць гэта імя карыстальніка. Паспрабуйце яшчэ раз.</translation>
     </message>
     <message>
-        <source>This username isn't registered.</source>
+        <source>This username isn&apos;t registered.</source>
         <translation>Гэта імя карыстальніка не зарэгістравана.</translation>
     </message>
     <message>
-        <source>This isn't a valid ENS name. Check for spaces, punctuation or characters ENS doesn't allow.</source>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
         <translation>Гэта недапушчальнае імя ENS. Праверце прабелы, знакі прыпынку або сімвалы, якія ENS не дазваляе.</translation>
     </message>
     <message>
@@ -4613,11 +4657,11 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <translation>Імёны карыстальнікаў Status могуць утрымліваць толькі малыя лацінскія літары і лічбы.</translation>
     </message>
     <message>
-        <source>Status usernames can't look like an address.</source>
+        <source>Status usernames can&apos;t look like an address.</source>
         <translation>Імя карыстальніка Status не можа выглядаць як адрас.</translation>
     </message>
     <message>
-        <source>This username is owned by one of your accounts that can't sign on this device.</source>
+        <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
         <translation>Гэта імя карыстальніка належыць аднаму з вашых рахункаў, які не можа падпісваць на гэтай прыладзе.</translation>
     </message>
     <message>
@@ -4629,7 +4673,8 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     <name>ContactPanel</name>
     <message>
         <source>Send message</source>
-        <translation>Напісаць</translation></message>
+        <translation>Напісаць</translation>
+    </message>
     <message>
         <source>Reject</source>
         <translation>Адхіліць</translation>
@@ -4656,6 +4701,10 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     <message>
         <source>Search contacts and groups...</source>
         <translation>Пошук кантактаў і груп...</translation>
+    </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation>Пачаць &gt;&gt;</translation>
     </message>
 </context>
 <context>
@@ -4738,7 +4787,7 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     <name>ContractInfoButtonWithMenu</name>
     <message>
         <source>View %1 %2 contract address on %3</source>
-        <extracomment>e.g. "View Optimism (DAI) contract address on Optimistic"</extracomment>
+        <extracomment>e.g. &quot;View Optimism (DAI) contract address on Optimistic&quot;</extracomment>
         <translation>Паглядзець адрас кантракта %1 %2 у %3</translation>
     </message>
     <message>
@@ -4841,6 +4890,17 @@ Log in with your new password.</source>
     </message>
 </context>
 <context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation>Капіяваць у буфер абмену</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Скапіявана</translation>
+    </message>
+</context>
+<context>
     <name>CopyToClipBoardButton</name>
     <message>
         <source>Copied!</source>
@@ -4864,11 +4924,11 @@ Log in with your new password.</source>
         <translation>%1 г</translation>
     </message>
     <message numerus="yes">
-        <source>%n min(s)</source>
+        <source>%n&#x2009;min(s)</source>
         <translation>
-            <numerusform>%n хвіліна</numerusform>
-            <numerusform>%n хвіліны</numerusform>
-            <numerusform>%n хвілін</numerusform>
+            <numerusform>%n&#x2009;хвіліна</numerusform>
+            <numerusform>%n&#x2009;хвіліны</numerusform>
+            <numerusform>%n&#x2009;хвілін</numerusform>
         </translation>
     </message>
     <message>
@@ -4877,11 +4937,11 @@ Log in with your new password.</source>
         <translation>%1 хв</translation>
     </message>
     <message numerus="yes">
-        <source>%n sec(s)</source>
+        <source>%n&#x2009;sec(s)</source>
         <translation>
-            <numerusform>%n секунда</numerusform>
-            <numerusform>%n секунды</numerusform>
-            <numerusform>%n секунд</numerusform>
+            <numerusform>%n&#x2009;секунда</numerusform>
+            <numerusform>%n&#x2009;секунды</numerusform>
+            <numerusform>%n&#x2009;секунд</numerusform>
         </translation>
     </message>
     <message>
@@ -5057,8 +5117,8 @@ Log in with your new password.</source>
         <translation>Экспартуйце гісторыю чата канала Discord з дапамогай %1</translation>
     </message>
     <message>
-        <source>Refer to this &lt;a href='https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md'&gt;documentation&lt;/a&gt; if you have any queries</source>
-        <translation>Калі ў вас ёсць пытанні, звярніцеся да гэтай &lt;a href='https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md'&gt;дакументацыі&lt;/a&gt;</translation>
+        <source>Refer to this &lt;a href=&apos;https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md&apos;&gt;documentation&lt;/a&gt; if you have any queries</source>
+        <translation>Калі ў вас ёсць пытанні, звярніцеся да гэтай &lt;a href=&apos;https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md&apos;&gt;дакументацыі&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Choose files to import</source>
@@ -5117,7 +5177,7 @@ Log in with your new password.</source>
         <translation>апісанне канала</translation>
     </message>
     <message>
-        <source>Hide channel from members who don't have permissions to view the channel</source>
+        <source>Hide channel from members who don&apos;t have permissions to view the channel</source>
         <translation>Схаваць канал ад удзельнікаў, якія не маюць дазволу яго праглядаць</translation>
     </message>
     <message>
@@ -5243,8 +5303,8 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Экспартуйце даныя Discord у фармаце JSON з дапамогай %1</translation>
     </message>
     <message>
-        <source>Refer to this &lt;a href='https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md'&gt;documentation&lt;/a&gt; if you have any queries</source>
-        <translation>Калі ў вас ёсць пытанні, звярніцеся да гэтай &lt;a href='https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md'&gt;дакументацыі&lt;/a&gt;</translation>
+        <source>Refer to this &lt;a href=&apos;https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md&apos;&gt;documentation&lt;/a&gt; if you have any queries</source>
+        <translation>Калі ў вас ёсць пытанні, звярніцеся да гэтай &lt;a href=&apos;https://github.com/Tyrrrz/DiscordChatExporter/blob/master/.docs/Readme.md&apos;&gt;дакументацыі&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Choose files to import</source>
@@ -5305,7 +5365,7 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Нельга аднавіць</translation>
     </message>
     <message>
-        <source>Your password is local to this device. Status doesn't know it and cannot recover or reset it</source>
+        <source>Your password is local to this device. Status doesn&apos;t know it and cannot recover or reset it</source>
         <translation>Ваш пароль захоўваецца толькі на гэтай прыладзе. Status яго не ведае і не можа аднавіць ці скінуць</translation>
     </message>
     <message>
@@ -5369,8 +5429,8 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Стварыць пароль</translation>
     </message>
     <message>
-        <source>Create a password to unlock Status on this device &amp; sign transactions. &lt;span style='color:%1;'&gt;You won’t be able to recover password if lost.&lt;/span&gt;</source>
-        <translation>Стварыце пароль, каб разблакаваць Status на гэтай прыладзе і падпісваць транзакцыі. &lt;span style='color:%1;'&gt;Калі страціце пароль, аднавіць яго будзе нельга.&lt;/span&gt;</translation>
+        <source>Create a password to unlock Status on this device &amp; sign transactions. &lt;span style=&apos;color:%1;&apos;&gt;You won’t be able to recover password if lost.&lt;/span&gt;</source>
+        <translation>Стварыце пароль, каб разблакаваць Status на гэтай прыладзе і падпісваць транзакцыі. &lt;span style=&apos;color:%1;&apos;&gt;Калі страціце пароль, аднавіць яго будзе нельга.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>New password</source>
@@ -5425,14 +5485,16 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
     <message>
         <source>Use a recovery phrase</source>
-        <translation>Фраза аднаўлення</translation></message>
+        <translation>Фраза аднаўлення</translation>
+    </message>
     <message>
         <source>If you already have an Ethereum wallet</source>
         <translation>Калі ў вас ужо ёсць кашалёк Ethereum</translation>
     </message>
     <message>
         <source>Use Keycard</source>
-        <translation>Keycard</translation></message>
+        <translation>Keycard</translation>
+    </message>
     <message>
         <source>Reveal what you have on Keycard first</source>
         <translation>Спачатку пакажыце, што ёсць на Keycard</translation>
@@ -5622,7 +5684,7 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
     <message>
         <source>Vietnamese đồng</source>
-        <translation>В'етнамскі донг</translation>
+        <translation>В&apos;етнамскі донг</translation>
     </message>
     <message>
         <source>South African rand</source>
@@ -5685,7 +5747,7 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Недастаткова сродкаў для транзакцыі</translation>
     </message>
     <message>
-        <source>Couldn't estimate the network fee. The transaction would likely fail.</source>
+        <source>Couldn&apos;t estimate the network fee. The transaction would likely fail.</source>
         <translation>Не ўдалося ацаніць камісію сеткі. Транзакцыя, хутчэй за ўсё, не будзе выканана.</translation>
     </message>
     <message>
@@ -5721,7 +5783,7 @@ Send a contact request to the person you would like to chat with, you will be ab
     <name>DAppsListPopup</name>
     <message>
         <source>Connected dApps will appear here</source>
-        <translation>Тут з'явяцца падключаныя dApp</translation>
+        <translation>Тут з&apos;явяцца падключаныя dApp</translation>
     </message>
     <message>
         <source>Connected dApps</source>
@@ -5752,7 +5814,8 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
     <message>
         <source>Fail to %1 from %2</source>
-        <translation>Не ўдалося %1 з %2</translation></message>
+        <translation>Не ўдалося %1 з %2</translation>
+    </message>
     <message>
         <source>accepted</source>
         <translation>прынята</translation>
@@ -5831,11 +5894,11 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Зразумела</translation>
     </message>
     <message>
-        <source>You don't have permission to open this link. Get access to view it.</source>
+        <source>You don&apos;t have permission to open this link. Get access to view it.</source>
         <translation>У вас няма дазволу адкрыць гэтую спасылку. Атрымайце доступ, каб яе прагледзець.</translation>
     </message>
     <message>
-        <source>The content couldn't be retrieved or may have been deleted.</source>
+        <source>The content couldn&apos;t be retrieved or may have been deleted.</source>
         <translation>Не ўдалося атрымаць змесціва, або яно магло быць выдалена.</translation>
     </message>
 </context>
@@ -5884,8 +5947,24 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation>Status: праграма па змаўчанні для</translation>
     </message>
     <message>
-        <source>Stop opening files with Status by default, for every format</source>
-        <translation>Больш не адкрываць файлы праз Status па змаўчанні для ўсіх фарматаў</translation>
+        <source>Stop opening all these files with Status</source>
+        <translation>Перастаць адкрываць усе гэтыя файлы ў Status</translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation>Прыбраць Status з праграм па змаўчанні?</translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation>Android дазваляе скінуць толькі ўсе праграмы па змаўчанні адразу. Status перастане быць праграмай па змаўчанні для ўсіх тыпаў файлаў</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Ачысціць</translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
+        <translation>Android адключае адкрыццё іх усіх у Status адразу.</translation>
     </message>
 </context>
 <context>
@@ -6430,11 +6509,11 @@ key pair. Keycard will be required for signing</source>
         <translation>Дзякуй, што карыстаецеся Status</translation>
     </message>
     <message>
-        <source>You're currently using version %1 of Status.</source>
+        <source>You&apos;re currently using version %1 of Status.</source>
         <translation>Вы зараз карыстаецеся версіяй %1 Status.</translation>
     </message>
     <message>
-        <source>There's new version available to download.</source>
+        <source>There&apos;s new version available to download.</source>
         <translation>Даступная новая версія для спампоўкі.</translation>
     </message>
     <message>
@@ -6461,10 +6540,12 @@ key pair. Keycard will be required for signing</source>
     <name>DownloadRecordMenu</name>
     <message>
         <source>Share file</source>
-        <translation>Падзяліцца</translation></message>
+        <translation>Падзяліцца</translation>
+    </message>
     <message>
         <source>Copy file path</source>
-        <translation>Капіяваць шлях</translation></message>
+        <translation>Капіяваць шлях</translation>
+    </message>
     <message>
         <source>Share URL</source>
         <translation>Падзяліцца URL</translation>
@@ -6510,7 +6591,7 @@ key pair. Keycard will be required for signing</source>
     <name>DownloadsListView</name>
     <message>
         <source>Downloaded files will appear here.</source>
-        <translation>Тут з'явяцца спампаваныя файлы.</translation>
+        <translation>Тут з&apos;явяцца спампаваныя файлы.</translation>
     </message>
 </context>
 <context>
@@ -6661,11 +6742,11 @@ key pair. Keycard will be required for signing</source>
         <translation>Апісанне</translation>
     </message>
     <message>
-        <source>Describe your asset (will be shown in hodler's wallets)</source>
+        <source>Describe your asset (will be shown in hodler&apos;s wallets)</source>
         <translation>Апішыце свой актыў (будзе паказана ў кашальках уладальнікаў)</translation>
     </message>
     <message>
-        <source>Describe your collectible (will be shown in hodler's wallets)</source>
+        <source>Describe your collectible (will be shown in hodler&apos;s wallets)</source>
         <translation>Апішыце свой NFT (будзе паказана ў кашальках уладальнікаў)</translation>
     </message>
     <message>
@@ -7012,11 +7093,11 @@ key pair. Keycard will be required for signing</source>
     </message>
     <message>
         <source>Favorite GIFs will appear here</source>
-        <translation>Тут з'явяцца абраныя GIFs</translation>
+        <translation>Тут з&apos;явяцца абраныя GIFs</translation>
     </message>
     <message>
         <source>Recent GIFs will appear here</source>
-        <translation>Тут з'явяцца нядаўнія GIFs</translation>
+        <translation>Тут з&apos;явяцца нядаўнія GIFs</translation>
     </message>
     <message>
         <source>Error while contacting KLIPY API, please retry.</source>
@@ -7065,7 +7146,7 @@ key pair. Keycard will be required for signing</source>
     </message>
     <message>
         <source>Enabling the Community History Service ensures every member can view the complete message history for all channels they have permission to view. Without this feature, message history will be limited to the last 30 days. Your computer, which is the control node for the community, must remain online for this to work.</source>
-        <translation>Уключэнне Службы гісторыі супольнасці гарантуе, што кожны ўдзельнік зможа праглядаць поўную гісторыю паведамленняў усіх каналаў, якія мае права бачыць. Без гэтай функцыі гісторыя паведамленняў будзе абмежаваная апошнімі 30 днямі. Ваш камп'ютар, які з'яўляецца кантрольным вузлом супольнасці, павінен заставацца ў сетцы, каб гэта працавала.</translation>
+        <translation>Уключэнне Службы гісторыі супольнасці гарантуе, што кожны ўдзельнік зможа праглядаць поўную гісторыю паведамленняў усіх каналаў, якія мае права бачыць. Без гэтай функцыі гісторыя паведамленняў будзе абмежаваная апошнімі 30 днямі. Ваш камп&apos;ютар, які з&apos;яўляецца кантрольным вузлом супольнасці, павінен заставацца ў сетцы, каб гэта працавала.</translation>
     </message>
     <message>
         <source>This service operates using the Archive Protocol, which will be automatically enabled using Logos Storage by default.</source>
@@ -7100,7 +7181,8 @@ key pair. Keycard will be required for signing</source>
     </message>
     <message>
         <source>Enable on-device backup?</source>
-        <translation>Уключыць копію на прыладзе?</translation></message>
+        <translation>Уключыць копію на прыладзе?</translation>
+    </message>
     <message>
         <source>On-device backups are:&lt;br&gt;&lt;b&gt;Automatic&lt;/b&gt; –  created every 30 minutes&lt;br&gt;&lt;b&gt;Secure&lt;/b&gt; – encrypted with your profile’s private key&lt;br&gt;&lt;b&gt;Private&lt;/b&gt; – stored only on your device</source>
         <translation>Копіі на прыладзе:&lt;br&gt;&lt;b&gt;Аўтаматычныя&lt;/b&gt; –  ствараюцца кожныя 30 хвілін&lt;br&gt;&lt;b&gt;Бяспечныя&lt;/b&gt; – зашыфраваныя прыватным ключом вашага профілю&lt;br&gt;&lt;b&gt;Прыватныя&lt;/b&gt; – захоўваюцца толькі на вашай прыладзе</translation>
@@ -7129,7 +7211,7 @@ key pair. Keycard will be required for signing</source>
         <translation>Атрымлівайце апавяшчэнні ў рэжыме рэальнага часу пра ўваходныя паведамленні, згадкі і запыты ў кантакты на прыладзе, каб быць у курсе і адказваць або рэагаваць без адкрыцця праграмы. Наладзіць можна ў любы час у &lt;b&gt;Налады → Апавяшчэнні&lt;/b&gt;&lt;br&gt;&lt;br&gt;Status дастаўляе апавяшчэнні праз сваю фонавую службу на прыладзе, без трэціх бакоў, цэнтралізаваных сервераў або пасярэднікаў.</translation>
     </message>
     <message>
-        <source>Don't ask me again</source>
+        <source>Don&apos;t ask me again</source>
         <translation>Больш не пытацца</translation>
     </message>
     <message>
@@ -7210,7 +7292,7 @@ key pair. Keycard will be required for signing</source>
         <translation>Вызваліць ENS-імя</translation>
     </message>
     <message>
-        <source>Username locked. You won't be able to release it until %1</source>
+        <source>Username locked. You won&apos;t be able to release it until %1</source>
         <translation>Імя карыстальніка заблакавана. Вы не зможаце яго вызваліць да %1</translation>
     </message>
     <message>
@@ -7242,7 +7324,8 @@ key pair. Keycard will be required for signing</source>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Звязаць</translation></message>
+        <translation>Звязаць</translation>
+    </message>
     <message>
         <source>Chat settings</source>
         <translation>Налады чата</translation>
@@ -7411,8 +7494,8 @@ key pair. Keycard will be required for signing</source>
         <translation>%1 (Status UsernameRegistrar).</translation>
     </message>
     <message>
-        <source>&lt;a href='%1/%2'&gt;Look up on Etherscan&lt;/a&gt;</source>
-        <translation>&lt;a href='%1/%2'&gt;Паглядзець на Etherscan&lt;/a&gt;</translation>
+        <source>&lt;a href=&apos;%1/%2&apos;&gt;Look up on Etherscan&lt;/a&gt;</source>
+        <translation>&lt;a href=&apos;%1/%2&apos;&gt;Паглядзець на Etherscan&lt;/a&gt;</translation>
     </message>
     <message>
         <source>%1 (ENS Registry).</source>
@@ -7438,8 +7521,8 @@ key pair. Keycard will be required for signing</source>
         <translation>Ключ</translation>
     </message>
     <message>
-        <source>Agree to &lt;a href="#"&gt;Terms of name registration.&lt;/a&gt; I understand that my wallet address will be publicly connected to my username.</source>
-        <translation>Згаджаюся з &lt;a href="#"&gt;Умовамі рэгістрацыі імя.&lt;/a&gt; Я разумею, што мой адрас кашалька будзе публічна звязаны з маім імем карыстальніка.</translation>
+        <source>Agree to &lt;a href=&quot;#&quot;&gt;Terms of name registration.&lt;/a&gt; I understand that my wallet address will be publicly connected to my username.</source>
+        <translation>Згаджаюся з &lt;a href=&quot;#&quot;&gt;Умовамі рэгістрацыі імя.&lt;/a&gt; Я разумею, што мой адрас кашалька будзе публічна звязаны з маім імем карыстальніка.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -7480,7 +7563,8 @@ Please add it and try again.</source>
     </message>
     <message>
         <source>Reconnect</source>
-        <translation>Звязаць</translation></message>
+        <translation>Звязаць</translation>
+    </message>
 </context>
 <context>
     <name>EnsWelcomeView</name>
@@ -7669,7 +7753,7 @@ to sign using the keys stored on this device.</source>
         </translation>
     </message>
     <message>
-        <source>PIN doesn't match</source>
+        <source>PIN doesn&apos;t match</source>
         <translation>PIN не супадае</translation>
     </message>
     <message>
@@ -7701,7 +7785,8 @@ to sign using the keys stored on this device.</source>
     </message>
     <message>
         <source>Private key invalid</source>
-        <translation>Недапушчальны ключ</translation></message>
+        <translation>Недапушчальны ключ</translation>
+    </message>
     <message>
         <source>This is not the correct private key</source>
         <translation>Гэта не той прыватны ключ</translation>
@@ -7750,7 +7835,7 @@ to sign using the keys stored on this device.</source>
         <translation>Ужывайце толькі лічбы</translation>
     </message>
     <message>
-        <source>PUK doesn't match</source>
+        <source>PUK doesn&apos;t match</source>
         <translation>PUK не супадае</translation>
     </message>
     <message>
@@ -7809,7 +7894,8 @@ to sign using the keys stored on this device.</source>
     </message>
     <message>
         <source>Invalid recovery phrase</source>
-        <translation>Недапушчальная фраза</translation></message>
+        <translation>Недапушчальная фраза</translation>
+    </message>
 </context>
 <context>
     <name>EnterSeedPhraseWord</name>
@@ -7849,7 +7935,8 @@ to sign using the keys stored on this device.</source>
     </message>
     <message>
         <source>Mute all messages</source>
-        <translation>Без гуку</translation></message>
+        <translation>Без гуку</translation>
+    </message>
     <message>
         <source>Personal @ Mentions</source>
         <translation>Асабістыя згадкі @</translation>
@@ -7887,7 +7974,8 @@ to sign using the keys stored on this device.</source>
     </message>
     <message>
         <source>Muted</source>
-        <translation>Без гуку</translation></message>
+        <translation>Без гуку</translation>
+    </message>
     <message>
         <source>Off</source>
         <translation>Выкл.</translation>
@@ -7944,8 +8032,8 @@ to sign using the keys stored on this device.</source>
         <translation>Не падыходзіць (толькі настольныя)</translation>
     </message>
     <message>
-        <source>1. On the device you want to make the control node &lt;font color='%1'&gt;login using this profile&lt;/font&gt;</source>
-        <translation>1. На прыладзе, якую вы хочаце зрабіць кантрольным вузлом, &lt;font color='%1'&gt;увайдзіце з гэтым профілем&lt;/font&gt;</translation>
+        <source>1. On the device you want to make the control node &lt;font color=&apos;%1&apos;&gt;login using this profile&lt;/font&gt;</source>
+        <translation>1. На прыладзе, якую вы хочаце зрабіць кантрольным вузлом, &lt;font color=&apos;%1&apos;&gt;увайдзіце з гэтым профілем&lt;/font&gt;</translation>
     </message>
     <message>
         <source>2. Go to</source>
@@ -7956,8 +8044,8 @@ to sign using the keys stored on this device.</source>
         <translation>Агляд адміна %1</translation>
     </message>
     <message>
-        <source>3. Click &lt;font color='%1'&gt;Make this device the control node&lt;/font&gt;</source>
-        <translation>3. Націсніце &lt;font color='%1'&gt;Зрабіць гэтую прыладу кантрольным вузлом&lt;/font&gt;</translation>
+        <source>3. Click &lt;font color=&apos;%1&apos;&gt;Make this device the control node&lt;/font&gt;</source>
+        <translation>3. Націсніце &lt;font color=&apos;%1&apos;&gt;Зрабіць гэтую прыладу кантрольным вузлом&lt;/font&gt;</translation>
     </message>
     <message>
         <source>Status installed on other device</source>
@@ -7984,24 +8072,24 @@ to sign using the keys stored on this device.</source>
         <translation>Сінхранізацыя</translation>
     </message>
     <message>
-        <source>3. Click &lt;font color='%1'&gt;Setup Syncing&lt;/font&gt; and sync your other devices</source>
-        <translation>3. Націсніце &lt;font color='%1'&gt;Наладзіць сінхранізацыю&lt;/font&gt; і сінхранізуйце іншыя прылады</translation>
+        <source>3. Click &lt;font color=&apos;%1&apos;&gt;Setup Syncing&lt;/font&gt; and sync your other devices</source>
+        <translation>3. Націсніце &lt;font color=&apos;%1&apos;&gt;Наладзіць сінхранізацыю&lt;/font&gt; і сінхранізуйце іншыя прылады</translation>
     </message>
     <message>
-        <source>4. Click &lt;font color='%1'&gt;How to move control node&lt;/font&gt; again for next instructions</source>
-        <translation>4. Зноў націсніце &lt;font color='%1'&gt;Як перанесці кантрольны вузел&lt;/font&gt;, каб убачыць наступныя інструкцыі</translation>
+        <source>4. Click &lt;font color=&apos;%1&apos;&gt;How to move control node&lt;/font&gt; again for next instructions</source>
+        <translation>4. Зноў націсніце &lt;font color=&apos;%1&apos;&gt;Як перанесці кантрольны вузел&lt;/font&gt;, каб убачыць наступныя інструкцыі</translation>
     </message>
     <message>
         <source>1. Install and launch Status on the device you want to use as the control node</source>
         <translation>1. Усталюйце і запусціце Status на прыладзе, якую хочаце зрабіць кантрольным вузлом</translation>
     </message>
     <message>
-        <source>2. On that device, click &lt;font color='%1'&gt;I already use Status&lt;/font&gt;</source>
-        <translation>2. На той прыладзе націсніце &lt;font color='%1'&gt;Я ўжо карыстаюся Status&lt;/font&gt;</translation>
+        <source>2. On that device, click &lt;font color=&apos;%1&apos;&gt;I already use Status&lt;/font&gt;</source>
+        <translation>2. На той прыладзе націсніце &lt;font color=&apos;%1&apos;&gt;Я ўжо карыстаюся Status&lt;/font&gt;</translation>
     </message>
     <message>
-        <source>3. Click &lt;font color='%1'&gt;Scan or enter sync code&lt;/font&gt; and sync your new device</source>
-        <translation>3. Націсніце &lt;font color='%1'&gt;Сканаваць або ўвесці код сінхранізацыі&lt;/font&gt; і сінхранізуйце новую прыладу</translation>
+        <source>3. Click &lt;font color=&apos;%1&apos;&gt;Scan or enter sync code&lt;/font&gt; and sync your new device</source>
+        <translation>3. Націсніце &lt;font color=&apos;%1&apos;&gt;Сканаваць або ўвесці код сінхранізацыі&lt;/font&gt; і сінхранізуйце новую прыладу</translation>
     </message>
 </context>
 <context>
@@ -8012,7 +8100,8 @@ to sign using the keys stored on this device.</source>
     </message>
     <message>
         <source>Authenticate</source>
-        <translation>Пацвердзіць</translation></message>
+        <translation>Пацвердзіць</translation>
+    </message>
     <message>
         <source>Encrypted key pairs code</source>
         <translation>Код зашыфраваных пар ключоў</translation>
@@ -8042,7 +8131,8 @@ to sign using the keys stored on this device.</source>
     </message>
     <message>
         <source>Most viewed</source>
-        <translation>Папулярныя</translation></message>
+        <translation>Папулярныя</translation>
+    </message>
     <message>
         <source>Newest first</source>
         <translation>Спачатку новыя</translation>
@@ -8109,7 +8199,8 @@ Are you sure you want to do this?</source>
     <name>FavoriteMenu</name>
     <message>
         <source>Open in new Tab</source>
-        <translation>Новая ўкладка</translation></message>
+        <translation>Новая ўкладка</translation>
+    </message>
     <message>
         <source>Edit</source>
         <translation>Змяніць</translation>
@@ -8197,7 +8288,7 @@ Are you sure you want to do this?</source>
         <translation>Скасаваць</translation>
     </message>
     <message>
-        <source>I don't want to be the owner</source>
+        <source>I don&apos;t want to be the owner</source>
         <translation>Я не хачу быць уладальнікам</translation>
     </message>
 </context>
@@ -8216,7 +8307,7 @@ Are you sure you want to do this?</source>
         <translation>Зрабіць гэтую прыладу кантрольным вузлом і абнавіць смарт-кантракт</translation>
     </message>
     <message>
-        <source>I don't want to be the owner</source>
+        <source>I don&apos;t want to be the owner</source>
         <translation>Я не хачу быць уладальнікам</translation>
     </message>
     <message>
@@ -8224,8 +8315,8 @@ Are you sure you want to do this?</source>
         <translation>Віншуем! Вам адправілі токен уладальніка супольнасці %1.</translation>
     </message>
     <message>
-        <source>To finalise your ownership and assume ultimate admin rights for the %1 Community, you need to make your device the Community's &lt;a style="color:%3;" href="%2"&gt;control node&lt;/a&gt;&lt;a style="color:%3;text-decoration: none" href="%2"&gt;↗&lt;/a&gt;. You will also need to sign a small transaction to update the %1 Community smart contract to make you the official signatory for all Community changes.</source>
-        <translation>Каб завяршыць права ўласнасці і атрымаць поўныя правы адміна супольнасці %1, зрабіце сваю прыладу &lt;a style="color:%3;" href="%2"&gt;кантрольным вузлом&lt;/a&gt;&lt;a style="color:%3;text-decoration: none" href="%2"&gt;↗&lt;/a&gt; супольнасці. Таксама трэба падпісаць невялікую транзакцыю, каб абнавіць смарт-кантракт супольнасці %1 і зрабіць вас афіцыйным падпісантам усіх змен супольнасці.</translation>
+        <source>To finalise your ownership and assume ultimate admin rights for the %1 Community, you need to make your device the Community&apos;s &lt;a style=&quot;color:%3;&quot; href=&quot;%2&quot;&gt;control node&lt;/a&gt;&lt;a style=&quot;color:%3;text-decoration: none&quot; href=&quot;%2&quot;&gt;↗&lt;/a&gt;. You will also need to sign a small transaction to update the %1 Community smart contract to make you the official signatory for all Community changes.</source>
+        <translation>Каб завяршыць права ўласнасці і атрымаць поўныя правы адміна супольнасці %1, зрабіце сваю прыладу &lt;a style=&quot;color:%3;&quot; href=&quot;%2&quot;&gt;кантрольным вузлом&lt;/a&gt;&lt;a style=&quot;color:%3;text-decoration: none&quot; href=&quot;%2&quot;&gt;↗&lt;/a&gt; супольнасці. Таксама трэба падпісаць невялікую транзакцыю, каб абнавіць смарт-кантракт супольнасці %1 і зрабіць вас афіцыйным падпісантам усіх змен супольнасці.</translation>
     </message>
     <message>
         <source>Symbol</source>
@@ -8337,7 +8428,8 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Copy address</source>
-        <translation>Капіяваць адрас</translation></message>
+        <translation>Капіяваць адрас</translation>
+    </message>
     <message>
         <source>Show address QR</source>
         <translation>Паказаць QR адраса</translation>
@@ -8432,7 +8524,8 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Syncing tab</source>
-        <translation>Сінхранізацыя</translation></message>
+        <translation>Сінхранізацыя</translation>
+    </message>
     <message>
         <source>Copy the</source>
         <translation>Скапіюйце</translation>
@@ -8447,7 +8540,8 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Setup Syncing</source>
-        <translation>Наладзіць сінхр.</translation></message>
+        <translation>Наладзіць сінхр.</translation>
+    </message>
     <message>
         <source>Paste the</source>
         <translation>Устаўце</translation>
@@ -8544,7 +8638,8 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Sync new device</source>
-        <translation>Новая прылада</translation></message>
+        <translation>Новая прылада</translation>
+    </message>
     <message>
         <source>Paste the</source>
         <translation>Устаўце</translation>
@@ -8617,7 +8712,8 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Back up now</source>
-        <translation>Рэзерваваць</translation></message>
+        <translation>Рэзерваваць</translation>
+    </message>
 </context>
 <context>
     <name>GroupsModel</name>
@@ -8656,7 +8752,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Activity for this account will appear here</source>
-        <translation>Тут з'явіцца актыўнасць гэтага рахунку</translation>
+        <translation>Тут з&apos;явіцца актыўнасць гэтага рахунку</translation>
     </message>
     <message>
         <source>Today</source>
@@ -8680,7 +8776,8 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Last month</source>
-        <translation>Мінулы месяц</translation></message>
+        <translation>Мінулы месяц</translation>
+    </message>
     <message>
         <source>New transactions</source>
         <translation>Новыя транзакцыі</translation>
@@ -8881,7 +8978,8 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Pause updates</source>
-        <translation>Прыпыніць</translation></message>
+        <translation>Прыпыніць</translation>
+    </message>
     <message>
         <source>Collect</source>
         <translation>Збіраць</translation>
@@ -8965,10 +9063,12 @@ app: %2</source>
     </message>
     <message>
         <source>%1 cached</source>
-        <translation>%1 з кэша</translation></message>
+        <translation>%1 з кэша</translation>
+    </message>
     <message>
         <source>%1 failed</source>
-        <translation>%1 памылка</translation></message>
+        <translation>%1 памылка</translation>
+    </message>
     <message>
         <source>%1 h %2 min</source>
         <translation>%1 г %2 хв</translation>
@@ -9212,12 +9312,14 @@ app: %2</source>
     <name>ImportCommunityPopup</name>
     <message>
         <source>Join Community</source>
-        <translation>Далучыцца</translation></message>
+        <translation>Далучыцца</translation>
+    </message>
     <message>
         <source>Invalid key</source>
-        <translation>Недапушчальны ключ</translation></message>
+        <translation>Недапушчальны ключ</translation>
+    </message>
     <message>
-        <source>Couldn't find community</source>
+        <source>Couldn&apos;t find community</source>
         <translation>Не ўдалося знайсці супольнасць</translation>
     </message>
     <message>
@@ -9295,7 +9397,8 @@ app: %2</source>
     <name>ImportLocalBackupPage</name>
     <message>
         <source>Import local backup</source>
-        <translation>Імпартаваць копію</translation></message>
+        <translation>Імпартаваць копію</translation>
+    </message>
     <message>
         <source>Skip</source>
         <translation>Прапусціць</translation>
@@ -9310,7 +9413,8 @@ app: %2</source>
     </message>
     <message>
         <source>Import backup file</source>
-        <translation>Імпартаваць копію</translation></message>
+        <translation>Імпартаваць копію</translation>
+    </message>
 </context>
 <context>
     <name>InDropdown</name>
@@ -9567,7 +9671,7 @@ app: %2</source>
         <translation>Запыт на ўдзел адхілены</translation>
     </message>
     <message>
-        <source>Sorry, you don't hold the necessary tokens to view or post in any of &lt;b&gt;%1&lt;/b&gt; channels</source>
+        <source>Sorry, you don&apos;t hold the necessary tokens to view or post in any of &lt;b&gt;%1&lt;/b&gt; channels</source>
         <translation>На жаль, у вас няма патрэбных токенаў, каб праглядаць каналы &lt;b&gt;%1&lt;/b&gt; або пісаць у іх</translation>
     </message>
     <message>
@@ -9583,7 +9687,7 @@ app: %2</source>
         <translation>Каб далучыцца да &lt;b&gt;%1&lt;/b&gt;, трэба пацвердзіць, што ў вас ёсць</translation>
     </message>
     <message>
-        <source>Sorry, you can't join &lt;b&gt;%1&lt;/b&gt; because it's a private, closed community</source>
+        <source>Sorry, you can&apos;t join &lt;b&gt;%1&lt;/b&gt; because it&apos;s a private, closed community</source>
         <translation>На жаль, вы не можаце далучыцца да &lt;b&gt;%1&lt;/b&gt;, бо гэта закрытая прыватная супольнасць</translation>
     </message>
     <message>
@@ -9603,8 +9707,8 @@ app: %2</source>
         <translation>Каб праглядаць канал &lt;b&gt;#%1&lt;/b&gt; і пісаць у ім, трэба мець</translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation>Каб мадэраваць канал &lt;b&gt;#%1&lt;/b&gt;, трэба мець</translation>
+        <source>You don’t have permission to view this channel.</source>
+        <translation>У вас няма дазволу на прагляд гэтага канала.</translation>
     </message>
 </context>
 <context>
@@ -9905,7 +10009,7 @@ app: %2</source>
         <translation>Страчаны Keycard</translation>
     </message>
     <message>
-        <source>If you don't have any other spare Keycard</source>
+        <source>If you don&apos;t have any other spare Keycard</source>
         <translation>Калі ў вас няма запаснага Keycard</translation>
     </message>
     <message>
@@ -9977,7 +10081,8 @@ app: %2</source>
     </message>
     <message>
         <source>No PIN? Skip</source>
-        <translation>Без PIN? Прапусціць</translation></message>
+        <translation>Без PIN? Прапусціць</translation>
+    </message>
     <message>
         <source>Factory reset this Keycard</source>
         <translation>Зрабіць заводскі скід гэтага Keycard</translation>
@@ -10296,7 +10401,7 @@ corruption, loss of your Status profile and the inability to restart Status.</so
         <translation>Устаўлены Keycard не адпавядае чаканаму ключу</translation>
     </message>
     <message>
-        <source>It's a different Keycard</source>
+        <source>It&apos;s a different Keycard</source>
         <translation>Гэта іншы Keycard</translation>
     </message>
     <message>
@@ -10351,12 +10456,12 @@ corruption, loss of your Status profile and the inability to restart Status.</so
         <translation>Кантролер сімулятара Keycard</translation>
     </message>
     <message>
-        <source>Keycard "%1" not created: %2</source>
-        <translation>Keycard "%1" не створаны: %2</translation>
+        <source>Keycard &quot;%1&quot; not created: %2</source>
+        <translation>Keycard &quot;%1&quot; не створаны: %2</translation>
     </message>
     <message>
-        <source>Keycard "%1" created</source>
-        <translation>Keycard "%1" створаны</translation>
+        <source>Keycard &quot;%1&quot; created</source>
+        <translation>Keycard &quot;%1&quot; створаны</translation>
     </message>
     <message>
         <source>Applet version</source>
@@ -10399,7 +10504,7 @@ corruption, loss of your Status profile and the inability to restart Status.</so
         <translation>Сертыфікат ідэнтычнасці не падпісаны давераным CA</translation>
     </message>
     <message>
-        <source>The card's identity certificate is signed by the simulator's untrusted CA, so the app treats it like a development or custom-made card</source>
+        <source>The card&apos;s identity certificate is signed by the simulator&apos;s untrusted CA, so the app treats it like a development or custom-made card</source>
         <translation>Сертыфікат ідэнтычнасці карты падпісаны недавераным CA сімулятара, таму праграма лічыць яе картай для распрацоўкі або самаробнай картай</translation>
     </message>
     <message>
@@ -10459,16 +10564,16 @@ corruption, loss of your Status profile and the inability to restart Status.</so
         <translation>Зрабіць выбраны Keycard падробленым</translation>
     </message>
     <message>
-        <source>Swaps the keycard's identity key but keeps its certificate, keys and PIN, like a genuine certificate copied onto another card. Applet 4.x then refuses the keycard (untrusted keycard), applet 3.x reports it as not certified.</source>
+        <source>Swaps the keycard&apos;s identity key but keeps its certificate, keys and PIN, like a genuine certificate copied onto another card. Applet 4.x then refuses the keycard (untrusted keycard), applet 3.x reports it as not certified.</source>
         <translation>Мяняе ключ ідэнтычнасці Keycard, але захоўвае сертыфікат, ключы і PIN, як калі б сапраўдны сертыфікат скапіявалі на іншую карту. Аплет 4.x затым адхіляе Keycard (недавераны Keycard), аплет 3.x паведамляе, што ён не сертыфікаваны.</translation>
     </message>
     <message>
-        <source>Keycard "%1" not changed: %2</source>
-        <translation>Keycard "%1" не зменены: %2</translation>
+        <source>Keycard &quot;%1&quot; not changed: %2</source>
+        <translation>Keycard &quot;%1&quot; не зменены: %2</translation>
     </message>
     <message>
-        <source>Keycard "%1" is now counterfeit</source>
-        <translation>Keycard "%1" цяпер падроблены</translation>
+        <source>Keycard &quot;%1&quot; is now counterfeit</source>
+        <translation>Keycard &quot;%1&quot; цяпер падроблены</translation>
     </message>
     <message>
         <source>4. Reader &amp; card</source>
@@ -10492,15 +10597,17 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     </message>
     <message>
         <source>Plug reader</source>
-        <translation>Падключыць</translation></message>
+        <translation>Падключыць</translation>
+    </message>
     <message>
         <source>Unplug reader</source>
-        <translation>Адключыць</translation></message>
+        <translation>Адключыць</translation>
+    </message>
 </context>
 <context>
     <name>KeycardStateInfo</name>
     <message>
-        <source>This Keycard isn't certified by Keycard. It may be a development or custom-made card. Use it only if you trust where it came from.</source>
+        <source>This Keycard isn&apos;t certified by Keycard. It may be a development or custom-made card. Use it only if you trust where it came from.</source>
         <translation>Гэты Keycard не сертыфікаваны Keycard. Гэта можа быць карта для распрацоўкі або самаробная карта. Карыстайцеся ёю толькі калі давяраеце крыніцы.</translation>
     </message>
 </context>
@@ -10515,7 +10622,8 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     <name>Keychain</name>
     <message>
         <source>Authenticate</source>
-        <translation>Пацвердзіць</translation></message>
+        <translation>Пацвердзіць</translation>
+    </message>
     <message>
         <source>Login to Status</source>
         <translation>Уваход у Status</translation>
@@ -10561,7 +10669,8 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     </message>
     <message>
         <source>Import key pair</source>
-        <translation>Імпартаваць</translation></message>
+        <translation>Імпартаваць</translation>
+    </message>
 </context>
 <context>
     <name>KickBanPopup</name>
@@ -10579,7 +10688,8 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     </message>
     <message>
         <source>Are you sure you want to ban &lt;b&gt;%1&lt;/b&gt; from %2? This means that they will be kicked from this community and banned from re-joining.</source>
-        <translation>Заблакаваць &lt;b&gt;%1&lt;/b&gt; у %2? Удзельнік будзе выключаны з супольнасці і не зможа далучыцца зноў.</translation></message>
+        <translation>Заблакаваць &lt;b&gt;%1&lt;/b&gt; у %2? Удзельнік будзе выключаны з супольнасці і не зможа далучыцца зноў.</translation>
+    </message>
     <message>
         <source>Delete all messages posted by the user</source>
         <translation>Выдаліць усе паведамленні гэтага карыстальніка</translation>
@@ -10609,10 +10719,11 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     </message>
     <message>
         <source>Spell Check</source>
-        <translation>Правапіс</translation></message>
+        <translation>Правапіс</translation>
+    </message>
     <message>
-        <source>On Desktop, spell check uses only local app dictionaries. On Mobile, the suggestions use your device's keyboard, so privacy depends on its settings</source>
-        <translation>На камп'ютары праверка правапісу выкарыстоўвае толькі лакальныя слоўнікі праграмы. На мабільнай прыладзе падказкі бяруцца з клавіятуры, таму прыватнасць залежыць ад яе налад</translation>
+        <source>On Desktop, spell check uses only local app dictionaries. On Mobile, the suggestions use your device&apos;s keyboard, so privacy depends on its settings</source>
+        <translation>На камп&apos;ютары праверка правапісу выкарыстоўвае толькі лакальныя слоўнікі праграмы. На мабільнай прыладзе падказкі бяруцца з клавіятуры, таму прыватнасць залежыць ад яе налад</translation>
     </message>
     <message>
         <source>Skips spelling checks for capitalized words and acronyms</source>
@@ -10731,7 +10842,7 @@ corruption, loss of your Status profile and the inability to restart Status.</so
     </message>
     <message>
         <source>A preview of your link will be shown here before you send it</source>
-        <translation>Тут з'явіцца прагляд спасылкі перад адпраўкай</translation>
+        <translation>Тут з&apos;явіцца прагляд спасылкі перад адпраўкай</translation>
     </message>
     <message>
         <source>Options</source>
@@ -10772,7 +10883,7 @@ corruption, loss of your Status profile and the inability to restart Status.</so
         <translation>Заўсёды ўключаць</translation>
     </message>
     <message>
-        <source>Don't ask me again</source>
+        <source>Don&apos;t ask me again</source>
         <translation>Больш не пытацца</translation>
     </message>
 </context>
@@ -10914,7 +11025,8 @@ to load</source>
     <name>LoginBySyncingPage</name>
     <message>
         <source>Pair devices to sync</source>
-        <translation>Спараваць прылады</translation></message>
+        <translation>Спараваць прылады</translation>
+    </message>
     <message>
         <source>If you have Status on another device</source>
         <translation>Калі Status ёсць на іншай прыладзе</translation>
@@ -10959,7 +11071,7 @@ to load</source>
         <translation>Працягнуць</translation>
     </message>
     <message>
-        <source>This isn't a Keycard.&lt;br&gt;Remove card and insert a Keycard.</source>
+        <source>This isn&apos;t a Keycard.&lt;br&gt;Remove card and insert a Keycard.</source>
         <translation>Гэта не Keycard.&lt;br&gt;Выміце карту і ўстаўце Keycard.</translation>
     </message>
     <message>
@@ -11293,7 +11405,7 @@ to load</source>
         <translation>Аўтаматычна прымяняць перанос пар ключоў са спараваных прылад</translation>
     </message>
     <message>
-        <source>When off, moving a key pair to or from a Keycard on a paired device won't change how this device logs in or signs. Turning it back on doesn't apply past changes.</source>
+        <source>When off, moving a key pair to or from a Keycard on a paired device won&apos;t change how this device logs in or signs. Turning it back on doesn&apos;t apply past changes.</source>
         <translation>Калі выключана, перанос пары ключоў на Keycard або з Keycard на спараванай прыладзе не зменіць уваход і падпісанне на гэтай прыладзе. Паўторнае ўключэнне не прымяняе мінулыя змены.</translation>
     </message>
     <message>
@@ -11309,7 +11421,7 @@ to load</source>
     </message>
     <message>
         <source>Your assets will appear here</source>
-        <translation>Тут з'явяцца вашы актывы</translation>
+        <translation>Тут з&apos;явяцца вашы актывы</translation>
     </message>
     <message>
         <source>Community minted</source>
@@ -11321,7 +11433,7 @@ to load</source>
     </message>
     <message>
         <source>Your community minted assets will appear here</source>
-        <translation>Тут з'явяцца актывы, выпушчаныя супольнасцю</translation>
+        <translation>Тут з&apos;явяцца актывы, выпушчаныя супольнасцю</translation>
     </message>
 </context>
 <context>
@@ -11336,7 +11448,7 @@ to load</source>
     </message>
     <message>
         <source>Your community minted collectibles will appear here</source>
-        <translation>Тут з'явяцца NFT, выпушчаныя супольнасцю</translation>
+        <translation>Тут з&apos;явяцца NFT, выпушчаныя супольнасцю</translation>
     </message>
     <message>
         <source>Other</source>
@@ -11348,7 +11460,7 @@ to load</source>
     </message>
     <message>
         <source>Your other collectibles will appear here</source>
-        <translation>Тут з'явяцца іншыя вашы NFT</translation>
+        <translation>Тут з&apos;явяцца іншыя вашы NFT</translation>
     </message>
 </context>
 <context>
@@ -11363,11 +11475,11 @@ to load</source>
     </message>
     <message>
         <source>Your hidden collectibles will appear here</source>
-        <translation>Тут з'явяцца схаваныя NFT</translation>
+        <translation>Тут з&apos;явяцца схаваныя NFT</translation>
     </message>
     <message>
         <source>Your hidden assets will appear here</source>
-        <translation>Тут з'явяцца схаваныя актывы</translation>
+        <translation>Тут з&apos;явяцца схаваныя актывы</translation>
     </message>
 </context>
 <context>
@@ -11385,7 +11497,7 @@ to load</source>
         <translation>Прыбраць рахунак</translation>
     </message>
     <message>
-        <source>Do you want to delete the "%1" account?</source>
+        <source>Do you want to delete the &quot;%1&quot; account?</source>
         <translation>Выдаліць рахунак «%1»?</translation>
     </message>
     <message>
@@ -11409,7 +11521,8 @@ to load</source>
     <name>ManageTokenMenuButton</name>
     <message>
         <source>Move to top</source>
-        <translation>Уверх</translation></message>
+        <translation>Уверх</translation>
+    </message>
     <message>
         <source>Move up</source>
         <translation>Перамясціць вышэй</translation>
@@ -11578,7 +11691,7 @@ to load</source>
         <translation>Пазначыць давераным</translation>
     </message>
     <message>
-        <source>Mark users as trusted only if you're 100% sure who they are.</source>
+        <source>Mark users as trusted only if you&apos;re 100% sure who they are.</source>
         <translation>Пазначайце карыстальнікаў як давераных, толькі калі вы на 100% упэўненыя, хто яны.</translation>
     </message>
     <message>
@@ -11652,7 +11765,7 @@ to load</source>
     </message>
     <message>
         <source>Stay updated with live prices and trading volumes.</source>
-        <translation>Сачыце за актуальнымі цэнамі і аб'ёмамі гандлю.</translation>
+        <translation>Сачыце за актуальнымі цэнамі і аб&apos;ёмамі гандлю.</translation>
     </message>
     <message>
         <source>Swap straight from the market</source>
@@ -11683,7 +11796,7 @@ to load</source>
     </message>
     <message>
         <source>24hr Volume</source>
-        <translation>Аб'ём за 24 гадз</translation>
+        <translation>Аб&apos;ём за 24 гадз</translation>
     </message>
     <message>
         <source>Market Cap</source>
@@ -11807,7 +11920,7 @@ to load</source>
     <name>MembersTabPanel</name>
     <message>
         <source>Waiting for owner node to come online</source>
-        <translation>Чаканне, пакуль вузел уладальніка з'явіцца ў сетцы</translation>
+        <translation>Чаканне, пакуль вузел уладальніка з&apos;явіцца ў сетцы</translation>
     </message>
     <message>
         <source>Messages deleted</source>
@@ -11835,7 +11948,8 @@ to load</source>
     </message>
     <message>
         <source>View messages</source>
-        <translation>Паведамленні</translation></message>
+        <translation>Паведамленні</translation>
+    </message>
     <message>
         <source>Kick</source>
         <translation>Выключыць</translation>
@@ -11846,7 +11960,8 @@ to load</source>
     </message>
     <message>
         <source>Unban</source>
-        <translation>Разблакаваць</translation></message>
+        <translation>Разблакаваць</translation>
+    </message>
     <message>
         <source>Accept</source>
         <translation>Прыняць</translation>
@@ -11887,10 +12002,12 @@ to load</source>
     </message>
     <message>
         <source>Copy message</source>
-        <translation>Капіяваць</translation></message>
+        <translation>Капіяваць</translation>
+    </message>
     <message>
         <source>Copy message link</source>
-        <translation>Капіяваць спасылку</translation></message>
+        <translation>Капіяваць спасылку</translation>
+    </message>
     <message>
         <source>Unpin</source>
         <translation>Адмацаваць</translation>
@@ -11905,7 +12022,8 @@ to load</source>
     </message>
     <message>
         <source>Mark as unread</source>
-        <translation>Непрачытана</translation></message>
+        <translation>Непрачытана</translation>
+    </message>
 </context>
 <context>
     <name>MessageReactionsRow</name>
@@ -11921,7 +12039,7 @@ to load</source>
         <translation>Выдаліць гэтую галіну можа толькі яе стваральнік або адмін</translation>
     </message>
     <message>
-        <source>Couldn't delete thread</source>
+        <source>Couldn&apos;t delete thread</source>
         <translation>Не ўдалося выдаліць галіну</translation>
     </message>
 </context>
@@ -11955,7 +12073,7 @@ to load</source>
         <translation>Вам прыйшоў запыт на кантакт ад %1</translation>
     </message>
     <message>
-        <source>You accepted %1's contact request</source>
+        <source>You accepted %1&apos;s contact request</source>
         <translation>Вы прынялі запыт на кантакт ад %1</translation>
     </message>
     <message>
@@ -11972,10 +12090,12 @@ to load</source>
     </message>
     <message>
         <source>%1 pinned a message</source>
-        <translation>%1 замацаваў паведамленне</translation></message>
+        <translation>%1 замацаваў паведамленне</translation>
+    </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; deleted this message</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; выдаліў гэтае паведамленне</translation></message>
+        <translation>&lt;b&gt;%1&lt;/b&gt; выдаліў гэтае паведамленне</translation>
+    </message>
     <message>
         <source>Pinned</source>
         <translation>Замацавана</translation>
@@ -11990,7 +12110,8 @@ to load</source>
     </message>
     <message>
         <source>Bridged from %1</source>
-        <translation>Брыдж з %1</translation></message>
+        <translation>Брыдж з %1</translation>
+    </message>
     <message>
         <source>Message deleted</source>
         <translation>Паведамленне выдалена</translation>
@@ -12007,16 +12128,28 @@ to load</source>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>Паведамленні</translation>
+        <source>Messenger</source>
+        <translation>Месенджар</translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Запрасіць кантакты</translation>
+        <source>Add...</source>
+        <translation>Дадаць...</translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>Пачаць чат</translation>
+        <source>New chat</source>
+        <translation>Новы чат</translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation>Падключыцца або знайсці карыстальніка</translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation>Запрасіць у Status</translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation>Чат з ботам Status</translation>
     </message>
     <message>
         <source>Search</source>
@@ -12079,7 +12212,8 @@ to load</source>
     </message>
     <message>
         <source>Message syncing</source>
-        <translation>Сінхр. паведамленняў</translation></message>
+        <translation>Сінхр. паведамленняў</translation>
+    </message>
 </context>
 <context>
     <name>MintTokensFooterPanel</name>
@@ -12128,7 +12262,8 @@ to load</source>
     </message>
     <message>
         <source>Mint Owner token</source>
-        <translation>Токен уладальніка</translation></message>
+        <translation>Токен уладальніка</translation>
+    </message>
     <message>
         <source>Sign transaction - Mint %1 tokens</source>
         <translation>Падпісаць транзакцыю - Выпусціць токены %1</translation>
@@ -12151,13 +12286,14 @@ to load</source>
     </message>
     <message>
         <source>Retry mint</source>
-        <translation>Паўтарыць</translation></message>
+        <translation>Паўтарыць</translation>
+    </message>
     <message>
         <source>Refresh</source>
         <translation>Абнавіць</translation>
     </message>
     <message>
-        <source>Restart token's transaction listening if the token got stuck in minting state</source>
+        <source>Restart token&apos;s transaction listening if the token got stuck in minting state</source>
         <translation>Перазапусціць адсочванне транзакцыі токена, калі токен завіс у стане выпуску</translation>
     </message>
     <message>
@@ -12269,7 +12405,8 @@ to load</source>
     </message>
     <message>
         <source>Mint Owner token</source>
-        <translation>Токен уладальніка</translation></message>
+        <translation>Токен уладальніка</translation>
+    </message>
     <message>
         <source>Assets</source>
         <translation>Актывы</translation>
@@ -12288,7 +12425,8 @@ to load</source>
     </message>
     <message>
         <source>Retry mint</source>
-        <translation>Паўтарыць</translation></message>
+        <translation>Паўтарыць</translation>
+    </message>
 </context>
 <context>
     <name>MobileAddressBar</name>
@@ -12317,10 +12455,12 @@ to load</source>
     </message>
     <message>
         <source>Find in page</source>
-        <translation>Знайсці</translation></message>
+        <translation>Знайсці</translation>
+    </message>
     <message>
         <source>Share file</source>
-        <translation>Падзяліцца</translation></message>
+        <translation>Падзяліцца</translation>
+    </message>
     <message>
         <source>Save to Downloads</source>
         <translation>Захаваць у Спампоўкі</translation>
@@ -12347,7 +12487,8 @@ to load</source>
     </message>
     <message>
         <source>Force reload</source>
-        <translation>Перазагрузіць</translation></message>
+        <translation>Перазагрузіць</translation>
+    </message>
     <message>
         <source>Clear site data</source>
         <translation>Ачысціць даныя сайта</translation>
@@ -12369,7 +12510,8 @@ to load</source>
     <name>ModifySocialLinkModal</name>
     <message>
         <source>Edit %1 link</source>
-        <translation>Змяніць %1</translation></message>
+        <translation>Змяніць %1</translation>
+    </message>
     <message>
         <source>Edit custom Link</source>
         <translation>Змяніць уласную спасылку</translation>
@@ -12404,7 +12546,8 @@ to load</source>
     </message>
     <message>
         <source>Invalid %1</source>
-        <translation>Недапушчальна: %1</translation></message>
+        <translation>Недапушчальна: %1</translation>
+    </message>
     <message>
         <source>link</source>
         <translation>спасылка</translation>
@@ -12437,7 +12580,8 @@ to load</source>
     <name>MuteChatMenuItem</name>
     <message>
         <source>Mute Channel</source>
-        <translation>Без гуку</translation></message>
+        <translation>Без гуку</translation>
+    </message>
     <message>
         <source>Mute Chat</source>
         <translation>Выключыць гук чата</translation>
@@ -12625,7 +12769,7 @@ to load</source>
 <context>
     <name>NetworkWarningPanel</name>
     <message>
-        <source>The owner token is minted on a network that isn't selected. Click here to enable it:</source>
+        <source>The owner token is minted on a network that isn&apos;t selected. Click here to enable it:</source>
         <translation>Токен уладальніка выпушчаны ў сетцы, якая не выбрана. Націсніце тут, каб уключыць яе:</translation>
     </message>
     <message>
@@ -12668,7 +12812,8 @@ to load</source>
     </message>
     <message>
         <source>Log in by syncing</source>
-        <translation>Увайсці сінхранізацыяй</translation></message>
+        <translation>Увайсці сінхранізацыяй</translation>
+    </message>
     <message>
         <source>If you have Status on another device</source>
         <translation>Калі Status ёсць на іншай прыладзе</translation>
@@ -12678,7 +12823,7 @@ to load</source>
         <translation>Спачатку пакажыце, што захоўваецца на Keycard</translation>
     </message>
     <message>
-        <source>To pair your devices and sync your profile, make sure:&lt;br&gt;&lt;ul&gt;&lt;li&gt;Both devices are on the same non-mobile network&lt;/li&gt;&lt;li&gt;You're logged in on the other device&lt;/li&gt;&lt;li&gt;No firewall or VPN is blocking local network access&lt;/li&gt;&lt;/ul&gt;</source>
+        <source>To pair your devices and sync your profile, make sure:&lt;br&gt;&lt;ul&gt;&lt;li&gt;Both devices are on the same non-mobile network&lt;/li&gt;&lt;li&gt;You&apos;re logged in on the other device&lt;/li&gt;&lt;li&gt;No firewall or VPN is blocking local network access&lt;/li&gt;&lt;/ul&gt;</source>
         <translation>Каб спараваць прылады і сінхранізаваць профіль, пераканайцеся:&lt;br&gt;&lt;ul&gt;&lt;li&gt;Абедзве прылады ў адной немабільнай сетцы&lt;/li&gt;&lt;li&gt;Вы ўвайшлі на іншай прыладзе&lt;/li&gt;&lt;li&gt;Брандмаўэр або VPN не блакуе доступ да лакальнай сеткі&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
@@ -12735,7 +12880,8 @@ to load</source>
     </message>
     <message>
         <source>Use Keycard</source>
-        <translation>Keycard</translation></message>
+        <translation>Keycard</translation>
+    </message>
     <message>
         <source>Enable local network access to sync devices</source>
         <translation>Уключыце доступ да лакальнай сеткі, каб сінхранізаваць прылады</translation>
@@ -12929,16 +13075,19 @@ to load</source>
     </message>
     <message>
         <source>Mark as read</source>
-        <translation>Прачытана</translation></message>
+        <translation>Прачытана</translation>
+    </message>
     <message>
         <source>Mark as unread</source>
-        <translation>Непрачытана</translation></message>
+        <translation>Непрачытана</translation>
+    </message>
 </context>
 <context>
     <name>NotificationSelect</name>
     <message>
         <source>Send Alerts</source>
-        <translation>Апавяшчаць</translation></message>
+        <translation>Апавяшчаць</translation>
+    </message>
     <message>
         <source>Deliver Quietly</source>
         <translation>Дастаўляць бясшумна</translation>
@@ -12956,11 +13105,11 @@ to load</source>
     </message>
     <message>
         <source>Receive notifications for incoming messages, mentions, and contact requests on your computer so you can stay up to date in real time. Customize anytime in &lt;b&gt;Settings → Notifications&lt;/b&gt;&lt;br&gt;&lt;br&gt;Status delivers notifications directly through your operating system, with no third parties, centralized servers, or intermediaries involved.</source>
-        <translation>Атрымлівайце апавяшчэнні пра ўваходныя паведамленні, згадкі і запыты кантактаў на камп'ютары, каб заставацца ў курсе ў рэальным часе. Наладзіць можна ў любы час у &lt;b&gt;Налады → Апавяшчэнні&lt;/b&gt;&lt;br&gt;&lt;br&gt;Status дастаўляе апавяшчэнні напрамую праз аперацыйную сістэму, без трэціх бакоў, цэнтралізаваных сервераў або пасярэднікаў.</translation>
+        <translation>Атрымлівайце апавяшчэнні пра ўваходныя паведамленні, згадкі і запыты кантактаў на камп&apos;ютары, каб заставацца ў курсе ў рэальным часе. Наладзіць можна ў любы час у &lt;b&gt;Налады → Апавяшчэнні&lt;/b&gt;&lt;br&gt;&lt;br&gt;Status дастаўляе апавяшчэнні напрамую праз аперацыйную сістэму, без трэціх бакоў, цэнтралізаваных сервераў або пасярэднікаў.</translation>
     </message>
     <message>
-        <source>&lt;font color='%1'&gt;Enable notifications in your device Settings&lt;/font&gt;&lt;br&gt;&lt;br&gt;Before enabling notifications in the app below, enable them in &lt;font color='%1'&gt;your device settings&lt;/font&gt; first.</source>
-        <translation>&lt;font color='%1'&gt;Уключыце апавяшчэнні ў наладах прылады&lt;/font&gt;&lt;br&gt;&lt;br&gt;Перш чым уключаць апавяшчэнні ў праграме ніжэй, спачатку ўключыце іх у &lt;font color='%1'&gt;наладах прылады&lt;/font&gt;.</translation>
+        <source>&lt;font color=&apos;%1&apos;&gt;Enable notifications in your device Settings&lt;/font&gt;&lt;br&gt;&lt;br&gt;Before enabling notifications in the app below, enable them in &lt;font color=&apos;%1&apos;&gt;your device settings&lt;/font&gt; first.</source>
+        <translation>&lt;font color=&apos;%1&apos;&gt;Уключыце апавяшчэнні ў наладах прылады&lt;/font&gt;&lt;br&gt;&lt;br&gt;Перш чым уключаць апавяшчэнні ў праграме ніжэй, спачатку ўключыце іх у &lt;font color=&apos;%1&apos;&gt;наладах прылады&lt;/font&gt;.</translation>
     </message>
     <message>
         <source>Status uses APNs (Apple Push Notification service) solely to deliver notification signals on your device; your end-to-end encrypted message content is never passed through or stored there.</source>
@@ -13102,7 +13251,7 @@ to load</source>
         <translation>Прыбраць профіль %1</translation>
     </message>
     <message>
-        <source>If you remove %1, all data for this profile will be deleted from this device. To use this profile again, you'll need to reimport it to this device.</source>
+        <source>If you remove %1, all data for this profile will be deleted from this device. To use this profile again, you&apos;ll need to reimport it to this device.</source>
         <translation>Калі прыбраць %1, усе даныя гэтага профілю будуць выдалены з гэтай прылады. Каб зноў карыстацца гэтым профілем, яго трэба будзе імпартаваць на гэтую прыладу нанова.</translation>
     </message>
     <message>
@@ -13144,7 +13293,7 @@ to load</source>
 <context>
     <name>OpenFailedPage</name>
     <message>
-        <source>Couldn't open the file</source>
+        <source>Couldn&apos;t open the file</source>
         <translation>Не ўдалося адкрыць файл</translation>
     </message>
     <message>
@@ -13156,7 +13305,8 @@ to load</source>
     <name>OpenLinksInView</name>
     <message>
         <source>Open links in</source>
-        <translation>Адкрываць у</translation></message>
+        <translation>Адкрываць у</translation>
+    </message>
     <message>
         <source>Choose which browser to use for opening links in Status</source>
         <translation>Выберыце браўзер для адкрыцця спасылак у Status</translation>
@@ -13181,7 +13331,7 @@ to load</source>
         <translation>Уключыце староннія сэрвісы, каб адкрываць файлы ў Status</translation>
     </message>
     <message>
-        <source>Couldn't open the file</source>
+        <source>Couldn&apos;t open the file</source>
         <translation>Не ўдалося адкрыць файл</translation>
     </message>
 </context>
@@ -13290,7 +13440,8 @@ to load</source>
     </message>
     <message>
         <source>No. of Messages</source>
-        <translation>Паведамленні</translation></message>
+        <translation>Паведамленні</translation>
+    </message>
 </context>
 <context>
     <name>OverviewSettingsFooter</name>
@@ -13312,7 +13463,7 @@ to load</source>
     </message>
     <message>
         <source>This device is currently the control node for the %1 Community</source>
-        <translation>Гэтая прылада зараз з'яўляецца кантрольным вузлом супольнасці %1</translation>
+        <translation>Гэтая прылада зараз з&apos;яўляецца кантрольным вузлом супольнасці %1</translation>
     </message>
     <message>
         <source>For your Community to function correctly keep this device online with Status running as much as possible.</source>
@@ -13370,7 +13521,7 @@ to load</source>
                         Only the hodler of the Owner token can airdrop TokenMaster tokens. TokenMaster tokens are soulbound (meaning they can’t be transferred), and you (the hodler of the Owner token) can remotely destruct a TokenMaster token at any time, to revoke TokenMaster permissions from any individual.</source>
         <translation>Ваш &lt;b&gt;токен уладальніка&lt;/b&gt; дасць вам доступ да функцый кіравання токенамі вашай супольнасці. Гэты токен вельмі важны - ён будзе толькі адзін, і калі гэты токен згубіцца, доступ да дазволаў, якія ён дае вашай супольнасці, таксама знікне назаўсёды.&lt;br&gt;&lt;br&gt;
                         Выпуск токена ўладальніка таксама аўтаматычна выпускае &lt;b&gt;токен TokenMaster&lt;/b&gt; вашай супольнасці.  Вы можаце зрабіць Airdrop токена TokenMaster вашай супольнасці любому, каму хочаце даць і правы адміна, і доступ да функцый кіравання токенамі вашай супольнасці.&lt;br&gt;&lt;br&gt;
-                        Airdrop токенаў TokenMaster можа рабіць толькі той, хто трымае токен уладальніка. Токены TokenMaster з'яўляюцца soulbound (іх нельга перадаваць), і вы (той, хто трымае токен уладальніка) можаце ў любы час дыстанцыйна знішчыць токен TokenMaster, каб адклікаць правы TokenMaster у любой асобы.</translation>
+                        Airdrop токенаў TokenMaster можа рабіць толькі той, хто трымае токен уладальніка. Токены TokenMaster з&apos;яўляюцца soulbound (іх нельга перадаваць), і вы (той, хто трымае токен уладальніка) можаце ў любы час дыстанцыйна знішчыць токен TokenMaster, каб адклікаць правы TokenMaster у любой асобы.</translation>
     </message>
     <message>
         <source>Only 1 will ever exist</source>
@@ -13378,7 +13529,7 @@ to load</source>
     </message>
     <message>
         <source>Hodler is the owner of the Community</source>
-        <translation>Той, хто трымае, з'яўляецца ўладальнікам супольнасці</translation>
+        <translation>Той, хто трымае, з&apos;яўляецца ўладальнікам супольнасці</translation>
     </message>
     <message>
         <source>Ability to airdrop / destroy TokenMaster token</source>
@@ -13420,12 +13571,13 @@ to load</source>
         <translation>Пацвярджайце гэты запыт толькі калі ID усталёўкі на іншай прыладзе супадае з %1.</translation>
     </message>
     <message>
-        <source>Couldn't pair and sync this device. Try again.</source>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
         <translation>Не ўдалося спараваць і сінхранізаваць гэтую прыладу. Паспрабуйце яшчэ раз.</translation>
     </message>
     <message>
         <source>Pair and Sync</source>
-        <translation>Спараваць</translation></message>
+        <translation>Спараваць</translation>
+    </message>
 </context>
 <context>
     <name>PairWCModal</name>
@@ -13445,7 +13597,7 @@ to load</source>
 <context>
     <name>PasswordConfirmationView</name>
     <message>
-        <source>Passwords don't match</source>
+        <source>Passwords don&apos;t match</source>
         <translation>Паролі не супадаюць</translation>
     </message>
     <message>
@@ -13496,7 +13648,7 @@ to load</source>
         </translation>
     </message>
     <message>
-        <source>Passwords don't match</source>
+        <source>Passwords don&apos;t match</source>
         <translation>Паролі не супадаюць</translation>
     </message>
     <message>
@@ -13512,10 +13664,11 @@ to load</source>
         </translation>
     </message>
     <message>
-        <source>Password pwned, shouldn't be used</source>
-        <translation>Пароль скампраметаваны</translation></message>
+        <source>Password pwned, shouldn&apos;t be used</source>
+        <translation>Пароль скампраметаваны</translation>
+    </message>
     <message>
-        <source>Common password, shouldn't be used</source>
+        <source>Common password, shouldn&apos;t be used</source>
         <translation>Распаўсюджаны пароль, яго не варта выкарыстоўваць</translation>
     </message>
     <message>
@@ -13611,8 +13764,8 @@ to load</source>
         <translation>Канфліктуе з існуючым дазволам:</translation>
     </message>
     <message>
-        <source>"Anyone who holds %1 can %2 in %3"</source>
-        <translation>"Хто трымае %1, можа %2 у %3"</translation>
+        <source>&quot;Anyone who holds %1 can %2 in %3&quot;</source>
+        <translation>&quot;Хто трымае %1, можа %2 у %3&quot;</translation>
     </message>
     <message>
         <source>Edit permissions to resolve a conflict.</source>
@@ -13627,15 +13780,15 @@ to load</source>
     </message>
     <message>
         <source>Pending, will become active once owner node comes online</source>
-        <translation>Чакае, стане актыўным, калі вузел уладальніка з'явіцца ў сетцы</translation>
+        <translation>Чакае, стане актыўным, калі вузел уладальніка з&apos;явіцца ў сетцы</translation>
     </message>
     <message>
         <source>Deletion pending, will be deleted once owner node comes online</source>
-        <translation>Выдаленне чакае, будзе выдалены, калі вузел уладальніка з'явіцца ў сетцы</translation>
+        <translation>Выдаленне чакае, будзе выдалены, калі вузел уладальніка з&apos;явіцца ў сетцы</translation>
     </message>
     <message>
         <source>Pending updates will be applied when owner node comes online</source>
-        <translation>Абнаўленні будуць ужытыя, калі вузел уладальніка з'явіцца ў сетцы</translation>
+        <translation>Абнаўленні будуць ужытыя, калі вузел уладальніка з&apos;явіцца ў сетцы</translation>
     </message>
     <message>
         <source>Anyone who holds</source>
@@ -13667,7 +13820,8 @@ to load</source>
     </message>
     <message>
         <source>Undo delete</source>
-        <translation>Адмяніць</translation></message>
+        <translation>Адмяніць</translation>
+    </message>
     <message>
         <source>Delete</source>
         <translation>Выдаліць</translation>
@@ -13708,7 +13862,8 @@ to load</source>
     </message>
     <message>
         <source>View and post</source>
-        <translation>Прагляд і пост</translation></message>
+        <translation>Прагляд і пост</translation>
+    </message>
     <message>
         <source>Manage community tokens</source>
         <translation>Кіраваць токенамі супольнасці</translation>
@@ -13722,11 +13877,11 @@ to load</source>
         <translation>Вы можаце далучыцца як</translation>
     </message>
     <message>
-        <source>You'll be a</source>
+        <source>You&apos;ll be a</source>
         <translation>Вы будзеце</translation>
     </message>
     <message>
-        <source>You're a</source>
+        <source>You&apos;re a</source>
         <translation>Вы</translation>
     </message>
     <message>
@@ -13742,7 +13897,7 @@ to load</source>
         <translation>Удзельнік</translation>
     </message>
     <message>
-        <source>You'll no longer be a</source>
+        <source>You&apos;ll no longer be a</source>
         <translation>Вы больш не будзеце</translation>
     </message>
     <message>
@@ -13819,12 +13974,12 @@ to load</source>
         <translation>Любое імя ENS</translation>
     </message>
     <message>
-        <source>ENS username on '%1' domain</source>
-        <translation>Імя карыстальніка ENS у дамене '%1'</translation>
+        <source>ENS username on &apos;%1&apos; domain</source>
+        <translation>Імя карыстальніка ENS у дамене &apos;%1&apos;</translation>
     </message>
     <message>
-        <source>ENS username '%1'</source>
-        <translation>Імя ENS '%1'</translation>
+        <source>ENS username &apos;%1&apos;</source>
+        <translation>Імя ENS &apos;%1&apos;</translation>
     </message>
 </context>
 <context>
@@ -13927,10 +14082,12 @@ to load</source>
     <name>PinnedMessagesPopup</name>
     <message>
         <source>Pin limit reached</source>
-        <translation>Ліміт замацаванняў</translation></message>
+        <translation>Ліміт замацаванняў</translation>
+    </message>
     <message>
         <source>Pinned messages</source>
-        <translation>Замацаваныя</translation></message>
+        <translation>Замацаваныя</translation>
+    </message>
     <message>
         <source>Unpin a previous message first</source>
         <translation>Спачатку адмацуйце папярэдняе паведамленне</translation>
@@ -13945,7 +14102,7 @@ to load</source>
     </message>
     <message>
         <source>Pinned messages will appear here.</source>
-        <translation>Тут з'явяцца замацаваныя паведамленні.</translation>
+        <translation>Тут з&apos;явяцца замацаваныя паведамленні.</translation>
     </message>
     <message>
         <source>Unpin selected message and pin new message</source>
@@ -13956,7 +14113,8 @@ to load</source>
     <name>PopupBase</name>
     <message>
         <source>Authenticate</source>
-        <translation>Пацвердзіць</translation></message>
+        <translation>Пацвердзіць</translation>
+    </message>
     <message>
         <source>Use biometrics</source>
         <translation>Карыстацца біяметрыяй</translation>
@@ -14017,12 +14175,13 @@ to load</source>
         <translation>Нельга перанесці пару ключоў профілю на Keycard: не ўдалося выдаліць захаваны пароль, паспрабуйце яшчэ раз</translation>
     </message>
     <message>
-        <source>Share addresses with %1's owner</source>
+        <source>Share addresses with %1&apos;s owner</source>
         <translation>Падзяліцца адрасамі з уладальнікам %1</translation>
     </message>
     <message>
         <source>Share addresses to rejoin %1</source>
-        <translation>Адрасы для паўторнага ўваходу ў %1</translation></message>
+        <translation>Адрасы для паўторнага ўваходу ў %1</translation>
+    </message>
     <message>
         <source>Image saved to %1</source>
         <translation>Выява захавана ў %1</translation>
@@ -14096,8 +14255,8 @@ to load</source>
         <translation>Выберыце каталог</translation>
     </message>
     <message>
-        <source>Are you sure want to leave '%1'?</source>
-        <translation>Сапраўды пакінуць '%1'?</translation>
+        <source>Are you sure want to leave &apos;%1&apos;?</source>
+        <translation>Сапраўды пакінуць &apos;%1&apos;?</translation>
     </message>
     <message>
         <source>You will need to request to join if you want to become a member again in the future. If you joined the Community via public key ensure you have a copy of it before you go.</source>
@@ -14128,12 +14287,12 @@ to load</source>
         <translation>Ваш профіль перанесены з Keycard у Status</translation>
     </message>
     <message>
-        <source>In order to align on the login/signing method on this device, you need to complete the migration flow, clicking the "Continue" button below, or cancel this popup if you want to keep the current login/signing method.</source>
-        <translation>Каб узгадніць спосаб уваходу і падпісання на гэтай прыладзе, завяршыце перанос, націснуўшы кнопку "Працягнуць" ніжэй, або скасуйце гэтае акно, калі хочаце захаваць бягучы спосаб уваходу і падпісання.</translation>
+        <source>In order to align on the login/signing method on this device, you need to complete the migration flow, clicking the &quot;Continue&quot; button below, or cancel this popup if you want to keep the current login/signing method.</source>
+        <translation>Каб узгадніць спосаб уваходу і падпісання на гэтай прыладзе, завяршыце перанос, націснуўшы кнопку &quot;Працягнуць&quot; ніжэй, або скасуйце гэтае акно, калі хочаце захаваць бягучы спосаб уваходу і падпісання.</translation>
     </message>
     <message>
-        <source>If you don't want to see this message again, go to Settings/Wallet and toggle off "Automatically apply key pair migrations from paired device".</source>
-        <translation>Калі не хочаце больш бачыць гэтае паведамленне, перайдзіце ў Налады/Кашалёк і выключыце "Аўтаматычна ўжываць перанос пар ключоў са спараванай прылады".</translation>
+        <source>If you don&apos;t want to see this message again, go to Settings/Wallet and toggle off &quot;Automatically apply key pair migrations from paired device&quot;.</source>
+        <translation>Калі не хочаце больш бачыць гэтае паведамленне, перайдзіце ў Налады/Кашалёк і выключыце &quot;Аўтаматычна ўжываць перанос пар ключоў са спараванай прылады&quot;.</translation>
     </message>
     <message>
         <source>Sign transaction - update %1 smart contract</source>
@@ -14288,6 +14447,33 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation>ID профілю / ключ чата</translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation>Унікальны публічны адрас у Status, якім можна падзяліцца, каб звязвацца і мець зносіны прыватна. Гэта крыптаграфічна атрыманы публічны ключ, які не выкарыстоўвае і не змяшчае асабістых даных</translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation>Падзяліцеся ключом чата, каб іншыя маглі знайсці вас і звязацца з вамі</translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation>Спасылка на профіль</translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation>Падзяліцеся спасылкай на профіль або дайце іншым адсканаваць ваш QR-код, каб спампаваць Status і звязацца з вамі</translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
+        <translation>Паказаць мой QR-код</translation>
+    </message>
+</context>
+<context>
     <name>ProfileContextMenu</name>
     <message>
         <source>Mark as trusted</source>
@@ -14315,7 +14501,8 @@ to load</source>
     </message>
     <message>
         <source>Unblock user</source>
-        <translation>Разблакаваць</translation></message>
+        <translation>Разблакаваць</translation>
+    </message>
     <message>
         <source>Remove from group</source>
         <translation>Прыбраць з групы</translation>
@@ -14334,7 +14521,8 @@ to load</source>
     </message>
     <message>
         <source>Block user</source>
-        <translation>Заблакаваць</translation></message>
+        <translation>Заблакаваць</translation>
+    </message>
 </context>
 <context>
     <name>ProfileDescriptionPanel</name>
@@ -14348,13 +14536,14 @@ to load</source>
     </message>
     <message>
         <source>Bio</source>
-        <translation>Пра сябе</translation></message>
+        <translation>Пра сябе</translation>
+    </message>
     <message>
         <source>Tell us about yourself</source>
         <translation>Раскажыце пра сябе</translation>
     </message>
     <message numerus="yes">
-        <source>Bio can't be longer than %n character(s)</source>
+        <source>Bio can&apos;t be longer than %n character(s)</source>
         <translation>
             <numerusform>Біяграфія не можа быць даўжэйшай за %n сімвал</numerusform>
             <numerusform>Біяграфія не можа быць даўжэйшай за %n сімвалы</numerusform>
@@ -14378,7 +14567,8 @@ to load</source>
     </message>
     <message>
         <source>Send Message</source>
-        <translation>Напісаць</translation></message>
+        <translation>Напісаць</translation>
+    </message>
     <message>
         <source>Review contact request</source>
         <translation>Разгледзець запыт у кантакты</translation>
@@ -14389,10 +14579,12 @@ to load</source>
     </message>
     <message>
         <source>Block user</source>
-        <translation>Заблакаваць</translation></message>
+        <translation>Заблакаваць</translation>
+    </message>
     <message>
         <source>Unblock user</source>
-        <translation>Разблакаваць</translation></message>
+        <translation>Разблакаваць</translation>
+    </message>
     <message>
         <source>Contact Request Pending</source>
         <translation>Запыт у кантакты чакае</translation>
@@ -14447,7 +14639,8 @@ to load</source>
     </message>
     <message>
         <source>Copy Chat Key</source>
-        <translation>Капіяваць ключ</translation></message>
+        <translation>Капіяваць ключ</translation>
+    </message>
     <message>
         <source>Communities</source>
         <translation>Супольнасці</translation>
@@ -14504,7 +14697,8 @@ to load</source>
     </message>
     <message>
         <source>Bridged from %1</source>
-        <translation>Брыдж з %1</translation></message>
+        <translation>Брыдж з %1</translation>
+    </message>
     <message>
         <source>Select different image</source>
         <translation>Выбраць іншую выяву</translation>
@@ -14636,7 +14830,8 @@ to load</source>
     </message>
     <message>
         <source>Copy address</source>
-        <translation>Капіяваць адрас</translation></message>
+        <translation>Капіяваць адрас</translation>
+    </message>
     <message>
         <source>Show address QR</source>
         <translation>Паказаць QR адраса</translation>
@@ -14768,7 +14963,7 @@ to load</source>
         <translation>Удзельнік</translation>
     </message>
     <message>
-        <source>You're there too</source>
+        <source>You&apos;re there too</source>
         <translation>Вы там таксама</translation>
     </message>
     <message>
@@ -15019,7 +15214,7 @@ to load</source>
         <translation>Паспяхова адсканавана</translation>
     </message>
     <message>
-        <source>Couldn't read the QR code</source>
+        <source>Couldn&apos;t read the QR code</source>
         <translation>Не ўдалося прачытаць QR-код</translation>
     </message>
     <message>
@@ -15035,7 +15230,7 @@ to load</source>
         <translation>Непадтрымліваемы фармат. Выберыце выяву JPG або PNG</translation>
     </message>
     <message>
-        <source>Couldn't open the image</source>
+        <source>Couldn&apos;t open the image</source>
         <translation>Не ўдалося адкрыць выяву</translation>
     </message>
     <message>
@@ -15067,17 +15262,20 @@ to load</source>
     </message>
     <message>
         <source>Join communities</source>
-        <translation>Супольнасці</translation></message>
+        <translation>Супольнасці</translation>
+    </message>
     <message>
         <source>Send tokens</source>
-        <translation>Адправіць</translation></message>
+        <translation>Адправіць</translation>
+    </message>
     <message>
         <source>Sync to pair devices</source>
         <translation>Спарванне</translation>
     </message>
     <message>
         <source>Open WEB links</source>
-        <translation>Адкрываць WEB</translation></message>
+        <translation>Адкрываць WEB</translation>
+    </message>
     <message>
         <source>We cannot read that QR code.</source>
         <translation>Не ўдаецца прачытаць гэты QR-код.</translation>
@@ -15110,7 +15308,8 @@ to load</source>
     <name>ReceiveModal</name>
     <message>
         <source>Copy address</source>
-        <translation>Капіяваць адрас</translation></message>
+        <translation>Капіяваць адрас</translation>
+    </message>
     <message>
         <source>QR code for wallet address</source>
         <translation>QR-код адраса кашалька</translation>
@@ -15124,7 +15323,7 @@ to load</source>
     <name>RecipientInfoButtonWithMenu</name>
     <message>
         <source>View receiver address on %1</source>
-        <extracomment>e.g. "View receiver address on Etherscan"</extracomment>
+        <extracomment>e.g. &quot;View receiver address on Etherscan&quot;</extracomment>
         <translation>Паглядзець адрас атрымальніка ў %1</translation>
     </message>
     <message>
@@ -15152,11 +15351,11 @@ to load</source>
     </message>
     <message>
         <source>Recently used addresses will appear here</source>
-        <translation>Тут з'явяцца нядаўна выкарыстаныя адрасы</translation>
+        <translation>Тут з&apos;явяцца нядаўна выкарыстаныя адрасы</translation>
     </message>
     <message>
         <source>Your saved addresses will appear here</source>
-        <translation>Тут з'явяцца вашы захаваныя адрасы</translation>
+        <translation>Тут з&apos;явяцца вашы захаваныя адрасы</translation>
     </message>
     <message>
         <source>Add another account to send tokens between them</source>
@@ -15239,7 +15438,7 @@ to load</source>
         <translation>Сапраўды прыбраць %1? Адрас будзе прыбраны з усіх сінхранізаваных прылад.</translation>
     </message>
     <message>
-        <source>Are you sure you want to remove %1 and it's associated private key? The account and private key will be removed from all of your synced devices.</source>
+        <source>Are you sure you want to remove %1 and it&apos;s associated private key? The account and private key will be removed from all of your synced devices.</source>
         <translation>Сапраўды прыбраць %1 і звязаны прыватны ключ? Рахунак і прыватны ключ будуць прыбраны з усіх сінхранізаваных прылад.</translation>
     </message>
     <message>
@@ -15425,7 +15624,8 @@ to load</source>
     <name>RenameKeypairPopup</name>
     <message>
         <source>Rename key pair</source>
-        <translation>Перайменаваць</translation></message>
+        <translation>Перайменаваць</translation>
+    </message>
     <message>
         <source>Same name</source>
         <translation>Тое ж імя</translation>
@@ -15462,11 +15662,11 @@ to load</source>
         <translation>Скануйце або ўвядзіце код сінхранізацыі іншай прылады з гэтым профілем, каб сінхранізаваць усе яе даныя на гэтую прыладу</translation>
     </message>
     <message>
-        <source>Can't pair different Status profiles</source>
+        <source>Can&apos;t pair different Status profiles</source>
         <translation>Нельга спараваць розныя профілі Status</translation>
     </message>
     <message>
-        <source>Couldn't pair. Please try again.</source>
+        <source>Couldn&apos;t pair. Please try again.</source>
         <translation>Не ўдалося спараваць. Паспрабуйце яшчэ раз.</translation>
     </message>
     <message>
@@ -15553,7 +15753,7 @@ to load</source>
     </message>
     <message>
         <source>Your saved addresses will appear here</source>
-        <translation>Тут з'явяцца вашы захаваныя адрасы</translation>
+        <translation>Тут з&apos;явяцца вашы захаваныя адрасы</translation>
     </message>
     <message>
         <source>No saved addresses found. Check spelling or address is correct.</source>
@@ -15572,7 +15772,8 @@ to load</source>
     </message>
     <message>
         <source>Copy address</source>
-        <translation>Капіяваць адрас</translation></message>
+        <translation>Капіяваць адрас</translation>
+    </message>
     <message>
         <source>Show address QR</source>
         <translation>Паказаць QR адраса</translation>
@@ -15668,8 +15869,8 @@ to load</source>
         <translation>Няма</translation>
     </message>
     <message>
-        <source>valid URLs open directly; non-addresses won't be searched.</source>
-        <translation>сапраўдныя URL адкрываюцца адразу; тое, што не з'яўляецца адрасам, не будзе шукацца.</translation>
+        <source>valid URLs open directly; non-addresses won&apos;t be searched.</source>
+        <translation>сапраўдныя URL адкрываюцца адразу; тое, што не з&apos;яўляецца адрасам, не будзе шукацца.</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -15684,7 +15885,7 @@ to load</source>
     <name>SearchableAssetsPanel</name>
     <message>
         <source>Your assets will appear here</source>
-        <translation>Тут з'явяцца вашы актывы</translation>
+        <translation>Тут з&apos;явяцца вашы актывы</translation>
     </message>
     <message>
         <source>Search for token or enter token address</source>
@@ -15703,7 +15904,7 @@ to load</source>
     <name>SearchableCollectiblesPanel</name>
     <message>
         <source>Your collectibles will appear here</source>
-        <translation>Тут з'явяцца вашы NFT</translation>
+        <translation>Тут з&apos;явяцца вашы NFT</translation>
     </message>
     <message>
         <source>Search collectibles</source>
@@ -15847,7 +16048,8 @@ to load</source>
     </message>
     <message>
         <source>Use Keycard</source>
-        <translation>Keycard</translation></message>
+        <translation>Keycard</translation>
+    </message>
     <message>
         <source>Continue in Keycard settings</source>
         <translation>Працягнуць у наладах Keycard</translation>
@@ -15964,7 +16166,8 @@ to load</source>
     <name>SendMessageMenuItem</name>
     <message>
         <source>Send message</source>
-        <translation>Напісаць</translation></message>
+        <translation>Напісаць</translation>
+    </message>
 </context>
 <context>
     <name>SendModalFooter</name>
@@ -15978,7 +16181,8 @@ to load</source>
     </message>
     <message>
         <source>Review Send</source>
-        <translation>Праверыць</translation></message>
+        <translation>Праверыць</translation>
+    </message>
 </context>
 <context>
     <name>SendModalHandler</name>
@@ -15987,7 +16191,7 @@ to load</source>
         <translation>Інфармацыя</translation>
     </message>
     <message>
-        <source>Token that you're trying to send is not supported.</source>
+        <source>Token that you&apos;re trying to send is not supported.</source>
         <translation>Токен, які вы спрабуеце адправіць, не падтрымліваецца.</translation>
     </message>
     <message>
@@ -16138,7 +16342,7 @@ to load</source>
         <translation>Выхад…</translation>
     </message>
     <message>
-        <source>This is taking longer than usual. Status continues by itself once it's done, or you can close it now.</source>
+        <source>This is taking longer than usual. Status continues by itself once it&apos;s done, or you can close it now.</source>
         <translation>Гэта займае больш часу, чым звычайна. Status працягне сам, калі скончыць, або вы можаце закрыць яго зараз.</translation>
     </message>
     <message>
@@ -16193,10 +16397,12 @@ to load</source>
     </message>
     <message>
         <source>About &amp; Help</source>
-        <translation>Пра Status</translation></message>
+        <translation>Пра Status</translation>
+    </message>
     <message>
         <source>Back up recovery phrase</source>
-        <translation>Захаваць фразу аднаўлення</translation></message>
+        <translation>Захаваць фразу аднаўлення</translation>
+    </message>
     <message>
         <source>Recovery phrase</source>
         <translation>Фраза аднаўлення</translation>
@@ -16259,7 +16465,8 @@ to load</source>
     </message>
     <message>
         <source>Appearance</source>
-        <translation>Выгляд</translation></message>
+        <translation>Выгляд</translation>
+    </message>
     <message>
         <source>Notifications</source>
         <translation>Апавяшчэнні</translation>
@@ -16274,14 +16481,16 @@ to load</source>
     </message>
     <message>
         <source>About</source>
-        <translation>Пра Status</translation></message>
+        <translation>Пра Status</translation>
+    </message>
     <message>
         <source>Sign out</source>
         <translation>Выйсці</translation>
     </message>
     <message>
         <source>On-device backup</source>
-        <translation>Копія на прыладзе</translation></message>
+        <translation>Копія на прыладзе</translation>
+    </message>
 </context>
 <context>
     <name>SettingsLeftTabView</name>
@@ -16294,7 +16503,8 @@ to load</source>
     <name>SetupSyncingPopup</name>
     <message>
         <source>Sync a New Device</source>
-        <translation>Новая прылада</translation></message>
+        <translation>Новая прылада</translation>
+    </message>
     <message>
         <source>Sync code</source>
         <translation>Код сінхранізацыі</translation>
@@ -16395,7 +16605,8 @@ to load</source>
     <name>ShareProfileDialog</name>
     <message>
         <source>Profile link</source>
-        <translation>Спасылка</translation></message>
+        <translation>Спасылка</translation>
+    </message>
     <message>
         <source>Emoji hash</source>
         <translation>Эмодзі-хэш</translation>
@@ -16421,7 +16632,7 @@ to load</source>
         <translation>Звяжыцеся з %1 у Status: %2</translation>
     </message>
     <message>
-        <source>%1's profile</source>
+        <source>%1&apos;s profile</source>
         <translation>Профіль %1</translation>
     </message>
     <message>
@@ -16526,7 +16737,8 @@ to load</source>
     </message>
     <message>
         <source>Join %1</source>
-        <translation>Далучыцца да %1</translation></message>
+        <translation>Далучыцца да %1</translation>
+    </message>
     <message>
         <source>Become a TokenMaster</source>
         <translation>Стаць TokenMaster</translation>
@@ -16545,7 +16757,8 @@ to load</source>
     </message>
     <message>
         <source>View &amp; post</source>
-        <translation>Прагляд і пост</translation></message>
+        <translation>Прагляд і пост</translation>
+    </message>
     <message>
         <source>TokenMaster</source>
         <translation>TokenMaster</translation>
@@ -16633,7 +16846,7 @@ to load</source>
     </message>
     <message>
         <source>View collectible on %1</source>
-        <extracomment>e.g. "View collectible on Etherscan"</extracomment>
+        <extracomment>e.g. &quot;View collectible on Etherscan&quot;</extracomment>
         <translation>Паглядзець NFT на %1</translation>
     </message>
     <message>
@@ -16781,10 +16994,12 @@ to load</source>
     <name>SortableTokenHoldersList</name>
     <message>
         <source>Username</source>
-        <translation>Імя</translation></message>
+        <translation>Імя</translation>
+    </message>
     <message>
         <source>No. of messages</source>
-        <translation>Паведамленні</translation></message>
+        <translation>Паведамленні</translation>
+    </message>
     <message>
         <source>Hodling</source>
         <translation>Трымае</translation>
@@ -16826,7 +17041,8 @@ to load</source>
     </message>
     <message>
         <source>View Messages</source>
-        <translation>Паведамленні</translation></message>
+        <translation>Паведамленні</translation>
+    </message>
     <message>
         <source>Remotely destruct</source>
         <translation>Знішчыць дыстанцыйна</translation>
@@ -16930,7 +17146,8 @@ to load</source>
     <name>StatusChatInfoButton</name>
     <message>
         <source>Unmute</source>
-        <translation>Уключыць</translation></message>
+        <translation>Уключыць</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln pinned message(s)</source>
         <translation>
@@ -17115,7 +17332,8 @@ to load</source>
     </message>
     <message>
         <source>Unmute</source>
-        <translation>Уключыць</translation></message>
+        <translation>Уключыць</translation>
+    </message>
 </context>
 <context>
     <name>StatusClearButton</name>
@@ -17219,11 +17437,11 @@ to load</source>
         <translation>Зараз</translation>
     </message>
     <message>
-        <source>'From' can't be later than 'To'</source>
+        <source>&apos;From&apos; can&apos;t be later than &apos;To&apos;</source>
         <translation>«Ад» не можа быць пазней за «Да»</translation>
     </message>
     <message>
-        <source>Can't set date to future</source>
+        <source>Can&apos;t set date to future</source>
         <translation>Нельга задаць дату ў будучыні</translation>
     </message>
     <message>
@@ -17331,7 +17549,8 @@ to load</source>
     </message>
     <message>
         <source>TRENDING</source>
-        <translation>ТРЭНДЫ</translation></message>
+        <translation>ТРЭНДЫ</translation>
+    </message>
     <message>
         <source>FAVORITES</source>
         <translation>АБРАНАЕ</translation>
@@ -17564,7 +17783,7 @@ to load</source>
         <translation>Загрузка галін…</translation>
     </message>
     <message>
-        <source>Couldn't load threads. Retry</source>
+        <source>Couldn&apos;t load threads. Retry</source>
         <translation>Не ўдалося загрузіць галіны. Паўтарыць</translation>
     </message>
     <message>
@@ -17663,12 +17882,12 @@ to load</source>
         <translation>Паспрабаваць зноў</translation>
     </message>
     <message>
-        <source>You don't have any stickers yet</source>
+        <source>You don&apos;t have any stickers yet</source>
         <translation>У вас пакуль няма стыкераў</translation>
     </message>
     <message>
         <source>Recently used stickers will appear here</source>
-        <translation>Тут з'явяцца нядаўна выкарыстаныя стыкеры</translation>
+        <translation>Тут з&apos;явяцца нядаўна выкарыстаныя стыкеры</translation>
     </message>
     <message>
         <source>Get Stickers</source>
@@ -17846,7 +18065,7 @@ to load</source>
         <translation>Захаваць пароль на гэтай прыладзе для аўтаматычнага ўваходу</translation>
     </message>
     <message>
-        <source>Your password is stored using your&lt;br/&gt;system's default secure storage</source>
+        <source>Your password is stored using your&lt;br/&gt;system&apos;s default secure storage</source>
         <translation>Ваш пароль захоўваецца ў стандартным абароненым сховішчы вашай&lt;br/&gt;сістэмы</translation>
     </message>
     <message>
@@ -17889,11 +18108,11 @@ to load</source>
         <translation>Адкрываецца ў іншай праграме</translation>
     </message>
     <message>
-        <source>Checked against this platform's media engine.</source>
+        <source>Checked against this platform&apos;s media engine.</source>
         <translation>Праверана па медыярухавіку гэтай платформы.</translation>
     </message>
     <message>
-        <source>Reported by this platform's browser engine.</source>
+        <source>Reported by this platform&apos;s browser engine.</source>
         <translation>Паводле браўзернага рухавіка гэтай платформы.</translation>
     </message>
 </context>
@@ -17920,7 +18139,7 @@ to load</source>
     </message>
     <message>
         <source>Set %1 spending cap in %2 for %3 on %4</source>
-        <extracomment>e.g. "Set 100 DAI spending cap in &lt;account name&gt; for &lt;service&gt; on &lt;network name&gt;"</extracomment>
+        <extracomment>e.g. &quot;Set 100 DAI spending cap in &lt;account name&gt; for &lt;service&gt; on &lt;network name&gt;&quot;</extracomment>
         <translation>Задаць ліміт выдаткаў %1 у %2 для %3 у %4</translation>
     </message>
     <message>
@@ -18014,7 +18233,8 @@ to load</source>
     </message>
     <message>
         <source>Lowest fee</source>
-        <translation>Мін. камісія</translation></message>
+        <translation>Мін. камісія</translation>
+    </message>
     <message>
         <source>Best return</source>
         <translation>Найлепшы вынік</translation>
@@ -18025,7 +18245,7 @@ to load</source>
     </message>
     <message>
         <source>Swaps on %1 are coming soon.</source>
-        <translation>Абмен у %1 хутка з'явіцца.</translation>
+        <translation>Абмен у %1 хутка з&apos;явіцца.</translation>
     </message>
     <message>
         <source>Add assets</source>
@@ -18036,7 +18256,7 @@ to load</source>
         <translation>Дадаць %1</translation>
     </message>
     <message>
-        <source>Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it's confirmed in History</source>
+        <source>Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it&apos;s confirmed in History</source>
         <translation>Вышэйшыя камісіі сеткі або ранейшая транзакцыя ў чаканні могуць затрымліваць дазвол. Можна пачакаць тут або вярнуцца, калі яна будзе пацверджана ў Гісторыі</translation>
     </message>
     <message>
@@ -18199,7 +18419,8 @@ to load</source>
     </message>
     <message>
         <source>Lowest fee</source>
-        <translation>Мін. камісія</translation></message>
+        <translation>Мін. камісія</translation>
+    </message>
     <message>
         <source>Lowest network cost</source>
         <translation>Найніжэйшы кошт сеткі</translation>
@@ -18214,7 +18435,7 @@ to load</source>
     </message>
     <message>
         <source>From %1 %2 on %3 to %4 %5 on %6</source>
-        <extracomment>e.g. "From &lt;account name&gt; 100 DAI on Ethereum to &lt;account name&gt; 100 USDT on Optimism"</extracomment>
+        <extracomment>e.g. &quot;From &lt;account name&gt; 100 DAI on Ethereum to &lt;account name&gt; 100 USDT on Optimism&quot;</extracomment>
         <translation>З %1 %2 у %3 на %4 %5 у %6</translation>
     </message>
     <message>
@@ -18223,7 +18444,8 @@ to load</source>
     </message>
     <message>
         <source>Max slippage:</source>
-        <translation>Макс. праскальз.:</translation></message>
+        <translation>Макс. праскальз.:</translation>
+    </message>
     <message>
         <source>Pay</source>
         <translation>Аддаць</translation>
@@ -18302,7 +18524,8 @@ to load</source>
     </message>
     <message>
         <source>Profile synced</source>
-        <translation>Профіль сінхр.</translation></message>
+        <translation>Профіль сінхр.</translation>
+    </message>
     <message>
         <source>Your profile data has been synced to this device</source>
         <translation>Даныя вашага профілю сінхранізаваны на гэтую прыладу</translation>
@@ -18321,7 +18544,8 @@ to load</source>
     </message>
     <message>
         <source>Try to pair again</source>
-        <translation>Спараваць зноў</translation></message>
+        <translation>Спараваць зноў</translation>
+    </message>
     <message>
         <source>Log in via recovery phrase</source>
         <translation>Увайсці з фразай аднаўлення</translation>
@@ -18335,7 +18559,7 @@ to load</source>
     </message>
     <message>
         <source>Desktop</source>
-        <translation>Камп'ютар</translation>
+        <translation>Камп&apos;ютар</translation>
     </message>
 </context>
 <context>
@@ -18346,7 +18570,8 @@ to load</source>
     </message>
     <message>
         <source>Device synced!</source>
-        <translation>Сінхранізавана!</translation></message>
+        <translation>Сінхранізавана!</translation>
+    </message>
     <message>
         <source>Device failed to sync</source>
         <translation>Не ўдалося сінхранізаваць прыладу</translation>
@@ -18365,7 +18590,8 @@ to load</source>
     </message>
     <message>
         <source>Synced device</source>
-        <translation>Сінхранізавана</translation></message>
+        <translation>Сінхранізавана</translation>
+    </message>
     <message>
         <source>Failed to sync devices</source>
         <translation>Не ўдалося сінхранізаваць прылады</translation>
@@ -18457,21 +18683,24 @@ to load</source>
     </message>
     <message>
         <source>Sync a New Device</source>
-        <translation>Новая прылада</translation></message>
+        <translation>Новая прылада</translation>
+    </message>
     <message>
         <source>You own your data. Sync it among your devices.</source>
         <translation>Вашы даныя належаць вам. Сінхранізуйце іх паміж сваімі прыладамі.</translation>
     </message>
     <message>
         <source>Setup Syncing</source>
-        <translation>Наладзіць сінхр.</translation></message>
+        <translation>Наладзіць сінхр.</translation>
+    </message>
     <message>
         <source>This is best done in private. The code will grant access to your profile.</source>
         <translation>Гэта лепш рабіць без старонніх. Код дасць доступ да вашага профілю.</translation>
     </message>
     <message>
         <source>Scan or enter sync code</source>
-        <translation>Код сінхранізацыі</translation></message>
+        <translation>Код сінхранізацыі</translation>
+    </message>
     <message>
         <source>How to get a sync code</source>
         <translation>Як атрымаць код сінхранізацыі</translation>
@@ -18712,7 +18941,7 @@ This action cannot be undone.</source>
         <translation>Памылкі і нечаканыя паводзіны</translation>
     </message>
     <message>
-        <source>Only disable third-party services if you're aware of the trade-offs. Re-enable them anytime in Settings. Read more details about third-party services %1.</source>
+        <source>Only disable third-party services if you&apos;re aware of the trade-offs. Re-enable them anytime in Settings. Read more details about third-party services %1.</source>
         <translation>Выключайце староннія сэрвісы, толькі калі разумееце кампрамісы. Уключыць іх зноў можна ў любы момант у Наладах. Падрабязней пра староннія сэрвісы: %1.</translation>
     </message>
     <message>
@@ -18788,17 +19017,20 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Mute thread</source>
-        <translation>Без гуку</translation></message>
+        <translation>Без гуку</translation>
+    </message>
     <message>
         <source>Unmute thread</source>
         <translation>Уключыць гук галіны</translation>
     </message>
     <message>
         <source>Mark as read</source>
-        <translation>Прачытана</translation></message>
+        <translation>Прачытана</translation>
+    </message>
     <message>
         <source>Share link</source>
-        <translation>Падзяліцца</translation></message>
+        <translation>Падзяліцца</translation>
+    </message>
     <message>
         <source>Copy link</source>
         <translation>Капіяваць спасылку</translation>
@@ -18813,7 +19045,8 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Pin to list</source>
-        <translation>Замацаваць</translation></message>
+        <translation>Замацаваць</translation>
+    </message>
     <message>
         <source>Delete</source>
         <translation>Выдаліць</translation>
@@ -18823,18 +19056,18 @@ This action cannot be undone.</source>
         <translation>Выдаліць гэтую галіну?</translation>
     </message>
     <message>
-        <source>Are you sure you want to delete this thread? It may remain visible on other participants' devices.</source>
+        <source>Are you sure you want to delete this thread? It may remain visible on other participants&apos; devices.</source>
         <translation>Выдаліць гэтую галіну? Яна можа застацца бачнай на прыладах іншых удзельнікаў.</translation>
     </message>
 </context>
 <context>
     <name>ThreadHeader</name>
     <message>
-        <source>Couldn't delete thread: %1</source>
+        <source>Couldn&apos;t delete thread: %1</source>
         <translation>Не ўдалося выдаліць галіну: %1</translation>
     </message>
     <message>
-        <source>Couldn't rename thread: %1</source>
+        <source>Couldn&apos;t rename thread: %1</source>
         <translation>Не ўдалося перайменаваць галіну: %1</translation>
     </message>
     <message>
@@ -18855,14 +19088,16 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Rename thread</source>
-        <translation>Перайменаваць</translation></message>
+        <translation>Перайменаваць</translation>
+    </message>
     <message>
         <source>Cancel</source>
         <translation>Скасаваць</translation>
     </message>
     <message>
         <source>Renaming...</source>
-        <translation>Перайменаванне...</translation></message>
+        <translation>Перайменаванне...</translation>
+    </message>
     <message>
         <source>Deleting...</source>
         <translation>Выдаленне...</translation>
@@ -18875,19 +19110,19 @@ This action cannot be undone.</source>
 <context>
     <name>ThreadReplyStore</name>
     <message>
-        <source>Couldn't open thread. Try again.</source>
+        <source>Couldn&apos;t open thread. Try again.</source>
         <translation>Не ўдалося адкрыць галіну. Паспрабуйце яшчэ раз.</translation>
     </message>
     <message>
-        <source>Couldn't send message. Try again.</source>
+        <source>Couldn&apos;t send message. Try again.</source>
         <translation>Не ўдалося адправіць паведамленне. Паспрабуйце яшчэ раз.</translation>
     </message>
     <message>
-        <source>Couldn't create thread. Try again.</source>
+        <source>Couldn&apos;t create thread. Try again.</source>
         <translation>Не ўдалося стварыць галіну. Паспрабуйце яшчэ раз.</translation>
     </message>
     <message>
-        <source>Couldn't rename thread: %1</source>
+        <source>Couldn&apos;t rename thread: %1</source>
         <translation>Не ўдалося перайменаваць галіну: %1</translation>
     </message>
 </context>
@@ -18919,7 +19154,7 @@ This action cannot be undone.</source>
     <message>
         <source>Your device is no longer the control node for %1.
                                              Your ownership and admin rights for %1 have been transferred to the new owner.</source>
-        <translation>Ваша прылада больш не з'яўляецца кантрольным вузлом для %1.
+        <translation>Ваша прылада больш не з&apos;яўляецца кантрольным вузлом для %1.
                                              Права ўласнасці і правы адміна для %1 перададзены новаму ўладальніку.</translation>
     </message>
     <message>
@@ -18976,7 +19211,8 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Backup failed</source>
-        <translation>Копія не ўдалася</translation></message>
+        <translation>Копія не ўдалася</translation>
+    </message>
     <message>
         <source>Check Settings &gt; Backups to see the details and try again</source>
         <translation>Адкрыйце Налады &gt; Копіі, каб убачыць падрабязнасці і паспрабаваць яшчэ раз</translation>
@@ -19029,7 +19265,8 @@ This action cannot be undone.</source>
     <name>TokenHoldersList</name>
     <message>
         <source>Username</source>
-        <translation>Імя</translation></message>
+        <translation>Імя</translation>
+    </message>
     <message>
         <source>Hodling</source>
         <translation>Трымае</translation>
@@ -19066,7 +19303,8 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>DP</source>
-        <translation>DP</translation></message>
+        <translation>DP</translation>
+    </message>
     <message>
         <source>Transferable</source>
         <translation>Перадавальны</translation>
@@ -19150,16 +19388,16 @@ This action cannot be undone.</source>
         <translation>Знішчыць дыстанцыйна 1 токен TokenMaster у %1</translation>
     </message>
     <message>
-        <source>Continuing will destroy the TokenMaster token held by &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; and revoke the permissions they have by virtue of holding this token.</source>
-        <translation>Калі працягнуць, будзе знішчаны токен TokenMaster, які трымае &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt;, і адкліканы дазволы, атрыманыя дзякуючы гэтаму токену.</translation>
+        <source>Continuing will destroy the TokenMaster token held by &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; and revoke the permissions they have by virtue of holding this token.</source>
+        <translation>Калі працягнуць, будзе знішчаны токен TokenMaster, які трымае &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt;, і адкліканы дазволы, атрыманыя дзякуючы гэтаму токену.</translation>
     </message>
     <message>
-        <source>Are you sure you kick &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; from %2? &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; is a TokenMaster hodler. In order to kick them you must also remotely destruct their TokenMaster token to revoke the permissions they have by virtue of holding this token.</source>
-        <translation>Сапраўды выключыць &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; з %2? &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; трымае токен TokenMaster. Каб выключыць гэтага ўдзельніка, трэба таксама дыстанцыйна знішчыць яго токен TokenMaster, каб адклікаць дазволы, атрыманыя дзякуючы гэтаму токену.</translation>
+        <source>Are you sure you kick &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; from %2? &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; is a TokenMaster hodler. In order to kick them you must also remotely destruct their TokenMaster token to revoke the permissions they have by virtue of holding this token.</source>
+        <translation>Сапраўды выключыць &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; з %2? &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; трымае токен TokenMaster. Каб выключыць гэтага ўдзельніка, трэба таксама дыстанцыйна знішчыць яго токен TokenMaster, каб адклікаць дазволы, атрыманыя дзякуючы гэтаму токену.</translation>
     </message>
     <message>
-        <source>Are you sure you ban &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; from %2? &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; is a TokenMaster hodler. In order to kick them you must also remotely destruct their TokenMaster token to revoke the permissions they have by virtue of holding this token.</source>
-        <translation>Сапраўды заблакаваць &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; у %2? &lt;span style="font-weight:600;"&gt;%1&lt;/span&gt; трымае токен TokenMaster. Каб выключыць гэтага ўдзельніка, трэба таксама дыстанцыйна знішчыць яго токен TokenMaster, каб адклікаць дазволы, атрыманыя дзякуючы гэтаму токену.</translation>
+        <source>Are you sure you ban &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; from %2? &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; is a TokenMaster hodler. In order to kick them you must also remotely destruct their TokenMaster token to revoke the permissions they have by virtue of holding this token.</source>
+        <translation>Сапраўды заблакаваць &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; у %2? &lt;span style=&quot;font-weight:600;&quot;&gt;%1&lt;/span&gt; трымае токен TokenMaster. Каб выключыць гэтага ўдзельніка, трэба таксама дыстанцыйна знішчыць яго токен TokenMaster, каб адклікаць дазволы, атрыманыя дзякуючы гэтаму токену.</translation>
     </message>
     <message>
         <source>Delete all messages posted by the user</source>
@@ -19424,10 +19662,12 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Bridging</source>
-        <translation>Брыдж</translation></message>
+        <translation>Брыдж</translation>
+    </message>
     <message>
         <source>Bridged</source>
-        <translation>Брыдж</translation></message>
+        <translation>Брыдж</translation>
+    </message>
     <message>
         <source>Contract deployment failed</source>
         <translation>Не ўдалося разгарнуць кантракт</translation>
@@ -19474,7 +19714,8 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Spending cap set</source>
-        <translation>Ліміт зададзены</translation></message>
+        <translation>Ліміт зададзены</translation>
+    </message>
     <message>
         <source>Interaction</source>
         <translation>Узаемадзеянне</translation>
@@ -19548,7 +19789,8 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Max base fee</source>
-        <translation>Макс. база</translation></message>
+        <translation>Макс. база</translation>
+    </message>
     <message>
         <source>Lower than necessary (current %1)</source>
         <translation>Ніжэй за патрэбнае (зараз %1)</translation>
@@ -19587,7 +19829,8 @@ Max base fee (in GWEI) * Max gas amount</source>
     </message>
     <message>
         <source>Priority fee</source>
-        <translation>Прыярытэт</translation></message>
+        <translation>Прыярытэт</translation>
+    </message>
     <message>
         <source>Higher than max base fee: %1</source>
         <translation>Вышэй за максімальную базавую камісію: %1</translation>
@@ -19646,9 +19889,9 @@ The higher the tip, the faster your transaction is likely to be processed, espec
         <source>AKA gas limit. Refers to the maximum number of computational steps (or units of gas) that a transaction can consume. It represents the complexity or amount of work required to execute a transaction or smart contract.
 
 The gas limit is a cap on how much work the transaction can do on the blockchain. If the gas limit is set too low, the transaction may fail due to insufficient gas.</source>
-        <translation>Таксама вядомы як ліміт газу. Максімальная колькасць вылічальных крокаў (або адзінак газу), якую можа спажыць транзакцыя. Ён адлюстроўвае складанасць або аб'ём працы, патрэбны для выканання транзакцыі або смарт-кантракта.
+        <translation>Таксама вядомы як ліміт газу. Максімальная колькасць вылічальных крокаў (або адзінак газу), якую можа спажыць транзакцыя. Ён адлюстроўвае складанасць або аб&apos;ём працы, патрэбны для выканання транзакцыі або смарт-кантракта.
 
-Ліміт газу абмяжоўвае аб'ём працы, якую транзакцыя можа выканаць у блокчэйне. Калі ліміт газу зададзены занадта нізка, транзакцыя можа не выканацца праз недахоп газу.</translation>
+Ліміт газу абмяжоўвае аб&apos;ём працы, якую транзакцыя можа выканаць у блокчэйне. Калі ліміт газу зададзены занадта нізка, транзакцыя можа не выканацца праз недахоп газу.</translation>
     </message>
     <message>
         <source>Nonce</source>
@@ -19699,7 +19942,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Mint %1 Owner token</source>
-        <translation>Токен уладальніка %1</translation></message>
+        <translation>Токен уладальніка %1</translation>
+    </message>
 </context>
 <context>
     <name>TransferOwnershipPopup</name>
@@ -19737,13 +19981,15 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Send %1 owner token</source>
-        <translation>Адправіць токен %1</translation></message>
+        <translation>Адправіць токен %1</translation>
+    </message>
 </context>
 <context>
     <name>UnblockContactConfirmationDialog</name>
     <message>
         <source>Unblock user</source>
-        <translation>Разблакаваць</translation></message>
+        <translation>Разблакаваць</translation>
+    </message>
     <message>
         <source>Unblocking %1 will allow new messages you receive from %1 to reach you.</source>
         <translation>Пасля разблакіроўкі %1 новыя паведамленні ад %1 зноў будуць даходзіць да вас.</translation>
@@ -19796,7 +20042,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Invalid recovery phrase</source>
-        <translation>Недапушчальная фраза</translation></message>
+        <translation>Недапушчальная фраза</translation>
+    </message>
 </context>
 <context>
     <name>UserListPanel</name>
@@ -19814,7 +20061,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Online</source>
-        <translation>Анлайн</translation></message>
+        <translation>Анлайн</translation>
+    </message>
     <message>
         <source>Inactive</source>
         <translation>Неактыўны</translation>
@@ -19822,13 +20070,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 </context>
 <context>
     <name>UserStatusContextMenu</name>
-    <message>
-        <source>Copy Chat Key</source>
-        <translation>Капіяваць ключ</translation></message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Капіяваць спасылку на профіль</translation>
-    </message>
     <message>
         <source>Settings</source>
         <translation>Налады</translation>
@@ -19846,6 +20087,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Задаць пароль для гэтага профілю</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Падрабязнасці &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Унікальная паслядоўнасць эмодзі, атрыманая з вашага ключа чата, якая дапамагае іншым пазнаць і праверыць ваш профіль Status</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Стварыць новы профіль або ўвайсці</translation>
     </message>
@@ -19854,16 +20103,16 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Заўсёды ў сетцы</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Статус у сетцы</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Неактыўны</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Задаваць статус аўтаматычна</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Запрасіць кантакты</translation>
     </message>
 </context>
 <context>
@@ -19893,7 +20142,7 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Трэба паўтарыць пароль</translation>
     </message>
     <message>
-        <source>Passwords don't match</source>
+        <source>Passwords don&apos;t match</source>
         <translation>Паролі не супадаюць</translation>
     </message>
     <message>
@@ -19917,7 +20166,7 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Трэба паўтарыць PIN</translation>
     </message>
     <message>
-        <source>PINs don't match</source>
+        <source>PINs don&apos;t match</source>
         <translation>PIN не супадаюць</translation>
     </message>
     <message>
@@ -19994,10 +20243,12 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Add new user</source>
-        <translation>Дадаць карыстальніка</translation></message>
+        <translation>Дадаць карыстальніка</translation>
+    </message>
     <message>
         <source>Add existing Status user</source>
-        <translation>Дадаць карыстальніка Status</translation></message>
+        <translation>Дадаць карыстальніка Status</translation>
+    </message>
     <message>
         <source>Lost Keycard</source>
         <translation>Згублены Keycard</translation>
@@ -20016,7 +20267,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Import new</source>
-        <translation>Імпартаваць</translation></message>
+        <translation>Імпартаваць</translation>
+    </message>
     <message>
         <source>Add new master key</source>
         <translation>Дадаць новы галоўны ключ</translation>
@@ -20269,7 +20521,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Mostly &lt;b&gt;%1&lt;/b&gt;: %2.</source>
-        <translation>Пераважна &lt;b&gt;%1&lt;/b&gt;: %2.</translation></message>
+        <translation>Пераважна &lt;b&gt;%1&lt;/b&gt;: %2.</translation>
+    </message>
     <message>
         <source>upload</source>
         <translation>адпраўка</translation>
@@ -20344,7 +20597,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Copy address</source>
-        <translation>Капіяваць адрас</translation></message>
+        <translation>Капіяваць адрас</translation>
+    </message>
     <message>
         <source>Show address QR</source>
         <translation>Паказаць QR адраса</translation>
@@ -20391,7 +20645,7 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Неперадавальныя токены (Soulbound) нельга адправіць у іншы кашалёк</translation>
     </message>
     <message>
-        <source>Go to "Manage community -&gt; Tokens" page to send it</source>
+        <source>Go to &quot;Manage community -&gt; Tokens&quot; page to send it</source>
         <translation>Перайдзіце на старонку «Кіраваць супольнасцю -&gt; Токены», каб яго адправіць</translation>
     </message>
     <message>
@@ -20454,7 +20708,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Rename key pair</source>
-        <translation>Перайменаваць</translation></message>
+        <translation>Перайменаваць</translation>
+    </message>
     <message>
         <source>Remove key pair and derived accounts</source>
         <translation>Прыбраць пару ключоў і вытворныя рахункі</translation>
@@ -20598,6 +20853,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>~%1s</source>
         <translation>~%1с</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Транзакцыя не адпраўлена</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Камісіі сеткі змяніліся</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Папярэдняя транзакцыя яшчэ чакае. Праверце гэтую яшчэ раз.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Нічога не адпраўлена. Праверце транзакцыю яшчэ раз.</translation>
     </message>
     <message>
         <source>~%1m</source>
@@ -20832,8 +21103,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>сярод заблакаваных сетак знойдзена адключаная сетка</translation>
     </message>
     <message>
-        <source>a valid username, ending in '.eth', is required for setting public key</source>
-        <translation>для задання публічнага ключа патрэбна сапраўднае імя карыстальніка, якое заканчваецца на '.eth'</translation>
+        <source>a valid username, ending in &apos;.eth&apos;, is required for setting public key</source>
+        <translation>для задання публічнага ключа патрэбна сапраўднае імя карыстальніка, якое заканчваецца на &apos;.eth&apos;</translation>
     </message>
     <message>
         <source>all supported chains are excluded, routing impossible</source>
@@ -20972,7 +21243,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Add members</source>
-        <translation>Дадаць</translation></message>
+        <translation>Дадаць</translation>
+    </message>
     <message>
         <source>Manage community</source>
         <translation>Кіраваць супольнасцю</translation>
@@ -20982,7 +21254,8 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <name>WelcomePage</name>
     <message>
         <source>Own your crypto</source>
-        <translation>Валодайце крыптай</translation></message>
+        <translation>Валодайце крыптай</translation>
+    </message>
     <message>
         <source>Use the leading multi-chain self-custodial wallet</source>
         <translation>Карыстайцеся вядучым шматсеткавым кашальком, ключы якога толькі ў вас</translation>
@@ -21012,7 +21285,7 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>Дэцэнтралізаваны кашалёк і месенджар з адкрытым зыходным кодам</translation>
     </message>
     <message>
-        <source>Your existing profile couldn't be opened on this device. Restart the app to try again. Creating a new profile or logging in will delete it.</source>
+        <source>Your existing profile couldn&apos;t be opened on this device. Restart the app to try again. Creating a new profile or logging in will delete it.</source>
         <translation>Не ўдалося адкрыць існуючы профіль на гэтай прыладзе. Перазапусціце праграму і паспрабуйце яшчэ раз. Стварэнне новага профілю або ўваход выдаліць яго.</translation>
     </message>
     <message>

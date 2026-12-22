@@ -1591,22 +1591,6 @@ sa „%1“ na „%2“</translation>
         <translation>Nije moguće otvoriti ovu nit. Možda nije dostupna ili nemate pristup.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Mrežne naknade promenjene</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Transakcija nije poslata</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>Ranija transakcija je još na čekanju. Ponovo pregledajte ovu transakciju.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Ništa nije poslato. Ponovo pregledajte transakciju.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Zamena %1 za %2 u %3</translation>
     </message>
@@ -20087,14 +20071,6 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Kopiraj ključ za ćaskanje</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Kopiraj link profila</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Podešavanja</translation>
     </message>
@@ -20111,6 +20087,14 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
         <translation>Postavi lozinku za ovaj profil</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Detalji &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>Jedinstven niz emodžija izveden iz vašeg ključa za ćaskanje, koji pomaže drugima da prepoznaju i provere vaš Status profil</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Napravi novi profil ili se prijavi</translation>
     </message>
@@ -20119,16 +20103,16 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
         <translation>Uvek na mreži</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Status na mreži</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Neaktivan</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Automatski postavljaj status</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Pozovi kontakte</translation>
     </message>
 </context>
 <context>
@@ -20869,6 +20853,22 @@ Ako je transakcija sa nižim Nonce-om na čekanju, transakcije sa višim Nonce-o
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Transakcija nije poslata</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Mrežne naknade promenjene</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>Ranija transakcija je još na čekanju. Ponovo pregledajte ovu transakciju.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Ništa nije poslato. Ponovo pregledajte transakciju.</translation>
     </message>
     <message>
         <source>~%1m</source>

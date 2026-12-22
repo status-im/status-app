@@ -1591,22 +1591,6 @@ din „%1” în „%2”</translation>
         <translation>Acest fir nu a putut fi deschis. Este posibil să fie indisponibil sau să nu ai acces.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Taxe de rețea modificate</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation>Tranzacție netrimisă</translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation>O tranzacție anterioară este încă în așteptare. Verific-o din nou pe aceasta.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Nu s-a trimis nimic. Verifică din nou tranzacția.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Swap din %1 în %2 pe %3</translation>
     </message>
@@ -20087,14 +20071,6 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Copiază cheia de chat</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Copiază linkul către profil</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Setări</translation>
     </message>
@@ -20111,6 +20087,14 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
         <translation>Setează o parolă pentru acest profil</translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation>Detalii &gt;</translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation>O secvență unică de emoji derivată din cheia ta de chat, care îi ajută pe ceilalți să recunoască și să verifice profilul tău Status</translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation>Creează un profil nou sau conectează-te</translation>
     </message>
@@ -20119,16 +20103,16 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
         <translation>Întotdeauna online</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation>Stare online</translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Inactiv</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Setează automat starea</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Invită contacte</translation>
     </message>
 </context>
 <context>
@@ -20869,6 +20853,22 @@ Dacă o tranzacție cu un nonce mai mic este în așteptare, tranzacțiile cu no
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation>Tranzacție netrimisă</translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Taxe de rețea modificate</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation>O tranzacție anterioară este încă în așteptare. Verific-o din nou pe aceasta.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Nu s-a trimis nimic. Verifică din nou tranzacția.</translation>
     </message>
     <message>
         <source>~%1m</source>
