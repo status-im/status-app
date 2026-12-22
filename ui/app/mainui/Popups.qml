@@ -694,6 +694,10 @@ QtObject {
                       linkToProfile: root.contactsStore.getLinkToProfile(root.contactsStore.myPublicKey) })
     }
 
+    function openConnectOrFindUserPopup() {
+        openPopup(connectOrFindUserCmp)
+    }
+
     function openLimitReachedPopup(warningType) {
         let title = ""
         let content = ""
@@ -1163,6 +1167,37 @@ QtObject {
             destroyOnClose: true
             onCreated: popup => popup.qrCodeRequested.connect(
                            () => root.openShareProfilePopup(root.contactsStore.myPublicKey, true))
+        },
+
+        SQUtils.DeferredComponent {
+            id: connectOrFindUserCmp
+
+            module: "AppLayouts.Profile.popups"
+            typeName: "ConnectOrFindUserDialog"
+            destroyOnClose: true
+            properties: ({ contactsStore: root.contactsStore, utilsStore: root.utilsStore,
+                           parseContactUrl: link => Utils.parseContactUrl(link) })
+            onCreated: popup => {
+                popup.myQrCodeRequested.connect(() => root.openShareProfilePopup(root.contactsStore.myPublicKey, true))
+                popup.scanQrRequested.connect(() => {
+                    const scanner = root.openPopup(profileQrScannerComponent)
+                    if (!scanner)
+                        return
+                    scanner.tagFound.connect(popup, (tagType, tag) => popup.connectTo(tag))
+                    popup.closed.connect(scanner, () => scanner.close())
+                })
+                popup.sendContactRequestRequested.connect(publicKey => root.openContactRequestPopup(publicKey, null))
+                popup.reviewContactRequestRequested.connect(publicKey => root.openReviewContactRequestPopup(publicKey, null))
+            }
+        },
+
+        SQUtils.DeferredComponent {
+            id: profileQrScannerComponent
+
+            module: "shared.popups"
+            typeName: "QRCodeScannerDialog"
+            destroyOnClose: true
+            properties: ({ profileLinksOnly: true })
         },
 
         SQUtils.DeferredComponent {

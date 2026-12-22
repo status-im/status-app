@@ -1,4 +1,5 @@
 ContactDetails 1.0 ContactDetails.qml
+ContactLookup 1.0 ContactLookup.qml
 ContactModelEntry 1.0 ContactModelEntry.qml
 ProfileLinkResolver 1.0 ProfileLinkResolver.qml
 ProfileShowcaseDirtyState 1.0 ProfileShowcaseDirtyState.qml

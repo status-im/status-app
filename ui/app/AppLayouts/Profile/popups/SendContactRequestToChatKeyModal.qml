@@ -9,7 +9,6 @@ import StatusQ
 import StatusQ.Controls
 import StatusQ.Controls.Validators
 import StatusQ.Core
-import StatusQ.Core.Backpressure
 import StatusQ.Core.Theme
 import StatusQ.Popups.Dialog
 
@@ -37,106 +36,38 @@ StatusDialog {
         readonly property int contentSpacing: 5
         readonly property int contentMargins: 16
 
-        property int minChatKeyLength: 4 // ens or chat key
         property string realChatKey: ""
-        property string resolvedPubKey: ""
-        readonly property string resolvedFullPubKey: {
-            if (!d.resolvedPubKey) {
-                return ""
-            }
-
-            if (!root.utilsStore) {
-                return d.resolvedPubKey
-            }
-
-            if (root.utilsStore.isCompressedPubKey(d.resolvedPubKey)) {
-                return root.utilsStore.getDecompressedPk(d.resolvedPubKey)
-            }
-
-            return d.resolvedPubKey
-        }
         property string elidedChatKey: realChatKey.length > 32?
                                            realChatKey.substring(0, 15) + "..." + realChatKey.substring(realChatKey.length - 16) :
                                            realChatKey
 
-        property bool validChatKey: false
+        readonly property bool validChatKey: lookup.result !== ContactLookup.Result.None
+                                             && lookup.result !== ContactLookup.Result.NotFound
+        readonly property bool isOwnKey: lookup.result === ContactLookup.Result.OwnKey
         property bool showPasteButton: true
-        property bool showChatKeyValidationIndicator: false
+        readonly property bool showChatKeyValidationIndicator: lookup.result !== ContactLookup.Result.None
         property int showChatKeyValidationIndicatorSize: 24
 
-        readonly property var lookedUpContactModelEntryLoader: Loader {
-            active: !!d.resolvedFullPubKey
-
-            sourceComponent: ContactModelEntry {
-                publicKey: d.resolvedFullPubKey
-                contactsModel: root.contactsStore.contactsModel
-                onPopulateContactDetailsRequested: {
-                    root.contactsStore.populateContactDetails(d.resolvedFullPubKey)
-                }
-            }
-        }
-        readonly property bool lookedUpContactAvailable: d.lookedUpContactModelEntryLoader.active
-                                                       && !!d.lookedUpContactModelEntryLoader.item
-                                                       && d.lookedUpContactModelEntryLoader.item.available
-        readonly property var lookedUpContact: d.lookedUpContactAvailable
-            ? d.lookedUpContactModelEntryLoader.item.contactDetails
-            : undefined
-        readonly property bool contactRequestAlreadySent: {
-            if (!d.lookedUpContactAvailable) {
-                return false
-            }
-
-            return d.lookedUpContact.contactRequestState === Constants.ContactRequestState.Mutual
-                   || d.lookedUpContact.contactRequestState === Constants.ContactRequestState.Sent
-                   || d.lookedUpContact.isBlocked === true
-        }
-        readonly property bool isOwnKey: d.resolvedFullPubKey === root.contactsStore.myPublicKey ||
-                                         d.resolvedPubKey === root.contactsStore.myCompressedPublicKey
-
-        property var lookupContact: Backpressure.debounce(root, 400, function (value) {
-            root.contactsStore.resolveENS(value)
-        })
-
         function textChanged(text) {
-            const urlContactData = Utils.parseContactUrl(text)
-            if (urlContactData) {
-                // Ignore all the data from the link, because it might be malformed.
-                // Except for the publicKey.
-                d.realChatKey = urlContactData.publicKey
-                Qt.callLater(d.lookupContact, urlContactData.publicKey);
-                return
-            }
-
-            d.resolvedPubKey = ""
             d.realChatKey = text
-
-            if(d.realChatKey === "") {
+            if (text === "")
                 d.showPasteButton = true
-                d.showChatKeyValidationIndicator = false
-            }
-
-            if (text.length < d.minChatKeyLength) {
-                d.validChatKey = false
-                return
-            }
-
-            if (Utils.isStatusDeepLink(text)) {
-                text = Utils.getChatKeyFromShareLink(text)
-            }
-            Qt.callLater(d.lookupContact, text);
+            lookup.find(text)
+            // A profile link gives way to the key it holds
+            if (Utils.isStatusDeepLink(text) && lookup.lookupKey)
+                d.realChatKey = lookup.lookupKey
         }
     }
 
-    Connections {
-        target: root.contactsStore
+    ContactLookup {
+        id: lookup
 
-        function onResolvedENS(resolvedPubKey: string, resolvedAddress: string, uuid: string) {
-            if(!d.showChatKeyValidationIndicator){
+        contactsStore: root.contactsStore
+        utilsStore: root.utilsStore
+        parseContactUrl: link => Utils.parseContactUrl(link)
+        onResultChanged: {
+            if (lookup.result !== ContactLookup.Result.None)
                 d.showPasteButton = false
-                d.showChatKeyValidationIndicator = true
-            }
-            d.resolvedPubKey = resolvedPubKey
-            d.validChatKey = (resolvedPubKey !== "")
         }
     }
 
@@ -192,19 +123,20 @@ StatusDialog {
                 }
             }
             errorMessageCmp {
-                visible: d.contactRequestAlreadySent || d.isOwnKey
+                visible: !!chatKeyInput.errorMessageCmp.text
                 horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: Theme.fontSize(13)
                 text: {
-                    if (d.isOwnKey)
+                    switch (lookup.result) {
+                    case ContactLookup.Result.OwnKey:
                         return qsTr("Cannot send a contact request to oneself")
-                    if (d.lookedUpContact?.isBlocked) {
+                    case ContactLookup.Result.Blocked:
                         return qsTr("This user is blocked. Unblock to send a contact request.")
-                    }
-                    switch (d.lookedUpContact?.contactRequestState) {
-                    case Constants.ContactRequestState.Sent:
+                    case ContactLookup.Result.Pending:
                         return qsTr("You already sent a contact request.")
-                    case Constants.ContactRequestState.Mutual:
+                    case ContactLookup.Result.Received:
+                        return qsTr("This user already sent you a contact request.")
+                    case ContactLookup.Result.Contacts:
                         return qsTr("You are already contacts.")
                     default:
                         return ""
@@ -240,7 +172,7 @@ StatusDialog {
 
         rightButtons: ObjectModel {
             StatusButton {
-                enabled: d.validChatKey && !d.contactRequestAlreadySent && !d.isOwnKey
+                enabled: lookup.result === ContactLookup.Result.Found
                          && (messageInput.valid || messageInput.composing)
                 focusPolicy: Qt.TabFocus
                 objectName: "SendContactRequestModal_Send_Button"
@@ -249,7 +181,7 @@ StatusDialog {
                     if (!messageInput.commitAndValidate())
                         return
 
-                    root.contactsStore.sendContactRequest(d.resolvedFullPubKey, messageInput.text)
+                    root.contactsStore.sendContactRequest(lookup.publicKey, messageInput.text)
                     root.close()
                 }
             }

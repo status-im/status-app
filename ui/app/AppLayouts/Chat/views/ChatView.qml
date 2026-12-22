@@ -535,6 +535,7 @@ Item {
     signal navToMsgListRequested(bool navigate)
     signal supportBotChatRequested()
     signal inviteToStatusRequested()
+    signal connectOrFindRequested()
 
     Connections {
         target: root.rootStore.stickersStore.stickersModule
@@ -1194,6 +1195,7 @@ Item {
                     onSpectateCommunityRequested: communityId => root.spectateCommunityRequested(communityId)
                     onSupportBotChatRequested: root.supportBotChatRequested()
                     onInviteToStatusRequested: root.inviteToStatusRequested()
+                    onConnectOrFindRequested: root.connectOrFindRequested()
                 }
             }
         }
@@ -1425,6 +1427,7 @@ Item {
                 root.supportBotChatRequested()
             }
             onInviteToStatusRequested: root.inviteToStatusRequested()
+            onConnectOrFindRequested: root.connectOrFindRequested()
         }
     }
 
@@ -1512,8 +1515,7 @@ Item {
             }
             onChatItemClicked: id => d.openChatFromList(id)
 
-            // FIXME implement/integrate as part of https://github.com/status-im/status-app/issues/23699
-            onConnectOrFindRequested: console.warn("!!! FIXME #23699")
+            onConnectOrFindRequested: root.connectOrFindRequested()
             onInviteToStatusRequested: root.inviteToStatusRequested()
             onChatToBotRequested: root.supportBotChatRequested()
             onCenterPanelRequested: d.requestCenterPanel()

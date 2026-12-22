@@ -19,3 +19,4 @@ FleetsModal 1.0 FleetsModal.qml
 ResyncFromDevicePopup 1.0 ResyncFromDevicePopup.qml
 ResyncFromDevicePopupInstance 1.0 ResyncFromDevicePopupInstance.qml
 InviteToStatusDialog 1.0 InviteToStatusDialog.qml
+ConnectOrFindUserDialog 1.0 ConnectOrFindUserDialog.qml

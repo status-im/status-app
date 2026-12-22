@@ -2503,6 +2503,7 @@ Item {
                             d.goToSupportChatBot()
                         }
                         onInviteToStatusRequested: popups.openInviteToStatusPopup()
+                        onConnectOrFindRequested: popups.openConnectOrFindUserPopup()
                         onTermsOfUseRequested: Global.termsOfUseRequested()
                         onPrivacyPolicyRequested: Global.privacyPolicyRequested()
                     }
@@ -2722,6 +2723,7 @@ Item {
                                 d.goToSupportChatBot()
                             }
                             onInviteToStatusRequested: popups.openInviteToStatusPopup()
+                            onConnectOrFindRequested: popups.openConnectOrFindUserPopup()
                         }
                     }
                 }

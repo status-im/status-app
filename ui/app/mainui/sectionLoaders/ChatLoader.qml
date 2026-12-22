@@ -64,6 +64,7 @@ StatusSectionLoader {
     signal supportBotChatRequested()
     // From the list header and landing page standing in while the section loads
     signal inviteToStatusRequested()
+    signal connectOrFindRequested()
     signal termsOfUseRequested()
     signal privacyPolicyRequested()
 
@@ -222,6 +223,7 @@ StatusSectionLoader {
                 anchors.fill: parent
 
                 onInviteToStatusRequested: root.inviteToStatusRequested()
+                onConnectOrFindRequested: root.connectOrFindRequested()
                 onSupportBotChatRequested: d.requestSupportBotChat()
                 onTermsOfUseRequested: root.termsOfUseRequested()
                 onPrivacyPolicyRequested: root.privacyPolicyRequested()
@@ -471,6 +473,9 @@ StatusSectionLoader {
         }
         function onInviteToStatusRequested() {
             root.inviteToStatusRequested()
+        }
+        function onConnectOrFindRequested() {
+            root.connectOrFindRequested()
         }
     }
 }

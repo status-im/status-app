@@ -15,6 +15,7 @@ Item {
     height: 600
 
     property string resolvedQuery
+    property string lookupId
     readonly property string ownKey: "0x04" + "ab".repeat(64)
     readonly property string ownCompressedKey: "zQ3shOwnKey"
     readonly property string vitalikKey: "0x04" + "cd".repeat(64)
@@ -100,7 +101,7 @@ Item {
         rootStore: ChatStores.RootStore {
             contactsStore: QtObject {
                 signal resolvedENS(string publicKey, string address, string uuid)
-                function resolveENS(value) { root.resolvedQuery = value }
+                function resolveENS(value, uuid) { root.resolvedQuery = value; root.lookupId = uuid }
                 function joinPrivateChat(key) {}
                 function populateContactDetails(pubkey) {}
             }
@@ -150,10 +151,26 @@ Item {
             compare(root.resolvedQuery, "vitalik.eth")
         }
 
+        // Answers a lookup the view made
+        function answerLookup(publicKey) {
+            selector.resolveENS("someone.eth")
+            page.rootStore.contactsStore.resolvedENS(publicKey, "", root.lookupId)
+        }
+
+        function test_answerToAnotherLookupIsIgnored() {
+            selector.resolveENS("someone.eth")
+            page.rootStore.contactsStore.resolvedENS(root.vitalikKey, "", "another-lookup")
+            page.rootStore.contactsStore.resolvedENS("blocked-key", "", "")
+            expectNoPopups()
+
+            page.rootStore.contactsStore.resolvedENS(root.vitalikKey, "", root.lookupId)
+            verify(contactRequestSpy.count >= 1)
+        }
+
         function test_emptyChatKeyDoesNotOpenAPopup() {
             selector.suggestionsDialog.forceHide = true
 
-            page.rootStore.contactsStore.resolvedENS("", "", "")
+            answerLookup("")
 
             compare(selector.suggestionsDialog.forceHide, false)
             compare(selector.model.count, 0)
@@ -161,7 +178,7 @@ Item {
         }
 
         function test_knownContactKeepsTheKeyWithoutAPopup() {
-            page.rootStore.contactsStore.resolvedENS("other-key", "", "")
+            answerLookup("other-key")
 
             compare(selector.model.count, 0)
             compare(selector.pastedChatKey, "other-key")
@@ -169,14 +186,14 @@ Item {
         }
 
         function test_ownKeyDoesNotOpenAPopup() {
-            page.rootStore.contactsStore.resolvedENS(root.ownKey, "", "")
+            answerLookup(root.ownKey)
 
             compare(selector.model.count, 0)
             expectNoPopups()
         }
 
         function test_blockedKeyOpensProfile() {
-            page.rootStore.contactsStore.resolvedENS("blocked-key", "", "")
+            answerLookup("blocked-key")
 
             compare(selector.model.count, 0)
             verify(profileSpy.count >= 1)
@@ -185,7 +202,7 @@ Item {
         }
 
         function test_pendingRequestOpensProfile() {
-            page.rootStore.contactsStore.resolvedENS("pending-key", "", "")
+            answerLookup("pending-key")
 
             compare(selector.model.count, 0)
             verify(profileSpy.count >= 1)
@@ -194,7 +211,7 @@ Item {
         }
 
         function test_resolvedNameOpensContactRequest() {
-            page.rootStore.contactsStore.resolvedENS(root.vitalikKey, "", "")
+            answerLookup(root.vitalikKey)
 
             compare(selector.model.count, 0)
             verify(contactRequestSpy.count >= 1)

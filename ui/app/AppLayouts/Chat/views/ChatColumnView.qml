@@ -119,6 +119,7 @@ Item {
 
     signal supportBotChatRequested()
     signal inviteToStatusRequested()
+    signal connectOrFindRequested()
 
     // This function is called once `1:1` or `group` chat is created.
     function checkForCreateChatOptions(chatId) {
@@ -576,6 +577,7 @@ Item {
         anchors.fill: parent
         visible: d.effectiveChatId === "" || root.chatsCount == 0
         onInviteToStatusRequested: root.inviteToStatusRequested()
+        onConnectOrFindRequested: root.connectOrFindRequested()
         onSupportBotChatRequested: root.supportBotChatRequested()
         onTermsOfUseRequested: Global.termsOfUseRequested()
         onPrivacyPolicyRequested: Global.privacyPolicyRequested()

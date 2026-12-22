@@ -15,7 +15,8 @@ import StatusQ.Core.Utils as SQUtils
    "Allow Paste?" alert is shown. Its label is system-supplied and cannot be
    restyled beyond tint colours, so it will not match StatusButton exactly.
 
-   Everywhere else it is a plain StatusButton reading the clipboard directly.
+   Everywhere else it is a StatusButton, or with \c iconOnly a round icon
+   button, reading the clipboard directly.
 
    Consumers must react to \c pasted rather than reading the clipboard
    themselves - reading it to decide enablement is what caused issues #21365
@@ -59,8 +60,14 @@ Control {
     */
     property int buttonFocusPolicy: Qt.StrongFocus
 
+    /*!
+       Shows the paste icon button in place of the "Paste" text button.
+    */
+    property bool iconOnly: false
+
     contentItem: Loader {
-        sourceComponent: SQUtils.Utils.isIOS ? nativeComponent : buttonComponent
+        sourceComponent: SQUtils.Utils.isIOS ? nativeComponent
+                                             : root.iconOnly ? iconComponent : buttonComponent
     }
 
     Component {
@@ -99,6 +106,20 @@ Control {
             font.pixelSize: root.font.pixelSize
             focusPolicy: root.buttonFocusPolicy
             text: qsTr("Paste")
+            enabled: root.canPaste
+            onClicked: root.pasted(ClipboardUtils.text)
+        }
+    }
+
+    Component {
+        id: iconComponent
+
+        StatusFlatRoundButton {
+            implicitWidth: 32
+            implicitHeight: 32
+            icon.name: "clipboard"
+            tooltip.text: qsTr("Paste")
+            Accessible.name: tooltip.text
             enabled: root.canPaste
             onClicked: root.pasted(ClipboardUtils.text)
         }

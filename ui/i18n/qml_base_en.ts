@@ -4470,6 +4470,69 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -16110,6 +16173,10 @@ to load</source>
     </message>
     <message>
         <source>You already sent a contact request.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

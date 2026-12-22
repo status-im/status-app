@@ -4456,6 +4456,69 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     </message>
 </context>
 <context>
+    <name>ConnectOrFindUserDialog</name>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation type="unfinished">접속</translation>
+    </message>
+    <message>
+        <source>Scan another user&apos;s profile QR code or show them yours to start a contact request</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My QR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan QR</source>
+        <translation type="unfinished">QR 코드 스캔</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search users on Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste a chat key, ENS name or profile link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Send contact request</source>
+        <translation type="unfinished">연락처 요청 보내기</translation>
+    </message>
+    <message>
+        <source>Review contact request</source>
+        <translation type="unfinished">연락처 요청 검토</translation>
+    </message>
+    <message>
+        <source>No matching profile. Check your input</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot send a contact request to oneself</source>
+        <translation type="unfinished">자기 자신에게 연락처 요청을 보낼 수 없습니다</translation>
+    </message>
+    <message>
+        <source>This user is blocked. Unblock to send a contact request.</source>
+        <translation type="unfinished">이 사용자는 차단되었습니다. 연락처 요청을 보내려면 차단을 해제하세요.</translation>
+    </message>
+    <message>
+        <source>You are already contacts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Contact request pending</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ConnectionStatusTag</name>
     <message>
         <source>Connected. You can now go back to the dApp.</source>
@@ -16052,6 +16115,10 @@ to load</source>
     <message>
         <source>You already sent a contact request.</source>
         <translation>이미 연락처 요청을 보냈습니다.</translation>
+    </message>
+    <message>
+        <source>This user already sent you a contact request.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>You are already contacts.</source>
