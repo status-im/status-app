@@ -71,6 +71,7 @@ Item {
 
         AnchorButton {
             id: recentMessagesButton
+            objectName: "recentMessagesButton"
 
             leftPadding: text ? 8 : 2
             rightPadding: 2
