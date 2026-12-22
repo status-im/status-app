@@ -24,6 +24,7 @@ qt6_add_lupdate(
         ${CMAKE_SOURCE_DIR}/qml_base_en.ts #empty base file, for manual translations
         ${CMAKE_SOURCE_DIR}/qml_cs.ts
         ${CMAKE_SOURCE_DIR}/qml_ko.ts
+        ${CMAKE_SOURCE_DIR}/qml_pl.ts
         ${CMAKE_SOURCE_DIR}/qml_es.ts
         ${CMAKE_SOURCE_DIR}/qml_fr.ts
         ${CMAKE_SOURCE_DIR}/qml_uk.ts
@@ -46,6 +47,7 @@ qt6_add_lrelease(
         ${CMAKE_SOURCE_DIR}/qml_en.ts
         ${CMAKE_SOURCE_DIR}/qml_cs.ts
         ${CMAKE_SOURCE_DIR}/qml_ko.ts
+        ${CMAKE_SOURCE_DIR}/qml_pl.ts
         ${CMAKE_SOURCE_DIR}/qml_es.ts
         ${CMAKE_SOURCE_DIR}/qml_fr.ts
         ${CMAKE_SOURCE_DIR}/qml_uk.ts
