@@ -80,6 +80,9 @@ class ChatLocators(BaseLocators):
         " | //*[starts-with(name(),'XCUIElementType')][contains(@name,'.StatusDraggableListItem_')]"
     )
     CHAT_HEADER_NAME = BaseLocators.resource_id_contains("statusChatInfoButtonNameText")
+    # Every node under the portrait section layout carries its objectName in
+    # the resource-id path; landscape uses StatusSectionLayout instead.
+    PORTRAIT_SECTION_LAYOUT = BaseLocators.object_name_contains(".StatusSectionLayoutPortrait_")
 
     @staticmethod
     def chat_row(resource_id: str) -> tuple:
