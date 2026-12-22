@@ -578,12 +578,14 @@ Item {
                 recipientChainName = toChainName
             }
 
-            const fromToken = SQUtils.ModelUtils.getByKey(appMain.tokensStore.tokenGroupsModel, "key", fromAsset)
+            const fromToken = WalletUtils.tokenForTransactionToast(appMain.tokensStore.tokenGroupsModel, fromAsset,
+                                                                    appMain.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens)
             if (!!fromToken) {
                 sentAmount = currencyStore.formatCurrencyAmountFromBigInt(fromAmount, fromToken.symbol, fromToken.decimals)
             }
 
-            const toToken = SQUtils.ModelUtils.getByKey(appMain.tokensStore.tokenGroupsModel, "key", toAsset)
+            const toToken = WalletUtils.tokenForTransactionToast(appMain.tokensStore.tokenGroupsModel, toAsset,
+                                                                  appMain.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens)
             if (!!toToken) {
                 receivedAmount = currencyStore.formatCurrencyAmountFromBigInt(toAmount, toToken.symbol, toToken.decimals)
             }
