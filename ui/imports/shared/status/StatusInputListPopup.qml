@@ -27,6 +27,7 @@ Popup {
     property int imageHeight: 22
     property string title
     property bool showSearchBox: false
+    property real maximumHeight: 400
 
     function openPopup(listParam) {
         modelList = listParam
@@ -45,7 +46,10 @@ Popup {
 
     id: popup
     padding: Theme.smallPadding
-    height: {
+    height: Math.min(popup.maximumHeight, popup.fullHeight)
+
+    // Without the limit
+    readonly property real fullHeight: {
         let possibleHeight = listView.contentHeight + Theme.smallPadding * 2
         if (popupTitle.visible) {
             possibleHeight += popupTitle.height + Theme.smallPadding
@@ -54,7 +58,7 @@ Popup {
             possibleHeight += searchBox.height + Theme.smallPadding
         }
 
-        return Math.min(400, possibleHeight)
+        return possibleHeight
     }
     y: -height
     background: StatusBackgroundPanel {

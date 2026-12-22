@@ -12,6 +12,8 @@ StatusChatImageQtyValidator 1.0 StatusChatImageQtyValidator.qml
 StatusChatImageSizeValidator 1.0 StatusChatImageSizeValidator.qml
 StatusChatImageValidator 1.0 StatusChatImageValidator.qml
 StatusChatInput 1.0 StatusChatInput.qml
+StatusChatInputDragHandler 1.0 StatusChatInputDragHandler.qml
+StatusChatInputHandle 1.0 StatusChatInputHandle.qml
 StatusChatInputImageArea 1.0 StatusChatInputImageArea.qml
 StatusChatInputReplyPanel 1.0 StatusChatInputReplyPanel.qml
 StatusChatInputSelectionMarker 1.0 StatusChatInputSelectionMarker.qml

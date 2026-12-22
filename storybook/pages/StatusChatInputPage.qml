@@ -126,6 +126,10 @@ SplitView {
             }
 
             enabled: enabledCheckBox.checked
+            expandable: expandableCheckBox.checked
+            maximumInputHeight: maximumInputHeightSlider.value
+            maximumExpandedHeight: maximumExpandedHeightSlider.value
+            dragAnywhere: dragAnywhereCheckBox.checked
             spellCheckEnabled: spellCheckEnabledCheckBox.checked
             spellCheckSkipCapitalizedWords: spellCheckSkipCapitalizedCheckBox.checked
 
@@ -254,6 +258,55 @@ SplitView {
                     id: editModeCheckBox
                     text: "edit mode"
                     checked: false
+                }
+            }
+
+            RowLayout {
+                CheckBox {
+                    id: expandableCheckBox
+                    text: "expandable"
+                    checked: true
+                }
+
+                Label {
+                    enabled: expandableCheckBox.checked
+                    text: "maximum input height: %1".arg(maximumInputHeightSlider.value)
+                }
+
+                Slider {
+                    id: maximumInputHeightSlider
+                    enabled: expandableCheckBox.checked
+                    from: 50
+                    to: 600
+                    stepSize: 1
+                    value: 300
+                }
+
+                Label {
+                    enabled: expandableCheckBox.checked
+                    text: "maximum expanded height: %1".arg(maximumExpandedHeightSlider.value)
+                }
+
+                Slider {
+                    id: maximumExpandedHeightSlider
+                    enabled: expandableCheckBox.checked
+                    from: 50
+                    to: 800
+                    stepSize: 1
+                    value: 500
+                }
+
+                Label {
+                    enabled: expandableCheckBox.checked
+                    text: chatInput.expanded ? "expanded"
+                                             : chatInput.minimized ? "minimized" : "in between"
+                }
+
+                CheckBox {
+                    id: dragAnywhereCheckBox
+                    enabled: expandableCheckBox.checked
+                    text: "drag anywhere (touch)"
+                    checked: SQUtils.Utils.isMobile
                 }
             }
 
