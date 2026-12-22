@@ -1016,11 +1016,56 @@ Item {
                 if (row < 0)
                     return false
                 const offset = lv.viewportOffsetToRow(row)
-                return !isNaN(offset) && offset <= 0 && offset > -lv.height
-            }, 10000, "message 150 is on screen")
+                const shell = lv.itemAtRow(row)
+                return shell?.content && !isNaN(offset)
+                        && Math.abs(offset - (shell.content.navigationCenter() - lv.height / 2)) < 1
+            }, 10000, "message 150 is centered")
 
             verify(!view.chatLogView.atBottom || lv.rowForKey("a-0") < 0,
                    "away from the newest messages")
+        }
+
+        function test_jumpHighlightRestartsAndStopsWhenTheRowIsRetargeted() {
+            messagesA.setProperty(150, "prevMsgTimestamp",
+                                  messagesA.get(150).timestamp - 2 * 86400000)
+            prewarmedPool()
+            const view = openView()
+            const lv = view.chatLogView
+            const positionedSpy = createTemporaryObject(signalSpyComp, root, {
+                target: lv, signalName: "rowPositioned"
+            })
+            verify(!!positionedSpy)
+
+            moduleA.messagesModule.scrollToMessage(150)
+            tryCompare(positionedSpy, "count", 1, 10000)
+            tryVerify(() => {
+                const row = lv.rowForKey("a-150")
+                return !lv.busy && row >= 0 && !!lv.itemAtRow(row)?.content
+            }, 10000)
+
+            const message = lv.itemAtRow(lv.rowForKey("a-150")).content
+            wait(400)
+            const highlighted = grabImage(lv)
+            const scale = highlighted.width / lv.width
+            const point = message.mapToItem(lv, 0, message.navigationCenter())
+            verify(message.navigationCenter() > message.height / 2 + 5)
+            fuzzyCompare(point.y, lv.height / 2, 1)
+            const y = Math.floor(point.y * scale)
+            const left = Math.floor((point.x + 1) * scale)
+            const inside = Math.floor((point.x + 6) * scale)
+            verify(highlighted.pixel(left, y).r < highlighted.pixel(inside, y).r - 0.05)
+
+            wait(1600)
+            moduleA.messagesModule.scrollToMessage(150)
+            tryCompare(positionedSpy, "count", 2, 10000)
+            wait(2200)
+            const restarted = grabImage(lv)
+            verify(restarted.pixel(left, y).r < restarted.pixel(inside, y).r - 0.05)
+
+            message.messageId = "retargeted"
+            waitForRendering(lv)
+            const retargeted = grabImage(lv)
+            fuzzyCompare(retargeted.pixel(left, y).r, retargeted.pixel(inside, y).r, 0.03)
         }
 
         function receiveMention(i) {

@@ -74,6 +74,10 @@ Flickable {
     // function(obj) - the item is no longer needed.
     property var releaseDelegate
 
+    // Optional function(content) returning the vertical center to use for
+    // PositionMode.Center, in the content item's coordinates.
+    property var rowCenter: null
+
     // Milliseconds per event-loop turn spent asking acquireDelegate for the
     // rows of a batch. Those rows are hidden until the whole batch reveals, so
     // asking for them over several turns is invisible, and it keeps a large
@@ -1224,9 +1228,12 @@ Flickable {
 
             if (exact)
                 wanted = top + d.pendingOffset
-            else if (d.pendingMode === WindowedView.PositionMode.Center)
-                wanted = top + target.height / 2 - root.height / 2
-            else if (d.pendingMode === WindowedView.PositionMode.End)
+            else if (d.pendingMode === WindowedView.PositionMode.Center) {
+                const center = root.rowCenter && target.content
+                        ? target.content.mapToItem(target, 0, root.rowCenter(target.content)).y
+                        : target.height / 2
+                wanted = top + center - root.height / 2
+            } else if (d.pendingMode === WindowedView.PositionMode.End)
                 wanted = top + target.height - root.height
             else if (d.pendingMode === WindowedView.PositionMode.Contain) {
                 const above = top < root.contentY

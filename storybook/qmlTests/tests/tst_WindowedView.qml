@@ -5304,6 +5304,7 @@ Item {
 
         function cleanup() {
             view.stickToBottom = false
+            view.rowCenter = null
             view.verticalLayoutDirection
                     = WindowedView.VerticalLayoutDirection.TopToBottom
             owner.removeOnReveal = true
@@ -5357,6 +5358,30 @@ Item {
             const item = view.itemAtRow(20)
 
             fuzzyCompare(topOf(20) + item.height / 2, view.height / 2, 0.5)
+        }
+
+        function test_centreUsesTheContentCenterWhenProvided() {
+            fill(40)
+            view.rowCenter = content => content.height / 4
+
+            verify(view.positionViewAtRow(20, centre))
+            waitForRendering(view, root.frameMs)
+
+            const item = view.itemAtRow(20)
+            fuzzyCompare(topOf(20) + item.content.height / 4, view.height / 2, 0.5)
+        }
+
+        function test_contentCenterClampsAtBothEnds() {
+            fill(40)
+            view.rowCenter = content => content.height / 4
+
+            verify(view.positionViewAtRow(0, centre))
+            waitForRendering(view, root.frameMs)
+            fuzzyCompare(view.contentY, 0, 0.5)
+
+            verify(view.positionViewAtRow(39, centre))
+            waitForRendering(view, root.frameMs)
+            fuzzyCompare(view.contentY, bottomY(), 0.5)
         }
 
         function test_endPutsItsBottomAtTheViewportBottom() {

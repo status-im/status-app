@@ -265,6 +265,7 @@ Loader {
 
     // Rebind hygiene: state tied to the previous message must not outlive it.
     onMessageIdChanged: {
+        root.stopMessageFoundAnimation()
         d.contextMenu?.close()
         d.emojiPopup?.close()
         d.emojiPopup = null
@@ -437,6 +438,16 @@ Loader {
         if (root.active && root.item && root.item.startMessageFoundAnimation) {
             root.item.startMessageFoundAnimation()
         }
+    }
+
+    function navigationCenter() {
+        return root.active && root.item && root.item.navigationCenter
+                ? root.item.navigationCenter() : root.height / 2
+    }
+
+    function stopMessageFoundAnimation() {
+        if (root.item && root.item.stopMessageFoundAnimation)
+            root.item.stopMessageFoundAnimation()
     }
 
     signal openStickerPackPopup(string stickerPackId)
@@ -1035,6 +1046,14 @@ Loader {
 
             function startMessageFoundAnimation() {
                 delegate.startMessageFoundAnimation();
+            }
+
+            function stopMessageFoundAnimation() {
+                delegate.stopMessageFoundAnimation()
+            }
+
+            function navigationCenter() {
+                return delegate.mapToItem(root, 0, delegate.height / 2).y
             }
 
             StatusDateGroupLabel {

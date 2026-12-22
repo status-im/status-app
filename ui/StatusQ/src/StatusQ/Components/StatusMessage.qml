@@ -128,7 +128,14 @@ Control {
     signal hoverChanged(string messageId, bool hovered)
 
     function startMessageFoundAnimation() {
-        messageFoundAnimation.restart();
+        root.stopMessageFoundAnimation()
+        messageFoundAnimation.start()
+    }
+
+    function stopMessageFoundAnimation() {
+        messageFoundAnimation.stop()
+        highlightRect.opacity = 0
+        foundAccent.opacity = 0
     }
 
     onMessageAttachmentsChanged: {
@@ -185,20 +192,54 @@ Control {
         SequentialAnimation {
             id: messageFoundAnimation
 
+            ParallelAnimation {
+                NumberAnimation {
+                    target: highlightRect
+                    property: "opacity"
+                    to: 1
+                    duration: 300
+                    easing.type: Easing.InOutSine
+                }
+                NumberAnimation {
+                    target: foundAccent
+                    property: "opacity"
+                    to: 1
+                    duration: 300
+                    easing.type: Easing.InOutSine
+                }
+            }
             NumberAnimation {
                 target: highlightRect
                 property: "opacity"
-                to: 1.0
-                duration: 250
+                to: 0.35
+                duration: 400
+                easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+                target: highlightRect
+                property: "opacity"
+                to: 0.8
+                duration: 300
+                easing.type: Easing.InOutSine
             }
             PauseAnimation {
-                duration: 1000
+                duration: 2000
             }
-            NumberAnimation {
-                target: highlightRect
-                property: "opacity"
-                to: 0.0
-                duration: 1500
+            ParallelAnimation {
+                NumberAnimation {
+                    target: highlightRect
+                    property: "opacity"
+                    to: 0
+                    duration: 1000
+                    easing.type: Easing.InOutSine
+                }
+                NumberAnimation {
+                    target: foundAccent
+                    property: "opacity"
+                    to: 0
+                    duration: 1000
+                    easing.type: Easing.InOutSine
+                }
             }
         }
 
@@ -220,6 +261,19 @@ Control {
             visible: root.isPinned || root.hasMention
             color: root.hasMention ? Theme.palette.mentionColor1 : root.isPinned ? Theme.palette.pinColor1
                                                                                  : "transparent" // not visible really
+        }
+
+        Rectangle {
+            id: foundAccent
+            anchors {
+                top: parent.top
+                bottom: parent.bottom
+                left: parent.left
+            }
+            width: 4
+            opacity: 0
+            visible: opacity > 0.001
+            color: Theme.palette.primaryColor1
         }
     }
 

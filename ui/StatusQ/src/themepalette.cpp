@@ -146,7 +146,7 @@ std::unique_ptr<ThemePalette> createDarkThemePalette(QObject* parent)
     t->statusFloatingButtonHighlight = alpha(StatusColors::blue4, 0.3);
     t->statusLoadingHighlight = alpha(StatusColors::white, 0.03);
     t->statusLoadingHighlight2 = alpha(StatusColors::white, 0.07);
-    t->messageHighlightColor = alpha(StatusColors::blue4, 0.2);
+    t->messageHighlightColor = alpha(StatusColors::blue4, 0.4);
     t->desktopBlue10 = StatusColors::darkDesktopBlue10;
     t->blockProgressBarColor = t->directColor7;
     t->cardColor = t->baseColor2;
@@ -347,7 +347,7 @@ std::unique_ptr<ThemePalette> createLightThemePalette(QObject* parent)
     t->statusFloatingButtonHighlight = StatusColors::blueHijab;
     t->statusLoadingHighlight = alpha(StatusColors::lightPattensBlue, 0.5);
     t->statusLoadingHighlight2 = t->indirectColor3;
-    t->messageHighlightColor = alpha(StatusColors::blue, 0.2);
+    t->messageHighlightColor = alpha(StatusColors::blue, 0.45);
     t->desktopBlue10 = StatusColors::lightDesktopBlue10;
     t->blockProgressBarColor = t->baseColor3;
     t->cardColor = t->indirectColor1;

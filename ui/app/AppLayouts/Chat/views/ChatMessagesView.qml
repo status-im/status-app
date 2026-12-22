@@ -852,6 +852,7 @@ Item {
         // A row that comes back marked does not start it again - the relay of
         // its intents is created after the bind.
         function releaseRow(item) {
+            item.stopMessageFoundAnimation()
             const relay = d.relays.get(item)
 
             if (relay) {
@@ -1187,6 +1188,7 @@ Item {
 
         acquireDelegate: d.acquireRow
         releaseDelegate: d.releaseRow
+        rowCenter: content => content.navigationCenter()
 
         onMoreRequested: edge => d.fetchMore(edge)
         onBatchRevealed: d.onRevealed()
