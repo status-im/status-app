@@ -343,20 +343,25 @@ def pytest_runtest_teardown(item, nextitem):
     # Determine test success from the test result
     success = True
     is_xfail = False
+    is_skip = False
     duration_ms = 0
 
-    if hasattr(item, "rep_call"):
-        rep = item.rep_call
+    # The setup report decides when setup did not pass, since no call ran in
+    # this execution (a rerun keeps the previous execution's call report).
+    # Otherwise the call report decides. An xfail reports as skipped with
+    # wasxfail, a plain skip as skipped without it.
+    rep_setup = getattr(item, "rep_setup", None)
+    rep = rep_setup if rep_setup is not None and not rep_setup.passed else getattr(item, "rep_call", None)
+    if rep is not None:
         success = rep.passed
-        # An xfail reports as skipped-with-wasxfail (rep.passed is False), so
-        # log it as a distinct XFAIL outcome rather than FAILED.
-        is_xfail = getattr(rep, "wasxfail", None) is not None and rep.skipped
+        is_xfail = rep.skipped and getattr(rep, "wasxfail", None) is not None
+        is_skip = rep.skipped and not is_xfail
 
     if hasattr(item, "_test_start_time"):
         duration = datetime.now() - item._test_start_time
         duration_ms = int(duration.total_seconds() * 1000)
 
-    log_test_end(test_name, success, duration_ms, xfail=is_xfail)
+    log_test_end(test_name, success, duration_ms, xfail=is_xfail, skipped=is_skip)
     _apply_test_cooldown(item)
 
 
