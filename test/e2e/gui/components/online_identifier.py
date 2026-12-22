@@ -17,7 +17,7 @@ class OnlineIdentifier(QObject):
         self.inactive_button = Button(names.userContextmenu_InActiveButton)
         self.automatic_button = Button(names.userContextmenu_AutomaticButton)
         self.view_my_profile_button = Button(names.userContextMenu_ViewMyProfileAction)
-        self.copy_link_to_profile_button = QObject(names.userContextMenu_CopyLinkToProfile)
+        self.copy_link_to_profile_button = Button(names.userContextMenu_CopyLinkToProfile)
         self.settings_button = Button(names.userContextMenu_SettingsAction)
         self.set_password_button = Button(names.userContextMenu_SetPasswordAction)
         self.create_or_login_button = Button(names.userContextMenu_CreateOrLoginAction)
@@ -35,9 +35,10 @@ class OnlineIdentifier(QObject):
         return ProfilePopup().wait_until_appears()
 
     @allure.step('Copy link to profile from online identifier')
-    def copy_link_to_profile(self) -> str:
+    def copy_link_to_profile(self, main_window) -> str:
         self.copy_link_to_profile_button.click()
         link = str(pyperclip.paste())
+        self.close(main_window)
         return link
 
     @allure.step('Close profile menu')

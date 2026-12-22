@@ -72,7 +72,7 @@ def test_share_links_open_their_destinations(aut, main_screen):
         community_link, channel_link, message_link = copy_community_channel_message_links(
             community_screen, MessagesScreen(), message_text,
         )
-        profile_link = main_screen.left_panel.open_online_identifier().copy_link_to_profile()
+        profile_link = main_screen.left_panel.open_online_identifier().copy_link_to_profile(main_screen)
         ShareLinks(community_link, channel_link, message_link, profile_link).assert_status_share()
 
     with allure.step('The community link opens the community'):

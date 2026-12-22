@@ -246,7 +246,7 @@ def test_group_chat_add_contact_in_ac(multiple_instances, community_name, domain
 
             with step(f'User {user_two.name}, get own profile link in online identifier'):
                 online_identifier = main_window.left_panel.open_online_identifier()
-                profile_link = online_identifier.copy_link_to_profile()
+                profile_link = online_identifier.copy_link_to_profile(main_window)
 
             with step(f'User {user_two.name} paste external link'):
                 message = external_link
