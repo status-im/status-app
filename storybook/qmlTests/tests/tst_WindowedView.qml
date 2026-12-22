@@ -6009,6 +6009,39 @@ Item {
             compare(renderedValues(), [1, 0], "still drawn bottom-up")
         }
 
+        function test_olderRowsRevealedDuringDragKeepNewestRowInPlace() {
+            view.stickToBottom = true
+            view.moreAvailableTop = false
+            view.moreAvailableBottom = false
+            shortFill(2)
+            view.beginBatch()
+            rows.append(rows.make(2, 10))
+
+            const x = view.width / 2
+            const boundsMovement = view.boundsMovement
+            const direction = view.flickableDirection
+            view.boundsMovement = Flickable.StopAtBounds
+            view.flickableDirection = Flickable.VerticalFlick
+            mousePress(view, x, 200)
+            try {
+                mouseMove(view, x, 140, 16, Qt.LeftButton)
+                mouseMove(view, x, 100, 16, Qt.LeftButton)
+                tryVerify(() => view.dragging && view.moving && view.atBottom)
+                const newest = view.itemAtRow(0)
+                const before = viewportTopOf(newest)
+
+                view.endBatch()
+                tryVerify(() => settled(12))
+                verify(view.dragging, "the batch revealed while the pointer was held")
+                fuzzyCompare(viewportTopOf(newest), before, 0.5)
+                verify(view.atBottom)
+            } finally {
+                mouseRelease(view, x, 100)
+                view.boundsMovement = boundsMovement
+                view.flickableDirection = direction
+            }
+        }
+
         function test_shortContentTopDownStillSitsAtTheTop() {
             view.verticalLayoutDirection
                     = WindowedView.VerticalLayoutDirection.TopToBottom

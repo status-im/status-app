@@ -1670,6 +1670,11 @@ Flickable {
             settleTimer.stop()
             d.finishing = true
 
+            // The bottom pin yields to movement. Hold an existing row across
+            // the reveal if the batch started without a reading anchor.
+            if (root.moving && !d.anchorItem && d.pendingRow < 0)
+                d.armAnchor(!d.requestedAtEdge || d.requestedAtTop)
+
             const edge = d.edgeAlignment()
             const arrived = d.waveArrived()
 
