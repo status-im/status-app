@@ -26,6 +26,7 @@ SplitView {
             Theme.fontSizeOffset: root.Theme.fontSizeOffset
             visible: true
             cameraPermissionDenied: !ctrlCameraEnabled.checked
+            profileLinksOnly: ctrlProfileLinksOnly.checked
 
             onTagFound: (tagType, tag) => {
                 const typeNames = {
@@ -64,6 +65,11 @@ SplitView {
                 id: ctrlCameraEnabled
                 text: "Camera access allowed"
                 checked: true
+            }
+
+            Switch {
+                id: ctrlProfileLinksOnly
+                text: "Profile links only"
             }
         }
     }

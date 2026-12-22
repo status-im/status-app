@@ -15165,6 +15165,10 @@ to load</source>
         <translation>QR 스캐너</translation>
     </message>
     <message>
+        <source>That is not a profile QR code.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Contact request</source>
         <translation>연락처 요청</translation>
     </message>

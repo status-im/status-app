@@ -16,6 +16,9 @@ Item {
     readonly property string address: "0x1234567890abcdef1234567890abcdef12345678"
     readonly property string sampleLink: "https://example.com/docs"
     readonly property string sampleStatusLink: "https://status.app/c/abc"
+    readonly property string profileLink: "https://status.app/u/G10A4B0JdgwyRww90WXtnP1oNH1ZLQNM0yX0Ja9Y#zQ3shwQPhRuDJSjVGVBnTjCdgXy5i9WQaeVPdGJD6yTarJQSj"
+    readonly property string profileDeepLink: "status-app://u/G10A4B0JdgwyRww90WXtnP1oNH1ZLQNM0yX0Ja9Y#zQ3shwQPhRuDJSjVGVBnTjCdgXy5i9WQaeVPdGJD6yTarJQSj"
+    readonly property string keyOnlyProfileLink: "https://status.app/u#zQ3shwQPhRuDJSjVGVBnTjCdgXy5i9WQaeVPdGJD6yTarJQSj"
     readonly property string sampleWalletConnectUri: "wc:abcdef@2?relay-protocol=irn&symKey=aabb"
     readonly property string pairingCode: "cs3:valid-pairing-code"
 
@@ -281,6 +284,64 @@ Item {
             const text = root[data.key]
             scanQr(text)
             expectTagFound(data.type, text)
+        }
+
+        function visibleRowTexts(parent = rows()) {
+            let texts = []
+            const all = parent.children
+            for (let i = 0; i < all.length; ++i) {
+                if (!all[i].visible)
+                    continue
+                if (all[i].text !== undefined)
+                    texts.push(all[i].text)
+                else
+                    texts = texts.concat(visibleRowTexts(all[i]))
+            }
+            return texts
+        }
+
+        function test_everyKindOfCodeIsListedByDefault() {
+            controlUnderTest.open()
+            tryCompare(controlUnderTest, "opened", true)
+            compare(visibleRowTexts().length, 6)
+            compare(visibleRowTexts()[0], "Contact request")
+        }
+
+        function test_profileLinksOnlyListsTheContactRequestAlone() {
+            controlUnderTest.profileLinksOnly = true
+            controlUnderTest.open()
+            tryCompare(controlUnderTest, "opened", true)
+            compare(visibleRowTexts(), ["Contact request"])
+        }
+
+        function test_profileLinksOnlyReadsAProfileLink_data() {
+            return [{ tag: "link", key: "profileLink" }, { tag: "deep link", key: "profileDeepLink" },
+                    { tag: "key only", key: "keyOnlyProfileLink" }]
+        }
+
+        function test_profileLinksOnlyReadsAProfileLink(data) {
+            controlUnderTest.profileLinksOnly = true
+            scanQr(root[data.key])
+            expectTagFound(QRCodeScannerDialog.TagType.Link, root[data.key])
+        }
+
+        function test_profileLinksOnlyRejectsEveryOtherCode_data() {
+            return [{ tag: "address", key: "address" }, { tag: "link", key: "sampleLink" },
+                    { tag: "community link", key: "sampleStatusLink" },
+                    { tag: "walletConnect", key: "sampleWalletConnectUri" },
+                    { tag: "empty profile link", code: "https://status.app/u/" },
+                    { tag: "empty key-only link", code: "https://status.app/u#" },
+                    { tag: "empty deep link", code: "status-app://u/" },
+                    { tag: "empty link with a key mark", code: "https://status.app/u/#" }]
+        }
+
+        function test_profileLinksOnlyRejectsEveryOtherCode(data) {
+            controlUnderTest.profileLinksOnly = true
+            scanQr(data.code ?? root[data.key])
+            const statusScanner = findChild(controlUnderTest, "statusQrCodeScanner")
+            tryCompare(statusScanner, "state", StatusQrCodeScanner.State.Error, 5000)
+            compare(tagSpy.count, 0)
+            compare(controlUnderTest.opened, true)
         }
 
         function test_unreadableCodeSetsError() {

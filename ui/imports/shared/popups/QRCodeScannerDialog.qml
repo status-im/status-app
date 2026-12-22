@@ -20,6 +20,8 @@ StatusDialog {
     // Property used in to simulate permission statuses
     property alias cameraPermissionDenied: qrCodeScanner.cameraPermissionDenied
     property var validatePairingCode: (tag) => false
+    // Reads nothing but a user's profile link, as for a contact request
+    property bool profileLinksOnly: false
 
     width: 360
     fillHeightOnBottomSheet: true
@@ -54,6 +56,12 @@ StatusDialog {
 
         readonly property int scannerPreferredHeight: 420
         readonly property int scannerMinHeight: 200
+
+        function isProfileLink(tag: string) : bool {
+            const link = Utils.canonicalStatusUrl(tag)
+            return [Constants.userLinkPrefix, Constants.userKeyLinkPrefix]
+                .some(prefix => link.startsWith(prefix) && link.slice(prefix.length).replace(/#$/, "") !== "")
+        }
     }
 
     contentItem: StatusScrollView {
@@ -100,8 +108,15 @@ StatusDialog {
                 validators: [
                     StatusValidator {
                         name: "isValidQR"
-                        errorMessage: qsTr("We cannot read that QR code.")
+                        errorMessage: root.profileLinksOnly ? qsTr("That is not a profile QR code.")
+                                                            : qsTr("We cannot read that QR code.")
                         validate: function (tag) {
+                            if (root.profileLinksOnly) {
+                                if (!d.isProfileLink(tag))
+                                    return false
+                                d.validTagType = QRCodeScannerDialog.TagType.Link
+                                return true
+                            }
                             if (Utils.isURL(tag)) {
                                 d.validTagType = QRCodeScannerDialog.TagType.Link
                                 return true
@@ -142,39 +157,45 @@ StatusDialog {
                     icon: "contact"
                 }
 
-                IconRow {
+                ColumnLayout {
                     Layout.fillWidth: true
+                    spacing: infoRows.spacing
+                    visible: !root.profileLinksOnly
 
-                    text: qsTr("Join communities")
-                    icon: "communities"
-                }
+                    IconRow {
+                        Layout.fillWidth: true
 
-                IconRow {
-                    Layout.fillWidth: true
+                        text: qsTr("Join communities")
+                        icon: "communities"
+                    }
 
-                    text: qsTr("Send tokens")
-                    icon: "send"
-                }
+                    IconRow {
+                        Layout.fillWidth: true
 
-                IconRow {
-                    Layout.fillWidth: true
+                        text: qsTr("Send tokens")
+                        icon: "send"
+                    }
 
-                    text: qsTr("Sync to pair devices")
-                    icon: "rotate"
-                }
+                    IconRow {
+                        Layout.fillWidth: true
 
-                IconRow {
-                    Layout.fillWidth: true
+                        text: qsTr("Sync to pair devices")
+                        icon: "rotate"
+                    }
 
-                    text: qsTr("Open WEB links")
-                    icon: "browser"
-                }
+                    IconRow {
+                        Layout.fillWidth: true
 
-                IconRow {
-                    Layout.fillWidth: true
+                        text: qsTr("Open WEB links")
+                        icon: "browser"
+                    }
 
-                    text: qsTr("WalletConnect to connect to dApps")
-                    icon: "wallet"
+                    IconRow {
+                        Layout.fillWidth: true
+
+                        text: qsTr("WalletConnect to connect to dApps")
+                        icon: "wallet"
+                    }
                 }
             }
         }
