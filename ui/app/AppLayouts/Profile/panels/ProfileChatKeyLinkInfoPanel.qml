@@ -87,6 +87,7 @@ ColumnLayout {
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             CopyButton {
+                objectName: "userStatusCopyLinkAction"
                 textToCopy: root.linkToProfile
                 color: Theme.palette.primaryColor1
             }
