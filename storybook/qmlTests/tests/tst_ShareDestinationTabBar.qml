@@ -28,6 +28,14 @@ Item {
             verify(!findChild(bar, "shareTabSelected"))
         }
 
+        function test_allTabIsAnIconNamedAll() {
+            const bar = createTemporaryObject(tabBarComponent, root)
+            waitForRendering(bar)
+            const all = findChild(bar, "shareTabAll")
+            compare(all.iconName, "grid")
+            compare(all.text, "All")
+        }
+
         function test_clickingTabSetsCurrentIndex() {
             const bar = createTemporaryObject(tabBarComponent, root)
             waitForRendering(bar)

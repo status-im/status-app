@@ -56,11 +56,11 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_COMMUNITY_DATA_IMPORTED) do(e:Args):
     let args = CommunityArgs(e)
-    self.delegate.communityDataImported(args.community)
+    self.delegate.communityDataImported(args.community, args.fetchRequestId)
 
   self.events.on(SIGNAL_COMMUNITY_LOAD_DATA_FAILED) do(e: Args):
     let args = CommunityArgs(e)
-    self.delegate.communityInfoRequestFailed(args.communityId, args.error)
+    self.delegate.communityInfoRequestFailed(args.communityId, args.error, args.fetchRequestId)
 
   self.events.on(SIGNAL_CURATED_COMMUNITY_FOUND) do(e:Args):
     let args = CommunityArgs(e)
@@ -81,11 +81,6 @@ proc init*(self: Controller) =
     let args = CommunitiesArgs(e)
     for community in args.communities:
       self.delegate.communityEdited(community)
-      self.delegate.curatedCommunityEdited(community)
-
-  self.events.on(SIGNAL_CURATED_COMMUNITIES_UPDATED) do(e:Args):
-    let args = CommunitiesArgs(e)
-    for community in args.communities:
       self.delegate.curatedCommunityEdited(community)
 
   self.events.on(SIGNAL_COMMUNITY_MUTED) do(e:Args):
@@ -137,10 +132,10 @@ proc init*(self: Controller) =
     self.delegate.communityHistoryArchivesDownloadFinished(args.communityId)
 
   self.events.on(SIGNAL_CURATED_COMMUNITIES_LOADING) do(e:Args):
-    self.delegate.curatedCommunitiesLoading()
+    self.delegate.curatedCommunitiesLoading(CuratedCommunitiesLoadingArgs(e).loading)
 
-  self.events.on(SIGNAL_CURATED_COMMUNITIES_LOADING_FAILED) do(e:Args):
-    self.delegate.curatedCommunitiesLoadingFailed()
+  self.events.on(SIGNAL_CURATED_COMMUNITIES_REFRESH_ERROR) do(e:Args):
+    self.delegate.curatedCommunitiesRefreshError(CuratedCommunitiesRefreshErrorArgs(e).error)
 
   self.events.on(SIGNAL_CURATED_COMMUNITIES_LOADED) do(e:Args):
     let args = CommunitiesArgs(e)
@@ -308,8 +303,8 @@ proc reorderCommunityChat*(
 proc getChatDetailsByIds*(self: Controller, chatIds: seq[string]): seq[ChatDto] =
   return self.chatService.getChatsByIds(chatIds)
 
-proc requestCommunityInfo*(self: Controller, communityId: string, importing: bool) =
-  self.communityService.requestCommunityInfo(communityId, importing)
+proc requestCommunityInfo*(self: Controller, communityId: string, importing: bool, fetchRequestId = 0) =
+  self.communityService.requestCommunityInfo(communityId, importing, fetchRequestId = fetchRequestId)
 
 proc setCommunityMuted*(self: Controller, communityId: string, mutedType: int) =
   self.communityService.setCommunityMuted(communityId, mutedType)
@@ -320,8 +315,14 @@ proc isUserMemberOfCommunity*(self: Controller, communityId: string): bool =
 proc isMyCommunityRequestPending*(self: Controller, communityId: string): bool =
   return self.communityService.isMyCommunityRequestPending(communityId)
 
-proc asyncLoadCuratedCommunities*(self: Controller) =
-  self.communityService.asyncLoadCuratedCommunities()
+proc refreshCuratedCommunities*(self: Controller) =
+  self.communityService.refreshCuratedCommunities()
+
+proc stopCuratedCommunitiesRefresh*(self: Controller) =
+  self.communityService.stopCuratedCommunitiesRefresh()
+
+proc retryCuratedCommunitiesRefresh*(self: Controller) =
+  self.communityService.retryCuratedCommunitiesRefresh()
 
 proc requestExtractDiscordChannelsAndCategories*(self: Controller, filesToImport: seq[string]) =
   self.communityService.requestExtractDiscordChannelsAndCategories(filesToImport)

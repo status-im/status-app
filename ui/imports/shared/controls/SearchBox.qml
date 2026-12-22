@@ -31,12 +31,13 @@ StatusTextField {
 
     StatusClearButton {
         id: clearButton
+        objectName: "searchBoxClearButton"
         height: parent.height/2
         width: height
         anchors.right: parent.right
         anchors.rightMargin: Theme.halfPadding
         anchors.verticalCenter: parent.verticalCenter
-        visible: parent.showClearButton && parent.cursorVisible && !!parent.text
+        visible: parent.showClearButton && !!parent.text
         onClicked: {
             parent.forceActiveFocus()
             parent.clear()

@@ -1,11 +1,10 @@
 import pytest
 from allure_commons._allure import step
 
-from configs.timeouts import APP_LOAD_TIMEOUT_MSEC
 from driver.aut import AUT
 from gui.main_window import MainWindow
-from gui.screens.onboarding import ReturningLoginView
 from helpers.aut_helper import quit_app
+from helpers.onboarding_helper import login_with_password_on_macos, wait_until_auto_logged_in
 
 
 @pytest.mark.settings_all
@@ -21,8 +20,9 @@ def test_quit_shortcut_ignores_minimize_on_close(aut: AUT, main_screen: MainWind
     with step('Minimize to tray off: quit shortcut closes the application'):
         aut.restart()
         main_screen.prepare()
-        ReturningLoginView().wait_until_appears(APP_LOAD_TIMEOUT_MSEC)
-        main_screen.returning_log_in(user_account)
+        # TODO: remove when proper signing is in place.
+        if not login_with_password_on_macos(main_screen, user_account):
+            wait_until_auto_logged_in(main_screen)
         advanced = main_screen.left_panel.open_settings().left_panel.open_advanced_settings()
         advanced.set_minimize_to_tray_on_close(False)
         quit_app(main_screen, aut)

@@ -23,7 +23,9 @@ Control {
     id: root
 
     required property var model
+    onModelChanged: shareSelection.retainOnly(root.model)
 
+    property string selfChatId
     property string text
     property var imagePaths: []
     property var paymentRequestModel: null
@@ -36,6 +38,8 @@ Control {
     property bool keyboardVisible: false
 
     readonly property int selectedCount: shareSelection.count
+    // The composer's chat input.
+    readonly property alias input: composer.input
 
     signal sendRequested(var destinations, string text, var imagePaths)
     signal cancelRequested()
@@ -54,7 +58,7 @@ Control {
     QtObject {
         id: d
 
-        readonly property int contentInset: 12
+        readonly property int contentInset: 8
 
         property bool searchActive: false
         property bool selectedOnly: false
@@ -73,8 +77,12 @@ Control {
             const count = root.model.ModelCount.count
             for (let i = 0; i < count; i++) {
                 const row = ModelUtils.get(root.model, i)
-                if (shareSelection.contains(row.chatId))
-                    result.push({ sectionId: row.sectionId, chatId: row.chatId })
+                if (!shareSelection.contains(shareSelection.idFor(row.chatId, row.threadId)))
+                    continue
+                const destination = { sectionId: row.sectionId, chatId: row.chatId }
+                if (row.threadId)
+                    destination.threadId = row.threadId
+                result.push(destination)
             }
             return result
         }
@@ -106,14 +114,15 @@ Control {
 
     component TabList: ShareDestinationList {
         model: root.model
+        selfChatId: root.selfChatId
         selection: shareSelection
         selectedOnly: d.selectedOnly
         searchPhrase: searchBox.text
-        leftPadding: d.contentInset - Theme.halfPadding
-        rightPadding: d.contentInset - Theme.halfPadding
-        onToggleRequested: chatId => {
+        leftPadding: d.contentInset
+        rightPadding: d.contentInset
+        onToggleRequested: destinationId => {
             d.dismissSearchKeyboard()
-            shareSelection.toggle(chatId)
+            shareSelection.toggle(destinationId)
         }
     }
 

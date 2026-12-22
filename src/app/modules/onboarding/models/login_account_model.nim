@@ -14,6 +14,7 @@ type
     ColorId
     KeycardPairing
     KeycardCreatedAccount
+    UsesDefaultName
 
 QtObject:
   type
@@ -46,7 +47,8 @@ QtObject:
       ModelRole.KeyUid.int:"keyUid",
       ModelRole.ColorId.int:"colorId",
       ModelRole.KeycardPairing.int:"keycardPairing",
-      ModelRole.KeycardCreatedAccount.int:"keycardCreatedAccount"
+      ModelRole.KeycardCreatedAccount.int:"keycardCreatedAccount",
+      ModelRole.UsesDefaultName.int:"usesDefaultName"
     }.toTable
 
   method data(self: Model, index: QModelIndex, role: int): QVariant =
@@ -75,6 +77,8 @@ QtObject:
       result = newQVariant(item.getKeycardPairing())
     of ModelRole.KeycardCreatedAccount:
       result = newQVariant(item.getKeycardCreatedAccount())
+    of ModelRole.UsesDefaultName:
+      result = newQVariant(item.getUsesDefaultName())
 
   proc setItems*(self: Model, items: seq[Item]) =
     self.beginResetModel()

@@ -1,18 +1,22 @@
 import logging
 import configs
 import os
-import allure
+import pyperclip
 import pytest
 import shortuuid
 import sys
 import subprocess
 
 from tests import test_data
-from configs.system import get_platform
+from configs.system import get_platform, is_wsl
 from fixtures.path import generate_test_info
 from scripts.utils.benchmark_report import finalize_structured_benchmark_result
 from scripts.utils.failure_screenshot import attach_failure_screenshot
 from scripts.utils.system_path import SystemPath
+
+# A WSL kernel makes pyperclip call clip.exe and powershell.exe, which a Linux container lacks.
+if is_wsl():
+    pyperclip.set_clipboard('xclip')
 
 # Root logging: pytest.ini uses -p no:logging, so we configure file + stderr here.
 _log_level_name = os.getenv('LOG_LEVEL', 'INFO').upper()
@@ -41,11 +45,10 @@ pytest_plugins = [
     'fixtures.browser',
     'fixtures.keycard',
     'fixtures.path',
-    'fixtures.squish',
 ]
 
-# Squish IDE suite for the Object Inspector — not a pytest test.
-collect_ignore_glob = ['suite_status/**']
+# The driver's unit tests run on their own, without the app: pytest driver/tests
+collect_ignore_glob = ['driver/tests/**']
 
 
 def get_git_commit():
@@ -126,7 +129,6 @@ def generate_allure_environment():
 def setup_session_scope(
         generate_allure_environment,
         prepare_test_directory,
-        start_squish_server
 ):
     LOG.info('Session startup...')
     yield

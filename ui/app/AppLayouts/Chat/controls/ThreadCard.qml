@@ -51,9 +51,10 @@ Control {
     property int messagesCount: 0
 
     property bool muted: false
+    property bool hasUnreadMessages: false
 
     /*!
-       Unread/new activity count shown as a badge. Hidden when 0.
+       Unread mention count shown in the badge.
        Only used when threadState is ThreadCard.State.Active.
     */
     property int notificationCount: 0
@@ -194,11 +195,27 @@ Control {
                 font.weight: root.muted ? Font.Normal : Font.DemiBold
             }
 
+            StatusIcon {
+                objectName: "threadCardMutedIcon"
+                Layout.preferredWidth: d.iconSize
+                Layout.preferredHeight: d.iconSize
+                Layout.leftMargin: Theme.halfPadding
+                visible: root.muted
+                icon: "notification-muted"
+                color: Theme.palette.baseColor1
+            }
+
             StatusBadge {
                 objectName: "threadCardUnreadBadge"
-                visible: root.notificationCount > 0
+                readonly property bool onlyUnread: !root.muted && root.notificationCount === 0 && root.hasUnreadMessages
+
+                Layout.leftMargin: root.muted ? Theme.halfPadding : 0
+                visible: root.notificationCount > 0 || onlyUnread
+                color: onlyUnread ? Theme.palette.baseColor1 :
+                                    root.muted ? Theme.palette.primaryColor2 : Theme.palette.primaryColor1
+                border.width: onlyUnread ? -2 : 4
+                border.color: color
                 value: root.notificationCount
-                border.width: 0
             }
         }
 

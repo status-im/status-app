@@ -31,10 +31,12 @@ Item {
 
     readonly property ChatTextAppearance textAppearance: MessageTextAppearance { theme: root.Theme }
     readonly property ChatTextAppearance previewAppearance: ReplyTextAppearance { theme: root.Theme }
+    readonly property MessageHeaderServices messageHeaderServices: StatusMessageHeaderServices { theme: root.Theme }
 
     readonly property alias mock: mock
     readonly property alias loader: harnessLoader
     readonly property alias communitiesStore: communitiesStoreMock
+    property string sectionName: "community_%1".arg(mock.communityId)
 
     function findChildByTypePrefix(item, prefix) {
         if (!item)
@@ -99,10 +101,11 @@ Item {
         sourceComponent: CommunityChatLoader {
             textAppearance: root.textAppearance
             previewAppearance: root.previewAppearance
+            messageHeaderServices: root.messageHeaderServices
             active: true
 
             userUID: "0xdeadbeef"
-            sectionName: "community_%1".arg(sectionId)
+            sectionName: root.sectionName
 
             rootStore: appRootStoreMock
             contactsStore: contactsStoreMock

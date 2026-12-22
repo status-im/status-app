@@ -1,4 +1,3 @@
-import allure
 import configs.testpath
 import configs.timeouts
 import pytest

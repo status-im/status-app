@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 import QtTest
 import Storybook.Testing
 
 import StatusQ.Components
+import StatusQ.Core
 import StatusQ.Core.Theme
 import StatusQ
 
@@ -34,6 +36,7 @@ Item {
     readonly property ChatTextAppearance previewAppearance: ReplyTextAppearance {
         theme: root.Theme
     }
+    readonly property MessageHeaderServices messageHeaderServices: StatusMessageHeaderServices { theme: root.Theme }
 
     width: 800
     height: 600
@@ -81,8 +84,18 @@ Item {
         }
 
         property int markAllMessagesReadCalls: 0
+        property var markedMessages: []
         function markAllMessagesRead() { markAllMessagesReadCalls++ }
-        function markMessageRead(id) {}
+        function markMessageRead(id) {
+            markedMessages.push(id)
+            for (let i = 0; i < mockModel.count; ++i) {
+                if (mockModel.get(i).id === id) {
+                    mockModel.setProperty(i, "seen", true)
+                    chatDetails.notificationCount--
+                    return
+                }
+            }
+        }
 
         readonly property var chatDetails: QtObject {
             readonly property string id: moduleMock.mockChatId
@@ -94,7 +107,7 @@ Item {
             readonly property bool canView: true
             readonly property bool canPostReactions: true
             readonly property string emoji: ""
-            readonly property int notificationCount: 0
+            property int notificationCount: 0
         }
 
         readonly property var messagesModule: QtObject {
@@ -112,7 +125,39 @@ Item {
             signal threadCreationFailed()
 
             function getChatId() { return moduleMock.mockChatId }
+
+            // the messages the backend was asked to load and scroll to
+            property var jumpCalls: []
+            function jumpToMessage(messageId) { jumpCalls.push(messageId) }
             function updateKeepUnread(flag) {}
+
+            // the backend's per-chat record of where the reader was
+            readonly property var readingPositions: QtObject {
+                property var records: ({})
+                property string jump
+
+                function takeJump() {
+                    const id = jump
+                    jump = ""
+                    return id
+                }
+                function getRecord(threadId) { return records[threadId] ?? "" }
+                function setRecord(threadId, record) {
+                    if (record)
+                        records[threadId] = record
+                    else
+                        delete records[threadId]
+                }
+            }
+
+            function firstUnseenMentionMessageId() {
+                for (let i = model.count - 1; i >= 0; --i) {
+                    const message = model.get(i)
+                    if (message.mentioned && !message.seen)
+                        return message.id
+                }
+                return ""
+            }
 
             // the messages this chat was asked to stop editing
             property var editModeOffCalls: []
@@ -202,6 +247,7 @@ Item {
             reactions: "",
             editMode: false,
             mentioned: false,
+            seen: true,
             senderEnsVerified: false,
             transactionParameters: "",
             albumImagesCount: 0,
@@ -245,11 +291,21 @@ Item {
     }
 
     Component {
+        id: otherWindowComp
+
+        Window {
+            width: 200
+            height: 160
+        }
+    }
+
+    Component {
         id: viewComp
 
         ChatMessagesView {
             textAppearance: root.textAppearance
             previewAppearance: root.previewAppearance
+            messageHeaderServices: root.messageHeaderServices
             width: root.width
             height: root.height
 
@@ -259,6 +315,14 @@ Item {
             chatId: "a"
             usersModel: ListModel {}
             joined: true
+        }
+    }
+
+    Component {
+        id: viewLoaderComp
+
+        Loader {
+            sourceComponent: viewComp
         }
     }
 
@@ -280,11 +344,20 @@ Item {
             moduleB.messagesModule.loading = false
             moduleA.chatDetails.hasUnreadMessages = false
             moduleB.chatDetails.hasUnreadMessages = false
+            moduleA.chatDetails.notificationCount = 0
+            moduleB.chatDetails.notificationCount = 0
+            moduleA.markedMessages = []
+            moduleB.markedMessages = []
             moduleA.chatDetails.active = true
             moduleA.messagesModule.threadId = ""
             moduleA.messagesModule.keepUnread = false
             moduleA.messagesModule.editModeOffCalls = []
             moduleB.messagesModule.editModeOffCalls = []
+            moduleA.messagesModule.readingPositions.records = {}
+            moduleB.messagesModule.readingPositions.records = {}
+            moduleT.messagesModule.readingPositions.records = {}
+            moduleA.messagesModule.readingPositions.jump = ""
+            moduleA.messagesModule.jumpCalls = []
         }
 
         function cleanup() {
@@ -535,6 +608,34 @@ Item {
             }
         }
 
+        // Each row's header shows that row's message, with the shared services,
+        // including rows reused for another chat.
+        function test_reusedRowsHeadersShowTheirOwnMessage() {
+            prewarmedPool()
+            const view = openView()
+            function verifyHeaders() {
+                let headers = 0
+                for (const row of rowItems(view)) {
+                    const header = findChild(row.content, "StatusMessage_header")
+                    if (!header)
+                        continue
+                    ++headers
+                    header.applyPendingChanges()
+                    compare(header.services, root.messageHeaderServices)
+                    compare(header.displayName, row.content.senderDisplayName)
+                    compare(header.headerData.timestamp, row.content.messageTimestamp)
+                }
+                verify(headers > 0, "some rows show a header")
+            }
+            verifyHeaders()
+            const original = rowItems(view).map(row => row.content)
+            view.messageStore = storeB
+            view.chatContentModule = moduleB
+            settle(view)
+            verify(rowItems(view).some(row => original.indexOf(row.content) >= 0), "a pooled row was reused")
+            verifyHeaders()
+        }
+
         // Fewer items ready than the window wants: the rows wait for the pool
         // to build more, and are all shown once it has.
         function test_aDryPoolDelaysRowsRatherThanLosingThem() {
@@ -576,6 +677,242 @@ Item {
                 return !!after && after.key === before.key
                         && Math.abs(after.offset - before.offset) < 1
             }, 5000, "back where the reader was in chat a")
+        }
+
+        function windowKeys(view) {
+            const lv = view.chatLogView
+            return { first: lv.keyAtRow(0), last: lv.keyAtRow(lv.rowCount - 1) }
+        }
+
+        function recordOf(module) {
+            const json = module.messagesModule.readingPositions.getRecord("")
+            return json ? JSON.parse(json) : null
+        }
+
+        // The section's UI is dropped and built again: the backend keeps the
+        // record, and the new view rebuilds the same window around it.
+        function test_theReadingPositionOutlivesTheView() {
+            prewarmedPool()
+            const view = openView()
+            const lv = view.chatLogView
+
+            lv.contentY = Math.max(0, lv.contentHeight - lv.height * 2.5)
+            waitForRendering(lv)
+            const before = messageIdAtViewportTop(view)
+            const windowBefore = windowKeys(view)
+            verify(!!before)
+
+            view.visible = false
+            view.destroy()
+
+            tryVerify(() => !!recordOf(moduleA), 1000, "recorded in the backend")
+            const record = recordOf(moduleA)
+            compare(record.key, before.key)
+            compare(record.firstKey, windowBefore.first)
+            compare(record.lastKey, windowBefore.last)
+
+            const rebuilt = openView()
+            const rlv = rebuilt.chatLogView
+
+            tryVerify(() => {
+                const after = messageIdAtViewportTop(rebuilt)
+                return !rlv.busy && !!after && after.key === before.key
+                        && Math.abs(after.offset - before.offset) < 1
+            }, 5000, "back where the reader was")
+            compare(windowKeys(rebuilt).first, windowBefore.first, "the same window")
+        }
+
+        function test_leavingTheForegroundRecordsThePosition() {
+            prewarmedPool()
+            const view = openView()
+            const lv = view.chatLogView
+
+            lv.contentY = Math.max(0, lv.contentHeight - lv.height * 2.5)
+            waitForRendering(lv)
+            const before = messageIdAtViewportTop(view)
+            verify(!recordOf(moduleA))
+
+            appState.setSuspended()
+
+            const record = recordOf(moduleA)
+            verify(!!record)
+            compare(record.key, before.key)
+        }
+
+        // focus lost on desktop: no drop can follow, nothing to record
+        function test_anInactiveAppRecordsNothing() {
+            prewarmedPool()
+            const view = openView()
+            const lv = view.chatLogView
+
+            lv.contentY = Math.max(0, lv.contentHeight - lv.height * 2.5)
+            waitForRendering(lv)
+
+            appState.setActive(false)
+
+            verify(!recordOf(moduleA))
+        }
+
+        function test_aRecordWhoseWindowEdgeIsGoneCentresOnItsMessage() {
+            prewarmedPool()
+            moduleA.messagesModule.readingPositions.setRecord("", JSON.stringify(
+                { key: "a-100", offset: 0, firstKey: "a-gone", lastKey: "a-150" }))
+
+            const view = openView()
+            const lv = view.chatLogView
+
+            tryVerify(() => {
+                const after = messageIdAtViewportTop(view)
+                return !lv.busy && !!after && after.key === "a-100"
+            }, 5000, "at the recorded message")
+            const row = lv.rowForKey("a-100")
+            verify(row > lv.rowCount / 4 && row < lv.rowCount * 3 / 4, "centred in the window")
+        }
+
+        // recorded in a taller view: the window from the recorded first row
+        // no longer reaches the message
+        function test_aRecordedWindowThatMissesItsMessageCentresOnIt() {
+            prewarmedPool()
+            moduleA.messagesModule.readingPositions.setRecord("", JSON.stringify(
+                { key: "a-130", offset: 0, firstKey: "a-50", lastKey: "a-149" }))
+
+            const view = openView({ height: 300 })
+            const lv = view.chatLogView
+
+            tryVerify(() => {
+                const after = messageIdAtViewportTop(view)
+                return !lv.busy && !!after && after.key === "a-130"
+            }, 5000, "at the recorded message")
+        }
+
+        // A jump asked for while the view did not exist (a dropped section
+        // built again for a search result, a notification...) beats the record.
+        function test_aPendingJumpBeatsTheRecordedPosition() {
+            prewarmedPool()
+            moduleA.messagesModule.readingPositions.setRecord("", JSON.stringify({ atBottom: true }))
+            moduleA.messagesModule.readingPositions.jump = "a-120"
+
+            const view = openView()
+            const lv = view.chatLogView
+
+            tryVerify(() => {
+                if (lv.busy)
+                    return false
+                const row = lv.rowForKey("a-120")
+                const offset = row >= 0 ? lv.viewportOffsetToRow(row) : NaN
+                return !isNaN(offset) && Math.abs(offset) < lv.height
+            }, 5000, "the jump target is on screen")
+            compare(moduleA.messagesModule.readingPositions.jump, "", "the jump is taken")
+        }
+
+        // the store still loads the target's page: the jump lands with it
+        function test_aJumpToAMessageStillLoadingLandsWhenItArrives() {
+            prewarmedPool()
+            const module = moduleA.messagesModule
+            module.loading = true
+            module.readingPositions.jump = "a-200"
+
+            const view = createTemporaryObject(viewComp, root, { rowPool: pool })
+            verify(!!view)
+            const lv = view.chatLogView
+            compare(module.readingPositions.jump, "", "the jump is taken")
+
+            messagesA.append(makeMessage("a", 200))
+            module.loading = false
+
+            tryVerify(() => {
+                if (lv.busy)
+                    return false
+                const row = lv.rowForKey("a-200")
+                const offset = row >= 0 ? lv.viewportOffsetToRow(row) : NaN
+                return !isNaN(offset) && Math.abs(offset) < lv.height
+            }, 5000, "the jump target is on screen")
+            compare(module.jumpCalls.length, 0)
+        }
+
+        // a live jump while the deferred one waits for its page: the latest wins
+        function test_aLiveJumpBeatsADeferredOne() {
+            prewarmedPool()
+            const module = moduleA.messagesModule
+            module.loading = true
+            module.readingPositions.jump = "a-200"
+
+            const view = createTemporaryObject(viewComp, root, { rowPool: pool })
+            verify(!!view)
+            const lv = view.chatLogView
+
+            module.scrollToMessage(150)
+            messagesA.append(makeMessage("a", 200))
+            module.loading = false
+
+            tryVerify(() => {
+                if (lv.busy)
+                    return false
+                const row = lv.rowForKey("a-150")
+                const offset = row >= 0 ? lv.viewportOffsetToRow(row) : NaN
+                return !isNaN(offset) && Math.abs(offset) < lv.height
+            }, 5000, "the live jump target is on screen")
+            const row = lv.rowForKey("a-200")
+            verify(row < 0 || Math.abs(lv.viewportOffsetToRow(row)) >= lv.height,
+                   "the deferred jump did not win")
+        }
+
+        // the target left the model before the view was built: the backend
+        // is asked to bring it back
+        function test_aJumpToAMessageNoLongerLoadedAsksTheBackend() {
+            prewarmedPool()
+            const module = moduleA.messagesModule
+            module.readingPositions.jump = "a-gone"
+
+            openView()
+
+            compare(module.jumpCalls, ["a-gone"])
+        }
+
+        // the section loaded but not on screen: the jump waits for the view
+        // to be shown
+        function test_aJumpToAHiddenViewLandsWhenShown() {
+            prewarmedPool()
+            const view = openView()
+            const lv = view.chatLogView
+            view.visible = false
+            tryVerify(() => lv.rowCount === 0)
+
+            moduleA.messagesModule.readingPositions.jump = "a-120"
+            moduleA.messagesModule.scrollToMessage(120)
+            view.visible = true
+
+            tryVerify(() => {
+                if (lv.busy)
+                    return false
+                const row = lv.rowForKey("a-120")
+                const offset = row >= 0 ? lv.viewportOffsetToRow(row) : NaN
+                return !isNaN(offset) && Math.abs(offset) < lv.height
+            }, 5000, "the jump target is on screen")
+        }
+
+        // handled by a live view, the jump is not taken again on the next open
+        function test_aJumpHandledByTheViewIsNotRepeated() {
+            prewarmedPool()
+            const view = openView()
+            moduleA.messagesModule.readingPositions.jump = "a-120"
+
+            moduleA.messagesModule.scrollToMessage(120)
+
+            compare(moduleA.messagesModule.readingPositions.jump, "")
+        }
+
+        function test_aRecordWhoseMessageIsGoneOpensAtTheNewest() {
+            prewarmedPool()
+            moduleA.messagesModule.readingPositions.setRecord("", JSON.stringify(
+                { key: "a-gone", offset: 0, firstKey: "a-90", lastKey: "a-150" }))
+
+            const view = openView()
+            const lv = view.chatLogView
+
+            compare(lv.keyAtRow(0), "a-0", "the newest message")
+            verify(lv.atBottom)
+            verify(!recordOf(moduleA), "the stale record is forgotten")
         }
 
         // The model resets in place: the window must not keep bounds that lie
@@ -684,6 +1021,281 @@ Item {
 
             verify(!view.chatLogView.atBottom || lv.rowForKey("a-0") < 0,
                    "away from the newest messages")
+        }
+
+        function receiveMention(i) {
+            const message = makeMessage("a", i)
+            message.mentioned = true
+            message.seen = false
+            messagesA.insert(0, message)
+            moduleA.chatDetails.notificationCount++
+            return message.id
+        }
+
+        function mentionBadge(view) {
+            const badge = findChild(view, "unreadMentionsButton")
+            verify(!!badge)
+            verify(badge.visible)
+            waitForRendering(badge, root.frameMs)
+            return badge
+        }
+
+        function messageIsOnScreen(log, key) {
+            const row = log.rowForKey(key)
+            if (row < 0)
+                return false
+            const offset = log.viewportOffsetToRow(row)
+            return offset <= 0 && offset > -log.height
+        }
+
+        function test_mentionBadgeJumpsToOldestUnreadMention() {
+            prewarmedPool()
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            moduleA.messagesModule.scrollToMessage(150)
+            tryVerify(() => messageIsOnScreen(log, "a-150"))
+
+            const oldest = receiveMention(-1)
+            const newest = receiveMention(-2)
+            compare(storeA.firstUnseenMentionMessageId(), oldest)
+            compare(log.rowForKey(oldest), -1)
+            compare(log.rowForKey(newest), -1)
+
+            mouseClick(mentionBadge(view))
+            compare(moduleA.markedMessages, [])
+            tryVerify(() => messageIsOnScreen(log, oldest))
+            tryCompare(moduleA.chatDetails, "notificationCount", 1)
+            compare(moduleA.markedMessages, [oldest])
+
+            mouseClick(mentionBadge(view))
+            tryVerify(() => messageIsOnScreen(log, newest))
+            compare(moduleA.markedMessages, [oldest, newest])
+        }
+
+        function test_mentionBadgeStopsOngoingWheelMotion() {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+
+            const mention = receiveMention(-1)
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            mouseWheel(log, log.width / 2, log.height / 2, 0, 120)
+            verify(log.wheelScrolling)
+
+            mouseClick(mentionBadge(view))
+            verify(!log.wheelScrolling)
+            compare(moduleA.markedMessages, [])
+
+            moduleA.answerOwed = false
+            moduleA.messagesModule.moreMessagesLoaded()
+            settle(view)
+
+            tryVerify(() => messageIsOnScreen(log, mention))
+            compare(moduleA.markedMessages, [mention])
+        }
+
+        function test_mentionBadgeDuringHistoryFetch_data() {
+            return [{ tag: "finish-fetch", action: "finish" },
+                    { tag: "empty-page", action: "empty" },
+                    { tag: "page-awaiting-reveal", action: "staged" },
+                    { tag: "switch-chat", action: "switch" },
+                    { tag: "remove-target", action: "remove" },
+                    { tag: "jump-elsewhere", action: "jump" }]
+        }
+
+        function test_mentionBadgeDuringHistoryFetch(data) {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            // Keep the target in the window when the fetch adds no rows or
+            // when its rows are staged and the old end is about to be trimmed.
+            const mentionAlreadyInWindow = data.action === "empty" || data.action === "staged"
+            let mention = mentionAlreadyInWindow ? receiveMention(-1) : ""
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            if (!mention)
+                mention = receiveMention(-1)
+            const badge = mentionBadge(view)
+            if (data.action === "staged") {
+                moduleA.answer()
+                verify(log.busy)
+            }
+            mouseClick(badge)
+            compare(moduleA.markedMessages, [])
+
+            if (data.action === "switch") {
+                view.chatContentModule = moduleB
+                view.messageStore = storeB
+            } else if (data.action === "remove") {
+                messagesA.remove(0)
+            } else if (data.action === "jump") {
+                moduleA.messagesModule.scrollToMessage(25)
+            }
+
+            if (data.action === "empty") {
+                moduleA.answerOwed = false
+                moduleA.messagesModule.moreMessagesLoaded()
+            } else if (moduleA.answerOwed) {
+                moduleA.answer()
+            }
+            settle(view)
+            if (data.action === "finish" || mentionAlreadyInWindow) {
+                tryVerify(() => messageIsOnScreen(log, mention))
+                compare(moduleA.markedMessages, [mention])
+            } else {
+                if (data.action === "jump")
+                    tryVerify(() => messageIsOnScreen(log, "a-24"))
+                compare(moduleA.markedMessages, [])
+                compare(moduleB.markedMessages, [])
+            }
+        }
+
+        function test_destroyViewWithPendingJump() {
+            failOnWarning(/is not a function|invalid context/)
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const loader = createTemporaryObject(viewLoaderComp, root)
+            verify(!!loader && !!loader.item)
+            const view = loader.item
+            view.rowPool = pool
+            settle(view)
+            const log = view.chatLogView
+            log.autoRequest = false
+            receiveMention(-1)
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+            mouseClick(mentionBadge(view))
+            compare(moduleA.markedMessages, [])
+
+            moduleA.answerOwed = false
+            moduleA.messagesModule.moreMessagesLoaded()
+            verify(!log.busy)
+            loader.active = false
+            wait(root.quietMs)
+            compare(moduleA.markedMessages, [])
+        }
+
+        function test_mentionBadgeUserScrollCancelsPendingJump_data() {
+            return [{ tag: "wheel", action: "wheel" },
+                    { tag: "scrollbar", action: "scrollbar" }]
+        }
+
+        function test_mentionBadgeUserScrollCancelsPendingJump(data) {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            const mention = receiveMention(-1)
+            readAboveTheNewestMessage(view)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            mouseClick(mentionBadge(view))
+            compare(moduleA.markedMessages, [])
+
+            const previousContentY = log.contentY
+            if (data.action === "wheel") {
+                mouseWheel(log, log.width / 2, log.height / 2, 0, 120)
+                tryVerify(() => !log.wheelScrolling && log.contentY !== previousContentY,
+                          5000, "the wheel moved the viewport")
+            } else {
+                const bar = log.ScrollBar.vertical
+                verify(!!bar && bar.visible)
+                const x = bar.width / 2
+                const startY = (bar.position + bar.size / 2) * bar.height
+                const endY = startY < bar.height / 2
+                              ? Math.min(bar.height - 2, startY + bar.height / 4)
+                              : Math.max(1, startY - bar.height / 4)
+                mousePress(bar, x, startY)
+                verify(bar.pressed)
+                mouseMove(bar, x, endY)
+                mouseRelease(bar, x, endY)
+                tryVerify(() => log.contentY !== previousContentY,
+                          5000, "the scrollbar moved the viewport")
+            }
+
+            const userPosition = messageIdAtViewportTop(view)
+            verify(!!userPosition)
+            moduleA.answerOwed = false
+            moduleA.messagesModule.moreMessagesLoaded()
+            settle(view)
+            wait(root.quietMs)
+
+            const afterResponse = messageIdAtViewportTop(view)
+            compare(afterResponse.key, userPosition.key, "the user's position is retained")
+            verify(Math.abs(afterResponse.offset - userPosition.offset) < 1,
+                   "the user's viewport offset is retained")
+            compare(moduleA.markedMessages, [])
+        }
+
+        function test_recentMessagesButtonStopsFlickWhileHistoryLoads() {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            tryVerify(() => !log.busy && log.atBottom)
+            log.contentY -= 500
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            const button = findChild(view, "recentMessagesButton")
+            verify(button && button.visible)
+            log.flick(0, 1200)
+            verify(log.flickingVertically)
+            mouseClick(button)
+            verify(!log.flickingVertically)
+
+            moduleA.answer()
+            tryVerify(() => !log.busy && log.atBottom && !log.moreAvailableBottom
+                            && messageIsOnScreen(log, "a-0"), 10000)
+        }
+
+        function test_sendingDuringHistoryFetchReturnsToTheNewestMessage() {
+            prewarmedPool()
+            fill(messagesA, "a", 39)
+            moduleA.historyLeft = 20
+            moduleA.answerLater = true
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            tryVerify(() => !log.busy && log.atBottom)
+
+            // The sent row is in the window when the success signal fires.
+            // The older page then grows the window and trims its newest rows.
+            messagesA.insert(0, makeMessage("a", -1))
+            tryVerify(() => !log.busy && messageIsOnScreen(log, "a--1"))
+            readAboveTheNewestMessage(view)
+            verify(!log.moreAvailableBottom)
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+            moduleA.messagesModule.messageSuccessfullySent()
+            moduleA.answer()
+
+            tryVerify(() => !log.busy && log.atBottom && !log.moreAvailableBottom
+                            && messageIsOnScreen(log, "a--1"), 10000)
         }
 
         function test_sendingReturnsToTheNewestMessage() {
@@ -808,10 +1420,12 @@ Item {
                 { tag: "selected-thread", thread: true, active: true, hidden: false, keepUnread: false, read: true },
                 { tag: "thread-panel", thread: true, active: false, hidden: false, keepUnread: false, read: true },
                 { tag: "inactive-chat", thread: false, active: false, hidden: false, keepUnread: false, read: false },
-                { tag: "hidden-thread", thread: true, active: false, hidden: true, keepUnread: false, read: false },
+                { tag: "hidden-thread", thread: true, active: true, hidden: true, keepUnread: false, read: false },
+                { tag: "thread-outside-panel", thread: true, active: true, outsidePanel: true, read: false },
+                { tag: "chat-outside-panel", thread: false, active: true, outsidePanel: true, read: false },
                 { tag: "keep-thread-unread", thread: true, active: false, hidden: false, keepUnread: true, read: false },
                 { tag: "thread-reading-history", thread: true, active: false, above: true, read: false },
-                { tag: "thread-in-background", thread: true, active: false, background: true, read: false }
+                { tag: "thread-in-background", thread: true, active: true, background: true, read: false }
             ]
         }
 
@@ -833,6 +1447,7 @@ Item {
             if (data.background)
                 appState.setActive(false)
             view.visible = !data.hidden
+            view.panelInView = !data.outsidePanel
             const marked = moduleA.markAllMessagesReadCalls
             moduleA.chatDetails.hasUnreadMessages = true
 
@@ -845,7 +1460,60 @@ Item {
                 Qt.callLater(() => readCheckProcessed = true)
                 tryVerify(() => readCheckProcessed)
                 compare(moduleA.markAllMessagesReadCalls, marked)
+
+                if (data.outsidePanel) {
+                    verify(view.chatLogView.visible)
+                    view.panelInView = true
+                }
+                if (data.background)
+                    appState.setActive(true)
+                if (data.outsidePanel || data.background)
+                    tryVerify(() => moduleA.markAllMessagesReadCalls > marked, 3000,
+                              "the conversation is read after coming into view")
             }
+        }
+
+        function test_arrivingUnreadMessagesWithUnavailableWindow_data() {
+            return [
+                { tag: "inactive-window", minimized: false },
+                { tag: "minimized-window", minimized: true }
+            ]
+        }
+
+        function test_arrivingUnreadMessagesWithUnavailableWindow(data) {
+            prewarmedPool()
+            moduleA.messagesModule.threadId = "thread-a"
+            const view = openView({ isThreadView: true })
+            const chatWindow = view.Window.window
+            chatWindow.requestActivate()
+            tryCompare(chatWindow, "active", true)
+            const marked = moduleA.markAllMessagesReadCalls
+
+            try {
+                if (data.minimized) {
+                    chatWindow.showMinimized()
+                    tryCompare(chatWindow, "visibility", Window.Minimized)
+                } else {
+                    const otherWindow = createTemporaryObject(otherWindowComp, null, { visible: true })
+                    verify(!!otherWindow)
+                    otherWindow.requestActivate()
+                    tryCompare(otherWindow, "active", true)
+                    tryCompare(chatWindow, "active", false)
+                    compare(Qt.application.state, Qt.ApplicationActive)
+                }
+
+                moduleA.chatDetails.hasUnreadMessages = true
+                wait(root.quietMs)
+                compare(moduleA.markAllMessagesReadCalls, marked)
+            } finally {
+                if (chatWindow.visibility === Window.Minimized)
+                    chatWindow.showNormal()
+                chatWindow.requestActivate()
+            }
+
+            tryCompare(chatWindow, "active", true)
+            tryVerify(() => moduleA.markAllMessagesReadCalls > marked, 3000,
+                      "the thread is read when its window is back in view")
         }
 
         // ---- editing ----------------------------------------------------------------
@@ -954,6 +1622,65 @@ Item {
             const after = messageIdAtViewportTop(view)
             compare(after.key, top.key, "above the reader, who stayed where they were")
             verify(Math.abs(after.offset - top.offset) < 1)
+        }
+
+        function test_messageStaysVisibleWhenReturningToAResizedChatDuringHistoryFetch_data() {
+            return [{tag: "message-before-history", historyFirst: false},
+                    {tag: "message-during-history-reveal", historyFirst: true},
+                    {tag: "message-before-reader-returns-to-bottom", startsAboveBottom: true, returnToBottom: true},
+                    {tag: "message-while-reader-stays-above-bottom", startsAboveBottom: true}]
+        }
+
+        function test_messageStaysVisibleWhenReturningToAResizedChatDuringHistoryFetch(data) {
+            prewarmedPool()
+            fill(messagesA, "a", 40)
+            moduleA.historyLeft = 100
+            moduleA.answerLater = true
+
+            const view = openView()
+            const log = view.chatLogView
+            log.autoRequest = false
+            tryCompare(log, "atBottom", true)
+            if (data.startsAboveBottom) {
+                log.contentY -= data.returnToBottom ? 200 : 850
+                tryCompare(log, "atBottom", false)
+            }
+            verify(log.requestMore(WindowedView.Edge.Top))
+            verify(moduleA.answerOwed)
+
+            // The parent stays alive while the thread is on screen in portrait.
+            view.panelInView = false
+            view.height -= 200
+            tryCompare(log, "atBottom", !data.startsAboveBottom)
+            view.panelInView = true
+            if (data.historyFirst) {
+                moduleA.answer()
+                verify(log.busy)
+            }
+            messagesA.insert(0, makeMessage("a", -1))
+            if (data.returnToBottom) {
+                log.contentY = log.contentHeight - log.height
+                tryCompare(log, "atBottom", true)
+            }
+
+            const staysAboveBottom = data.startsAboveBottom && !data.returnToBottom
+            const readingPosition = staysAboveBottom ? messageIdAtViewportTop(view) : null
+            if (staysAboveBottom)
+                verify(!!readingPosition)
+            if (!data.historyFirst)
+                moduleA.answer()
+
+            if (staysAboveBottom) {
+                tryCompare(log, "busy", false)
+                verify(!log.atBottom)
+                const after = messageIdAtViewportTop(view)
+                verify(!!after)
+                compare(after.key, readingPosition.key)
+                fuzzyCompare(after.offset, readingPosition.offset, 1)
+                return
+            }
+            tryVerify(() => !log.busy && log.atBottom && log.keyAtRow(0) === "a--1")
+            compare(log.moreAvailableBottom, false)
         }
 
         // A short chat: the first page of older history is requested while the

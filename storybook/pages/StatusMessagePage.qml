@@ -23,6 +23,7 @@ SplitView {
         theme: root.Theme
         selectionPalette: root.palette
     }
+    readonly property MessageHeaderServices messageHeaderServices: StatusMessageHeaderServices { theme: root.Theme }
 
     Logs { id: logs }
 
@@ -305,7 +306,7 @@ Some other comment there`
                 participantsPreviewModel: d.threadParticipantsModel
                 participantsCount: 3
                 lastMessage: ({
-                    sender: { name: "Alice", color: Theme.palette.primaryColor1 },
+                    sender: { name: "Alice", color: root.Theme.palette.primaryColor1 },
                     text: "Latest reply in this thread",
                     timestamp: Date.now()
                 })
@@ -330,8 +331,12 @@ Some other comment there`
                 spacing: 16
                 model: d.messagesModel
                 delegate: StatusMessage {
+                    required property int index
+                    required property var model
+
                     textAppearance: root.textAppearance
                     previewAppearance: root.previewAppearance
+                    headerServices: root.messageHeaderServices
                     readonly property bool hasThreadCard: index < 2
                                                           || model.message === d.messageWithThreeReactions[0].message
 
@@ -345,7 +350,6 @@ Some other comment there`
                     reactionsModel: model.reactionsModel
                     maxEmojiReactionsPerMessage: 20
                     isMobile: ctrlIsMobile.checked
-                    showHeader: index !== 1 || !showMessageAttachmentCheckbox.checked
                     messageAttachmentComponent: hasThreadCard && showMessageAttachmentCheckbox.checked
                                                 ? threadCardComponent : null
 

@@ -21,8 +21,10 @@ Issue [#18377](https://github.com/status-im/status-desktop/issues/18377) moved t
 
 A single umbrella platform sentinel in status-desktop:
 
-1. Caller Makefiles define a `.PHONY` target `platform-cleanup` running `scripts/platform_pre_build_cleanup.sh` with `PLATFORM_TARGET` (root: `$(host_os)-$(QT_ARCH)`; mobile: `$(OS)-$(ARCH)`).
-2. Shared-artifact build targets list `platform-cleanup` as an **order-only** prerequisite (`| platform-cleanup`), so cleanup runs before them without forcing relinks.
+1. Caller Makefiles run `scripts/platform_pre_build_cleanup.sh` with `PLATFORM_TARGET` (root: `$(host_os)-$(QT_ARCH)`; mobile: `$(OS)-$(ARCH)`). `mobile/Makefile` runs it from a `.PHONY` target `platform-cleanup`; the root `Makefile` runs it as the recipe of the `.platform-target` file (see step 2).
+2. Shared-artifact build targets run the cleanup before they build, without forcing relinks while the platform stays the same:
+   - Root `Makefile`: the cleanup is the recipe of the sentinel file itself (`.platform-target: FORCE`), which the script rewrites only on a switch. Artifacts that keep their path across platforms (`libqrcodegen.a`, `libsds`) take the file as a **normal** prerequisite, so a switch also rebuilds them in the same run. As an order-only prerequisite the cleanup deleted a file make had already seen, make did not rebuild it, and the first desktop link after a mobile build failed (`no such file or directory: 'vendor/QR-Code-generator/c/libqrcodegen.a'`). `platform-cleanup` remains as a phony alias for targets that are rebuilt on every run anyway (`$(STATUSGO)`).
+   - `mobile/Makefile`: `platform-cleanup` stays an **order-only** prerequisite. Its targets are per-platform copies under `mobile/lib`, which the cleanup does not delete.
 3. The script compares the key to `.platform-target`; on mismatch it deletes the shared paths in [Maintenance](#maintenance) (coarse, directory-level) and writes the new key.
 4. `$(STATUS_GO_LIB)` in `mobile/Makefile` depends on a `FORCE` target so it **always** delegates to status-go's sub-make, then copies into `mobile/lib` with `cmp -s … || cp` — dependents relink only when the library content actually changed.
 
@@ -46,7 +48,7 @@ Currently cleaned on platform switch:
 | `vendor/nim-sds/build/` | `rm -rf` |
 | `vendor/status-go/build/` | `rm -rf` (whole tree) |
 
-When adding a new shared-artifact vendor dependency: add `| platform-cleanup` on its build target, add a cleanup step to the script (prefer wiping a whole `build/` dir), and update the table above. Vendors with separate desktop/mobile output dirs (DOtherSide, status-keycard-qt) do not belong here.
+When adding a new shared-artifact vendor dependency: add `$(PLATFORM_SENTINEL)` as a normal prerequisite of its build target in the root `Makefile` (`| platform-cleanup` in `mobile/Makefile`), add a cleanup step to the script (prefer wiping a whole `build/` dir), and update the table above. Vendors with separate desktop/mobile output dirs (DOtherSide, status-keycard-qt) do not belong here.
 
 ### Alternatives considered
 

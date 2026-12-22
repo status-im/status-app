@@ -7,6 +7,7 @@ import StatusQ.Core.Utils as SQUtils
 import StatusQ.Popups.Dialog
 
 import AppLayouts.stores as AppStores
+import AppLayouts.Chat.controls
 import AppLayouts.Chat.stores as ChatStores
 
 import mainui
@@ -31,13 +32,20 @@ Loader {
     // sendSharedContent, share payment requests
     required property ChatStores.RootStore rootChatStore
 
-    // The user's own 1-1 chat, never offered as a destination
+    // Optional chat ID to omit from the destination list
     required property string excludedChatId
+    property string selfChatId
+
+    property var appSearchModule: null
+    property bool threadsEnabled: false
 
     property bool paymentRequestFeatureEnabled: false
     property bool areTestNetworksEnabled: false
 
     active: false
+
+    readonly property bool loadThreads: active && threadsEnabled && root.rootStore.sectionsLoaded
+    onLoadThreadsChanged: root.appSearchModule?.setSharePickerOpen(loadThreads)
 
     // The share takes over the screen: open popups are dismissed, except the
     // picker itself (NoAutoClose). Last-wins: a new share while the picker is
@@ -86,7 +94,11 @@ Loader {
             root.item.close()
             if (destinations.length > 0) {
                 root.rootStore.setNavToMsgDetailsFlag(true)
-                root.rootStore.setActiveSectionChat(destinations[0].sectionId, destinations[0].chatId)
+                const first = destinations[0]
+                if (first.threadId)
+                    root.rootStore.setActiveSectionThread(first.sectionId, first.chatId, first.threadId)
+                else
+                    root.rootStore.setActiveSectionChat(first.sectionId, first.chatId)
             }
             if (!root.rootChatStore.sendSharedContent(destinations, text, imagePaths)) {
                 if (keptCached.length > 0)
@@ -124,6 +136,16 @@ Loader {
 
         onClosed: root.active = false
 
+        ChatInputInlineLinks {
+            chatInput: sharePicker.input
+            // The shared text goes to chats picked later; the open chat's
+            // module resolves message and thread links as well.
+            messageStore: ChatStores.MessageStore {
+                messageModule: root.rootChatStore?.activeChatContentModule?.messagesModule ?? null
+            }
+            contactsModel: root.rootChatStore?.contactsModel ?? null
+        }
+
         function restart() {
             sharePicker.reset()
         }
@@ -134,6 +156,7 @@ Loader {
         RecentPostableDestinationsAdaptor {
             id: shareDestinationsAdaptor
             sourceModel: root.rootStore.sectionsLoaded ? root.rootStore.chatSearchModel : null
+            threadModel: root.loadThreads ? root.appSearchModule?.switcherThreadModel ?? null : null
             excludedChatId: root.excludedChatId
         }
 
@@ -144,6 +167,7 @@ Loader {
             implicitHeight: 640 - shareFlowPopup.topPadding - shareFlowPopup.bottomPadding
 
             model: shareDestinationsAdaptor.model
+            selfChatId: root.selfChatId
             text: d.sharedText
             imagePaths: d.sharedImagePaths
             keyboardVisible: SystemUtils.androidKeyboardVisible || SystemUtils.iosKeyboardVisible

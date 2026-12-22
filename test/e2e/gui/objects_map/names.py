@@ -1,12 +1,11 @@
-from objectmaphelper import *
-from objectmaphelper import RegularExpression
+import re
 
 # MAIN NAMES
 
 statusDesktop_mainWindow = {"name": "mainWindow", "type": "QQuickWindowQmlImpl", "visible": True}
 statusDesktop_mainWindow_overlay = {"container": statusDesktop_mainWindow, "type": "Overlay", "unnamed": 1,
                                     "visible": True}
-statusModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "StatusModal", "type": "PopupItem",
+statusModal = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(StatusModal|LeaveCommunityPopupInstance)$"), "type": "PopupItem",
                "visible": True}
 statusStackModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "StatusStackModal",
                     "type": "PopupItem", "visible": True}
@@ -18,10 +17,8 @@ basePopupHelper = {"container": statusDesktop_mainWindow_overlay, "objectName": 
                    "visible": True}
 scrollView_StatusScrollView = {"container": statusDesktop_mainWindow_overlay, "id": "scrollView",
                                "type": "StatusScrollView", "unnamed": 1, "visible": True}
-splashScreen = {"container": statusDesktop_mainWindow, "objectName": "splashScreenV2", "type": "DidYouKnowSplashScreen",
+splashScreen = {"container": statusDesktop_mainWindow, "objectName": "splashScreenV2", "type": "StartupLoadingScreen",
                 "visible": True}
-mainWindow_LoadingAnimation = {"container": statusDesktop_mainWindow, "objectName": "loadingAnimation",
-                               "type": "LoadingAnimation", "visible": True}
 primaryNavSidebar = {"container": statusDesktop_mainWindow, "objectName": "primaryNavSideBarControl", "type": "Control", "visible": True}
 
 # Common names
@@ -35,7 +32,7 @@ closeCrossPopupButton = {"container": statusDesktop_mainWindow_overlay, "objectN
 
 # Enable biometrics popup (post-login)
 enableBiometricsPopup = {"container": statusDesktop_mainWindow_overlay,
-                         "objectName": "EnableBiometricsPopup", "type": "PopupItem", "visible": True}
+                         "objectName": re.compile("^(EnableBiometricsPopup|EnableBiometricsPopupInstance)$"), "type": "PopupItem", "visible": True}
 enableBiometricsMaybeLaterButton = {"container": statusDesktop_mainWindow_overlay,
                                     "objectName": "btnDontEnableBiometrics",
                                     "type": "StatusButton", "visible": True}
@@ -73,7 +70,7 @@ onlineIdentifierButton = {"checkable": True, "container": primaryNavSidebar, "ob
 mainWindow_statusCommunityMainNavBarListView_ListView = {"container": statusDesktop_mainWindow,
                                                          "objectName": "statusCommunityMainNavBarListView",
                                                          "type": "ListView", "visible": True}
-statusCommunityMainNavBarListView_CommunityNavBarButton = {"container": primaryNavSidebar, "objectName": RegularExpression("CommunityNavBarButton_.*"), "type": "CommunitySectionButton", "visible": True}
+statusCommunityMainNavBarListView_CommunityNavBarButton = {"container": primaryNavSidebar, "objectName": re.compile("CommunityNavBarButton_.*"), "type": "CommunitySectionButton", "visible": True}
 
 scrollView_Add_members_StatusButton = {"container": mainWindow_scrollView_StatusScrollView,
                                        "objectName": "CommunityWelcomeBannerPanel_AddMembersButton",
@@ -99,7 +96,7 @@ o_StatusListView = {"container": statusDesktop_mainWindow_overlay, "type": "Popu
 """ Onboarding """
 
 # Back Up Your Seed Phrase Popup
-backUpSeedModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "BackupSeedModal", "type": "PopupItem",
+backUpSeedModal = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(BackupSeedModal|BackupSeedModalInstance)$"), "type": "PopupItem",
                    "visible": True}
 o_PopupItem = {"container": statusDesktop_mainWindow_overlay, "type": "PopupItem", "unnamed": 1, "visible": True}
 i_have_a_pen_and_paper_StatusCheckBox = {"checkable": True, "container": statusDesktop_mainWindow_overlay,
@@ -115,7 +112,7 @@ not_Now_StatusButton = {"checkable": False, "container": statusDesktop_mainWindo
                         "unnamed": 1, "visible": True}
 confirm_Seed_Phrase_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay,
                                     "objectName": "BackupSeedModal_nextButton", "type": "StatusButton", "visible": True}
-seedGridItem = {"container": statusDesktop_mainWindow_overlay, "objectName": RegularExpression("seedWordText*"), "type": "StatusBaseText", "visible": True}
+seedGridItem = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("seedWordText*"), "type": "StatusBaseText", "visible": True}
 reveal_recovery_phrase_StatusButton = {"container": statusDesktop_mainWindow_overlay, "objectName": "btnReveal", "type": "StatusButton", "visible": True}
 iVeBackedUpPhraseButton = {"container": statusDesktop_mainWindow_overlay, "type": "StatusButton", "unnamed": 1, "visible": True}
 blur_GaussianBlur = {"container": statusDesktop_mainWindow_overlay, "id": "blur", "type": "GaussianBlur", "unnamed": 1,
@@ -144,11 +141,11 @@ completeAndDeleteSeedPhraseButton = {"container": statusDesktop_mainWindow_overl
 
 """Confirm recovery phrase modal"""
 confirmRecoveryPhraseModal = {"container": statusDesktop_mainWindow_overlay, "type": "BackupSeedphraseVerify", "unnamed": 1, "visible": True}
-seedInput = {"container": statusDesktop_mainWindow_overlay, "objectName": RegularExpression("seedInput_*"), "type": "SeedphraseVerifyInput", "visible": True}
+seedInput = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("seedInput_*"), "type": "SeedphraseVerifyInput", "visible": True}
 continueButton = {"container": statusDesktop_mainWindow_overlay, "text": "Continue", "type": "StatusButton", "unnamed": 1, "visible": True}
 
 """Keep or delete recovery phrase"""
-keepOrDeleteRecoveryPhraseModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "BackupSeedModal", "type": "PopupItem", "visible": True}
+keepOrDeleteRecoveryPhraseModal = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(BackupSeedModal|BackupSeedModalInstance)$"), "type": "PopupItem", "visible": True}
 removeSeedCheckBox = {"checkable": True, "container": statusDesktop_mainWindow_overlay, "objectName": "cbRemove", "type": "StatusCheckBox", "visible": True}
 doneButton = {"container": statusDesktop_mainWindow_overlay, "text": "Done", "type": "StatusButton", "unnamed": 1, "visible": True}
 # Send Contact Request Popup
@@ -180,8 +177,32 @@ userContextMenu_CopyLinkToProfile = {"container": statusDesktop_mainWindow_overl
 userContextMenu_SettingsAction = {"container": statusDesktop_mainWindow_overlay,
                                   "objectName": "userStatusSettingsAction", "type": "StatusMenuItem",
                                   "visible": True}
+userContextMenu_SetPasswordAction = {"container": statusDesktop_mainWindow_overlay,
+                                     "objectName": "userStatusSetPasswordAction", "type": "StatusMenuItem",
+                                     "visible": True}
+userContextMenu_CreateOrLoginAction = {"container": statusDesktop_mainWindow_overlay,
+                                       "objectName": "userStatusCreateOrLoginAction", "type": "StatusMenuItem",
+                                       "visible": True}
+userContextMenu_SignOutAction = {"container": statusDesktop_mainWindow_overlay,
+                                 "objectName": "userStatusSignOutAction", "type": "StatusMenuItem",
+                                 "visible": True}
 userStatusDisplayName = {"container": onlineIdentifier, "objectName": "userStatusDisplayName",
                          "type": "StatusBaseText", "visible": True}
+zeroOnboardingCreatePasswordPopup = {"container": statusDesktop_mainWindow_overlay,
+                                     "objectName": "createPasswordPopup", "type": "StatusDialog", "visible": True}
+zeroOnboardingCreatePasswordConfirmButton = {"container": statusDesktop_mainWindow_overlay,
+                                             "objectName": "createPasswordConfirmButton",
+                                             "type": "StatusButton", "visible": True}
+zeroOnboardingNewPasswordInput = {"container": zeroOnboardingCreatePasswordPopup,
+                                  "objectName": "passwordViewNewPassword", "type": "StatusPasswordInput",
+                                  "visible": True}
+zeroOnboardingNewPasswordConfirmInput = {"container": zeroOnboardingCreatePasswordPopup,
+                                         "objectName": "passwordViewNewPasswordConfirm",
+                                         "type": "StatusPasswordInput", "visible": True}
+zeroOnboardingBiometricsSwitch = {"container": zeroOnboardingCreatePasswordPopup,
+                                  "objectName": "biometricsSwitch", "type": "StatusSwitch", "visible": True}
+createOrLoginContinueButton = {"container": statusDesktop_mainWindow_overlay,
+                               "objectName": "createOrLoginContinueButton", "type": "StatusButton", "visible": True}
 
 # My Profile Popup (online identifier)
 ProfileDialogView = {"container": statusDesktop_mainWindow_overlay, "id": "profileView", "type": "ProfileDialogView",
@@ -341,7 +362,7 @@ save_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow_o
 
 # Invite Contacts Popup
 inviteFriendsToCommunityPopup = {"container": statusDesktop_mainWindow_overlay,
-                                 "objectName": "InviteFriendsToCommunityPopup", "type": "PopupItem", "visible": True}
+                                 "objectName": re.compile("^(InviteFriendsToCommunityPopup|InviteFriendsToCommunityPopupInstance)$"), "type": "PopupItem", "visible": True}
 closeButton = {"container": inviteFriendsToCommunityPopup, "objectName": "headerCloseButton",
                "type": "StatusFlatRoundButton", "visible": True}
 communityProfilePopupInviteFrindsPanel = {"container": statusDesktop_mainWindow_overlay,
@@ -351,10 +372,10 @@ communityProfilePopupInviteMessagePanel = {"container": statusDesktop_mainWindow
                                            "objectName": "CommunityProfilePopupInviteMessagePanel_ColumnLayout",
                                            "type": "ProfilePopupInviteMessagePanel", "visible": True}
 o_StatusMemberListItem = {"container": statusDesktop_mainWindow_overlay,
-                          "objectName": RegularExpression("statusMemberListItem*"), "type": "StatusMemberListItem",
+                          "objectName": re.compile("statusMemberListItem*"), "type": "StatusMemberListItem",
                           "visible": True}
 memberListCheckbox = {"checkable": True, "container": statusDesktop_mainWindow_overlay,
-                      "objectName": RegularExpression("contactCheckbox-*"), "type": "StatusCheckBox", "visible": True}
+                      "objectName": re.compile("contactCheckbox-*"), "type": "StatusCheckBox", "visible": True}
 next_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay,
                      "objectName": "InviteFriendsToCommunityPopup_NextButton", "type": "StatusButton", "visible": True}
 communityProfilePopupInviteMessagePanel_MessageInput_TextEdit = {"container": communityProfilePopupInviteMessagePanel,
@@ -364,14 +385,14 @@ send_1_invite_StatusButton = {"checkable": False, "container": statusDesktop_mai
                               "objectName": "InviteFriendsToCommunityPopup_SendButton", "type": "StatusButton",
                               "visible": True}
 o_StatusMemberListItem_2 = {"container": communityProfilePopupInviteMessagePanel,
-                            "objectName": RegularExpression("statusMemberListItem*"), "type": "StatusMemberListItem",
+                            "objectName": re.compile("statusMemberListItem*"), "type": "StatusMemberListItem",
                             "visible": True}
 copy_icon_StatusIcon = {"container": statusDesktop_mainWindow_overlay, "objectName": "copy-icon", "type": "StatusIcon",
                         "visible": True}
 
 # Welcome community
 communityMembershipSetupDialog = {"container": statusDesktop_mainWindow_overlay,
-                                  "objectName": "CommunityMembershipSetupDialog", "type": "PopupItem", "visible": True}
+                                  "objectName": re.compile("^(CommunityMembershipSetupDialog|CommunityJoinDialogInstance|EditSharedAddressesDialogInstance)$"), "type": "PopupItem", "visible": True}
 o_ColumnLayout = {"container": statusDesktop_mainWindow_overlay, "type": "ColumnLayout", "unnamed": 1, "visible": True}
 
 headerTitle_StatusBaseText = {"container": statusDesktop_mainWindow_overlay, "objectName": "headerTitle",
@@ -403,17 +424,7 @@ pinMessageDetails_in_pinsPanel = {"container": chatInfoPinsList, "objectName": "
 pinnedMessagesPanel_unpin = {"container": statusDesktop_mainWindow_overlay, "objectName": "pinnedMessagesPopup_unpin",
                              "type": "StatusMenuItem", "visible": True}
 chatToolbar_infoButton = {"container": statusDesktop_mainWindow, "objectName": "membersButton",
-                          "type": "StatusFlatRoundButton", "visible": True}
-
-# Introduce Yourself popup
-introduceYourselfPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "IntroduceYourselfPopup",
-                          "type": "PopupItem", "visible": True}
-introduceYourselfSkipButton = {"container": introduceYourselfPopup,
-                               "objectName": "introduceSkipStatusFlatButton", "type": "StatusFlatButton",
-                               "visible": True}
-introduceYourselfEditProfileButton = {"container": introduceYourselfPopup,
-                                      "objectName": "introduceEditStatusFlatButton", "type": "StatusButton",
-                                      "visible": True}
+                          "type": "StatusToolBarButton", "visible": True}
 
 """ Settings """
 
@@ -441,19 +452,19 @@ profileSendContactRequestModal_sayWhoYouAreInput_TextEdit = {"container": status
                                                              "type": "TextEdit", "visible": True}
 
 # Review Contact Request
-reviewContactRequestPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "ReviewContactRequestPopup", "type": "PopupItem", "visible": True}
+reviewContactRequestPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(ReviewContactRequestPopup|ReviewContactRequestPopupInstance)$"), "type": "PopupItem", "visible": True}
 ignore_StatusFlatButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay,
                            "objectName": "ignoreButton", "type": "StatusFlatButton", "visible": True}
 accept_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay, "objectName": "acceptButton",
                        "type": "StatusButton", "visible": True}
 
 # RemoveContactPopup
-removeContactPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "RemoveContactPopup", "type": "PopupItem", "visible": True}
+removeContactPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(RemoveContactPopup|RemoveContactPopupInstance)$"), "type": "PopupItem", "visible": True}
 remove_contact_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay,
                                "objectName": "removeContactButton", "type": "StatusButton", "visible": True}
 
 # Block user popup
-blockUserPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "BlockContactConfirmationDialog",
+blockUserPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(BlockContactConfirmationDialog|BlockContactConfirmationDialogInstance)$"),
                   "type": "PopupItem", "visible": True}
 blockWarningBox_StatusWarningBox = {"container": statusDesktop_mainWindow_overlay, "objectName": "blockWarningBox",
                                     "type": "StatusWarningBox", "visible": True}
@@ -465,7 +476,7 @@ cancel_StatusFlatButton = {"checkable": False, "container": statusDesktop_mainWi
                            "objectName": "cancelButton", "type": "StatusFlatButton", "visible": True}
 
 # Unblock user popup
-unblockUserPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "UnblockContactConfirmationDialog",
+unblockUserPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(UnblockContactConfirmationDialog|UnblockContactConfirmationDialogInstance)$"),
                     "type": "PopupItem", "visible": True}
 unblock_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay,
                         "objectName": "unblockUserButton", "type": "StatusButton", "visible": True}
@@ -541,7 +552,7 @@ log_in_again_required_StatusBaseText = {"container": statusDesktop_mainWindow_ov
                                         "type": "StatusBaseText", "visible": True}
 
 # Add saved address popup
-addEditSavedAddressPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "AddEditSavedAddressPopup",
+addEditSavedAddressPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(AddEditSavedAddressPopup|AddEditSavedAddressPopupInstance)$"),
                             "type": "PopupItem", "visible": True}
 mainWallet_Saved_Addreses_Popup_Name_Input = {"container": statusDesktop_mainWindow,
                                               "objectName": "savedAddressNameInput", "type": "TextEdit"}
@@ -558,7 +569,7 @@ contextMenu_PopupItem = {"container": statusDesktop_mainWindow_overlay, "objectN
 contextMenuItem = {"container": statusDesktop_mainWindow_overlay, "type": "StatusBaseText", "unnamed": 1,
                    "visible": True}
 contextMenuItem_AddWatchOnly = {"container": statusDesktop_mainWindow_overlay, "enabled": True,
-                                "objectName": RegularExpression("AccountMenu-AddWatchOnlyAccountAction*"),
+                                "objectName": re.compile("AccountMenu-AddWatchOnlyAccountAction*"),
                                 "type": "StatusMenuItem", "visible": True}
 contextSavedAddressEdit = {"container": statusDesktop_mainWindow, "objectName": "editSavedAddress",
                            "type": "StatusMenuItem", "visible": True}
@@ -566,7 +577,7 @@ contextSavedAddressDelete = {"container": statusDesktop_mainWindow, "objectName"
                              "type": "StatusMenuItem", "visible": True}
 
 # Confirmation Popup
-confirmButton = {"container": statusDesktop_mainWindow_overlay, "objectName": RegularExpression("confirm*"),
+confirmButton = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("confirm*"),
                  "type": "StatusButton"}
 mainWallet_Saved_Addresses_More_Confirm_Delete = {"container": statusDesktop_mainWindow,
                                                   "objectName": "RemoveSavedAddressPopup-ConfirmButton",
@@ -612,15 +623,14 @@ confirm_delete_message_StatusButton = {"checkable": False, "container": statusDe
                                        "objectName": "chatButtonsPanelConfirmDeleteMessageButton", "text": "Confirm",
                                        "type": "StatusButton", "visible": True}
 confirmationDialog = {"container": statusDesktop_mainWindow_overlay, "objectName": "ConfirmationDialog", "visible": True}
+pairAndSyncConfirmButton = {"container": confirmationDialog, "objectName": "pairAndSyncConfirmButton",
+                            "type": "StatusButton", "visible": True}
+confirmationDialogText = {"container": confirmationDialog, "type": "StatusBaseText", "unnamed": 1, "visible": True}
 confirmationDeleteMessagePopup = {"container": statusDesktop_mainWindow_overlay,
                                   "objectName": "DeleteMessageConfirmationPopup", "type": "PopupItem", "visible": True}
 unpairButton = {"container": statusDesktop_mainWindow_overlay,
                 "objectName": "unpairDeviceConfirmationDialogUnpairButton", "type": "StatusButton",
                 "visible": True}
-
-# Education popup
-educationPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "NavigationEducationDialog", "type": "PopupItem", "visible": True}
-educationPopupCloseButton = {"container": educationPopup, "objectName": "headerActionsCloseButton", "type": "StatusFlatRoundButton", "visible": True}
 
 # Authenticate Popup — AuthenticationPopup (PopupBase / StatusDialog)
 authenticatePopup = {"container": statusDesktop_mainWindow_overlay, "type": "AuthenticationPopup", "visible": True}
@@ -640,12 +650,12 @@ headerCloseButton_StatusFlatRoundButton = {"container": statusDesktop_mainWindow
                                            "visible": True}
 
 # Wallet Account Popup
-mainWallet_AddEditAccountPopup_derivationPath = {"container": statusDesktop_mainWindow, "objectName": RegularExpression(
+mainWallet_AddEditAccountPopup_derivationPath = {"container": statusDesktop_mainWindow, "objectName": re.compile(
     "AddAccountPopup-PreDefinedDerivationPath*"), "type": "StatusListItem", "visible": True}
 mainWallet_Address_Panel = {"container": statusDesktop_mainWindow, "objectName": "addressPanel",
                             "type": "StatusAddressPanel", "visible": True}
 addAccountPopup_GeneratedAddress = {"container": statusDesktop_mainWindow_overlay,
-                                    "objectName": RegularExpression("AddAccountPopup-GeneratedAddress*"),
+                                    "objectName": re.compile("AddAccountPopup-GeneratedAddress*"),
                                     "type": "Rectangle", "visible": True}
 accountAddressSelectionModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "AccountAddressSelection",
                                 "type": "PopupItem", "visible": True}
@@ -653,7 +663,7 @@ addAccountPopup_GeneratedAddressesListPageIndicatior_StatusPageIndicator = {
     "container": statusDesktop_mainWindow_overlay, "objectName": "AddAccountPopup-GeneratedAddressesListPageIndicatior",
     "type": "StatusPageIndicator", "visible": True}
 page_StatusBaseButton = {"container": addAccountPopup_GeneratedAddressesListPageIndicatior_StatusPageIndicator,
-                         "objectName": RegularExpression("Page-*"), "type": "StatusBaseButton", "visible": True}
+                         "objectName": re.compile("Page-*"), "type": "StatusBaseButton", "visible": True}
 mainWindow_DisabledTooltipButton = {"container": statusDesktop_mainWindow, "type": "DisabledTooltipButton",
                                     "icon": "send", "visible": True}
 
@@ -664,7 +674,7 @@ color_StatusColorRadioButton = {"checkable": True, "container": statusDesktop_ma
                                 "type": "StatusColorRadioButton", "unnamed": 1, "visible": True}
 
 mainWallet_AddEditAccountPopup_Content = {"container": statusDesktop_mainWindow_overlay,
-                                          "objectName": "AddAccountPopup", "type": "PopupItem", "visible": True}
+                                          "objectName": re.compile("^(AddAccountPopup|AddAccountPopupInstance)$"), "type": "PopupItem", "visible": True}
 mainWallet_AddEditAccountPopup_PrimaryButton = {"container": statusDesktop_mainWindow,
                                                 "objectName": "AddAccountPopup-PrimaryButton", "type": "StatusButton",
                                                 "visible": True}
@@ -713,9 +723,12 @@ mainWallet_AddEditAccountPopup_AccountWatchOnlyAddressComponent = {"container": 
 mainWallet_AddEditAccountPopup_AccountWatchOnlyAddress = {
     "container": mainWallet_AddEditAccountPopup_AccountWatchOnlyAddressComponent, "type": "TextEdit", "unnamed": 1,
     "visible": True}
-mainWallet_AddEditAccountPopup_CopyDerivationPathButton = {"container": statusDesktop_mainWindow,
-                                                           "objectName": "copy-icon", "type": "CopyButton",
-                                                           "visible": True}
+mainWallet_AddEditAccountPopup_DerivationPathDisplay = {
+    "container": statusDesktop_mainWindow_overlay,
+    "objectName": "AddAccountPopup-DerivationPathDisplay",
+    "type": "StatusInput",
+    "visible": True,
+}
 mainWallet_AddEditAccountPopup_EditDerivationPathButton = {"container": statusDesktop_mainWindow,
                                                            "objectName": "AddAccountPopup-EditDerivationPath",
                                                            "type": "StatusButton", "visible": True}
@@ -826,11 +839,11 @@ editWalletSettings_EmojiSelector = {"container": statusDesktop_mainWindow_overla
 editWalletSettings_ColorSelector = {"container": statusDesktop_mainWindow_overlay, "type": "StatusColorRadioButton",
                                     "unnamed": 1, "visible": True}
 editWalletSettings_EmojiItem = {"container": statusDesktop_mainWindow_overlay,
-                                "objectName": RegularExpression("statusEmoji_*"), "type": "StatusEmoji"}
+                                "objectName": re.compile("statusEmoji_*"), "type": "StatusEmoji"}
 
 # Remove Account from settings popup
 removeAccountConfirmationPopup = {"container": statusDesktop_mainWindow_overlay,
-                                  "objectName": "RemoveAccountConfirmationPopup", "type": "PopupItem", "visible": True}
+                                  "objectName": re.compile("^(RemoveAccountConfirmationPopup|RemoveAccountConfirmationPopupInstance)$"), "type": "PopupItem", "visible": True}
 removeConfirmationCrossCloseButton = {"container": statusDesktop_mainWindow_overlay, "objectName": "close-icon",
                                       "type": "StatusIcon", "visible": True}
 removeButton = {"container": statusDesktop_mainWindow, "objectName": "RemoveAccountPopup-ConfirmButton", "type": "StatusButton"}
@@ -839,7 +852,7 @@ removeConfirmationTextTitle = {"container": statusDesktop_mainWindow_overlay, "o
 removeConfirmationTextBody = {"container": statusDesktop_mainWindow_overlay, "type": "StatusBaseText", "unnamed": 1,
                               "visible": True}
 removeConfirmationRemoveButton = {"container": statusDesktop_mainWindow_overlay,
-                                  "objectName": RegularExpression("confirm*"), "type": "StatusButton"}
+                                  "objectName": re.compile("confirm*"), "type": "StatusButton"}
 removeConfirmationAgreementCheckBox = {"container": statusDesktop_mainWindow_overlay,
                                        "objectName": "RemoveAccountPopup-HavePenPaper", "type": "StatusCheckBox"}
 removeConfirmationConfirmButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay,
@@ -1003,7 +1016,7 @@ search_TextEdit = {"container": o_SearchBoxWithRightIcon, "id": "edit", "type": 
                    "visible": True}
 
 # new Send modal (single chain)
-simpleSendModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "SimpleSendModal", "type": "PopupItem",
+simpleSendModal = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(SimpleSendModal|SimpleSendModalInstance)$"), "type": "PopupItem",
                    "visible": True}
 sendModalHeader = {"container": statusDesktop_mainWindow_overlay, "objectName": "sendModalHeader",
                    "type": "SendModalHeader", "visible": True}
@@ -1031,7 +1044,7 @@ sendModalMaxButton = {"container": statusDesktop_mainWindow_overlay, "objectName
 
 # Network selector
 sendModalNetworkSelectorItem = {"container": statusDesktop_mainWindow_overlay,
-                                "objectName": RegularExpression("networkSelectorDelegate_*"),
+                                "objectName": re.compile("networkSelectorDelegate_*"),
                                 "type": "NetworkSelectItemDelegate", "visible": True}
 
 # Sign Send modal
@@ -1075,7 +1088,9 @@ modalHeader_HeaderTitleText = {"container": statusDesktop_mainWindow_overlay, "o
                                "type": "HeaderTitleText", "visible": True}
 """Swap popup"""
 
-swapPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "SwapModal", "type": "PopupItem", "visible": True}
+swapPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(SwapModal|SwapModalInstance)$"), "type": "PopupItem", "visible": True}
+buyCryptoModal = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(BuyCryptoModal|BuyCryptoModalInstance)$"), "type": "PopupItem", "visible": True}
+confirmExternalLinkPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "ConfirmExternalLinkPopup", "type": "PopupItem", "visible": True}
 swapModalCloseButton = {"container": swapPopup, "objectName": "closeButton", "type": "StatusFlatRoundButton", "visible": True}
 swapModalPayPanel = {"container": swapPopup, "objectName": "payPanel", "type": "SwapInputPanel", "visible": True}
 swapModalReceivePanel = {"container": swapPopup, "objectName": "receivePanel", "type": "SwapInputPanel", "visible": True}
@@ -1095,12 +1110,12 @@ swapModalPayAssetsPanel = {"container": statusDesktop_mainWindow_overlay, "objec
 swapModalReceiveAssetsPanel = {"container": statusDesktop_mainWindow, "objectName": "swapReceiveAssetsPanel", "type": "SearchableAssetsPanel", "visible": True}
 swapModalPaySearchBox = {"container": swapModalPayAssetsPanel, "objectName": "searchBox", "type": "TokenSearchBox", "visible": True}
 swapModalReceiveSearchBox = {"container": swapModalReceiveAssetsPanel, "objectName": "searchBox", "type": "TokenSearchBox", "visible": True}
-swapModalPayChainChip = {"container": swapModalPayAssetsPanel, "objectName": RegularExpression("chainChip_.*"), "type": "Chip", "visible": True}
-swapModalReceiveChainChip = {"container": swapModalReceiveAssetsPanel, "objectName": RegularExpression("chainChip_.*"), "type": "Chip", "visible": True}
+swapModalPayChainChip = {"container": swapModalPayAssetsPanel, "objectName": re.compile("chainChip_.*"), "type": "Chip", "visible": True}
+swapModalReceiveChainChip = {"container": swapModalReceiveAssetsPanel, "objectName": re.compile("chainChip_.*"), "type": "Chip", "visible": True}
 swapModalPayAssetsListView = {"container": swapModalPayAssetsPanel, "objectName": "assetsListView", "type": "StatusListView", "visible": True}
 swapModalReceiveAssetsListView = {"container": swapModalReceiveAssetsPanel, "objectName": "assetsListView", "type": "StatusListView", "visible": True}
-swapModalPayAssetDelegate = {"container": swapModalPayAssetsListView, "objectName": RegularExpression("tokenSelectorAssetDelegate_.*"), "type": "TokenSelectorAssetDelegate", "visible": True}
-swapModalReceiveAssetDelegate = {"container": swapModalReceiveAssetsListView, "objectName": RegularExpression("tokenSelectorAssetDelegate_.*"), "type": "TokenSelectorAssetDelegate", "visible": True}
+swapModalPayAssetDelegate = {"container": swapModalPayAssetsListView, "objectName": re.compile("tokenSelectorAssetDelegate_.*"), "type": "TokenSelectorAssetDelegate", "visible": True}
+swapModalReceiveAssetDelegate = {"container": swapModalReceiveAssetsListView, "objectName": re.compile("tokenSelectorAssetDelegate_.*"), "type": "TokenSelectorAssetDelegate", "visible": True}
 swapSignModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "SwapSignModal", "type": "PopupItem", "visible": True}
 swapSignModalSignButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay, "objectName": "signButton", "text": "Sign", "type": "StatusButton", "visible": True}
 
@@ -1113,7 +1128,7 @@ tokenSelectorPanel_AssetsTab = {"container": tokensTabBar_StatusTabBar, "objectN
 tokenSelectorPanel_CollectiblesTab = {"container": tokensTabBar_StatusTabBar, "objectName": "collectiblesTab",
                                       "type": "StatusTabButton", "visible": True}
 tokenSelectorAssetDelegate_template = {"container": statusDesktop_mainWindow_overlay,
-                                       "objectName": RegularExpression("tokenSelectorAssetDelegate*"),
+                                       "objectName": re.compile("tokenSelectorAssetDelegate*"),
                                        "type": "TokenSelectorAssetDelegate", "visible": True}
 searchableCollectiblesPanel = {"container": statusDesktop_mainWindow_overlay, "id": "searchableCollectiblesPanel",
                                "type": "SearchableCollectiblesPanel", "unnamed": 1, "visible": True}
@@ -1123,7 +1138,7 @@ collectiblesInnerListView = {"container": statusDesktop_mainWindow_overlay, "typ
                              "visible": True}
 collectiblesListViewInnerItem = {"container": collectiblesListView, "type": "Item", "unnamed": 1, "visible": True}
 tokenSelectorCollectibleDelegate_template = {"container": statusDesktop_mainWindow_overlay,
-                                             "objectName": RegularExpression("tokenSelectorCollectibleDelegate_*"),
+                                             "objectName": re.compile("tokenSelectorCollectibleDelegate_*"),
                                              "type": "TokenSelectorCollectibleDelegate", "visible": True}
 tokenSelectorBackButton = {"container": statusDesktop_mainWindow_overlay, "id": "backButton",
                            "type": "StatusIconTextButton", "unnamed": 1, "visible": True}
@@ -1131,7 +1146,7 @@ tokenSelectorSearchBar = {"container": statusDesktop_mainWindow_overlay, "object
                           "type": "TokenSearchBox", "visible": True}
 
 """Send contact request modal"""
-sendContactRequestModal = {"container": statusDesktop_mainWindow_overlay, "objectName": "SendContactRequestModal",
+sendContactRequestModal = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("^(SendContactRequestModal|SendContactRequestModalInstance)$"),
                            "type": "PopupItem", "visible": True}
 profileSendContactRequestModal_sayWhoYouAreInput_TextEdit = {"container": statusDesktop_mainWindow_overlay,
                                                              "objectName": "ProfileSendContactRequestModal_sayWhoYouAreInput",
@@ -1203,7 +1218,7 @@ qrUploadImageButton = {"container": statusDesktop_mainWindow_overlay, "objectNam
 
 # OS NAMES
 # Open Files Dialog
-chooseAnImageALogo_QQuickWindow = {"title": RegularExpression("Choose.*"), "type": "QQuickWindow", "unnamed": 1,
+chooseAnImageALogo_QQuickWindow = {"title": re.compile("Choose.*"), "type": "QQuickWindow", "unnamed": 1,
                                    "visible": True}
 choose_an_image_as_logo_titleBar_ToolBar = {"container": chooseAnImageALogo_QQuickWindow, "id": "titleBar",
                                             "type": "ToolBar", "unnamed": 1, "visible": True}
@@ -1226,7 +1241,7 @@ mainWallet_All_Accounts_Button = {"container": walletAccounts_StatusListView, "o
 mainWallet_Add_Account_Button = {"container": statusDesktop_mainWindow, "objectName": "addAccountButton",
                                  "type": "StatusRoundButton", "visible": True}
 walletAccount_StatusListItem = {"container": walletAccounts_StatusListView,
-                                "objectName": RegularExpression("walletAccount*"), "type": "StatusListItem",
+                                "objectName": re.compile("walletAccount*"), "type": "StatusListItem",
                                 "visible": True}
 mainWallet_All_Accounts_Balance = {"container": mainWallet_All_Accounts_Button,
                                    "objectName": "walletLeftListAmountValue", "type": "StatusTextWithLoadingState",
@@ -1242,11 +1257,11 @@ mainWallet_Saved_Addresses_Add_Buttton = {"container": mainWindow_SavedAddresses
 mainWallet_Saved_Addresses_List = {"container": mainWindow_SavedAddressesView,
                                    "objectName": "SavedAddressesView_savedAddresses", "type": "StatusListView"}
 savedAddressView_Delegate = {"container": mainWallet_Saved_Addresses_List,
-                             "objectName": RegularExpression("savedAddressView_Delegate*"),
+                             "objectName": re.compile("savedAddressView_Delegate*"),
                              "type": "SavedAddressesDelegate", "visible": True}
 send_StatusRoundButton = {"container": "", "type": "StatusRoundButton", "unnamed": 1, "visible": True}
 savedAddressView_Delegate_menuButton = {"container": mainWindow_SavedAddressesView,
-                                        "objectName": RegularExpression("savedAddressView_Delegate_menuButton*"),
+                                        "objectName": re.compile("savedAddressView_Delegate_menuButton*"),
                                         "type": "StatusRoundButton", "visible": True}
 savedAddressesArea_SavedAddresses = {"container": mainWindow_SavedAddressesView, "objectName": "savedAddressesArea",
                                      "type": "SavedAddresses", "visible": True}

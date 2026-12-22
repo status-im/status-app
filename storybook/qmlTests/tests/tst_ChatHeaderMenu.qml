@@ -29,6 +29,7 @@ Item {
 
         property bool communityChat: false
         property bool chatAdmin: false
+        readonly property var pinnedMessagesModel: ListModel {}
 
         readonly property var messagesModule: QtObject {
             property string threadId
@@ -47,6 +48,7 @@ Item {
             readonly property int chatType: Constants.chatType.communityChat
             readonly property bool keepUnread: false
             signal threadEditFinished(string error)
+            signal threadDeleteFinished(string error)
             function getChatId() { return "parent-chat" }
             function editThread(name) {
                 requestedName = name
@@ -67,6 +69,7 @@ Item {
             readonly property bool muted: false
             readonly property int position: 0
             readonly property bool hideIfPermissionsNotMet: false
+            readonly property bool requiresPermissions: false
             readonly property bool belongsToCommunity: chatContentModuleMock.communityChat
             readonly property bool isUsersListAvailable: true
             readonly property bool canView: true
@@ -93,12 +96,6 @@ Item {
         when: windowShown
 
         SignalSpy {
-            id: editThreadSpy
-            target: header
-            signalName: "editThreadRequested"
-        }
-
-        SignalSpy {
             id: muteSpy
             target: header
             signalName: "muteThreadRequested"
@@ -107,6 +104,15 @@ Item {
             id: unmuteSpy
             target: header
             signalName: "unmuteThreadRequested"
+        }
+
+        function test_chatTitleForOwnProfile() {
+            const info = findChild(header, "chatInfoBtnInHeader")
+            verify(!!info)
+            compare(info.title, "Contact 1")
+            rootStoreMock.ownPublicKey = "chat-1"
+            tryCompare(info, "title", "Contact 1 (You)")
+            rootStoreMock.ownPublicKey = ""
         }
 
         // INTENT (perf): the More menu must not be instantiated at load
@@ -170,9 +176,8 @@ Item {
             chatContentModuleMock.chatAdmin = false
         }
 
-        function test_04_selectedThreadHeaderRequestsPanelEditor() {
+        function test_04_selectedThreadHeaderOpensInlineEditor() {
             const messages = chatContentModuleMock.messagesModule
-            editThreadSpy.clear()
             messages.threadId = "thread"
             compare(header.chatContentModule.messagesModule.threadId, "thread")
             compare(findChild(header, "chatHeaderMessageStore").threadId, "thread")
@@ -186,11 +191,22 @@ Item {
             compare(menu.actionAt(0).objectName, "threadContextMenu_editName")
             verify(menu.actionAt(0).enabled)
             menu.actionAt(0).trigger()
-            compare(editThreadSpy.count, 1)
-            compare(editThreadSpy.signalArguments[0][0], "thread")
-            compare(findChild(header, "threadNameInput"), null)
             menu.close()
             tryCompare(menu, "opened", false)
+
+            let editor
+            tryVerify(() => {
+                editor = findChild(header, "threadNameInput")
+                return !!editor
+            })
+            compare(editor.text, "Original thread")
+            editor.text = "Renamed thread"
+            tryCompare(editor, "activeFocus", true)
+            keyClick(Qt.Key_Return)
+            compare(messages.requestedName, "Renamed thread")
+            messages.threadEditPending = false
+            messages.threadEditFinished("")
+            tryVerify(() => !findChild(header, "threadNameInput"))
 
             messages.canEditThread = false
             compare(button.visible, true)
@@ -198,7 +214,6 @@ Item {
             tryCompare(menu, "opened", true)
             compare(menu.actionAt(0).enabled, false)
             verify(findChild(menu, "threadContextMenu_markAsRead").enabled)
-            compare(editThreadSpy.count, 1)
             compare(findChild(menu, "threadContextMenu_delete").enabled, false)
             menu.close()
             tryCompare(menu, "opened", false)

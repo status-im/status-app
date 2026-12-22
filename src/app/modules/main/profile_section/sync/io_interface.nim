@@ -18,12 +18,6 @@ method getModuleAsVariant*(self: AccessInterface): QVariant {.base.} =
 method viewDidLoad*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method getUseMailservers*(self: AccessInterface): bool {.base.} =
-  raise newException(ValueError, "No implementation available")
-
-method setUseMailservers*(self: AccessInterface, value: bool) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
 method performLocalBackup*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 

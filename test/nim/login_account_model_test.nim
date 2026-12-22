@@ -1,4 +1,6 @@
-import unittest
+import unittest, tables
+
+import nimqml
 
 import app/modules/onboarding/models/login_account_model as login_acc_model
 import app/modules/onboarding/models/login_account_item as login_acc_item
@@ -46,3 +48,19 @@ suite "login account model removeItem":
 
     check model.getCount() == 0
     check model.findIndexByKeyUid("uid_only") == -1
+
+suite "login account model roles":
+  test "usesDefaultName follows the item":
+    let model = login_acc_model.newModel()
+    let generated = login_acc_item.initItem(order = 0, name = "Wobbly Calm Otter", icon = "", thumbnailImage = "",
+      largeImage = "", keyUid = "uid_1", usesDefaultName = true)
+    model.setItems(@[generated, makeItem("uid_2", "alice.stateofus.eth")])
+
+    var role = -1
+    for id, name in model.roleNames():
+      if name == "usesDefaultName":
+        role = id
+    check role != -1
+    let parent = newQModelIndex()
+    check model.data(model.index(0, 0, parent), role).boolVal
+    check not (model.data(model.index(1, 0, parent), role).boolVal)

@@ -75,7 +75,7 @@ function Install-MSYS2-Packages {
 
 function Install-Qt-SDK {
     Write-Host "Installing Qt $QtVersion SDK..."
-    run pip install aqtinstall
+    run pip install "git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4"
     run aqt install-qt -O "C:\Qt" windows desktop $QtVersion win64_msvc2022_64 -m all
 }
 
@@ -148,7 +148,7 @@ export PATH=`"/c/ProgramData/scoop/apps/openjdk25/25.0.2-10/bin:`$PATH`"
 # Stop the script after first error
 $ErrorActionPreference = 'Stop'
 # Version of Qt SDK available form aqt
-$QtVersion = "6.11.0"
+$QtVersion = "6.12.1"
 
 # Don't run when sourcing script
 If ($MyInvocation.InvocationName -ne ".") {

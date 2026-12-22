@@ -44,12 +44,12 @@ Item {
             walletsBaseModel: WalletAccountsModel {}
             dappsBaseModel: DappsModel {}
 
-            syncingBadgeCount: 2
             messagingBadgeCount: 4
             showBackUpSeed: true
             backUpSeedBadgeCount: 1
             keycardEnabled: true
             showPassword: true
+            showSignOut: true
 
             searchPhrase: ""
             profileId: root.uniqueProfileId()
@@ -98,12 +98,12 @@ Item {
             walletsBaseModel: emptyModelComponent.createObject(this)
             dappsBaseModel: null
 
-            syncingBadgeCount: 0
             messagingBadgeCount: 0
             showBackUpSeed: false
             backUpSeedBadgeCount: 0
             keycardEnabled: false
             showPassword: true
+            showSignOut: true
 
             searchPhrase: ""
             profileId: root.uniqueProfileId()
@@ -265,6 +265,12 @@ Item {
             const passwordKey = "4;" + Constants.settingsSubsection.password
             verify(keys(createAdaptor({ showPassword: true }).homePageEntriesModel).includes(passwordKey))
             verify(!keys(createAdaptor({ showPassword: false }).homePageEntriesModel).includes(passwordKey))
+        }
+
+        function test_showSignOut() {
+            const signOutKey = "4;" + Constants.settingsSubsection.signout
+            verify(keys(createAdaptor({ showSignOut: true }).homePageEntriesModel).includes(signOutKey))
+            verify(!keys(createAdaptor({ showSignOut: false }).homePageEntriesModel).includes(signOutKey))
         }
 
         function test_saveLoadRoundtrip() {

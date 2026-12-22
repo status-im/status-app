@@ -90,13 +90,7 @@ Item {
     }
 
     QtObject {
-        id: content
-        readonly property var messagesModule: messages
-    }
-
-    QtObject {
         id: section
-        property string requestedChatId
         property string readChatId
         property string readThreadId
         property bool followed: false
@@ -105,8 +99,6 @@ Item {
                 itemId: id, isThread: true, parentChatId: "parent", name: "Thread", followed: followed
             })
         }
-        function prepareChatContentModuleForChatId(id) { requestedChatId = id }
-        function getChatContentModule() { return content }
         function markAllMessagesRead(chatId, threadId) {
             readChatId = chatId
             readThreadId = threadId
@@ -181,8 +173,18 @@ Item {
         id: threadMenuComponent
         ThreadListContextMenu {
             sectionModule: section
+            canManageThread: (threadId, parentChatId) =>
+                menuStore.chatId === parentChatId && menuStore.canManageThreadById(threadId)
+            threadChangesPending: menuStore.threadDeletePending || menuStore.threadEditPending
+            onFollowRequested: menuStore.setThreadFollowedById(threadId, true)
+            onUnfollowRequested: menuStore.setThreadFollowedById(threadId, false)
+            onDeleteRequested: menuStore.deleteThreadById(threadId)
             onOpened: root.openedMenu = this
         }
+    }
+    RealStores.MessageStore {
+        id: menuStore
+        messageModule: messages
     }
     Component {
         id: chatMenuComponent
@@ -213,6 +215,11 @@ Item {
         }
     }
 
+    Component {
+        id: spyComponent
+        SignalSpy {}
+    }
+
     TestCase {
         name: "ThreadListContextMenu"
         when: windowShown
@@ -228,6 +235,7 @@ Item {
         }
 
         function init() {
+            chats.setProperty(0, "active", true)
             messages.allowed = true
             messages.threadDeletePending = false
             messages.threadEditPending = false
@@ -260,7 +268,7 @@ Item {
             mouseClick(row, row.width / 2, row.height / 2, Qt.RightButton)
             tryVerify(() => !!root.openedMenu && root.openedMenu.opened)
             tryCompare(root.openedMenu, "threadId", "thread")
-            tryCompare(section, "requestedChatId", "parent")
+            tryCompare(root.openedMenu, "parentChatId", "parent")
             tryCompare(root, "openedChatId", "")
             return root.openedMenu
         }
@@ -303,6 +311,77 @@ Item {
                     qsTr("Mark as read"), qsTr("Delete")
                 ])
             })
+        }
+
+        function test_touchLongPressOpensThreadMenu_data() {
+            return [
+                { tag: "contacts", component: contactsComponent },
+                { tag: "community", component: communityComponent }
+            ]
+        }
+
+        function touchRowOf(list, name) {
+            let row
+            tryVerify(() => { row = findChild(list, name); return !!row && row.visible && row.height > 0 })
+            return row
+        }
+
+        function touchHandlerOf(row) {
+            const item = row.children[0]
+            for (let i = 0; i < item.resources.length; ++i)
+                if (item.resources[i] instanceof TapHandler
+                        && item.resources[i].acceptedDevices === PointerDevice.TouchScreen)
+                    return item.resources[i]
+            return null
+        }
+
+        function test_touchLongPressOpensThreadMenu(data) { // SC-THRD-16 (component slice: the chat list with a stub chat menu)
+            const list = createTemporaryObject(data.component, root)
+            verify(!!list, "Component exists")
+            const selectedSpy = createTemporaryObject(spyComponent, root,
+                                                      { target: list, signalName: "chatItemSelected" })
+            const clickedSpy = createTemporaryObject(spyComponent, root,
+                                                     { target: list, signalName: "chatItemClicked" })
+            verify(selectedSpy.valid)
+            verify(clickedSpy.valid)
+            const parentRow = touchRowOf(list, "Parent")
+            const row = touchRowOf(list, "Thread")
+            waitForRendering(list)
+            const touchTap = touchHandlerOf(row)
+
+            // Positive controls on an ordinary row: the lookups below do catch a chat
+            // menu, a select and an open
+            const parentTouch = touchEvent(parentRow)
+            parentTouch.press(0, parentRow, parentRow.width / 2, parentRow.height / 2).commit()
+            tryCompare(root, "openedChatId", "parent", 3000)
+            parentTouch.release(0, parentRow, parentRow.width / 2, parentRow.height / 2).commit()
+            chats.setProperty(0, "active", false) // an active chat is already selected
+            const tap = touchEvent(parentRow)
+            tap.press(0, parentRow, parentRow.width / 2, parentRow.height / 2).commit()
+            tap.release(0, parentRow, parentRow.width / 2, parentRow.height / 2).commit()
+            tryCompare(selectedSpy, "count", 1)
+            tryCompare(clickedSpy, "count", 1)
+            root.openedChatId = ""
+            selectedSpy.clear()
+            clickedSpy.clear()
+
+            const touch = touchEvent(row)
+            touch.press(0, row, row.width / 2, row.height / 2).commit()
+            tryCompare(touchTap, "pressed", true)
+            tryVerify(() => !!root.openedMenu && root.openedMenu.opened, 3000)
+            touch.release(0, row, row.width / 2, row.height / 2).commit()
+            // Let anything the release queued with Qt.callLater run before checking
+            let flushed = false
+            Qt.callLater(() => flushed = true)
+            for (let t = 0; t < 100 && !flushed; ++t)
+                wait(10)
+
+            compare(root.openedMenu.threadId, "thread")
+            compare(root.openedMenu.parentChatId, "parent")
+            verify(root.openedMenu.opened)
+            compare(root.openedChatId, "", "A long press must not open the chat's menu")
+            compare(selectedSpy.count, 0, "A long press must not select the thread")
+            compare(clickedSpy.count, 0, "A long press must not open the thread")
         }
 
         function test_markAsReadTargetsClickedThread() {
@@ -348,6 +427,7 @@ Item {
             menu.close()
             root.activePopup.confirmButtonClicked()
             tryCompare(messages, "deletedId", "thread")
+            messages.threadDeleteFinished("")
         }
 
         function test_deleteErrorIsReportedOnlyByRequestingStore() {

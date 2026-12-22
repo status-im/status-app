@@ -5,6 +5,7 @@ import allure
 
 import configs
 import driver
+from driver.obj import colour_hex
 from driver.objects_access import (
     find_descendant_by_object_name,
     is_descendant_of,
@@ -14,7 +15,15 @@ from gui.components.messaging.message_context_menu_popup import MessageContextMe
 from gui.elements.button import Button
 from gui.elements.object import QObject
 from gui.screens.community import BannedCommunityScreen, CommunityScreen
-from helpers.chat_helper import message_plain_text, plain_text_from_message_object
+from helpers.chat_helper import (
+    activate_inline_link as _activate_message_inline_link,
+    activate_message_link,
+    copy_message_text_selection,
+    inline_link_hrefs,
+    message_plain_text,
+    message_unparsed_text,
+    plain_text_from_message_object,
+)
 from scripts.tools.image import Image
 
 SENT_OUTGOING_ENUM = 2
@@ -71,7 +80,7 @@ def _nudge_outgoing_header(message: 'Message') -> None:
     obj = message.object
     try:
         loaded = getattr(obj, 'item', None)
-        driver.mouseMove(loaded if loaded is not None else obj)
+        driver.move(loaded if loaded is not None else obj)
     except (RuntimeError, AttributeError, LookupError, TypeError):
         pass
     message._outgoing = None
@@ -85,7 +94,7 @@ def _find_named_descendant(parent, object_name: str):
     except (LookupError, RuntimeError, AttributeError):
         pass
     try:
-        candidates = driver.findAllObjects({'objectName': object_name})
+        candidates = driver.find_all({'objectName': object_name})
     except (LookupError, RuntimeError, AttributeError):
         return None
     return next(
@@ -140,7 +149,6 @@ class Message:
         self.link_preview_title_object: typing.Optional[QObject] = None
         self._image_message: typing.Optional[QObject] = None
         self.banner_image: typing.Optional[QObject] = None
-        self._go_to_community_button: typing.Optional[Button] = None
         self._community_invitation: dict = {}
 
     @property
@@ -197,25 +205,21 @@ class Message:
                     else:
                         match child_id:
                             case 'profileImage':
-                                self.icon = Image(driver.objectMap.realName(child))
+                                self.icon = Image(child)
                             case 'primaryDisplayName':
                                 self.from_user = str(getattr(child, 'text', ''))
                             case 'timestampText':
                                 self.time = str(getattr(child, 'text', ''))
                             case 'replyCorner':
-                                self._reply_corner = QObject(real_name=driver.objectMap.realName(child))
+                                self._reply_corner = QObject(real_name=child)
                             case 'delegate':
-                                self._delegate_button = Button(real_name=driver.objectMap.realName(child))
+                                self._delegate_button = Button(real_name=child)
                             case 'linksMessageView':
-                                self.link_preview = QObject(real_name=driver.objectMap.realName(child))
+                                self.link_preview = QObject(real_name=child)
                             case 'imageMessage':
                                 self._image_message = child
                             case 'bannerImage':
-                                self.banner_image = QObject(real_name=driver.objectMap.realName(child))
-                            case 'joinBtn':
-                                self._go_to_community_button = Button(
-                                    real_name=driver.objectMap.realName(child)
-                                )
+                                self.banner_image = QObject(real_name=child)
                 except (AttributeError, RuntimeError, LookupError):
                     # Skip children that can't be accessed safely
                     continue
@@ -246,49 +250,37 @@ class Message:
 
     @property
     def community_link(self) -> typing.Optional[str]:
-        match = re.search(r'https?://status\.app/c/[^\s<]+', message_plain_text(self))
+        for href in inline_link_hrefs(self.object):
+            if '/c/' in href:
+                return href
+        text = message_plain_text(self)
+        match = re.search(r'https?://status\.app/c/[^\s<]+', text)
         return match.group(0).rstrip('.,;:!?)]}') if match else None
 
+    def unparsed_text(self) -> str:
+        return message_unparsed_text(self.object)
+
+    @allure.step('Wait until inline chips show names instead of raw URLs')
+    def wait_for_inline_chip_names(self, *fragments: str) -> None:
+        def ready() -> bool:
+            visible = self.text or ''
+            return (
+                all(fragment in visible for fragment in fragments)
+                and 'https://status.app' not in visible
+            )
+
+        assert driver.wait_until(ready, configs.timeouts.UI_LOAD_TIMEOUT_MSEC), (
+            f'Inline names did not replace the URLs; text={self.text!r}'
+        )
+
     def activate_link(self, href: str) -> None:
-        text_bubble = _find_named_descendant(self.object, 'StatusTextMessage_chatText')
-        if text_bubble is None:
-            raise LookupError(f'Message text bubble was not found for link {href!r}')
-        text_bubble.messageLinkActivated(href)
+        activate_message_link(self.object, href)
 
-    def _find_go_to_community_button(self) -> typing.Optional[Button]:
-        self._ensure_ui_parsed()
-        if self._go_to_community_button is not None:
-            return self._go_to_community_button
-        try:
-            for child in walk_children(self.object, self._UI_PARSE_DEPTH):
-                if str(getattr(child, 'text', '')) == 'Go to Community':
-                    return Button(real_name=driver.objectMap.realName(child))
-        except (RuntimeError, AttributeError, LookupError):
-            pass
-        return None
+    def activate_inline_link(self, href: str) -> None:
+        _activate_message_inline_link(self.object, href)
 
-    def _go_to_community_button_ready(self, button: Button) -> bool:
-        try:
-            obj = button.object
-            if not bool(getattr(obj, 'visible', False)):
-                return False
-            if bool(getattr(obj, 'loading', False)):
-                return False
-            return True
-        except (RuntimeError, AttributeError, LookupError):
-            return False
-
-    def _click_go_to_community_button(self) -> bool:
-        button = self._find_go_to_community_button()
-        if button is None:
-            return False
-        if not driver.waitFor(
-            lambda: self._go_to_community_button_ready(button),
-            configs.timeouts.COMMUNITY_LOAD_TIMEOUT_MSEC,
-        ):
-            return False
-        button.click()
-        return True
+    def copy_inline_selection(self) -> str:
+        return copy_message_text_selection(self.object)
 
     @allure.step('Open community invitation')
     def open_community_invitation(
@@ -302,30 +294,65 @@ class Message:
                 f'expected={expected_link.strip()!r}, actual={community_link!r}'
             )
 
-        if self._click_go_to_community_button():
-            return CommunityScreen().wait_for_content_loaded()
-
         href = expected_link.strip() if expected_link else community_link
-        if href is not None:
-            self.activate_link(href)
-        elif self.delegate_button is not None:
-            self.delegate_button.click()
-        else:
+        if href is None:
             raise LookupError(
-                'Community invitation has neither a card button, a link, nor a clickable delegate'
+                'Community invitation has no inline community link chip'
             )
-
+        self.activate_inline_link(href)
         return CommunityScreen().wait_for_content_loaded()
 
+    @allure.step('Open banned community invitation')
     def open_banned_community_invitation(self):
-        driver.waitFor(lambda: self.delegate_button.is_visible, configs.timeouts.UI_LOAD_TIMEOUT_MSEC)
-        self.delegate_button.click()
+        href = self.community_link
+        if href is None:
+            raise LookupError(
+                'Banned community invitation has no inline community link chip'
+            )
+        self.activate_inline_link(href)
         return BannedCommunityScreen().wait_until_appears()
+
+    @allure.step('Thread card is shown under message')
+    def has_thread_card(self) -> bool:
+        return _find_named_descendant(self.object, 'threadCardTitleRow') is not None
+
+    def _thread_card_text(self, object_name: str) -> str:
+        node = _find_named_descendant(self.object, object_name)
+        if node is None:
+            raise LookupError(f'{object_name} was not found under the message')
+        return str(getattr(node, 'text', ''))
+
+    @allure.step('Thread card title')
+    def thread_card_title(self) -> str:
+        return self._thread_card_text('threadCardTitle')
+
+    @allure.step('Thread card message count')
+    def thread_card_count(self) -> str:
+        return self._thread_card_text('threadCardMessagesCount')
+
+    @allure.step('Thread card preview')
+    def thread_card_preview(self) -> str:
+        return self._thread_card_text('threadCardMessagePreview')
+
+    @allure.step('Thread card title row is visible')
+    def thread_card_title_visible(self) -> bool:
+        node = _find_named_descendant(self.object, 'threadCardTitleRow')
+        return node is not None and bool(getattr(node, 'visible', False))
+
+    @allure.step('Open thread from card under message')
+    def open_thread_from_card(self):
+        title_row = _find_named_descendant(self.object, 'threadCardTitleRow')
+        if title_row is None:
+            raise LookupError('Thread card was not found under message')
+        driver.click(title_row)
 
     @allure.step('Open message context menu')
     def open_context_menu(self):
         from gui.screens.messages.chat import MessageQuickActions
         return MessageQuickActions(self, mode='right_click')
+
+    def copy_link(self) -> str:
+        return self.open_context_menu().copy_link()
 
     @allure.step('Hover message')
     def hover_message(self):
@@ -344,7 +371,7 @@ class Message:
         return (
             str(delegate.pinnedMsgInfoText),
             str(delegate.pinnedBy),
-            str(delegate.background.color.name),
+            colour_hex(delegate.background.color),
         )
 
     @property
@@ -431,7 +458,7 @@ class Message:
 
     @allure.step('Open context menu for message')
     def open_context_menu_for_message(self):
-        QObject(real_name=driver.objectMap.realName(self.object)).right_click()
+        QObject(real_name=self.object).right_click()
         return MessageContextMenuPopup().wait_until_appears()
 
     @allure.step('Get emoji reaction ids')

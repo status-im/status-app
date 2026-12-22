@@ -1,5 +1,7 @@
+import std/os
 import nimqml, strutils, json, chronicles
 import ./url_scheme_event
+import statusq_bridge
 import app/global/single_instance
 import ../eventemitter
 import ../intake/external_intake
@@ -12,10 +14,6 @@ export ShareIntakeWakeUrl, isShareIntakeWakeUrl
 
 logScope:
   topics = "urls-manager"
-
-const StatusInternalLink* = "status-app://"
-const StatusExternalLink* = "https://status.app/"
-const ThreadNotificationInternalLink = StatusInternalLink & "thread-notification?"
 
 proc intakeImagePaths(parsed: JsonNode): seq[string] =
   ## imagePaths array of a slot payload (optional key; absent means none).
@@ -38,6 +36,8 @@ QtObject:
       self, SLOT("onUrlActivated(QString)"), ConnectionType.QueuedConnection)
     discard QObject.connect(urlSchemeEvent, SIGNAL("shareActivated(QString,QString)"),
       self, SLOT("onShareActivated(QString,QString)"), ConnectionType.QueuedConnection)
+    discard QObject.connect(urlSchemeEvent, SIGNAL("fileActivated(QString,bool)"),
+      self, SLOT("onFileActivated(QString,bool)"), ConnectionType.QueuedConnection)
     discard QObject.connect(urlSchemeEvent, SIGNAL("appForegrounded()"),
       self, SLOT("onAppForegrounded()"), ConnectionType.QueuedConnection)
     # direct: the process may be frozen before a queued slot runs
@@ -82,16 +82,6 @@ QtObject:
     except CatchableError:
       warn "pending intake slot payload is not valid JSON", payload
 
-  proc convertInternalLinkToExternal*(statusDeepLink: string): string =
-    if statusDeepLink.startsWith(ThreadNotificationInternalLink):
-      return statusDeepLink
-
-    let idx = find(statusDeepLink, StatusInternalLink)
-    result = statusDeepLink
-    if idx != -1:
-      result = statusDeepLink[idx + StatusInternalLink.len .. ^1]
-      result = StatusExternalLink & result
-
   proc onUrlActivated*(self: UrlsManager, urlRaw: string) {.slot.} =
     if not self.intakeSlot.isNil and self.intakeSlot.isActive() and
         isShareIntakeWakeUrl(urlRaw):
@@ -104,10 +94,22 @@ QtObject:
       self.consumePendingIntake()
       return
 
+    if isOpenedFileUrl(urlRaw):
+      # A path may hold spaces; only the single-instance line ending goes.
+      self.intake.submit(ExternalIntakeEvent(kind: ExternalIntakeFile,
+        fileUrl: urlRaw.strip(leading = false, chars = {'\r', '\n'})))
+      return
+
     let url = urlRaw.multiReplace((" ", ""))
       .multiReplace(("\r\n", ""))
       .multiReplace(("\n", ""))
     self.intake.submit(ExternalIntakeEvent(kind: ExternalIntakeUrl, url: url))
+
+  proc onFileActivated*(self: UrlsManager, fileUrl: string, copied: bool) {.slot.} =
+    ## An Opened File handed over by the platform layer (iOS document open,
+    ## Android VIEW intent: a content:// URI read in place or a copy).
+    self.intake.submit(ExternalIntakeEvent(kind: ExternalIntakeFile,
+      fileUrl: fileUrl, copied: copied))
 
   proc onAppForegrounded*(self: UrlsManager) {.slot.} =
     ## Wake-less fallback (iOS): the app came to the foreground; if the share
@@ -141,7 +143,7 @@ QtObject:
     self.events = nil
 
   proc newUrlsManager*(events: EventEmitter, urlSchemeEvent: UrlSchemeEvent,
-      singleInstance: SingleInstance, protocolUriOnStart: string,
+      singleInstance: SingleInstance, launchUris: seq[string],
       intakeSlot: PendingIntakeSlot = nil,
       shareIntakeCacheDir: string = ""): UrlsManager =
     new(result)
@@ -163,22 +165,30 @@ QtObject:
 
     let self = result
     result.intake.onDeepLinkUrl = proc(url: string) =
-      let data = StatusUrlArgs(url: convertInternalLinkToExternal(url))
-      self.events.emit(SIGNAL_STATUS_URL_ACTIVATED, data)
+      self.events.emit(SIGNAL_STATUS_URL_ACTIVATED, StatusUrlArgs(url: url))
     result.intake.onBrowserTabUrl = proc(url: string) =
       self.events.emit(SIGNAL_EXTERNAL_URL_INTAKE_BROWSER_TAB,
         ExternalUrlIntakeArgs(url: url))
     result.intake.onShare = proc(text: string, imagePaths: seq[string]) =
       self.events.emit(SIGNAL_EXTERNAL_SHARE_INTAKE,
         ExternalShareIntakeArgs(text: text, imagePaths: imagePaths))
+    result.intake.onOpenedFile = proc(fileUrl: string) =
+      self.events.emit(SIGNAL_EXTERNAL_FILE_INTAKE,
+        ExternalFileIntakeArgs(fileUrl: fileUrl))
+    result.intake.onOpenedFileRefused = proc(fileUrl: string) =
+      self.events.emit(SIGNAL_EXTERNAL_FILE_INTAKE,
+        ExternalFileIntakeArgs(fileUrl: fileUrl, refused: true))
+    result.intake.onOpenedFileDiscarded = proc(fileUrl: string) =
+      statusq_release_opened_file(fileUrl.cstring)
     result.intake.onShareImagesDiscarded = proc(imagePaths: seq[string]) =
       # A pending share was replaced last-wins before delivery: its cached
       # image copies are unreferenced now and must not accumulate.
       releaseCachedShareFiles(imagePaths)
 
-    if protocolUriOnStart != "":
-      # Launched via URL: park it in the pending intake slot until appReady.
-      self.onUrlActivated(protocolUriOnStart)
+    # Launched with links or files: they wait in the pending intake slot
+    # until appReady.
+    for uri in launchUris:
+      self.onUrlActivated(uri)
 
   proc appReady*(self: UrlsManager) =
     self.intake.setReady()

@@ -159,6 +159,16 @@ proc exportProfileDEK*(paramsJSON: string): string =
   defer: go_shim.free(funcOut)
   return $funcOut
 
+proc setZeroOnboardedProfilePassword*(paramsJSON: string): string =
+  var funcOut = go_shim.setZeroOnboardedProfilePassword(paramsJSON.cstring)
+  defer: go_shim.free(funcOut)
+  return $funcOut
+
+proc exportZeroOnboardedSessionDEK*(paramsJSON: string): string =
+  var funcOut = go_shim.exportZeroOnboardedSessionDEK(paramsJSON.cstring)
+  defer: go_shim.free(funcOut)
+  return $funcOut
+
 proc validateMnemonic*(mnemonic: string): string =
   var funcOut = go_shim.validateMnemonic(mnemonic.cstring)
   defer: go_shim.free(funcOut)
@@ -370,8 +380,13 @@ proc getConnectionStringForBootstrappingAnotherDevice*(configJSON: string): stri
   defer: go_shim.free(funcOut)
   return $funcOut
 
-proc inputConnectionStringForBootstrapping*(connectionString: string, configJSON: string): string =
-  var funcOut = go_shim.inputConnectionStringForBootstrapping(connectionString.cstring, configJSON.cstring)
+proc inputConnectionStringForBootstrappingV2*(requestJSON: string): string =
+  var funcOut = go_shim.inputConnectionStringForBootstrappingV2(requestJSON.cstring)
+  defer: go_shim.free(funcOut)
+  return $funcOut
+
+proc inputConnectionStringForResyncing*(requestJSON: string): string =
+  var funcOut = go_shim.inputConnectionStringForResyncing(requestJSON.cstring)
   defer: go_shim.free(funcOut)
   return $funcOut
 

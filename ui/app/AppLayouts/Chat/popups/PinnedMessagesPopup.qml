@@ -108,13 +108,13 @@ StatusDialog {
 
     footer: StatusDialogFooter {
         id: footer
-        bottomPadding: Theme.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: Theme.padding + root.footerSafeArea
         visible: !!root.messageToPin
         rightButtons: ObjectModel {
             StatusButton {
                 objectName: "pinnedMessagesPopup_confirmPinButton"
                 visible: footer.visible
-                enabled: !!root.messageToUnpin
+                enabled: root.isPinActionAvailable && !!root.messageToUnpin
                 text: qsTr("Unpin selected message and pin new message")
                 onClicked: {
                     root.unpinMessageRequested(root.messageToUnpin)

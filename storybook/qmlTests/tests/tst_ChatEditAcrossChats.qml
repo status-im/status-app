@@ -29,6 +29,9 @@ Item {
         property var messagesView: null
 
         function init() {
+            // Code queued with Qt.callLater must not run on a view torn down
+            // in the meantime (a chat or section switch).
+            failOnWarning(/QQmlVMEMetaObject: Internal error|exception occurred during delayed function evaluation/)
             harness.mock.joined = true
             harness.mock.membersCount = 10
             harness.mock.categoriesCount = 1

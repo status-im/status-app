@@ -128,6 +128,9 @@ QtObject:
   proc resetActivityCenterNotifications*(self: View, activityCenterNotifications: seq[Item]) =
     self.model.setNewData(activityCenterNotifications)
 
+  proc updateChannelReadAccess*(self: View, chatId: string, canView: bool) =
+    self.model.updateChannelReadAccess(chatId, canView)
+
   proc switchTo*(self: View, sectionId: string, subsectionId: string, itemId: string) {.slot.} =
     self.delegate.switchTo(sectionId, subsectionId, itemId)
 
@@ -225,6 +228,8 @@ QtObject:
   proc setActivityGroupCounters*(self: View, counters: Table[ActivityCenterGroup, int]) =
     self.groupCounters = counters
     self.groupCountersChanged()
+
+  proc pairingFallbackSyncFinished*(self: View, installationId: string, success: bool) {.signal.}
 
   proc enableInstallationAndSync*(self: View, installationId: string) {.slot.} =
     self.delegate.enableInstallationAndSync(installationId)

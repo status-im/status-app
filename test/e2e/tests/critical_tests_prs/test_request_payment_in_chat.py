@@ -1,8 +1,6 @@
 import pytest
 from allure_commons._allure import step
 
-import configs
-import driver
 from constants import RandomUser, UserAccount
 from constants.messaging import Messaging
 from constants.wallet import WalletTokenSymbols
@@ -11,6 +9,11 @@ from helpers.multiple_instances_helper import (
     add_mutual_contact_via_activity_center,
     authorize_user_in_aut,
     switch_to_aut,
+)
+from helpers.payment_request_helper import (
+    add_payment_request_to_composer,
+    assert_payment_request_card_in_chat,
+    assert_receiver_sees_payment_request_and_opens_send,
 )
 
 
@@ -40,37 +43,15 @@ def test_request_payment_in_chat(multiple_instances):
             switch_to_aut(aut_requester, main_window)
             messages_screen = main_window.left_panel.open_messages_screen()
             messages_screen.left_panel.click_chat_by_name(payer.name)
-            receiver_address = (
-                messages_screen.group_chat.open_payment_request_modal().add_to_message(amount, symbol)
-            )
-            preview = messages_screen.group_chat.wait_for_payment_request_preview()
-            assert driver.waitFor(
-                lambda: str(preview.object.symbol) == symbol,
-                configs.timeouts.ROUTES_TIMEOUT_MSEC,
-            ), f'Payment request preview symbol is not {symbol}: {preview.object.symbol!r}'
-            assert driver.waitFor(
-                lambda: str(preview.object.amount) == amount,
-                configs.timeouts.ROUTES_TIMEOUT_MSEC,
-            ), f'Payment request preview amount is not {amount}: {preview.object.amount!r}'
+            receiver_address = add_payment_request_to_composer(
+                messages_screen.group_chat, amount, symbol)
             messages_screen.group_chat.confirm_sending_message()
-            sent_card = messages_screen.chat.payment_request_card()
-            assert str(sent_card.object.symbol) == symbol
-            assert str(sent_card.object.amount) == amount
+            assert_payment_request_card_in_chat(messages_screen.chat, amount, symbol)
             main_window.minimize()
 
         with step(f'{payer.name} sees the payment request and opens Send'):
             switch_to_aut(aut_payer, main_window)
             messages_screen = main_window.left_panel.open_messages_screen()
             chat = messages_screen.left_panel.click_chat_by_name(requester.name)
-            card = chat.payment_request_card()
-            assert str(card.object.symbol) == symbol
-            assert str(card.object.amount) == amount
-            assert str(card.object.address).lower() == receiver_address.lower()
-
-            send_modal = chat.open_send_modal_from_payment_request()
-            assert send_modal.selected_recipient_address.lower() == receiver_address.lower()
-            assert driver.waitFor(
-                lambda: send_modal.send_modal_amount_field.text == amount,
-                configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
-            ), f'Send amount is not {amount}: {send_modal.send_modal_amount_field.text!r}'
-            send_modal.close_without_signing()
+            assert_receiver_sees_payment_request_and_opens_send(
+                chat, amount, symbol, receiver_address)

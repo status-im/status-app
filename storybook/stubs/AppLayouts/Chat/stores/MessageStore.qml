@@ -9,6 +9,12 @@ QtObject {
     property var messageModule
     property var messagesModel
     property var chatSectionModule
+    property int inlineLinkRevision: 0
+    function chatModelForInlineLink(communityId) { return null }
+    property var inlineCommunitiesModel: null
+    signal inlineLinkDataChanged(var changes)
+    function parseInlineLink(url) { return null }
+    function resolveInlineLink(target) { return null }
 
     readonly property bool loadingHistoryMessagesInProgress: chatSectionModule ?
                                                                  !!chatSectionModule.loadingHistoryMessagesInProgress : false
@@ -16,8 +22,8 @@ QtObject {
                                                 messagesModel.newMessagesCount : 0
     readonly property bool messageSearchOngoing: false
     readonly property bool loading: messageModule ? !!messageModule.loading : false
-    readonly property bool amIChatAdmin: false
-    readonly property bool isPinMessageAllowedForMembers: false
+    readonly property bool amIChatAdmin: messageModule?.amIChatAdmin ?? false
+    readonly property bool isPinMessageAllowedForMembers: messageModule?.isPinMessageAllowedForMembers ?? false
     readonly property string chatId: messageModule ? messageModule.getChatId() : ""
     readonly property int chatType: messageModule?.chatType ?? 0
     readonly property string chatColor: "#4360DF"
@@ -32,9 +38,30 @@ QtObject {
     readonly property bool threadMuted: messageModule?.threadMuted ?? false
     readonly property real threadMuteTill: messageModule?.threadMuteTill ?? 0
 
+    // Where the reader was in the chat (thread "") and in its threads, kept by
+    // the backend, as {read(threadId), write(threadId, record), takeJump()}
+    // over the chat the store shows now; null without a chat. A record is an
+    // opaque string, "" for none. takeJump() is a message to jump to that no
+    // view took yet.
+    function readingPositions() {
+        const positions = root.messageModule?.readingPositions ?? null
+        if (!positions)
+            return null
+        return {
+            read: threadId => positions.getRecord(threadId),
+            write: (threadId, record) => positions.setRecord(threadId, record),
+            takeJump: () => positions.takeJump()
+        }
+    }
+
     function setThreadMuted(interval) {
         if (messageModule && messageModule.setThreadMuted)
             messageModule.setThreadMuted(interval)
+    }
+
+    function setThreadMutedById(threadId, interval) {
+        if (root.messageModule?.setThreadMutedById)
+            root.messageModule.setThreadMutedById(threadId, interval)
     }
 
     readonly property bool threadDeletePending: messageModule?.threadDeletePending ?? false
@@ -73,6 +100,7 @@ QtObject {
     }
 
     onMessageModuleChanged: {
+        ++root.inlineLinkRevision
         if (messageModule)
             messagesModel = messageModule.model
     }
@@ -109,7 +137,9 @@ QtObject {
     function fillGaps(messageId) {}
     function leaveChat() {}
     function addNewMessagesMarker() {}
-    function firstUnseenMentionMessageId() { return "" }
+    function firstUnseenMentionMessageId() {
+        return messageModule?.firstUnseenMentionMessageId?.() ?? ""
+    }
     function jumpToMessage(id) {
         if (messageModule && messageModule.jumpToMessage)
             messageModule.jumpToMessage(id)
@@ -121,6 +151,8 @@ QtObject {
             return ""
         return "https://status.app/g/?a2=" + encodeURIComponent(chatId) + "&thread-id=" + encodeURIComponent(threadId)
     }
+
+    property QtObject profileUrlResolver: null
     function resendMessage(messageId) {}
     function createThread(parentMessageId) {
         if (messageModule && messageModule.createThread)

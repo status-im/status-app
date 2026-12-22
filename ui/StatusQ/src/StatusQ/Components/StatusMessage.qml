@@ -19,6 +19,11 @@ Control {
 
     property ChatTextAppearance textAppearance
     property ChatTextAppearance previewAppearance
+    // Shared by every message of a view (or of the app, for pooled rows):
+    // the header's appearance, clock, tooltip and resend control. Required, so
+    // a message nobody wired fails at creation instead of silently rendering
+    // English, unthemed headers without tooltip or Resend.
+    required property MessageHeaderServices headerServices
 
     enum ContentType {
         Unknown = 0,
@@ -46,6 +51,7 @@ Control {
         FailedResending
     }
 
+    // Content may expose hasContent to collapse this section without unloading it.
     property alias linksComponent: linksLoader.sourceComponent
     property alias invitationComponent: invitationBubbleLoader.sourceComponent
 
@@ -59,6 +65,11 @@ Control {
     property string messageId: ""
     property bool editMode: false
     property bool isAReply: false
+    readonly property bool showReply: isAReply &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessagePinnedMessage &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventSent &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventAccepted &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventRemoved
     property bool isEdited: false
 
     property bool hasMention: false
@@ -72,6 +83,9 @@ Control {
 
     property bool showHeader: true
     property bool isActiveMessage: false
+    // Keeps the message looking hovered (highlight, outgoing status) without affecting hover
+    // tracking, e.g. while a menu opened by hovering the message is under the pointer instead.
+    property bool highlighted: false
     property bool disableHover: false
     property bool disableEmojis: false
     property color overrideBackgroundColor: "transparent"
@@ -133,7 +147,12 @@ Control {
 
     HoverHandler {
         acceptedDevices: PointerDevice.TouchScreen
-        onHoveredChanged: if (hovered) d.touchHoverSuppressed = true
+        onHoveredChanged: {
+            if (hovered)
+                d.touchHoverSuppressed = true
+            else if (!root.hovered) // Qt >= 6.12.1 sends no synthesized hover after the tap
+                d.touchHoverSuppressed = false
+        }
     }
 
     hoverEnabled: (!root.isActiveMessage && !root.disableHover)
@@ -148,7 +167,7 @@ Control {
             if (root.editMode)
                 return Theme.palette.baseColor2;
 
-            if (root.hovered || root.isActiveMessage) {
+            if (d.hoveredLook || root.isActiveMessage) {
                 if (root.hasMention)
                     return Theme.palette.mentionColor3;
                 if (root.isPinned)
@@ -216,11 +235,7 @@ Control {
 
             Loader {
                 Layout.fillWidth: true
-                active: isAReply &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessagePinnedMessage &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventSent &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventAccepted &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventRemoved
+                active: root.showReply
 
                 visible: active
                 sourceComponent: StatusMessageReply {
@@ -282,22 +297,6 @@ Control {
                             visible: profileImage.active && profileImage.status !== Loader.Ready
                         }
                     }
-
-                    // Stands in for the avatar on a header-less message that still
-                    // anchors the connector, so the line has something to start from.
-                    // A Loader keeps the icon out of every row that doesn't need it.
-                    Loader {
-                        anchors.top: parent.top
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        active: messageAttachmentLoader.active && !root.showHeader
-                        sourceComponent: StatusIcon {
-                            width: d.threadMarkerSize
-                            height: d.threadMarkerSize
-                            icon: "thread"
-                            color: Theme.palette.baseColor1
-                            opacity: 0.4
-                        }
-                    }
                 }
 
                 ColumnLayout {
@@ -318,16 +317,29 @@ Control {
                         Layout.fillWidth: true
                         active: root.showHeader
                         visible: active
-                        sourceComponent: StatusMessageHeader {
-                            sender: root.messageDetails.sender
-                            amISender: root.messageDetails.amISender
-                            messageOriginInfo: root.messageDetails.messageOriginInfo
-                            resendError: root.messageDetails.amISender ? root.resendError : ""
-                            timestamp: root.timestamp
+                        sourceComponent: MessageHeaderItem {
+                            objectName: "StatusMessage_header"
+                            services: root.headerServices
+                            // One snapshot of every input. A rebind may
+                            // re-evaluate it per changed input, but the header
+                            // ignores equal ones and prepares once per polish.
+                            // tertiaryDetail stays unset and falls back to
+                            // senderId; an empty id (ENS) hides it.
+                            headerData: ({
+                                senderId: root.messageDetails.sender.id,
+                                displayName: root.messageDetails.sender.displayName,
+                                secondaryName: root.messageDetails.sender.secondaryName,
+                                isContact: root.messageDetails.sender.isContact,
+                                trustIndicator: root.messageDetails.sender.trustIndicator,
+                                amISender: root.messageDetails.amISender,
+                                messageOriginInfo: root.messageDetails.messageOriginInfo,
+                                resendError: root.messageDetails.amISender ? root.resendError : "",
+                                timestamp: root.timestamp,
+                                outgoingStatus: root.outgoingStatus
+                            })
                             displayNameClickable: root.profileClickable
-                            outgoingStatus: root.outgoingStatus
                             isMobile: root.isMobile
-                            showOutgoingStatusLabel: root.hovered && !root.isInPinnedPopup
+                            showOutgoingStatusLabel: d.hoveredLook && !root.isInPinnedPopup
                             onClicked: (sender) => root.senderNameClicked(sender)
                             onResendClicked: root.resendClicked()
                         }
@@ -372,7 +384,7 @@ Control {
                                     album: root.messageDetails.albumCount > 0 ? root.messageDetails.album : [root.messageDetails.messageContent]
                                     albumCount: effectiveAlbumCount
                                     singleImageFormat: root.messageDetails.messageContentFormat
-                                    imageWidth: Math.max(1, Math.min((messageLayout.width - 9 * (effectiveAlbumCount - 1)) / effectiveAlbumCount, 144))
+                                    imageWidth: Math.max(1, Math.min((messageLayout.width - spacing * (effectiveAlbumCount - 1)) / effectiveAlbumCount, 144))
                                     shapeType: StatusImageMessage.ShapeType.LEFT_ROUNDED
                                     onImageClicked: (image, mouse, imageSource, pos) => root.imageClicked(image, mouse, imageSource, pos)
                                 }
@@ -414,7 +426,7 @@ Control {
                                 ((!!root.linkPreviewModel && root.linkPreviewModel.count > 0)
                                 || (!!root.gifLinks && root.gifLinks.length > 0)
                                 || (!!root.paymentRequestModel && root.paymentRequestModel.ModelCount.count > 0))
-                        visible: active 
+                        visible: active && (item?.hasContent ?? true)
                     }
                     Loader {
                         id: invitationBubbleLoader
@@ -432,7 +444,7 @@ Control {
                             enabled: !root.disableEmojis
                             reactionsModel: root.reactionsModel
                             limitReached: !!root.reactionsModel && root.reactionsModel.ModelCount.count >= root.maxEmojiReactionsPerMessage
-                            messageHighlighted: root.hovered || root.isActiveMessage
+                            messageHighlighted: d.hoveredLook || root.isActiveMessage
 
                             onAddEmojiClicked: (sender, mouse) => root.addReactionClicked(sender, mouse)
                             onToggleReaction: (hexcode) => root.toggleReactionClicked(hexcode)
@@ -456,11 +468,10 @@ Control {
                         Loader {
                             objectName: "messageAttachmentConnector"
                             x: -(messageRow.spacing + messageRail.width / 2)
-                            y: (root.showHeader ? profileImage.height : d.threadMarkerSize)
-                               - messageAttachmentHost.y
+                            y: profileImage.height - messageAttachmentHost.y
                             width: messageRow.spacing + messageRail.width / 2
                             height: Math.max(0, messageAttachmentHost.connectorY - y)
-                            active: messageAttachmentLoader.active
+                            active: messageAttachmentLoader.active && root.showHeader
                             visible: active
                             sourceComponent: StatusMessageConnector {
                                 direction: StatusMessageConnector.Direction.Down
@@ -495,8 +506,6 @@ Control {
         // Keeps the text clear of the "Unpin" floating button.
         readonly property real textRightMargin: root.isInPinnedPopup ? Theme.xlPadding : 0
 
-        readonly property int threadMarkerSize: 20
-
         // Hover must be reported for real pointing devices only. A touch tap makes Qt synthesize a
         // mouse move (a "core pointer" event, indistinguishable from a real mouse by
         // `acceptedDevices` on a HoverHandler), which would otherwise set `hovered` and trigger
@@ -509,8 +518,11 @@ Control {
         // TextEdits rendering the message text take the exclusive grab on any touch point, which
         // would keep a PointHandler at this level from ever becoming active.
         property bool touchHoverSuppressed: false
-        readonly property bool effectiveHovered: root.hovered && !d.touchHoverSuppressed
+        readonly property bool effectiveHovered: (root.hovered || d.textHovered) && !d.touchHoverSuppressed
         onEffectiveHoveredChanged: root.hoverChanged(root.messageId, d.effectiveHovered)
+        // How the message looks while hovered, also kept by `highlighted`.
+        readonly property bool hoveredLook: d.effectiveHovered || root.highlighted
+        property bool textHovered
     }
 
     component StatusTextMessageCommon: StatusTextMessage {
@@ -526,6 +538,7 @@ Control {
         appearance: root.textAppearance
         onMessageLinkActivated: link => root.linkActivated(link)
         onHoveredLinkChanged: root.hoveredLink = hoveredLink
+        onHoveredChanged: hovered => d.textHovered = hovered
         onSelectionChanged: d.selectedText = selectedText
     }
 }

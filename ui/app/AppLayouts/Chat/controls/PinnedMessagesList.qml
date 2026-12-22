@@ -23,6 +23,9 @@ StatusListView {
         readonly property ChatTextAppearance textAppearance: MessageTextAppearance {
             theme: root.Theme
         }
+        readonly property MessageHeaderServices headerServices: StatusMessageHeaderServices {
+            theme: root.Theme
+        }
         readonly property ChatTextAppearance previewAppearance: ReplyTextAppearance {
             theme: root.Theme
         }
@@ -78,6 +81,7 @@ StatusListView {
             id: messageItem
             textAppearance: d.textAppearance
             previewAppearance: d.previewAppearance
+            messageHeaderServices: d.headerServices
 
             width: parent.width
 
@@ -172,8 +176,8 @@ StatusListView {
                                    break
                                case Qt.LeftButton:
                                    if (!!root.messageToPin) {
-                                       if (!radio.checked)
-                                        radio.checked = true
+                                       if (radio.enabled)
+                                           radio.checked = true
                                    } else {
                                        root.jumpToMessageRequested(model.id)
                                    }
@@ -206,6 +210,7 @@ StatusListView {
             objectName: "pinnedMessagesPopup_radio"
             readonly property string messageId: model.id
             visible: root.messageToPin
+            enabled: root.isPinActionAvailable
             anchors.right: parent.right
             anchors.rightMargin: Theme.bigPadding
             anchors.verticalCenter: parent.verticalCenter

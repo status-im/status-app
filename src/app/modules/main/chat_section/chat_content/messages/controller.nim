@@ -1,5 +1,6 @@
-import chronicles, uuids, times, tables
+import chronicles, uuids, times, tables, json
 import io_interface
+import app/global/app_signals
 
 import ../../../../../../app/global/global_singleton
 import ../../../../../../app_service/service/contacts/service as contact_service
@@ -58,6 +59,19 @@ proc delete*(self: Controller) =
   self.events.disconnect()
 
 proc init*(self: Controller) =
+  for event in [SIGNAL_CHAT_THREADS_INVALIDATED, SIGNAL_INLINE_MESSAGE_DATA_CHANGED]:
+    self.events.on(event) do(e: Args):
+      self.delegate.inlineLinkDataChanged($(%* {"chats": [ChatArgs(e).chatId], "communities": []}))
+
+  self.events.on(SIGNAL_CHAT_MEMBER_REMOVED) do(e: Args):
+    self.delegate.inlineLinkDataChanged($(%* {"chats": [ChatMemberRemovedArgs(e).chatId], "communities": []}))
+
+  self.events.on(SIGNAL_CHAT_MEMBERS_CHANGED) do(e: Args):
+    self.delegate.inlineLinkDataChanged($(%* {"chats": [ChatMembersChangedArgs(e).chatId], "communities": []}))
+
+  self.events.on(SIGNAL_CHAT_MEMBERS_ADDED) do(e: Args):
+    self.delegate.inlineLinkDataChanged($(%* {"chats": [ChatMembersAddedArgs(e).chatId], "communities": []}))
+
   self.events.on(SignalType.MediaServerStarted.event) do(e: Args):
     let args = MediaServerStartedSignal(e)
     self.delegate.onMediaServerStarted(args.port)
@@ -71,19 +85,25 @@ proc init*(self: Controller) =
 
     self.delegate.newMessagesLoaded(args.messages, args.reactions)
 
+  self.events.on(SIGNAL_MESSAGE_HISTORY_INVALIDATED) do(e: Args):
+    self.delegate.reloadMessageHistory()
+
   self.events.on(SIGNAL_NEW_MESSAGE_RECEIVED) do(e: Args):
     var args = MessagesArgs(e)
     if self.chatId != args.chatId:
       return
-    if self.threadId != args.threadId:
+    if self.threadId != args.threadId and args.threadId.len > 0:
       return
     self.delegate.messagesAdded(args.messages)
 
   self.events.on(SIGNAL_SENDING_SUCCESS) do(e:Args):
     let args = MessageSendingSuccess(e)
-    if self.chatId != args.chat.id or args.message.threadId != self.threadId:
+    if self.chatId != args.chat.id:
       return
-    self.delegate.onSendingMessageSuccess(args.message)
+    if args.message.threadId == self.threadId:
+      self.delegate.onSendingMessageSuccess(args.message)
+    elif args.message.threadId.len == 0 and args.message.albumId.len > 0:
+      self.delegate.messagesAdded(@[args.message])
 
   self.events.on(SIGNAL_SENDING_STARTED) do(e: Args):
     let args = SendingStartedArgs(e)
@@ -134,7 +154,11 @@ proc init*(self: Controller) =
     let args = MessageMarkMessageAsUnreadArgs(e)
     if self.chatId != args.chatId:
       return
-    self.delegate.onMarkMessageAsUnread(args.messageId)
+    if self.threadId == args.threadId:
+      self.delegate.onMarkMessageAsUnread(args.messageId)
+    elif args.threadId.len == 0 and args.messageId == self.threadId:
+      # The thread ID is the root message ID, including after cache eviction.
+      self.delegate.onThreadRootMarkedAsUnread(args.messageId)
 
   self.events.on(SIGNAL_MESSAGE_REACTION_ADDED) do(e:Args):
     let args = MessageAddRemoveReactionArgs(e)
@@ -233,6 +257,7 @@ proc init*(self: Controller) =
     self.delegate.onHistoryCleared()
 
   self.events.on(SIGNAL_CHAT_MEMBER_UPDATED) do(e: Args):
+    self.delegate.inlineLinkDataChanged($(%* {"chats": [ChatMemberUpdatedArgs(e).chatId], "communities": []}))
     let args = ChatMemberUpdatedArgs(e)
     if args.chatId != self.chatId:
       return
@@ -273,6 +298,12 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_CHAT_THREADS_FOR_CHATS_LOADED) do(e: Args):
     let args = ChatThreadsForChatsLoadedArgs(e)
+    var chatIds: seq[string]
+    for chatId in args.completedChatIds:
+      if chatId notin chatIds: chatIds.add(chatId)
+    for thread in args.threads:
+      if thread.chatId notin chatIds: chatIds.add(thread.chatId)
+    self.delegate.inlineLinkDataChanged($(%* {"chats": chatIds, "communities": []}))
     if self.threadId.len > 0:
       for thread in args.threads:
         if thread.chatId == self.chatId and thread.threadId == self.threadId:
@@ -289,6 +320,8 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_CHAT_THREADS_LOADING_FAILED) do(e: Args):
     let args = ChatThreadsLoadingFailedArgs(e)
+    if args.summariesRequested:
+      self.delegate.inlineLinkDataChanged($(%* {"chats": [args.chatId], "communities": []}))
     if self.chatId != args.chatId:
       return
     self.delegate.onChatThreadsLoadingFailed(args.summariesRequested)
@@ -332,10 +365,10 @@ proc getThreadForParentMessage*(self: Controller, parentMessageId: string): Thre
 proc getThread*(self: Controller): lent ThreadDto =
   self.messageService.getThreadById(self.chatId, self.threadId)
 
-proc setThreadMuted*(self: Controller, interval: int) =
-  self.messageService.setThreadMuted(self.chatId, self.threadId, interval)
+proc setThreadMutedById*(self: Controller, threadId: string, interval: int) =
+  self.messageService.setThreadMuted(self.chatId, threadId, interval)
 
-proc getThreadById*(self: Controller, threadId: string): ThreadDto =
+proc getThreadById*(self: Controller, threadId: string): lent ThreadDto =
   self.messageService.getThreadById(self.chatId, threadId)
 
 proc deleteThread*(self: Controller, threadId, requestId: string) =
@@ -451,8 +484,48 @@ proc resendChatMessage*(self: Controller, messageId: string): string =
 proc asyncGetMessageById*(self: Controller, messageId: string): UUID =
   return self.messageService.asyncGetMessageById(messageId)
 
+proc notifyMessageLinkTimedOut*(self: Controller) =
+  self.events.emit(SIGNAL_MESSAGE_LINK_FAILED, ActiveSectionChatArgs(sectionId: self.sectionId, chatId: self.chatId))
+
 proc parseSharedUrl*(self: Controller, url: string): UrlDataDto =
   return self.sharedUrlsService.parseSharedUrl(url)
+
+proc getInlineThreadDetails*(self: Controller, chatId, threadId, messageId: string): JsonNode =
+  let chat = self.chatService.getChatById(chatId, showWarning = false)
+  var canRead = chat.id.len > 0 and chat.active and chat.chatType == ChatType.OneToOne
+  # A channel of a community the user isn't a member of is open to them, as to
+  # spectators, unless token permissions gate it or they are banned. Its
+  # messages aren't here to look at, so only that it is open is known.
+  var openToNonMember = false
+  if chat.chatType == ChatType.CommunityChat:
+    let community {.cursor.} = self.communityService.getCommunityById(chat.communityId)
+    if community.isMember:
+      canRead = community.getCommunityChat(chat.id).canView
+    elif community.id.len == 0:
+      canRead = false
+    else:
+      let pubKey = singletonInstance.userProfile.getPubKey()
+      let banned = community.pendingAndBannedMembers.hasKey(pubKey) and
+        community.pendingAndBannedMembers[pubKey].isBanned
+      openToNonMember = not chat.tokenGated and not banned
+  elif chat.chatType == ChatType.PrivateGroupChat:
+    var member = false
+    for item in chat.members:
+      if item.id == singletonInstance.userProfile.getPubKey(): member = true
+    canRead = chat.id.len > 0 and chat.active and member
+  var resolvedThreadId = threadId
+  if messageId.len > 0 and canRead:
+    resolvedThreadId = self.messageService.inlineMessageThreadId(chatId, messageId)
+  if resolvedThreadId.len > 0 and canRead:
+    self.messageService.asyncLoadChatThreadSummaries(chatId, notifyIfCached = false)
+  let thread = self.messageService.getThreadById(chatId, resolvedThreadId)
+  # Reuse the existing reads and summary cache; no extra lookup for availability.
+  let contentUnavailable = canRead and (
+    (messageId.len > 0 and self.messageService.inlineMessageUnavailable(chatId, messageId)) or
+    (resolvedThreadId.len > 0 and self.messageService.inlineThreadUnavailable(chatId, resolvedThreadId)))
+  return %* {"threadId": resolvedThreadId,
+    "threadName": (if canRead: thread.name else: ""), "noAccess": chat.id.len > 0 and not canRead and not openToNonMember,
+    "contentUnavailable": contentUnavailable or (chat.id.len == 0 and (messageId.len > 0 or threadId.len > 0))}
 
 proc loadChatThreads*(self: Controller) =
   self.messageService.asyncLoadChatThreadSummaries(self.chatId)

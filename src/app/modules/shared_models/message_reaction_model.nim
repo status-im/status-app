@@ -146,6 +146,13 @@ QtObject:
     else:
       self.notifyChangedReactionRoles(ind, previousDidIReactWithThisEmoji, previousNumberOfReactions, previousJsonArrayOfUsersReactedWithThisEmoji)
 
+  proc clear*(self: MessageReactionModel) =
+    if self.items.len == 0:
+      return
+    self.beginResetModel()
+    self.items.setLen(0)
+    self.endResetModel()
+
   proc delete(self: MessageReactionModel) =
     self.QAbstractListModel.delete
 

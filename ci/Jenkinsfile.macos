@@ -2,7 +2,7 @@
 
 library 'status-jenkins-lib@v1.10.4'
 
-QT_VERSION = "6.11.0"
+QT_VERSION = "6.12.1"
 
 /* Object to store public URLs for the build description. Both platforms append here */
 descLinks = [:]
@@ -218,8 +218,8 @@ pipeline {
     stage('iOS') {
       when { expression { params.BUILD_IOS } }
       environment {
-        QMAKE = "/Users/admin/${QT_VERSION}/ios/bin/qmake"
-        QTDIR = "/Users/admin/${QT_VERSION}/ios"
+        QMAKE = "/Users/admin/${QT_VERSION}/ios_device/bin/qmake"
+        QTDIR = "/Users/admin/${QT_VERSION}/ios_device"
         QT_HOST_PATH = "/Users/admin/${QT_VERSION}/macos"
         PLATFORM = "ios/arm64"
         PATH = "${NIM_BIN}:${QTDIR}/bin:${QTDIR}/libexec:${env.HOME}/go/bin:/usr/local/go/bin:${env.PATH}:/run/current-system/sw/bin"

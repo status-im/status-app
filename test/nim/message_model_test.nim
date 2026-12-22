@@ -50,6 +50,44 @@ suite "empty model":
   test "initial size":
     require(model.rowCount() == 0)
 
+suite "thread root album":
+  test "thread metadata identifies the root when a sibling arrived first":
+    let model = newModel()
+    defer: model.delete()
+    let item = message_model.createMessageItemFromDtos(
+      message = MessageDto(id: "sibling", albumId: "album", image: "sibling.png",
+        contentType: ContentType.Image),
+      communityId = "", sender = ContactDetails(), isCurrentUser = false, clearText = "Caption")
+    model.insertItemBasedOnClock(item)
+    check model.updateAlbumIfExists("album", "root.png", "root", startsThread = true)
+    check model.findIndexForMessageId("root") == 0
+    check model.items[0].startsThread
+
+    model.setThreadSummary(0, ThreadSummary(threadId: "root", originalMessageId: "root", messagesCount: 1))
+    check model.items[0].id == "root"
+    check model.findIndexForMessageId("sibling") == 0
+    check model.items[0].albumMessageImages == @["sibling.png", "root.png"]
+
+suite "unread marker":
+  test "marking the shared root unseen preserves the thread's unread marker":
+    let model = newModel()
+    defer: model.delete()
+    let root = createTestMessageItem("root", 1)
+    let reply = createTestMessageItem("reply", 2)
+    root.seen = true
+    reply.seen = true
+    model.insertItemBasedOnClock(root)
+    model.insertItemBasedOnClock(reply)
+    model.markMessageAsUnread("reply")
+    let markerIndex = model.newMessagesMarkerIndex()
+    require markerIndex == 1
+    check not reply.seen
+
+    model.markMessageAsUnseen("root")
+    check not root.seen
+    check model.newMessagesMarkerIndex() == markerIndex
+    check model.getNewMessagesCount() == 1
+
 suite "thread summary":
   test "notifies only the unread role without replacing the participants model":
     let model = newModel()
@@ -87,12 +125,20 @@ suite "thread summary":
     check(changedRoles.len == 1)
     summary.muted = true
     model.setThreadSummary("thread-parent", summary)
-    var muteRole = -1
+    var muteRole, unreadRole = -1
     for role, name in model.roleNames():
       if name == "threadMuted": muteRole = role
+      if name == "threadHasUnreadMessages": unreadRole = role
     require(muteRole != -1)
     check(changedRoles[^1] == @[muteRole.cint])
+    require(unreadRole != -1)
+    summary.hasUnreadMessages = true
+    model.setThreadSummary("thread-parent", summary)
+    check(changedRoles[^1] == @[unreadRole.cint])
     let index = model.createIndex(0, 0, nil)
+    let unread = model.data(index, unreadRole)
+    check(unread.boolVal)
+    unread.delete()
     let muted = model.data(index, muteRole)
     check(muted.boolVal)
     muted.delete()

@@ -18,6 +18,7 @@ type
     threadId*: string
     archived*: bool
     parentChatName*: string
+    communityThumbnail*: string
 
 proc initItem*(chatId, name, color: string, colorId: int, icon, sectionId, sectionName, emoji: string, chatType: int, lastMessageUnparsedText: string, lastMessageTimestamp: int, lastOwnMessageTimestamp: int, canPost: bool, membersCount: int, onlineStatus: int): ChatSearchItem =
   result = ChatSearchItem()

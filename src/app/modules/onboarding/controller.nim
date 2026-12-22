@@ -137,13 +137,15 @@ proc validateLocalPairingConnectionString*(self: Controller, connectionString: s
 proc inputConnectionStringForBootstrapping*(self: Controller, connectionString: string) =
   self.devicesService.inputConnectionStringForBootstrapping(connectionString)
 
-proc createAccountAndLogin*(self: Controller, password: string, thirdpartyServicesEnabled: bool): string =
+proc createAccountAndLogin*(self: Controller, password: string, thirdpartyServicesEnabled: bool,
+    zeroOnboarded = false): string =
   return self.accountsService.createAccountAndLogin(
     password,
     displayName = "",
     imagePath = "",
     ImageCropRectangle(),
     thirdpartyServicesEnabled,
+    zeroOnboarded,
   )
 
 proc restoreAccountAndLogin*(self: Controller, password, mnemonic: string,
@@ -161,6 +163,9 @@ proc restoreAccountAndLogin*(self: Controller, password, mnemonic: string,
 
 proc deleteMultiaccount*(self: Controller, keyUid: string): string =
   return self.accountsService.deleteMultiaccount(keyUid)
+
+proc removeLocalProfileData*(self: Controller, keyUid: string) =
+  self.accountsService.removeLocalProfileData(keyUid)
 
 proc restoreKeycardAccountAndLogin*(self: Controller, keyUid, instanceUid: string, keycardSecureChannelV2: bool,
   keycardKeys: KeycardExportedKeysDto, thirdpartyServicesEnabled: bool): string =
@@ -185,6 +190,9 @@ proc loginLocalPairingAccount*(self: Controller, account: AccountDto, password, 
 
 proc finishPairingThroughSeedPhraseProcess*(self: Controller, installationId: string) =
   self.devicesService.finishPairingThroughSeedPhraseProcess(installationId)
+
+proc getLoggedInAccountKeyUid*(self: Controller): string =
+  return self.accountsService.getLoggedInAccount().keyUid
 
 proc getOpenedAccounts*(self: Controller): seq[AccountDto] =
   return self.accountsService.openedAccounts()

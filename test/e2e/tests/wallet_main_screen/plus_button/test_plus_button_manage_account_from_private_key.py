@@ -1,4 +1,3 @@
-import allure
 import pytest
 from allure_commons._allure import step
 from web3 import Web3
@@ -27,7 +26,7 @@ def test_plus_button_manage_account_from_private_key(main_screen: MainWindow, us
 
 
     with step('Verify that the account is correctly displayed in accounts list'):
-        assert driver.waitFor(lambda: wallet_account.name in [account.name for account in wallet.left_panel.accounts],
+        assert driver.wait_until(lambda: wallet_account.name in [account.name for account in wallet.left_panel.accounts],
                               10000), \
             f'Account with {wallet_account.name} is not displayed even it should be'
 
@@ -48,7 +47,7 @@ def test_plus_button_manage_account_from_private_key(main_screen: MainWindow, us
         account_popup.set_name(new_name).save_changes()
 
     with step('Verify that the account is correctly displayed in accounts list'):
-        assert driver.waitFor(lambda: new_name in [account.name for account in wallet.left_panel.accounts],
+        assert driver.wait_until(lambda: new_name in [account.name for account in wallet.left_panel.accounts],
                               10000), \
             f'Account with {new_name} is not displayed even it should be'
 
@@ -59,5 +58,5 @@ def test_plus_button_manage_account_from_private_key(main_screen: MainWindow, us
 
 
     with step('Verify that the account is not displayed in accounts list'):
-        assert driver.waitFor(lambda: new_name not in [account.name for account in wallet.left_panel.accounts], 10000), \
+        assert driver.wait_until(lambda: new_name not in [account.name for account in wallet.left_panel.accounts], 10000), \
             f'Account with {new_name} is still displayed even it should not be'

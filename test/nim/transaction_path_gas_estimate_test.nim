@@ -1,4 +1,4 @@
-## Raw gas estimates and the new-recipient flag on route paths, and the WT-005/WT-006 review marker.
+## Raw gas estimates and the new-recipient flag on route paths, and the WT-005..WT-007 review marker.
 
 import unittest, json, strutils
 
@@ -80,9 +80,10 @@ suite "new recipient flag":
 
 suite "route needs review errors":
 
-  test "WT-005 and WT-006 need a review":
+  test "WT-005, WT-006 and WT-007 need a review":
     check ErrorResponse(code: ErrCodeRouteGasEstimateExpired, details: "out of date").routeNeedsReview()
     check ErrorResponse(code: ErrCodeGasBelowEstimate, details: "below the estimate").routeNeedsReview()
+    check ErrorResponse(code: ErrCodeNonceTaken, details: "nonce taken").routeNeedsReview()
 
   test "other errors don't":
     check not ErrorResponse(code: "WT-001", details: "no generated route").routeNeedsReview()
@@ -93,3 +94,10 @@ suite "route needs review errors":
     check ErrorResponse(code: ErrCodeGasBelowEstimate, details: "below the estimate").errorForView() == RouteNeedsReviewError
     check ErrorResponse(code: "WT-001", details: "no generated route").errorForView() == "no generated route"
     check ErrorResponse(nil).errorForView() == ""
+
+  test "the toast tells a taken nonce from changed fees":
+    check ErrorResponse(code: ErrCodeNonceTaken, details: "nonce taken").errorForToast() == NonceTakenError
+    check ErrorResponse(code: ErrCodeNonceTaken, details: "nonce taken").errorForView() == RouteNeedsReviewError
+    check ErrorResponse(code: ErrCodeGasBelowEstimate, details: "below the estimate").errorForToast() == RouteNeedsReviewError
+    check ErrorResponse(code: "WT-001", details: "no generated route").errorForToast() == "no generated route"
+    check ErrorResponse(nil).errorForToast() == ""

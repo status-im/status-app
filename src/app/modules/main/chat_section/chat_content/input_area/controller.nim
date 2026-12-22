@@ -13,6 +13,8 @@ import ../../../../../../app_service/service/message/dto/urls_unfurling_plan
 import ../../../../../../app_service/service/settings/dto/settings
 import ../../../../../core/eventemitter
 import ../../../../../core/unique_event_emitter
+import ../../../../../core/custom_urls/deep_link
+import ../../../../../core/prepared_attachments
 import ./link_preview_cache
 
 const MESSAGE_LINK_PREVIEWS_LIMIT = 5
@@ -23,8 +25,16 @@ type
     replyTo: string
     threadId: string
     preferredUsername: string
+    threadRootToken: string
+    newThreadName: string
     linkPreviews: seq[LinkPreview]
     paymentRequests: seq[PaymentRequest]
+
+  # A correlated send split into several image messages: it completes once
+  # all of them finished, with the first error.
+  DraftImageSend = object
+    remaining: int
+    error: string
 
   Controller* = ref object of RootObj
     delegate: io_interface.AccessInterface
@@ -46,8 +56,11 @@ type
     unfurlingPlan: UrlsUnfurlingPlan
     imageBatches: ImageBatchQueue
     imageBatchPayloads: Table[string, ImageBatchPayload]
+    pendingImageThreadRoot: string
     composerSendTokens: HashSet[string]
     textSendTokens: HashSet[string]
+    draftImageBatches: Table[string, string] # batch token -> request id
+    draftImageSends: Table[string, DraftImageSend] # request id -> progress
 
 proc newController*(
     delegate: io_interface.AccessInterface,
@@ -79,9 +92,12 @@ proc newController*(
   result.unfurlingPlanActiveRequest = ""
   result.unfurlingPlan = initUrlsUnfurlingPlan()
   result.imageBatchPayloads = initTable[string, ImageBatchPayload]()
+  result.draftImageBatches = initTable[string, string]()
+  result.draftImageSends = initTable[string, DraftImageSend]()
 
 proc onUnfurlingModeChanged(self: Controller, value: UrlUnfurlingMode)
 proc dispatchNextImageBatch(self: Controller)
+proc resolveImageThreadRoot(self: Controller, args: SendingFinishedArgs)
 proc onUrlsUnfurled(self: Controller, args: LinkPreviewDataArgs)
 proc clearLinkPreviewCache*(self: Controller)
 proc asyncUnfurlUrls(self: Controller, urls: seq[string])
@@ -115,9 +131,20 @@ proc init*(self: Controller) =
     let args = SendingFinishedArgs(e)
     if self.chatId != args.chatId:
       return
+    if args.sendToken.len > 0 and args.sendToken == self.pendingImageThreadRoot:
+      self.resolveImageThreadRoot(args)
     if args.sendToken in self.textSendTokens:
       self.textSendTokens.excl(args.sendToken)
       self.delegate.onTextMessageSent(args.sendToken, args.error)
+    var requestId: string
+    if self.draftImageBatches.pop(args.sendToken, requestId) and self.draftImageSends.hasKey(requestId):
+      self.draftImageSends[requestId].remaining.dec
+      if self.draftImageSends[requestId].error.len == 0:
+        self.draftImageSends[requestId].error = args.error
+      if self.draftImageSends[requestId].remaining <= 0:
+        var send: DraftImageSend
+        discard self.draftImageSends.pop(requestId, send)
+        self.delegate.onTextMessageSent(requestId, send.error)
     if args.sendToken in self.composerSendTokens:
       self.composerSendTokens.excl(args.sendToken)
       if self.composerSendTokens.len == 0:
@@ -148,31 +175,60 @@ proc dispatchNextImageBatch(self: Controller) =
   let batch = next.get()
   var payload: ImageBatchPayload
   discard self.imageBatchPayloads.pop(batch.token, payload)
+  let startsThread = batch.token == payload.threadRootToken
+  if startsThread:
+    self.pendingImageThreadRoot = batch.token
   self.chatService.asyncSendImages(self.chatId, $(%batch.imagePaths), payload.msg, payload.replyTo,
     payload.preferredUsername, payload.linkPreviews, payload.paymentRequests,
-    threadId = payload.threadId, sendToken = batch.token)
+    threadId = payload.threadId, sendToken = batch.token, startNewThread = startsThread,
+    newThreadName = payload.newThreadName,
+    reportFailureInParentChat = payload.threadRootToken.len > 0 and not startsThread)
+
+proc resolveImageThreadRoot(self: Controller, args: SendingFinishedArgs) =
+  self.pendingImageThreadRoot = ""
+  var pending: seq[ImageBatch]
+  for batch in self.imageBatches.pending:
+    if self.imageBatchPayloads[batch.token].threadRootToken == args.sendToken:
+      if args.error.len > 0 or args.createdThreadId.len == 0:
+        self.imageBatchPayloads.del(batch.token)
+        self.composerSendTokens.excl(batch.token)
+        releasePreparedAttachments(batch.imagePaths, getPreparedAttachmentsDir())
+        continue
+      self.imageBatchPayloads[batch.token].threadId = args.createdThreadId
+    pending.add(batch)
+  self.imageBatches.pending = pending
 
 proc enqueueImageBatches(self: Controller, imagePathsJson, msg, replyTo, preferredUsername: string,
-    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], threadId: string): bool =
+    linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], threadId: string,
+    requestId: string, startNewThread: bool, newThreadName: string): bool =
   ## Splits the send into messages of IMAGES_PER_MESSAGE images; the text,
   ## reply and previews ride on the first one. The batches go out one at a
-  ## time. False when there is nothing to split.
+  ## time. False when there is nothing to split. With a `requestId` the
+  ## batches belong to that draft instead of this composer.
   var imagePaths: seq[string] = @[]
   try:
     imagePaths = parseJson(imagePathsJson).to(seq[string])
   except CatchableError:
     return false
-  let batches = imageBatches(imagePaths, $genUUID())
+  let batches = imageBatches(imagePaths, if requestId.len > 0: requestId else: $genUUID())
   if batches.len == 0:
     return false
+  let threadRootToken = if startNewThread: batches[0].token else: ""
+  if requestId.len > 0:
+    self.draftImageSends[requestId] = DraftImageSend(remaining: batches.len)
   for batch in batches:
-    self.composerSendTokens.incl(batch.token)
-    var payload = ImageBatchPayload(preferredUsername: preferredUsername, threadId: threadId)
+    if requestId.len > 0:
+      self.draftImageBatches[batch.token] = requestId
+    else:
+      self.composerSendTokens.incl(batch.token)
+    var payload = ImageBatchPayload(preferredUsername: preferredUsername, threadId: threadId,
+      threadRootToken: threadRootToken)
     if batch.withText:
       payload.msg = msg
       payload.replyTo = replyTo
       payload.linkPreviews = linkPreviews
       payload.paymentRequests = paymentRequests
+      payload.newThreadName = newThreadName
     self.imageBatchPayloads[batch.token] = payload
   enqueueBatches(self.imageBatches, batches)
   self.dispatchNextImageBatch()
@@ -185,12 +241,21 @@ proc sendImages*(self: Controller,
                  preferredUsername: string = "",
                  linkPreviews: seq[LinkPreview],
                  paymentRequests: seq[PaymentRequest],
-                 threadId: string = "") =
-  self.resetLinkPreviews()
-  if self.enqueueImageBatches(imagePathsJson, msg, replyTo, preferredUsername, linkPreviews, paymentRequests, threadId):
+                 threadId: string = "",
+                 sendToken: string = "",
+                 startNewThread = false,
+                 newThreadName = "") =
+  # A correlated send (sendToken) is a separate draft; it leaves this composer alone.
+  if sendToken.len == 0:
+    self.resetLinkPreviews()
+  if self.enqueueImageBatches(imagePathsJson, msg, replyTo, preferredUsername, linkPreviews, paymentRequests,
+      threadId, sendToken, startNewThread, newThreadName):
     return
-  let token = $genUUID()
-  self.composerSendTokens.incl(token)
+  let token = if sendToken.len == 0: $genUUID() else: sendToken
+  if sendToken.len == 0:
+    self.composerSendTokens.incl(token)
+  else:
+    self.textSendTokens.incl(token)
   self.chatService.asyncSendImages(
     self.chatId,
     imagePathsJson,
@@ -200,7 +265,9 @@ proc sendImages*(self: Controller,
     linkPreviews,
     paymentRequests,
     threadId = threadId,
-    sendToken = token
+    sendToken = token,
+    startNewThread = startNewThread,
+    newThreadName = newThreadName
   )
 
 proc sendChatMessage*(self: Controller,
@@ -250,11 +317,6 @@ proc setText*(self: Controller, text: string, unfurlNewUrls: bool) =
   self.unfurlingPlanActiveRequest = self.messageService.asyncGetTextURLsToUnfurl(text)
 
 proc handleUnfurlingPlan*(self: Controller, unfurlNewUrls: bool) =
-  proc isStatusMessageUrl(url: string): bool =
-      return startsWith(url, "https://status.app/m/") or
-        startsWith(url, "http://status.app/m/") or
-        startsWith(url, "status-app://m/")
-
   var allUrls = newSeq[string]() # Used for URLs syntax highlighting only
   var allAllowedUrls = newSeq[string]() # Used for LinkPreviewsModel to keep the urls order
   var statusAllowedUrls = newSeq[string]()
@@ -264,9 +326,8 @@ proc handleUnfurlingPlan*(self: Controller, unfurlNewUrls: bool) =
   for metadata in self.unfurlingPlan.urls:
     allUrls.add(metadata.url)
 
-    # Message deep links are navigational links and intentionally have no
-    # preview payload, so keep them clickable/highlighted but don't unfurl.
-    if isStatusMessageUrl(metadata.url):
+    # Navigational links have no preview payload: keep them highlighted, don't unfurl.
+    if isNavigationalLink(metadata.url):
       continue
 
     if metadata.permission == UrlUnfurlingForbiddenBySettings or

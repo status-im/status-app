@@ -27,6 +27,7 @@ import AppLayouts.Communities.stores as CommunitiesStores
 import AppLayouts.Profile.helpers
 import AppLayouts.Profile.panels
 import AppLayouts.Profile.stores as ProfileStores
+import AppLayouts.Wallet
 import AppLayouts.Wallet.stores as WalletStores
 import AppLayouts.stores as AppLayoutStores
 
@@ -38,6 +39,7 @@ SettingsContentBase {
     property CommunitiesStores.CommunitiesStore communitiesStore
     property SharedStores.UtilsStore utilsStore
     required property SharedStores.NetworksStore networksStore
+    property bool addressRevealNeedsPassword: false
 
     property bool sendToAccountEnabled: false
 
@@ -409,7 +411,14 @@ SettingsContentBase {
 
             }
             onSetVisibilityRequested: function (key, toVisibility) {
-                priv.showcaseModels.setAccountVisibility(key, toVisibility)
+                const apply = () => priv.showcaseModels.setAccountVisibility(key, toVisibility)
+                // Showcasing reveals the address: only a hidden one needs the password first
+                const account = ModelUtils.getByKey(priv.showcaseModels.accountsSourceModel, "showcaseKey", key)
+                if (toVisibility !== Constants.ShowcaseVisibility.NoOne
+                        && WalletUtils.revealNeedsPassword(account, root.addressRevealNeedsPassword))
+                    Global.passwordRequiredFor(apply, null)
+                else
+                    apply()
             }
         }
 
@@ -454,49 +463,51 @@ SettingsContentBase {
             }
         }
 
-        Component {
+        DeferredComponent {
             id: profilePreview
 
-            ProfileDialog {
-                contactDetails: priv.liveContactDetails
-
-                profileStore: root.profileStore
-                contactsStore: root.contactsStore
-                walletStore: WalletStores.RootStore
-                utilsStore: root.utilsStore
-                networksStore: root.networksStore
-                sendToAccountEnabled: root.sendToAccountEnabled
-                onClosed: destroy()
-
-                showcaseCommunitiesModel: priv.showcaseModels.communitiesVisibleModel
-                showcaseAccountsModel: priv.showcaseModels.accountsVisibleModel
-                showcaseCollectiblesModel: priv.showcaseModels.collectiblesVisibleModel
-                showcaseSocialLinksModel: priv.showcaseModels.socialLinksVisibleModel
-
-                assetsModel: root.assetsModel
-                collectiblesModel: root.collectiblesModel
-            }
+            module: "shared.popups"
+            typeName: "ProfileDialog"
+            destroyOnClose: true
+            properties: ({
+                contactDetails: Qt.binding(() => priv.liveContactDetails),
+                profileStore: root.profileStore,
+                contactsStore: root.contactsStore,
+                walletStore: WalletStores.RootStore,
+                utilsStore: root.utilsStore,
+                networksStore: root.networksStore,
+                sendToAccountEnabled: Qt.binding(() => root.sendToAccountEnabled),
+                addressRevealNeedsPassword: Qt.binding(() => root.addressRevealNeedsPassword),
+                showcaseCommunitiesModel: Qt.binding(() => priv.showcaseModels.communitiesVisibleModel),
+                showcaseAccountsModel: Qt.binding(() => priv.showcaseModels.accountsVisibleModel),
+                showcaseCollectiblesModel: Qt.binding(() => priv.showcaseModels.collectiblesVisibleModel),
+                showcaseSocialLinksModel: Qt.binding(() => priv.showcaseModels.socialLinksVisibleModel),
+                assetsModel: Qt.binding(() => root.assetsModel),
+                collectiblesModel: Qt.binding(() => root.collectiblesModel)
+            })
         }
 
         Component {
             id: myProfilePreviewComponent
 
-            MyProfilePreview {
-                contactDetails: priv.liveContactDetails
-
-                profileStore: root.profileStore
-                contactsStore: root.contactsStore
-                utilsStore: root.utilsStore
-                networksStore: root.networksStore
-                sendToAccountEnabled: root.sendToAccountEnabled
-
-                showcaseCommunitiesModel: priv.showcaseModels.communitiesVisibleModel
-                showcaseAccountsModel: priv.showcaseModels.accountsVisibleModel
-                showcaseCollectiblesModel: priv.showcaseModels.collectiblesVisibleModel
-                showcaseSocialLinksModel: priv.showcaseModels.socialLinksVisibleModel
-
-                assetsModel: root.assetsModel
-                collectiblesModel: root.collectiblesModel
+            // MyProfilePreview by URL, so it is loaded with the first preview, not with the view
+            DeferredLoader {
+                url: Qt.resolvedUrl("MyProfilePreviewInstance.qml")
+                properties: ({
+                    contactDetails: Qt.binding(() => priv.liveContactDetails),
+                    profileStore: root.profileStore,
+                    contactsStore: root.contactsStore,
+                    utilsStore: root.utilsStore,
+                    networksStore: root.networksStore,
+                    sendToAccountEnabled: Qt.binding(() => root.sendToAccountEnabled),
+                    addressRevealNeedsPassword: Qt.binding(() => root.addressRevealNeedsPassword),
+                    showcaseCommunitiesModel: Qt.binding(() => priv.showcaseModels.communitiesVisibleModel),
+                    showcaseAccountsModel: Qt.binding(() => priv.showcaseModels.accountsVisibleModel),
+                    showcaseCollectiblesModel: Qt.binding(() => priv.showcaseModels.collectiblesVisibleModel),
+                    showcaseSocialLinksModel: Qt.binding(() => priv.showcaseModels.socialLinksVisibleModel),
+                    assetsModel: Qt.binding(() => root.assetsModel),
+                    collectiblesModel: Qt.binding(() => root.collectiblesModel)
+                })
             }
         }
 

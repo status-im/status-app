@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
 import QtQuick.Layouts
+import QtQml.Models
 import QtModelsToolkit
 import SortFilterProxyModel
 
@@ -37,6 +38,7 @@ Loader {
     // The message surface owns these instances; pooled rows borrow them.
     property ChatTextAppearance textAppearance
     property ChatTextAppearance previewAppearance
+    property MessageHeaderServices messageHeaderServices
 
     property ChatStores.RootStore rootStore
     property ChatStores.MessageStore messageStore
@@ -171,6 +173,7 @@ Loader {
     property bool messageLinkSharingEnabled
     property bool threadsFeatureEnabled
     property bool hasThread: false
+    property bool startsThread: false
     property bool isThreadView: false
     property string threadId: ""
     property string threadOriginalMessageId: ""
@@ -179,6 +182,7 @@ Loader {
     property bool threadFollowed: false
     property int threadMessagesCount: 0
     property bool threadMuted: false
+    property bool threadHasUnreadMessages: false
     property int threadNotificationCount: 0
     property var threadParticipantsModel: null
     property int threadParticipantsCount: 0
@@ -494,6 +498,9 @@ Loader {
         id: d
 
         readonly property int chatButtonSize: 32
+        readonly property bool mayHaveInlineLinks: Utils.mayContainStatusLink(root.unparsedText)
+        readonly property bool quoteMayHaveInlineLinks: Utils.mayContainStatusLink(root.quotedMessageUnparsedText)
+        readonly property var noInlineLinks: ({})
         readonly property bool gifOnlyMessage: root.gifUnfurlingEnabled
                                                && root.gifLinks.length > 0
                                                && Utils.isGifOnlyText(root.unparsedText)
@@ -510,6 +517,10 @@ Loader {
                                                    !root.isViewMemberMessagesePopup
         readonly property bool showThreadCard: root.threadsFeatureEnabled && root.hasThread && !root.isThreadView
                                                && !root.isInPinnedPopup && !root.isViewMemberMessagesePopup
+        readonly property bool hideThreadRootImages: showThreadCard && root.startsThread && root.isImage
+        readonly property string threadRootImageLabel: root.albumCount > 1
+                                                       ? qsTr("%n images", "", root.albumCount)
+                                                       : qsTr("Image")
 
         readonly property bool canPost: root.chatContentModule?.chatDetails?.canPost ?? false
         readonly property bool canView: canPost || (root.chatContentModule?.chatDetails?.canView ?? false)
@@ -814,9 +825,12 @@ Loader {
     Component {
         id: channelIdentifierComponent
         ChannelIdentifierView {
+            id: channelIdentifier
             chatName: root.senderDisplayName
             chatId: root.messageStore ? root.messageStore.getChatId() : ""
             chatType: root.messageStore ? root.messageStore.chatType : Constants.chatType.unknown
+            isSelfChat: channelIdentifier.chatType === Constants.chatType.oneToOne
+                        && root.myPublicKey !== "" && channelIdentifier.chatId === root.myPublicKey
             chatColor: root.messageStore ? root.messageStore.chatColor : ""
             chatEmoji: root.channelEmoji
             amIChatAdmin: root.amIChatAdmin
@@ -1035,13 +1049,43 @@ Loader {
 
             StatusMessage {
                 id: delegate
+
+                // Only rows whose text can carry a Status link pay for the resolver.
+                Loader {
+                    id: inlineLinkResolver
+                    readonly property var links: item?.links ?? d.noInlineLinks
+                    function activateLink(url) { return item?.activateLink(url, root) ?? false }
+                    active: d.mayHaveInlineLinks
+                    sourceComponent: MessageStoreLinkResolver {
+                        urls: Utils.bareStatusUrls(details.textSegments)
+                        messageStore: root.messageStore
+                        contactsModel: root.rootStore?.contactsModel ?? null
+                        previewModel: root.linkPreviewModel
+                    }
+                }
+
+                // The quoted message's links, resolved apart from the message's own:
+                // they don't decide which of its link previews show.
+                Loader {
+                    id: quoteLinkResolver
+                    readonly property var links: item?.links ?? d.noInlineLinks
+                    active: delegate.showReply && d.quoteMayHaveInlineLinks
+                    sourceComponent: MessageStoreLinkResolver {
+                        urls: Utils.bareStatusUrls(delegate.replyDetails.textSegments)
+                        messageStore: root.messageStore
+                        contactsModel: root.rootStore?.contactsModel ?? null
+                    }
+                }
+
                 textAppearance: root.textAppearance
                 previewAppearance: root.previewAppearance
+                headerServices: root.messageHeaderServices
                 Layout.fillWidth: true
                 Layout.topMargin: showHeader && !root.isInPinnedPopup ? 2 : 0
                 Layout.bottomMargin: !root.isInPinnedPopup ? 2 : 0
 
-                readonly property int contentType: d.convertContentType(root.messageContentType)
+                readonly property int contentType: d.hideThreadRootImages ? StatusMessage.ContentType.Text
+                                                                          : d.convertContentType(root.messageContentType)
                 readonly property bool hideQuickActions: {
                     return root.isChatBlocked ||
                                   root.placeholderMessage ||
@@ -1077,7 +1121,8 @@ Loader {
                 paymentRequestModel: root.paymentRequestModel
                 gifLinks: root.gifLinks
 
-                showHeader: root.shouldRepeatHeader || dateGroupLabel.visible || isAReply ||
+                showHeader: d.showThreadCard || root.shouldRepeatHeader ||
+                            dateGroupLabel.visible || isAReply ||
                             root.prevMessageContentType === Constants.messageContentType.systemMessagePrivateGroupType ||
                             root.prevMessageContentType === Constants.messageContentType.systemMessagePinnedMessage ||
                             root.prevMessageContentType === Constants.messageContentType.systemMessageMutualEventSent ||
@@ -1088,6 +1133,8 @@ Loader {
                             root.isBridgeMessage ||
                             root.senderId !== root.prevMessageSenderId || root.prevMessageDeleted
                 isActiveMessage: d.isMessageActive
+                // The hover menu sits outside the message: stay highlighted while it is open.
+                highlighted: d.contextMenuOpenedFromHover
                 leftPadding: root.extraLeftPadding
                 topPadding: showHeader ? Theme.halfPadding : 0
                 bottomPadding: showHeader && d.nextMessageHasHeader ? Theme.halfPadding : 2
@@ -1124,7 +1171,11 @@ Loader {
                         return
                     }
 
-                    const linkPreviewType = root.linkPreviewModel.getLinkPreviewType(link)
+                    if (inlineLinkResolver.activateLink(link))
+                        return
+
+                    const linkPreviewType = root.linkPreviewModel?.getLinkPreviewType(link)
+                        ?? Constants.LinkPreviewType.NoPreview
 
                     if (linkPreviewType === Constants.LinkPreviewType.Standard || !Utils.isStatusDeepLink(link)) {
                         Global.requestOpenLink(link)
@@ -1211,6 +1262,7 @@ Loader {
                 }
 
                 messageDetails: StatusMessageDetails {
+                    id: details
                     contentType: delegate.contentType
                     messageOriginInfo: {
                         if (root.isDiscordMessage)  {
@@ -1220,8 +1272,11 @@ Loader {
                         }
                         return ""
                     }
-                    unparsedText: d.gifOnlyMessage ? "" : root.unparsedText
+                    unparsedText: d.hideThreadRootImages && !root.unparsedText
+                                  ? d.threadRootImageLabel
+                                  : d.gifOnlyMessage ? "" : root.unparsedText
                     mentionsMap: root.mentionsMap
+                    inlineLinks: inlineLinkResolver.links
                     messageContent: {
                         switch (delegate.contentType)
                         {
@@ -1258,6 +1313,7 @@ Loader {
                 }
 
                 replyDetails: StatusMessageDetails {
+                    textSegmentsEnabled: delegate.showReply && contentType !== StatusMessage.ContentType.Sticker
                     isEdited: root.quotedMessageEdited
                     messageContent: root.quotedMessageContent
 
@@ -1271,6 +1327,7 @@ Loader {
                         return root.quotedMessageUnparsedText
                     }
                     mentionsMap: root.mentionsMap
+                    inlineLinks: quoteLinkResolver.links
                     album: root.quotedMessageAlbumMessageImages
                            ? root.quotedMessageAlbumMessageImages.split(" ") : []
                     albumCount: root.quotedMessageAlbumImagesCount
@@ -1295,6 +1352,9 @@ Loader {
                 linksComponent: Component {
                     LinksMessageView {
                         id: linksMessageView
+
+                        inlineLinks: inlineLinkResolver.links
+                        standaloneUrl: Utils.standaloneStatusUrl(details.textSegments)
 
                         linkPreviewModel: root.linkPreviewModel
                         gifLinks: root.gifLinks
@@ -1375,6 +1435,7 @@ Loader {
                         })
                         messagesCount: root.threadMessagesCount
                         muted: root.threadMuted
+                        hasUnreadMessages: root.threadHasUnreadMessages
                         notificationCount: root.threadNotificationCount
                         participantsPreviewModel: root.threadParticipantsModel
                         participantsCount: root.threadParticipantsCount
@@ -1385,7 +1446,8 @@ Loader {
                                 image: root.threadLastMessageSenderImage,
                                 colorId: root.threadLastMessageSenderColorId
                             },
-                            text: root.threadLastMessageText,
+                            text: root.threadLastMessageText ||
+                                  (d.hideThreadRootImages && root.threadMessagesCount === 1 ? d.threadRootImageLabel : ""),
                             timestamp: root.threadLastMessageTimestamp
                         })
                         onContextMenuRequested: position => {
@@ -1411,7 +1473,10 @@ Loader {
                             threadId: threadCard.threadId
                             isMobile: StatusQUtils.Utils.isMobile
                             followed: root.threadFollowed
-                            muted: false
+                            muted: root.threadMuted
+                            muteEnabled: !!root.messageStore
+                            onMuteRequested: interval => root.messageStore.setThreadMutedById(threadId, interval)
+                            onUnmuteRequested: root.messageStore.setThreadMutedById(threadId, Constants.MutingVariations.Unmuted)
                             pinned: false
                             pinEnabled: false
                             threadLinkToCopyShare: ""

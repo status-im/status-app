@@ -1,7 +1,5 @@
 import os, sequtils, strutils, chronicles
 
-import app/global/feature_flags
-
 import # vendor libs
   confutils
 
@@ -315,16 +313,12 @@ type StatusDesktopConfig = object
     desc: "Sets Waku fleets config file path"
     name: "WAKU_FLEETS_CONFIG"
     abbr: "waku-fleets-config" .}: string
-  httpApiEnabled* {.
-    defaultValue: CONNECTOR_ENABLED
-    desc: "Enable HTTP RPC API"
-    name: "HTTP_API"
-    abbr: "http-api" .}: bool
-  wsApiEnabled* {.
-    defaultValue: CONNECTOR_ENABLED
-    desc: "Enable WebSocket RPC API"
-    name: "WS_API"
-    abbr: "ws-api" .}: bool
+  messagingBackend* {.
+    defaultValue: ""
+    desc: "Sets the messaging backend of every profile, overriding its setting"
+    longdesc: "Can be one of: \"go-waku\", \"logos-delivery\""
+    name: "MESSAGING_BACKEND"
+    abbr: "messaging-backend" .}: string
   apiLogging* {.
     defaultValue: false
     desc: "Enables status-go API logging"
@@ -340,6 +334,10 @@ type StatusDesktopConfig = object
     desc: "Sets address for prometheus metrics"
     name: "METRICS_ADDRESS"
     abbr: "metrics-address" .}: string
+  launchArgs* {.
+    argument
+    desc: "Files or links to open, as \"Open with\" passes them"
+    name: "file-or-link" .}: seq[string]
 
 # On macOS the first time when a user gets the "App downloaded from the
 # internet" warning, and clicks the Open button, the OS passes a unique process

@@ -7,13 +7,6 @@ connect_dapp_button = {
     'visible': True,
 }
 
-btn_wallet_connect = {
-    'container': statusDesktop_mainWindow_overlay,
-    'objectName': 'btnWalletConnect',
-    'type': 'StatusListItem',
-    'visible': True,
-}
-
 wc_uri_input = {
     'container': statusDesktop_mainWindow_overlay,
     'objectName': 'wcUriInput',

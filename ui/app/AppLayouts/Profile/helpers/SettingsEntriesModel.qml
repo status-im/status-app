@@ -2,6 +2,8 @@ import QtQuick
 
 import utils
 
+import StatusQ.Core.Utils as SQUtils
+
 import QtModelsToolkit
 import SortFilterProxyModel
 
@@ -15,6 +17,7 @@ import SortFilterProxyModel
     Model structure:
 
     subsection          [int]    - identifier of the entry (Constants.settingsSubsection)
+    linkKey             [string] - name of the entry in a `settings/<linkKey>` link; permanent once published
     text                [string] - readable name of the entry
     icon                [string] - icon name
     badgeCount          [int]    - number presented on the badge
@@ -42,11 +45,11 @@ SortFilterProxyModel {
     // Determines if the change password entry is included
     property bool showPassword: true
 
+    // Determines if the sign out entry is included
+    property bool showSignOut: true
+
     // Determines if local (on-device) backup entries are included
     property bool localBackupEnabled: true
-
-    // Badge count for the syncing entry
-    property int syncingBadgeCount: 0
 
     // Badge count for the messaging section
     property int messagingBadgeCount: 0
@@ -67,18 +70,21 @@ SortFilterProxyModel {
         },
         {
             subsection: Constants.settingsSubsection.profile,
+            linkKey: "profile",
             text: qsTr("Profile"),
             icon: "profile",
             isExperimental: false
         },
         {
             subsection: Constants.settingsSubsection.password,
+            linkKey: "password",
             text: qsTr("Password"),
             icon: "password",
             isExperimental: false
         },
         {
             subsection: Constants.settingsSubsection.keycardNew,
+            linkKey: "keycard",
             text: qsTr("Keycard"),
             icon: "keycard",
             isExperimental: false
@@ -159,6 +165,7 @@ SortFilterProxyModel {
         },
         {
             subsection: Constants.settingsSubsection.notifications,
+            linkKey: "notifications",
             text: qsTr("Notifications"),
             icon: "notification",
             group: root.preferencesGroupTitle,
@@ -167,7 +174,7 @@ SortFilterProxyModel {
         {
             subsection: Constants.settingsSubsection.language,
             text: qsTr("Language & Currency"),
-            icon: "language",
+            icon: "translate",
             group: root.preferencesGroupTitle,
             isExperimental: false
         },
@@ -193,6 +200,13 @@ SortFilterProxyModel {
             isExperimental: false
         }
     ]
+
+    // -1 when no visible entry has this link key
+    function subsectionForLinkKey(linkKey: string): int {
+        if (!linkKey)
+            return -1
+        return SQUtils.ModelUtils.getByKey(root, "linkKey", linkKey, "subsection") ?? -1
+    }
 
     function getNameForSubsection(subsection) {
         const entry = root.entries.find(entry => entry.subsection === subsection)
@@ -220,6 +234,8 @@ SortFilterProxyModel {
                         return root.showBackUpSeed
                     case Constants.settingsSubsection.password:
                         return root.showPassword
+                    case Constants.settingsSubsection.signout:
+                        return root.showSignOut
                     case Constants.settingsSubsection.keycardNew:
                         return root.isKeycardEnabled
                     case Constants.settingsSubsection.contacts:
@@ -235,8 +251,6 @@ SortFilterProxyModel {
                 switch (subsection) {
                     case Constants.settingsSubsection.backUpSeed:
                         return root.backUpSeedBadgeCount
-                    case Constants.settingsSubsection.syncingSettings:
-                        return root.syncingBadgeCount
                     case Constants.settingsSubsection.messaging:
                         return root.messagingBadgeCount
 

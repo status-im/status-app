@@ -360,8 +360,16 @@
         <translation>%1 프로필을 가진 새로운 기기가 감지되었습니다.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>프로필 동기화</translation>
+    </message>
+    <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check your other device for a pairing request.</source>
@@ -983,8 +991,16 @@
 <context>
     <name>AddressesInputList</name>
     <message>
+        <source>Enter another ETH address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Example: 0x39cf...fbd2</source>
         <translation>예: 0x39cf...fbd2</translation>
+    </message>
+    <message>
+        <source>Correct or remove invalid ETH addresses.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1143,10 +1159,6 @@
         <translation>ENS 커뮤니티 권한 활성화됨</translation>
     </message>
     <message>
-        <source>Enable Copying Message Links</source>
-        <translation>메시지 링크 복사 활성화</translation>
-    </message>
-    <message>
         <source>The account will be logged out. When you login again, the selected mode will be enabled</source>
         <translation>계정이 로그아웃됩니다. 다시 로그인하면 선택한 모드가 활성화됩니다</translation>
     </message>
@@ -1165,6 +1177,14 @@
     <message>
         <source>Relay mode</source>
         <translation>릴레이 모드</translation>
+    </message>
+    <message>
+        <source>Messaging backend</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The account will be logged out. When you login again, the selected messaging backend will be used</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Developer features</source>
@@ -1540,12 +1560,24 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>%3에서 %4로 %1 %2 전송 중</translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this message. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Couldn&apos;t open this thread. It may be unavailable or you may not have access.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Network fees changed</source>
         <translation>네트워크 수수료가 변경되었습니다</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Nothing was sent. Review the transaction again.</source>
@@ -1796,6 +1828,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>동기화 중입니다. 기기를 켜 두고 앱을 열어 두세요.</translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this link. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This device is now the control node for the %1 Community</source>
         <translation>이 기기는 이제 %1 커뮤니티의 제어 Node입니다</translation>
     </message>
@@ -1924,10 +1960,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
     <message>
         <source>Visit your Community</source>
         <translation>커뮤니티 방문</translation>
-    </message>
-    <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation>스토어 Node에 연결할 수 없습니다. 자동으로 다시 시도합니다</translation>
     </message>
     <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
@@ -2199,6 +2231,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
     <message>
         <source>Minted by</source>
         <translation>발행자</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">알 수 없는 커뮤니티</translation>
     </message>
     <message>
         <source>Contract</source>
@@ -2618,6 +2654,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <source>This file cannot be played here. Open it with another app.</source>
         <translation>이 파일은 여기에서 재생할 수 없습니다. 다른 앱으로 여세요.</translation>
     </message>
+    <message>
+        <source>Couldn&apos;t open the file</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>BrowserFormatSupportContext</name>
@@ -2705,6 +2745,14 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
 Do you wish to override the security check and continue?</source>
         <translation>원하신다면, 검증되지 않은 인증서로 계속할 수 있습니다. 검증되지 않은 인증서를 수락하면, 시도한 호스트와 실제로 연결되지 않을 수 있습니다.
 보안 검사를 무시하고 계속하시겠습니까?</translation>
+    </message>
+    <message>
+        <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android opened %1 in Status just once</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add bookmark</source>
@@ -2832,6 +2880,10 @@ Do you wish to override the security check and continue?</source>
     <message>
         <source>Find in page</source>
         <translation>페이지에서 찾기</translation>
+    </message>
+    <message>
+        <source>Copy file path</source>
+        <translation type="unfinished">파일 경로 복사</translation>
     </message>
     <message>
         <source>Developer Tools</source>
@@ -3062,12 +3114,20 @@ Do you wish to override the security check and continue?</source>
 <context>
     <name>ChannelIdentifierView</name>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt; group!</source>
         <translation>&lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt; 그룹의 시작에 오신 것을 환영합니다!</translation>
     </message>
     <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt; channel!</source>
         <translation>&lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt; 채널의 시작에 오신 것을 환영합니다!</translation>
+    </message>
+    <message>
+        <source>This is a private chat with yourself. Only you can read the messages you send here.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Any messages you send here are encrypted and can only be read by you and &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;</source>
@@ -3292,6 +3352,10 @@ Do you wish to override the security check and continue?</source>
         <source>More</source>
         <translation>더 보기</translation>
     </message>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation>
@@ -3471,10 +3535,6 @@ Do you wish to override the security check and continue?</source>
     <message>
         <source>Links</source>
         <translation>링크</translation>
-    </message>
-    <message>
-        <source>Activity will appear here</source>
-        <translation>활동이 여기에 표시됩니다</translation>
     </message>
     <message>
         <source>Opensea</source>
@@ -3689,8 +3749,8 @@ file format</source>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>연락처 초대</translation>
+        <source>Community menu</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>
@@ -3765,6 +3825,26 @@ file format</source>
 </context>
 <context>
     <name>CommunitiesPortalLayout</name>
+    <message>
+        <source>Some communities couldn&apos;t be loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load communities.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some communities couldn&apos;t be loaded. Pull to refresh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load communities. Pull to refresh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation type="unfinished">다시 시도</translation>
+    </message>
     <message>
         <source>Discover Communities</source>
         <translation>커뮤니티 발견하기</translation>
@@ -3920,6 +4000,14 @@ file format</source>
 </context>
 <context>
     <name>CommunityFetchPopup</name>
+    <message>
+        <source>Community - %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Community</source>
+        <translation type="unfinished">커뮤니티</translation>
+    </message>
     <message>
         <source>Unable to fetch the community</source>
         <translation>커뮤니티를 가져올 수 없습니다</translation>
@@ -4517,6 +4605,46 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>계속하려면 사용자 이름을 현재 채팅 키와 연결하는 거래가 필요합니다.</translation>
     </message>
+    <message>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t check this username. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username isn&apos;t registered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can only use lowercase Latin letters and numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can&apos;t look like an address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -4550,6 +4678,10 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     <message>
         <source>Search contacts and groups...</source>
         <translation>연락처 및 그룹 검색...</translation>
+    </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -4732,6 +4864,17 @@ Log in with your new password.</source>
     <message>
         <source>Back to login</source>
         <translation>로그인으로 돌아가기</translation>
+    </message>
+</context>
+<context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished">복사됨</translation>
     </message>
 </context>
 <context>
@@ -5056,6 +5199,10 @@ Log in with your new password.</source>
         <translation>연락처</translation>
     </message>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>You can only send direct messages to your Contacts.
 
 Send a contact request to the person you would like to chat with, you will be able to chat with them once they have accepted your contact request.</source>
@@ -5168,34 +5315,82 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
 </context>
 <context>
+    <name>CreateOrLoginConfirmationPopup</name>
+    <message>
+        <source>Create or log in to another profile?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation type="unfinished">계속</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordForm</name>
+    <message>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your password is local to this device. Status doesn&apos;t know it and cannot recover or reset it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>≥%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordPage</name>
     <message>
         <source>Create profile password</source>
         <translation>프로필 비밀번호 만들기</translation>
     </message>
     <message>
-        <source>This password can’t be recovered</source>
-        <translation>이 비밀번호는 복구할 수 없습니다</translation>
+        <source>Confirm</source>
+        <translation>확인</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopup</name>
+    <message>
+        <source>Create password</source>
+        <translation type="unfinished">비밀번호 생성</translation>
     </message>
     <message>
-        <source>Confirm password</source>
-        <translation>비밀번호 확인</translation>
+        <source>Cancel</source>
+        <translation type="unfinished">취소</translation>
     </message>
     <message>
-        <source>Got it</source>
-        <translation>확인했습니다</translation>
+        <source>Confirm</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopupHandler</name>
+    <message>
+        <source>Create password</source>
+        <translation type="unfinished">비밀번호 생성</translation>
     </message>
     <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
-        <translation>Status 키는 Web3에서 자기주권 아이덴티티의 기반입니다. 이 키로 트랜잭션에 서명하고, 나의 데이터에 접근하고, Web3 서비스와 상호작용할 수 있습니다.
-
-키는 항상 내 기기에 안전하게 저장되며, Status 프로필 비밀번호로 보호됩니다. Status는 내 비밀번호를 알지 못하고, 대신 재설정해 줄 수도 없습니다. 비밀번호를 잊으면 Status 프로필과 지갑 자금에 접근하지 못할 수 있습니다.
-
-비밀번호를 꼭 기억하고, 누구와도 공유하지 마세요.</translation>
+        <source>Failed to save the password for automatic login</source>
+        <translation type="unfinished">자동 로그인용 비밀번호를 저장하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Failed to remove the saved password</source>
+        <translation type="unfinished">저장된 비밀번호를 삭제하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Failed to enable biometric login and transaction authentication for this device</source>
+        <translation type="unfinished">이 기기에서 생체 로그인 및 트랜잭션 인증을 활성화하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>The password could not be set. Please try again.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5649,25 +5844,33 @@ Remember your password and don&apos;t share it with anyone.</source>
     </message>
 </context>
 <context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>dApp 연결</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>어떤 방식으로 연결할까요?</translation>
-    </message>
-</context>
-<context>
     <name>DappsComboBox</name>
     <message>
         <source>dApp connections</source>
         <translation>dApp 연결</translation>
+    </message>
+</context>
+<context>
+    <name>DeepLinkErrorDialog</name>
+    <message>
+        <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation type="unfinished">확인했습니다</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to open this link. Get access to view it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The content couldn&apos;t be retrieved or may have been deleted.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5683,6 +5886,123 @@ Remember your password and don&apos;t share it with anyone.</source>
     <message>
         <source>Choose a blockchain explorer to open Ethereum addresses or transaction hashes entered in the address bar</source>
         <translation>주소 표시줄에 입력한 Ethereum 주소 또는 트랜잭션 해시를 열기 위한 블록체인 탐색기를 선택하세요</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultViewerBanner</name>
+    <message>
+        <source>To open %1 in Status by default, Continue → select Status → tap Always</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Never ask</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation type="unfinished">계속</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultViewerSettings</name>
+    <message>
+        <source>Suggest Status as the default app for files opened from outside Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status is the default app for</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">지우기</translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>DefaultViewerTypes</name>
+    <message>
+        <source>PDFs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PNG images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>JPEG images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>GIF images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WebP images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BMP images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>text files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>JSON files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MP3 audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WAV audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WebM audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WebM videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>MP4 videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>M4V videos</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>M4A audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AAC audio</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5915,188 +6235,6 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>No free pairing slots</source>
         <translation>사용 가능한 페어링 슬롯 없음</translation>
-    </message>
-</context>
-<context>
-    <name>DidYouKnowMessages</name>
-    <message>
-        <source>Status messenger is the most secure fully decentralised messenger in the world</source>
-        <translation>Status 메신저는 세계에서 가장 안전한 완전 탈중앙화 메신저입니다</translation>
-    </message>
-    <message>
-        <source>Status is truly private - none of your personal details (or any other information) are sent to us</source>
-        <translation>Status는 진정한 프라이버시를 제공합니다 - 당신의 개인 정보(또는 그 밖의 어떤 정보도)도 우리에게 전송되지 않습니다</translation>
-    </message>
-    <message>
-        <source>Messages sent using Status are end to end encrypted and can only be opened by the recipient</source>
-        <translation>Status로 보내는 메시지는 종단 간 암호화되며, 수신자만 열 수 있습니다</translation>
-    </message>
-    <message>
-        <source>Status removes intermediaries to keep your messages private and your assets secure</source>
-        <translation>Status는 중개자를 제거해 메시지는 프라이빗하게, 자산은 안전하게 지킵니다</translation>
-    </message>
-    <message>
-        <source>Status uses the latest encryption and security tools to secure your messages and transactions</source>
-        <translation>Status는 최신 암호화 및 보안 도구로 메시지와 트랜잭션을 안전하게 보호합니다</translation>
-    </message>
-    <message>
-        <source>Status enables pseudo-anonymous interaction with Web3, DeFi, and society in general</source>
-        <translation>Status는 Web3, DeFi, 그리고 더 넓은 사회와의 준익명 상호작용을 가능하게 합니다</translation>
-    </message>
-    <message>
-        <source>The Status Network token (SNT) is a modular utility token that fuels the Status network</source>
-        <translation>Status Network token (SNT)는 Status 네트워크를 구동하는 모듈형 유틸리티 토큰입니다</translation>
-    </message>
-    <message>
-        <source>Your non-custodial wallet gives you full control over your funds without the use of a server</source>
-        <translation>서버 없이 자금에 대한 완전한 통제권을 주는 비수탁형 지갑</translation>
-    </message>
-    <message>
-        <source>Status is decentralized and serverless - chat, transact, and browse without surveillance and censorship</source>
-        <translation>Status는 탈중앙화되고 서버가 없습니다 - 감시와 검열 없이 채팅하고, 결제하고, 탐색하세요</translation>
-    </message>
-    <message>
-        <source>Full metadata privacy means it&apos;s impossible to tell who you are talking to by surveilling your internet traffic</source>
-        <translation>완전한 메타데이터 프라이버시는 인터넷 트래픽을 감시해도 누구와 대화하는지 알 수 없다는 것을 의미합니다</translation>
-    </message>
-    <message>
-        <source>Status is home to crypto&apos;s leading multi-chain self-custodial wallet</source>
-        <translation>Status는 크립토 업계를 선도하는 멀티체인 셀프 커스터디 지갑의 본거지입니다</translation>
-    </message>
-    <message>
-        <source>Your cryptographic key pairs encrypt all of your messages which can only be unlocked by the intended recipient</source>
-        <translation>여러분의 암호화 키 쌍은 모든 메시지를 암호화하며, 의도된 수신자만 이를 해독할 수 있습니다</translation>
-    </message>
-    <message>
-        <source>Status&apos; Web3 browser requires all DApps to ask permission before connecting to your wallet</source>
-        <translation>Status의 Web3 브라우저는 모든 DApp이 지갑에 연결하기 전에 권한을 요청하도록 합니다</translation>
-    </message>
-    <message>
-        <source>Status is open source software that lets you interact with p2p networks. Status itself doesn&apos;t provide any services</source>
-        <translation>Status는 P2P 네트워크와 상호 작용할 수 있게 해주는 오픈소스 소프트웨어입니다. Status 자체는 어떠한 서비스도 제공하지 않습니다</translation>
-    </message>
-    <message>
-        <source>Status is a way to access p2p networks that are permissionlessly created and run by individuals around the world</source>
-        <translation>Status는 전 세계 개인들이 허가 없이 만들고 운영하는 p2p 네트워크에 접근하는 방법입니다</translation>
-    </message>
-    <message>
-        <source>Our 10 core principles include liberty, security, transparency, censorship resistance and inclusivity</source>
-        <translation>우리의 10가지 핵심 원칙에는 자유, 보안, 투명성, 검열 저항, 그리고 포용성이 포함됩니다</translation>
-    </message>
-    <message>
-        <source>Status believes in freedom, and in maximizing the individual freedom of our users</source>
-        <translation>Status는 자유를 믿습니다. 그리고 우리의 사용자 한 사람, 한 사람의 자유를 최대화합니다.</translation>
-    </message>
-    <message>
-        <source>Status is designed and built to protect the sovereignty of individuals</source>
-        <translation>Status는 개인의 주권을 보호하도록 설계되고 구축되었습니다</translation>
-    </message>
-    <message>
-        <source>Status aims to protect the right to private, secure conversations, and the freedom to associate and collaborate</source>
-        <translation>Status는 사적이고 안전한 대화를 할 권리, 그리고 연결되고 협업할 자유를 보호합니다</translation>
-    </message>
-    <message>
-        <source>One of our core aims is to maximize social, political, and economic freedoms</source>
-        <translation>우리의 핵심 목표 중 하나는 사회적, 정치적, 경제적 자유를 최대화하는 것입니다</translation>
-    </message>
-    <message>
-        <source>Status abides by the cryptoeconomic design principle of censorship resistance</source>
-        <translation>Status는 검열 저항이라는 암호경제 설계 원칙을 따릅니다</translation>
-    </message>
-    <message>
-        <source>Status is a public good licensed under the MPL-2.0 open source license, for anyone to share, modify and benefit from</source>
-        <translation>Status는 MPL-2.0 오픈소스 라이선스로 제공되는 공공재로, 누구나 공유하고 수정하며 혜택을 누릴 수 있습니다</translation>
-    </message>
-    <message>
-        <source>The only continent that doesn&apos;t (yet!) have any Status core contributors is Antarctica</source>
-        <translation>아직 Status 핵심 기여자가 없는 유일한 대륙은 남극입니다</translation>
-    </message>
-    <message>
-        <source>We are the 5th most active crypto project on GitHub</source>
-        <translation>저희는 GitHub에서 5번째로 활발한 크립토 프로젝트입니다</translation>
-    </message>
-    <message>
-        <source>Many other messengers with e2e encryption don&apos;t have metadata privacy!</source>
-        <translation>종단 간 암호화를 사용하는 다른 메신저들은 대부분 메타데이터 프라이버시를 제공하지 않습니다!</translation>
-    </message>
-    <message>
-        <source>Help to translate Status into your native language. See https://status.app/translations for more info</source>
-        <translation>Status를 여러분의 모국어로 번역하는 것을 도와주세요. 자세한 내용은 https://status.app/translations 를 참고하세요</translation>
-    </message>
-    <message>
-        <source>Status has a multi-chain wallet which will allow quick and easy multi-chain txns.</source>
-        <translation>Status에는 멀티체인 지갑이 있어 빠르고 쉬운 멀티체인 트랜잭션이 가능합니다.</translation>
-    </message>
-    <message>
-        <source>Status&apos; Nimbus team is collaborating with the Ethereum Foundation to create the Portal Network</source>
-        <translation>Status의 Nimbus 팀은 이더리움 재단과 협력하여 Portal Network를 만들고 있습니다</translation>
-    </message>
-    <message>
-        <source>Status&apos; Portal Network client (Fluffy) will let Status users interact with Ethereum in a fully decentralised way</source>
-        <translation>Status의 Portal Network 클라이언트(Fluffy)를 사용하면 Status 사용자가 완전히 탈중앙화된 방식으로 이더리움과 상호 작용할 수 있습니다</translation>
-    </message>
-    <message>
-        <source>Status supports free communication without the approval or oversight of big tech</source>
-        <translation>Status는 빅테크의 승인이나 감시 없이 자유로운 소통을 지원합니다</translation>
-    </message>
-    <message>
-        <source>Status uses the Logos Messaging p2p gossip messaging protocol — an evolution of the EF&apos;s original Whisper protocol</source>
-        <translation>Status는 Logos Messaging P2P 가십 메시징 프로토콜을 사용합니다 — 이더리움 재단의 기존 Whisper 프로토콜의 진화형입니다</translation>
-    </message>
-    <message>
-        <source>Status allows you to communicate freely without the threat of surveillance</source>
-        <translation>Status는 감시의 위협 없이 자유롭게 소통할 수 있게 해줍니다</translation>
-    </message>
-    <message>
-        <source>Status supports free speech. Using p2p networks prevents us, or anyone else, from censoring you</source>
-        <translation>Status는 표현의 자유를 지지합니다. p2p 네트워크를 쓰면 우리도, 누구도, 당신을 검열할 수 없습니다</translation>
-    </message>
-    <message>
-        <source>Status is entirely open source and made by contributors all over the world</source>
-        <translation>Status는 완전히 오픈 소스이며 전 세계 기여자들이 함께 만듭니다</translation>
-    </message>
-    <message>
-        <source>Our team of core contributors work remotely from over 50+ countries spread across 6 continents</source>
-        <translation>우리 핵심 기여자 팀은 6개 대륙, 50개국 이상에서 원격으로 함께 일하고 있어요</translation>
-    </message>
-    <message>
-        <source>We are dedicated to transitioning our governance model to being decentralised and autonomous</source>
-        <translation>우리는 거버넌스 모델을 탈중앙화되고 자율적으로 전환하는 데 전념하고 있습니다</translation>
-    </message>
-    <message>
-        <source>Status core-contributors use Status as their primary communication tool</source>
-        <translation>Status 핵심 기여자들은 주요 소통 도구로 Status를 사용합니다</translation>
-    </message>
-    <message>
-        <source>Status was co-founded by Jarrad Hope and Carl Bennetts</source>
-        <translation>Status는 Jarrad Hope와 Carl Bennetts가 공동 설립했습니다</translation>
-    </message>
-    <message>
-        <source>Status was created to ease the transition to a more open mobile internet</source>
-        <translation>Status는 더 개방된 모바일 인터넷으로의 전환을 쉽게 하기 위해 만들어졌습니다</translation>
-    </message>
-    <message>
-        <source>Status aims to help anyone, anywhere, interact with Ethereum, requiring no more than a phone</source>
-        <translation>Status는 누구나, 어디서든, 휴대폰 하나만으로 Ethereum과 상호작용할 수 있도록 돕습니다</translation>
-    </message>
-    <message>
-        <source>Your mobile company, and government are able to see the contents of all your private SMS messages</source>
-        <translation>당신의 통신사와 정부는 당신의 모든 비공개 SMS 메시지 내용에 접근할 수 있습니다</translation>
-    </message>
-    <message>
-        <source>By using Keycard, you can ensure your funds are safe even if your phone is stolen</source>
-        <translation>Keycard를 사용하면 휴대폰이 도난당해도 자금을 안전하게 보호할 수 있습니다</translation>
-    </message>
-    <message>
-        <source>You can enhance security by using Keycard + PIN entry as two-factor authentication</source>
-        <translation>Keycard + PIN 입력을 이중 인증으로 사용하면 보안을 강화할 수 있습니다</translation>
-    </message>
-</context>
-<context>
-    <name>DidYouKnowSplashScreen</name>
-    <message>
-        <source>DID YOU KNOW?</source>
-        <translation>혹시 알고 있었나요?</translation>
     </message>
 </context>
 <context>
@@ -6893,6 +7031,18 @@ key pair. Keycard will be required for signing</source>
         <source>Chat with the Status Team peer-to-peer bot</source>
         <translation>Status 팀 P2P 봇과 채팅하기</translation>
     </message>
+    <message>
+        <source>By proceeding you accept Status %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">이용 약관</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">개인 정보 보호 정책</translation>
+    </message>
 </context>
 <context>
     <name>EmptyPlaceholder</name>
@@ -7128,6 +7278,14 @@ key pair. Keycard will be required for signing</source>
         <translation>(보류 중)</translation>
     </message>
     <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Chat settings</source>
         <translation>채팅 설정</translation>
     </message>
@@ -7224,16 +7382,14 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EnsSearchView</name>
     <message>
-        <source>At least 4 characters. Latin letters, numbers, and lowercase only.</source>
-        <translation>최소 4자 이상이어야 하며, 알파벳 소문자 및 숫자만 가능합니다.</translation>
-    </message>
-    <message>
-        <source>Letters and numbers only.</source>
-        <translation>문자와 숫자만 가능.</translation>
-    </message>
-    <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>username.domain.eth와 같은 커스텀 도메인 형식의 사용자 이름을 입력해주세요</translation>
+    </message>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Custom domain</source>
@@ -7358,6 +7514,14 @@ Please add it and try again.</source>
         <translation>이 사용자 이름을 구매한 계정이 더 이상 활성 계정에 없습니다.
 해당 계정을 추가한 뒤 다시 시도하세요.</translation>
     </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EnsWelcomeView</name>
@@ -7480,8 +7644,20 @@ Please add it and try again.</source>
         <translation>비밀번호 입력</translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation>비밀번호 숨기기</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>비밀번호 표시</translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
         <translation>비밀번호가 올바르지 않습니다</translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
+        <translation>생체 인증용으로 저장된 비밀번호가 최신이 아닙니다. 현재 비밀번호를 입력하세요.</translation>
     </message>
 </context>
 <context>
@@ -8499,6 +8675,10 @@ Are you sure you want to do this?</source>
         <source>Push notifications enabled</source>
         <translation>푸시 알림이 활성화되었습니다</translation>
     </message>
+    <message>
+        <source>Password set</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Helpers</name>
@@ -9201,6 +9381,37 @@ app: %2</source>
     </message>
 </context>
 <context>
+    <name>InlineLinkResolver</name>
+    <message>
+        <source>Unknown channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown thread name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source># no access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">알 수 없는 커뮤니티</translation>
+    </message>
+    <message>
+        <source>Unknown chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>InlineSelectorPanel</name>
     <message>
         <source>No results found</source>
@@ -9262,29 +9473,6 @@ app: %2</source>
     <message>
         <source>community intro message</source>
         <translation>커뮤니티 소개 메시지</translation>
-    </message>
-</context>
-<context>
-    <name>IntroduceYourselfPopup</name>
-    <message>
-        <source>Introduce yourself</source>
-        <translation>자기소개하기</translation>
-    </message>
-    <message>
-        <source>Your Name</source>
-        <translation>이름</translation>
-    </message>
-    <message>
-        <source>Add an optional display name and profile picture so others can easily recognise you.</source>
-        <translation>선택으로 표시 이름과 프로필 사진을 추가해, 다른 사람이 당신을 쉽게 알아볼 수 있게 하세요.</translation>
-    </message>
-    <message>
-        <source>Skip</source>
-        <translation>건너 뛰기</translation>
-    </message>
-    <message>
-        <source>Edit Profile in Settings</source>
-        <translation>설정에서 프로필 편집</translation>
     </message>
 </context>
 <context>
@@ -9442,8 +9630,8 @@ app: %2</source>
         <translation>&lt;b&gt;#%1&lt;/b&gt; 채널을 보고 글을 올리려면 보유해야 합니다</translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation>&lt;b&gt;#%1&lt;/b&gt; 채널을 관리하려면 보유해야 합니다</translation>
+        <source>You don’t have permission to view this channel.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11312,14 +11500,6 @@ to load</source>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation>커뮤니티 %1</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>알 수 없음</translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation>알 수 없는 커뮤니티</translation>
     </message>
@@ -11696,12 +11876,12 @@ to load</source>
         <translation>답장</translation>
     </message>
     <message>
-        <source>Create Thread</source>
-        <translation>스레드 만들기</translation>
-    </message>
-    <message>
         <source>Open thread</source>
         <translation>스레드 열기</translation>
+    </message>
+    <message>
+        <source>Reply in thread</source>
+        <translation type="unfinished">스레드에서 답장</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -11716,7 +11896,7 @@ to load</source>
         <translation>메시지 복사</translation>
     </message>
     <message>
-        <source>Copy link to message</source>
+        <source>Copy message link</source>
         <translation>메시지 링크 복사</translation>
     </message>
     <message>
@@ -11763,6 +11943,16 @@ to load</source>
 </context>
 <context>
     <name>MessageView</name>
+    <message numerus="yes">
+        <source>%n images</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation type="unfinished">이미지</translation>
+    </message>
     <message>
         <source>You sent a contact request to %1</source>
         <translation>%1에게 연락처 요청을 보냈습니다</translation>
@@ -11827,16 +12017,28 @@ to load</source>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>메시지</translation>
+        <source>Messenger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>연락처 초대</translation>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>채팅 시작</translation>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>
@@ -12141,6 +12343,14 @@ to load</source>
         <translation>페이지에서 찾기</translation>
     </message>
     <message>
+        <source>Share file</source>
+        <translation type="unfinished">파일 공유</translation>
+    </message>
+    <message>
+        <source>Save to Downloads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Zoom</source>
         <translation>확대/축소</translation>
     </message>
@@ -12341,10 +12551,37 @@ to load</source>
     </message>
 </context>
 <context>
-    <name>NavigationEducationDialog</name>
+    <name>NavigationActionHandler</name>
     <message>
-        <source>To open app menu</source>
-        <translation>앱 메뉴를 열려면</translation>
+        <source>Profile</source>
+        <translation type="unfinished">프로필</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">보내기</translation>
+    </message>
+    <message>
+        <source>Swap</source>
+        <translation type="unfinished">스왑</translation>
+    </message>
+    <message>
+        <source>Buy</source>
+        <translation type="unfinished">구매</translation>
+    </message>
+    <message>
+        <source>Receive</source>
+        <translation type="unfinished">받기</translation>
+    </message>
+</context>
+<context>
+    <name>NavigationLinksAdaptor</name>
+    <message>
+        <source>Activity Center</source>
+        <translation type="unfinished">활동 센터</translation>
+    </message>
+    <message>
+        <source>Contact requests</source>
+        <translation type="unfinished">연락처 요청</translation>
     </message>
 </context>
 <context>
@@ -12935,6 +13172,17 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>OpenFailedPage</name>
+    <message>
+        <source>Couldn&apos;t open the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>View supported formats</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>OpenLinksInView</name>
     <message>
         <source>Open links in</source>
@@ -12951,6 +13199,21 @@ to load</source>
     <message>
         <source>User device default browser</source>
         <translation>사용자 기기 기본 브라우저</translation>
+    </message>
+</context>
+<context>
+    <name>OpenedFileDelivery</name>
+    <message>
+        <source>Turn on the browser in Settings to open files in Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enable third-party services to open files in Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t open the file</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -13176,6 +13439,25 @@ to load</source>
     <message>
         <source>Next</source>
         <translation>다음</translation>
+    </message>
+</context>
+<context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -13756,6 +14038,10 @@ to load</source>
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation>프로필 키 페어를 Keycard로 옮길 수 없습니다: 저장된 비밀번호를 삭제하지 못했습니다. 다시 시도하세요</translation>
     </message>
@@ -13955,6 +14241,10 @@ to load</source>
         <source>There are no enabled providers</source>
         <translation>활성화된 제공자가 없습니다</translation>
     </message>
+    <message>
+        <source>Open menu</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PrivacyAndSecurityView</name>
@@ -14018,6 +14308,40 @@ to load</source>
     <message>
         <source>Included</source>
         <translation>포함됨</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileButton</name>
+    <message>
+        <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation type="unfinished">프로필 링크</translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -14859,6 +15183,10 @@ to load</source>
         <source>QR code for wallet address</source>
         <translation>지갑 주소 QR 코드</translation>
     </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RecipientInfoButtonWithMenu</name>
@@ -15189,6 +15517,29 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>ResyncFromDevicePopup</name>
+    <message>
+        <source>Sync with another device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan or enter the sync code of another device with this profile to sync all its data to this device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can&apos;t pair different Status profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished">완료</translation>
+    </message>
+</context>
+<context>
     <name>ReviewContactRequestPopup</name>
     <message>
         <source>Review contact request</source>
@@ -15220,6 +15571,10 @@ to load</source>
     <message>
         <source>Checking collectibles ownership…</source>
         <translation>수집품 소유권 확인 중…</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">알 수 없는 커뮤니티</translation>
     </message>
 </context>
 <context>
@@ -16020,8 +16375,8 @@ to load</source>
         <translation>동기화 코드</translation>
     </message>
     <message>
-        <source>On your other device, navigate to the Syncing&lt;br&gt;screen and select Enter Sync Code.</source>
-        <translation>다른 기기에서 Syncing&lt;br&gt;화면으로 이동한 다음 Enter Sync Code를 선택하세요.</translation>
+        <source>On your other device, navigate to the Syncing screen and select Enter Sync Code.</source>
+        <translation>다른 기기에서 Syncing 화면으로 이동한 다음 Enter Sync Code를 선택하세요.</translation>
     </message>
     <message>
         <source>Your QR and Sync Code have expired.</source>
@@ -16053,6 +16408,14 @@ to load</source>
 </context>
 <context>
     <name>ShareDestinationDelegate</name>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 › #%2</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation>
@@ -16549,14 +16912,10 @@ to load</source>
     </message>
 </context>
 <context>
-    <name>SplashScreen</name>
+    <name>StartupLoadingScreen</name>
     <message>
-        <source>Preparing Status for you</source>
-        <translation>당신을 위한 Status 준비 중</translation>
-    </message>
-    <message>
-        <source>Hang in there! Just a few more seconds!</source>
-        <translation>조금만 더 버티세요! 곧 끝나요!</translation>
+        <source>End‑to‑end encrypted messaging on a censorship‑resistant network powered by its users</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -16723,6 +17082,13 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>StatusChatInputSendButton</name>
+    <message>
+        <source>Send</source>
+        <translation type="unfinished">보내기</translation>
+    </message>
+</context>
+<context>
     <name>StatusChatInputToolBar</name>
     <message>
         <source>Formatting</source>
@@ -16786,6 +17152,13 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>StatusChatList</name>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>StatusChatListCategoryItem</name>
     <message>
         <source>Add channel inside category</source>
@@ -16798,6 +17171,14 @@ to load</source>
 </context>
 <context>
     <name>StatusChatListItem</name>
+    <message>
+        <source>Expand threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collapse threads</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Unmute</source>
         <translation>메시지 및 알림 수신</translation>
@@ -17412,10 +17793,6 @@ to load</source>
         <translation>마지막 접속: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>연결</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>연결 해제</translation>
     </message>
@@ -17718,6 +18095,10 @@ to load</source>
     <message>
         <source>Add %1</source>
         <translation>%1 추가</translation>
+    </message>
+    <message>
+        <source>Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it&apos;s confirmed in History</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1s</source>
@@ -18158,24 +18539,12 @@ to load</source>
         <translation>개인적인 환경에서 진행하는 게 가장 좋습니다. 이 코드는 당신의 프로필에 접근할 수 있게 합니다.</translation>
     </message>
     <message>
+        <source>Scan or enter sync code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>How to get a sync code</source>
         <translation>동기화 코드 받는 방법</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>기기 연결</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>이 기기를 페어링하시겠어요?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>페어링</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>기기 페어링 오류: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>
@@ -18307,6 +18676,25 @@ This action cannot be undone.</source>
     <message>
         <source>Add at least 1 tag</source>
         <translation>태그를 최소 1개 추가하세요</translation>
+    </message>
+</context>
+<context>
+    <name>TermsOfUseBanner</name>
+    <message>
+        <source>By using Status you accept the %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">이용 약관</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">개인 정보 보호 정책</translation>
+    </message>
+    <message>
+        <source>Ok</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18540,9 +18928,8 @@ This action cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>in %1</source>
-        <extracomment>Thread header: %1 is the parent channel or chat name.</extracomment>
-        <translation>%1에서</translation>
+        <source>Cancel</source>
+        <translation type="unfinished">취소</translation>
     </message>
     <message>
         <source>Renaming...</source>
@@ -18997,24 +19384,12 @@ This action cannot be undone.</source>
         <translation>%3에서 %2의 %1 (community asset)</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%4 및 %5에서 %2의 %1을(를) %3로</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%3와 %4에서 %1에서 %2로</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%4에서 %2의 %1을(를) %3로</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%3에서 %1에서 %2로</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%3 및 %4에서 %2의 %1</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>
@@ -19549,6 +19924,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>Quit</source>
         <translation>종료</translation>
+    </message>
+    <message>
+        <source>Set password for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new profile or Log in</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Always online</source>
@@ -20709,6 +21092,10 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>오픈 소스, 탈중앙화 지갑 및 메신저</translation>
     </message>
     <message>
+        <source>Your existing profile couldn&apos;t be opened on this device. Restart the app to try again. Creating a new profile or logging in will delete it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create profile</source>
         <translation>프로필 만들기</translation>
     </message>
@@ -20742,6 +21129,28 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>No trusted sites added yet</source>
         <translation>아직 추가된 신뢰할 수 있는 사이트가 없습니다</translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingBanner</name>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>or</source>
+        <translation type="unfinished">또는</translation>
+    </message>
+    <message>
+        <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingGate</name>
+    <message>
+        <source>Set password to copy address</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

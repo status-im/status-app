@@ -27,6 +27,7 @@ Dialog {
     id: root
 
     // Header related properties:
+    property alias titleElide: headerToolbarItem.titleElide
     property alias subtitle: headerToolbarItem.subtitle
     property alias leftHeaderComponent: headerToolbarItem.leftComponent
     readonly property alias headerActions: headerToolbarItem.actions

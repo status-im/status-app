@@ -34,6 +34,7 @@ StatusSectionLoader {
     required property Loader dappsServiceLoader
 
     property bool appMainVisible: false
+    property bool addressRevealNeedsPassword: false
 
     // Back-navigation contract for AppMain's back chain. The chrome is
     // interactive while the section item still incubates, so the loader must
@@ -122,7 +123,7 @@ StatusSectionLoader {
         id: accountsSkeleton
         // the privacy wall is a full-page item: no panels will ever arrive,
         // so don't keep a skeleton alive behind the hidden chrome
-        active: !leftPanelGate.up && d.targetUrl !== d.privacyWallUrl
+        active: root.active && !leftPanelGate.up && d.targetUrl !== d.privacyWallUrl
         visible: active
 
         sourceComponent: WalletAccountsSkeleton {
@@ -133,7 +134,7 @@ StatusSectionLoader {
 
     Loader {
         id: centerSkeleton
-        active: !centerPanelGate.up && d.targetUrl !== d.privacyWallUrl
+        active: root.active && !centerPanelGate.up && d.targetUrl !== d.privacyWallUrl
         visible: active
 
         sourceComponent: WalletCenterPanelSkeleton {
@@ -201,6 +202,7 @@ StatusSectionLoader {
             swapEnabled:            Qt.binding(() => root.featureFlagsStore.swapEnabled),
             swapProvidersEnabled:   Qt.binding(() => root.featureFlagsStore.swapProvidersEnabled),
             buyEnabled:             Qt.binding(() => root.featureFlagsStore.buyEnabled),
+            addressRevealNeedsPassword: Qt.binding(() => root.addressRevealNeedsPassword),
             dAppsVisible:           Qt.binding(() => root.dappsServiceLoader.item
                                             ? root.dappsServiceLoader.item.serviceAvailableToCurrentAddress
                                             : false),
@@ -224,6 +226,11 @@ StatusSectionLoader {
         loadSection()
     }
     onLoaded: {
+        if (root.source === d.realUrl)
+            Qt.callLater(() => {
+                QmlCompiler.precompile(QmlCompiler.sendModalUrl)
+                QmlCompiler.precompile(QmlCompiler.swapModalUrl)
+            })
         if (root.item.resetView)
             root.item.resetView()
         root.item.visible = true

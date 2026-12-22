@@ -3,7 +3,7 @@ import pyperclip
 
 from gui.elements.button import Button
 from gui.elements.object import QObject
-from gui.objects_map import names, wallet_names
+from gui.objects_map import wallet_names
 
 
 class ReceivePopup(QObject):

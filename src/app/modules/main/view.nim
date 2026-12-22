@@ -4,6 +4,7 @@ import app/modules/shared_models/section_model
 import app/modules/shared_models/section_item
 import app/modules/shared_models/section_details
 import app/modules/shared_models/payment_request_model as payment_request_model
+import app/core/custom_urls/navigation_links
 import io_interface
 import ephemeral_notification_model
 from app_service/common/conversion import intToEnum
@@ -26,9 +27,8 @@ QtObject:
       sharePaymentRequestModelVariant: QVariant
       tmpCommunityId: string # shouldn't be used anywhere except in prepareCommunitySectionModuleForCommunityId/getCommunitySectionModule procs
       mainLoaded: bool
+      startsInMessenger: bool
       shareFlowPending: bool
-
-  proc activeSectionSet*(self: View, item: SectionItem)
 
   proc delete*(self: View)
 
@@ -66,6 +66,20 @@ QtObject:
     read = getMainLoaded
     notify = mainLoadedChanged
 
+  proc startsInMessengerChanged*(self: View) {.signal.}
+  proc getStartsInMessenger(self: View): bool {.slot.} =
+    return self.startsInMessenger
+  proc setStartsInMessenger*(self: View, startsInMessenger: bool) =
+    if self.startsInMessenger == startsInMessenger:
+      return
+    self.startsInMessenger = startsInMessenger
+    self.startsInMessengerChanged()
+
+  ## True when this start ends in the messenger: known before its section exists
+  QtProperty[bool] startsInMessenger:
+    read = getStartsInMessenger
+    notify = startsInMessengerChanged
+
   proc shareFlowPendingChanged*(self: View) {.signal.}
   proc getShareFlowPending(self: View): bool {.slot.} =
     return self.shareFlowPending
@@ -93,7 +107,7 @@ QtObject:
   proc editItem*(self: View, item: SectionItem) =
     self.model.editItem(item)
     if self.activeSection.getId() == item.id:
-      self.activeSectionSet(item)
+      self.activeSection.setActiveSectionData(item)
 
   proc model*(self: View): SectionModel =
     return self.model
@@ -116,6 +130,10 @@ QtObject:
   QtProperty[QVariant] ephemeralNotificationModel:
     read = getEphemeralNotificationModel
     notify = ephemeralNotificationModelChanged
+
+  proc setEphemeralNotificationLimit*(self: View, limit: int) {.slot.} =
+    if limit > 0:
+      self.ephemeralNotificationModel.setMaxItems(limit)
 
   proc displayEphemeralNotification*(self: View,
       title: string,
@@ -154,21 +172,11 @@ QtObject:
 
   proc openStoreToKeychainPopup*(self: View) {.signal.}
 
-  proc mailserverWorking*(self:View) {.signal.}
-
-  proc mailserverNotWorking*(self:View) {.signal.}
-
   proc messagingNetworkConnected*(self: View) {.signal.}
 
   proc messagingNetworkDisconnected*(self: View) {.signal.}
 
   proc displayWindowsOsNotification*(self:View, title: string, message: string) {.signal.}
-
-  proc emitMailserverWorking*(self: View) =
-    self.mailserverWorking()
-
-  proc emitMailserverNotWorking*(self: View) =
-    self.mailserverNotWorking()
 
   proc emitMessagingNetworkConnected*(self: View) =
     self.messagingNetworkConnected()
@@ -195,7 +203,10 @@ QtObject:
     notify = activeSectionChanged
 
   proc activeSectionSet*(self: View, item: SectionItem) =
+    let changed = self.activeSection.getId() != item.id
     self.activeSection.setActiveSectionData(item)
+    if changed:
+      self.activeSectionChanged()
 
   proc setNthEnabledSectionActive*(self: View, nth: int) {.slot.} =
     let item = self.model.getNthEnabledItem(nth)
@@ -368,8 +379,14 @@ QtObject:
     read = getKeycardManagementModule
     notify = keycardManagementModuleChanged
 
+  proc linkHandlersReady*(self: View) {.slot.} =
+    self.delegate.onLinkHandlersReady()
+
   proc activateStatusDeepLink*(self: View, statusDeepLink: string) {.slot.} =
-    self.delegate.activateStatusDeepLink(statusDeepLink)
+    self.delegate.activateStatusDeepLink(statusDeepLink, activatedInApp = true)
+
+  proc navigationLinks*(self: View): string {.slot.} =
+    navigationLinksJson()
 
   proc windowActivated*(self: View) {.slot.} =
     self.delegate.windowActivated()
@@ -385,7 +402,11 @@ QtObject:
 
   ## Signals for in app (ephemeral) notifications
   proc showToastAccountAdded*(self: View, name: string) {.signal.}
+  proc showToastMessageLinkFailed*(self: View) {.signal.}
   proc showToastThreadLinkFailed*(self: View) {.signal.}
+  proc showToastLinkFailed*(self: View) {.signal.}
+  proc navigationActionRequested*(self: View, action: string) {.signal.}
+  proc settingsLinkActivated*(self: View, linkKey: string) {.signal.}
   proc showToastAccountRemoved*(self: View, name: string) {.signal.}
   proc showToastKeypairRenamed*(self: View, oldName: string, newName: string) {.signal.}
   proc showNetworkEndpointUpdated*(self: View, name: string, isTest: bool) {.signal.}
@@ -441,7 +462,7 @@ QtObject:
   proc addressWasShown*(self: View, address: string) {.slot.} =
     self.delegate.addressWasShown(address)
 
-  proc newsFeedEphemeralNotification*(self:View, newsTitle: string, notificationId: string) {.signal.}
+  proc newsFeedEphemeralNotification*(self: View, newsTitle: string, newsArticleJson: string) {.signal.}
 
   proc communityMemberStatusEphemeralNotification*(self:View, communityName: string, memberName: string, membershipState: int) {.signal.}
 
@@ -462,6 +483,10 @@ QtObject:
   proc openUrlInNewBrowserTab*(self: View, url: string) {.signal.}
   proc emitOpenUrlInNewBrowserTabSignal*(self: View, url: string) =
     self.openUrlInNewBrowserTab(url)
+
+  proc openFileInBrowserTab*(self: View, fileUrl: string, refused: bool) {.signal.}
+  proc emitOpenFileInBrowserTabSignal*(self: View, fileUrl: string, refused: bool) =
+    self.openFileInBrowserTab(fileUrl, refused)
 
   proc launchShareFlow*(self: View, text: string, imagePathsJson: string) {.signal.}
   proc emitLaunchShareFlowSignal*(self: View, text: string, imagePathsJson: string) =

@@ -14,7 +14,6 @@ StatusFlowSelector {
     property alias membersModel: membersSelectorPanel.model
 
     property alias loadingAddresses: addressesSelectorPanel.loading
-    property alias addressesInputText: addressesSelectorPanel.text
 
     property bool showAddressesInputWhenEmpty: false
     property int maxNumberOfRecipients: 0
@@ -24,10 +23,11 @@ StatusFlowSelector {
                                  membersSelectorPanel.count
 
     readonly property bool valid:
+        !addressesSelectorPanel.hasPendingInput &&
         addressesSelectorPanel.invalidAddressesCount === 0 &&
         (infiniteMaxNumberOfRecipients || count <= maxNumberOfRecipients)
 
-    signal addAddressesRequested(string addresses)
+    signal addAddressesRequested(var addresses)
     signal removeAddressRequested(int index)
     signal removeMemberRequested(int index)
 
@@ -43,14 +43,6 @@ StatusFlowSelector {
 
     function forceInputFocus() {
         addressesSelectorPanel.forceInputFocus()
-    }
-
-    function clearAddressesInput() {
-        addressesSelectorPanel.clearInput()
-    }
-
-    function positionAddressesListAtEnd() {
-        addressesSelectorPanel.positionListAtEnd()
     }
 
     function positionMembersListAtEnd() {
@@ -78,7 +70,7 @@ StatusFlowSelector {
     AddressesSelectorPanel {
         id: addressesSelectorPanel
 
-        visible: count > 0 || root.showAddressesInputWhenEmpty
+        visible: count > 0 || hasPendingInput || root.showAddressesInputWhenEmpty
         width: root.availableWidth
 
         Component.onCompleted: {

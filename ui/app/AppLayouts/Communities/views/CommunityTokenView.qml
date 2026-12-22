@@ -72,7 +72,7 @@ StatusScrollView {
     signal generalAirdropRequested
 
     signal viewProfileRequested(string contactId)
-    signal viewMessagesRequested(string contactId)
+    signal viewMessagesRequested(string contactId, string displayName)
 
     signal remoteDestructRequested(string name, string address)
     signal kickRequested(string name, string contactId, string address)
@@ -266,7 +266,7 @@ StatusScrollView {
                 Layout.fillWidth: true
 
                 onViewProfileRequested: root.viewProfileRequested(contactId)
-                onViewMessagesRequested: root.viewMessagesRequested(contactId)
+                onViewMessagesRequested: (contactId, displayName) => root.viewMessagesRequested(contactId, displayName)
                 onAirdropRequested: root.airdropRequested(address)
                 onGeneralAirdropRequested: root.generalAirdropRequested()
                 onRemoteDestructRequested: root.remoteDestructRequested(name, address)

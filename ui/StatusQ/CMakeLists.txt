@@ -30,7 +30,7 @@ if(MSVC)
   add_definitions(/MP)
 endif()
 
-find_package(QT 6.11 NAMES Qt6 REQUIRED COMPONENTS Core)
+find_package(QT 6.12.1 NAMES Qt6 REQUIRED COMPONENTS Core)
 
 find_package(Qt6 COMPONENTS
         Core CorePrivate Qml Gui GuiPrivate Quick QuickPrivate QuickLayoutsPrivate QuickControls2 ShaderTools WebChannel Svg Network Multimedia REQUIRED)
@@ -151,12 +151,17 @@ add_library(StatusQ ${LIB_TYPE}
         include/StatusQ/chatinputhighlighter.h
         include/StatusQ/clipboardutils.h
         include/StatusQ/incubationhints.h
+        include/StatusQ/syncedframenotifier.h
         include/StatusQ/constantrole.h
         include/StatusQ/contextmenueventfilter.h
         include/StatusQ/delegatepool.h
         include/StatusQ/chattextformat.h
         include/StatusQ/chatsinglelinetextitem.h
         include/StatusQ/chattextappearance.h
+        include/StatusQ/messageheaderappearance.h
+        include/StatusQ/messageheaderdata.h
+        include/StatusQ/messageheaderitem.h
+        include/StatusQ/messageheaderservices.h
         include/StatusQ/chattextitem.h
         include/StatusQ/chattextsegment.h
         include/StatusQ/fastexpressionfilter.h
@@ -180,6 +185,7 @@ add_library(StatusQ ${LIB_TYPE}
         include/StatusQ/osnotification.h
         include/StatusQ/urlschemeevent.h
         include/StatusQ/NativeSwipeHandlerItem.h
+        include/StatusQ/backkey.h
         include/StatusQ/NativeIndicatorItem.h
         include/StatusQ/NativePasteButtonItem.h
         include/StatusQ/localnetworkpermission.h
@@ -218,12 +224,22 @@ add_library(StatusQ ${LIB_TYPE}
         src/spellchecker.cpp
         src/clipboardutils.cpp
         src/incubationhints.cpp
+        src/syncedframenotifier.cpp
         src/constantrole.cpp
         src/delegatepool.cpp
         src/chatsinglelinetextitem.cpp
         src/chattextaccessibility.cpp
         src/chattextaccessibility.h
+        src/roundedrectnode.cpp
+        src/roundedrectnode.h
         src/chattextappearance.cpp
+        src/messageheaderappearance.cpp
+        src/messageheaderitem.cpp
+        src/messageheaderservices.cpp
+        src/messageheadertext.cpp
+        src/messageheadertext.h
+        src/messageheadertime.cpp
+        src/messageheadertime.h
         src/chattextitem.cpp
         src/externc.cpp
         src/fastexpressionfilter.cpp
@@ -271,8 +287,11 @@ add_library(StatusQ ${LIB_TYPE}
         src/undefinedfilter.cpp
         src/urlutils.cpp
         src/statuslayoutstate.cpp
+        src/backkey.cpp
         src/ios_utils.h
         include/StatusQ/shareintake.h
+        include/StatusQ/openedfileintake.h
+        src/openedfileintake.cpp
 
         src/StatusQ/Controls/NativeSwipeHandlerItem.cpp
         src/StatusQ/Controls/NativeIndicatorItem.cpp
@@ -315,6 +334,7 @@ if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
     target_sources(StatusQ PRIVATE
         src/shareutils_other.cpp
         src/shareintake_other.cpp
+        src/openedfileintake_other.cpp
         src/keychain_apple.mm
         src/securestorage_apple.mm
         src/osnotification_apple.mm
@@ -338,6 +358,7 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
         src/ios_utils.mm
         src/shareutils_ios.mm
         src/shareintake_ios.mm
+        src/openedfileintake_ios.mm
         src/keychain_apple.mm
         src/securestorage_apple.mm
         src/accessibility_crash_filter.mm
@@ -345,6 +366,10 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
         src/StatusQ/Controls/NativeIndicatorItem_ios.mm
         src/StatusQ/Controls/NativePasteButtonItem_ios.mm
         src/localnetworkpermission_ios.mm
+        src/scene_key_window_ios.mm
+        src/edge_swipe_back_ios.mm
+        src/launch_cover_ios.mm
+        src/launch_logo_animation_ios.mm
     )
     # Keep AudioUtils cross-platform while allowing native AVAudioSession setup on iOS.
     set_source_files_properties(src/audioutils.cpp PROPERTIES COMPILE_OPTIONS "-x;objective-c++")
@@ -358,11 +383,13 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "Android")
         src/StatusQ/Controls/NativeIndicatorItem_android.cpp
         src/shareutils_android.cpp
         src/shareintake_other.cpp
+        src/openedfileintake_android.cpp
     )
 elseif (WIN32)
     target_sources(StatusQ PRIVATE
         src/shareutils_other.cpp
         src/shareintake_other.cpp
+        src/openedfileintake_other.cpp
         src/keychain_other.cpp
         src/securestorage_windows.cpp
     )
@@ -373,6 +400,7 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
     target_sources(StatusQ PRIVATE
         src/shareutils_other.cpp
         src/shareintake_other.cpp
+        src/openedfileintake_other.cpp
         src/keychain_other.cpp
         src/securestorage_linux.cpp
     )
@@ -380,6 +408,7 @@ else ()
     target_sources(StatusQ PRIVATE
         src/shareutils_other.cpp
         src/shareintake_other.cpp
+        src/openedfileintake_other.cpp
         src/keychain_other.cpp
         src/securestorage_other.cpp
     )
@@ -479,7 +508,7 @@ if(IOS OR ANDROID OR CMAKE_SYSTEM_NAME MATCHES "Darwin")
       MobileWebView
 
       GIT_REPOSITORY https://github.com/status-im/mobilewebview.git
-      GIT_TAG 004549ca35c696c319d2c359893720142ac4fc18
+      GIT_TAG f9c6b692c3b1e65e503703389f39af5d88dfabc5
       SOURCE_SUBDIR mobilewebview
     )
     FetchContent_MakeAvailable(MobileWebView)
@@ -536,8 +565,10 @@ if(NOT (IOS OR ANDROID))
     if(TARGET Qt::WebEngineQuick)
         target_sources(StatusQ PRIVATE
             include/StatusQ/browsercertdistrust.h
+            include/StatusQ/browserlocalfilegrants.h
             include/StatusQ/browserprofileutils.h
             src/browsercertdistrust.cpp
+            src/browserlocalfilegrants.cpp
             src/browserprofileutils.cpp
         )
         target_link_libraries(StatusQ PRIVATE Qt::WebEngineQuick)

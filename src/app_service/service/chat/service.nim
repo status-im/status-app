@@ -1,10 +1,11 @@
 import nimqml, tables, json, sequtils, chronicles, os, strutils, uuids, base64
-import std/[times, os]
+import std/[times, os, sets]
 import ../../common/utils as common_utils
 
 import app/core/tasks/[qt, threadpool]
 import ./dto/chat as chat_dto
 import ./dto/section_unread_counts
+import ./self_chat_provisioning
 from seaqt/qtimer import QTimer, create, setSingleShot, onTimeout, start, stop, isActive
 import ../message/dto/message as message_dto
 import ../message/dto/thread as thread_dto
@@ -24,6 +25,7 @@ import app/core/prepared_attachments
 import app/core/signals/types
 
 import ../../common/message as message_common
+import ../../common/types
 
 export chat_dto
 export section_unread_counts
@@ -66,6 +68,7 @@ type
     threadId*: string
     sendToken*: string
     error*: string
+    createdThreadId*: string
 
   MessageSendingSuccess* = ref object of Args
     chat*: ChatDto
@@ -127,6 +130,10 @@ type
   ThreadMetadataArgs* = ref object of Args
     threads*: seq[thread_dto.ThreadDto]
 
+  ThreadsCollapseSavedArgs* = ref object of Args
+    chatId*: string
+    collapsed*: bool
+
   SectionUnreadCountsUpdatedArgs* = ref object of Args
     counts*: Table[string, SectionUnreadCounts]
 
@@ -143,6 +150,7 @@ const SIGNAL_SENDING_SUCCESS* = "messageSendingSuccess"
 const SIGNAL_SENDING_STARTED* = "sendingStarted"
 const SIGNAL_SENDING_FINISHED* = "sendingFinished"
 const SIGNAL_CHAT_THREADS_UPDATED* = "chatThreadsUpdated"
+const SIGNAL_THREADS_COLLAPSE_SAVED* = "threadsCollapseSaved"
 const SIGNAL_MESSAGE_REMOVE* = "messageRemove"
 const SIGNAL_CHAT_MUTED* = "chatMuted"
 const SIGNAL_CHAT_UNMUTED* = "chatUnmuted"
@@ -169,6 +177,9 @@ QtObject:
     events: EventEmitter
     chats: Table[string, ChatDto] # [chat_id, ChatDto]
     contactService: contact_service.Service
+    collapsedThreadChatIds: HashSet[string]
+    # Keep one write in flight per chat. False means it was invalidated by a close.
+    pendingThreadsCollapseSaves: Table[string, bool]
     # In-flight sends by token, so a chat that loads after the announcement
     # can still echo them.
     pendingSends: OrderedTable[string, SendingStartedArgs]
@@ -178,6 +189,7 @@ QtObject:
     emptyChat: ChatDto
     sectionUnreadCounts: Table[string, SectionUnreadCounts]
     sectionCountsTimer: QTimer
+    sectionCountsEnabled: bool
     sectionCountsInFlight: bool
     sectionCountsRefreshPending: bool
 
@@ -195,6 +207,8 @@ QtObject:
     result.threadpool = threadpool
     result.contactService = contactService
     result.chats = initTable[string, ChatDto]()
+    result.collapsedThreadChatIds = initHashSet[string]()
+    result.pendingThreadsCollapseSaves = initTable[string, bool]()
     result.sectionCountsTimer = QTimer.create()
     result.sectionCountsTimer.setSingleShot(true)
     let svc = result
@@ -210,11 +224,14 @@ QtObject:
         svc.requestSectionUnreadCounts()
 
   # Forward declarations
-  proc updateOrAddChat*(self: Service, chat: ChatDto)
+  proc updateOrAddChat*(self: Service, chat: ChatDto, preserveLastMessage = false)
   proc processMessengerResponse*(self: Service, response: RpcResponse[JsonNode]): (seq[ChatDto], seq[MessageDto])
   proc getChatById*(self: Service, chatId: string, showWarning: bool = true): lent ChatDto
 
   proc requestSectionUnreadCounts*(self: Service) =
+    # Pairing imports messages before login, using a temporary messenger.
+    if not self.sectionCountsEnabled:
+      return
     self.sectionCountsRefreshPending = true
     if not self.sectionCountsInFlight and not self.sectionCountsTimer.isActive:
       self.sectionCountsTimer.start(100)
@@ -319,6 +336,7 @@ QtObject:
       tptr: asyncGetActiveChatsTask,
       vptr: cast[uint](self.vptr),
       slot: "onAsyncGetActiveChatsResponse",
+      selfChatId: singletonInstance.userProfile.getPubKey(),
     )
     self.threadpool.start(arg)
 
@@ -343,27 +361,88 @@ QtObject:
       error "error get active chats: ", msg = e.msg
       self.events.emit(SIGNAL_CHATS_LOADING_FAILED, Args())
 
+  proc loadCollapsedChatThreads(self: Service) =
+    try:
+      let response = status_chat.collapsedChatThreads()
+      self.collapsedThreadChatIds.clear()
+      if not response.result.isNil and response.result.kind == JArray:
+        for entry in response.result:
+          let chatId = entry{"chatId"}.getStr()
+          if chatId.len > 0:
+            self.collapsedThreadChatIds.incl(chatId)
+    except RpcException as e:
+      error "failed to load collapsed chat threads", msg = e.msg
+
+  proc areThreadsCollapsed*(self: Service, chatId: string): bool =
+    chatId in self.collapsedThreadChatIds
+
+  proc forgetThreadsCollapsed*(self: Service, chatId: string) =
+    self.collapsedThreadChatIds.excl(chatId)
+    if self.pendingThreadsCollapseSaves.hasKey(chatId):
+      self.pendingThreadsCollapseSaves[chatId] = false
+
+  proc startThreadsCollapseSave(self: Service, chatId: string, collapsed, publishResult: bool) =
+    self.pendingThreadsCollapseSaves[chatId] = publishResult
+    self.threadpool.start(AsyncSaveThreadsCollapsedTaskArg(
+      tptr: asyncSaveThreadsCollapsedTask,
+      vptr: cast[uint](self.vptr),
+      slot: "onThreadsCollapseSaveDone",
+      chatId: chatId,
+      collapsed: collapsed,
+    ))
+
+  proc saveThreadsCollapsedAsync*(self: Service, chatId: string, collapsed: bool) =
+    if not self.pendingThreadsCollapseSaves.hasKey(chatId):
+      self.startThreadsCollapseSave(chatId, collapsed, publishResult = true)
+
+  proc onThreadsCollapseSaveDone(self: Service, payload: string) {.slot.} =
+    let response = takeTyped[ThreadsCollapseSaveResult](payload)
+    if response.isNil:
+      return
+    var publishResult: bool
+    if not self.pendingThreadsCollapseSaves.pop(response.chatId, publishResult):
+      return
+    if not publishResult:
+      # A queued write can reach Go after the chat has already been reopened.
+      if response.collapsed and response.error.len == 0:
+        self.startThreadsCollapseSave(response.chatId, collapsed = false, publishResult = false)
+      return
+    if response.error.len > 0:
+      error "failed to save collapsed chat threads", chatId = response.chatId, msg = response.error
+      return
+
+    if response.collapsed:
+      self.collapsedThreadChatIds.incl(response.chatId)
+    else:
+      self.collapsedThreadChatIds.excl(response.chatId)
+    self.events.emit(SIGNAL_THREADS_COLLAPSE_SAVED,
+      ThreadsCollapseSavedArgs(chatId: response.chatId, collapsed: response.collapsed))
+
   proc init*(self: Service) =
     self.doConnect()
+    self.loadCollapsedChatThreads()
 
+    self.sectionCountsEnabled = true
     self.asyncGetActiveChats()
     self.requestSectionUnreadCounts()
 
   proc hasChannel*(self: Service, chatId: string): bool =
     self.chats.hasKey(chatId)
 
-  proc updateOrAddChat*(self: Service, chat: ChatDto) =
+  proc updateOrAddChat*(self: Service, chat: ChatDto, preserveLastMessage = false) =
     # status-go doesn't seem to preserve categoryIDs from chat
     # objects received via new messages. So we rely on what we
     # have in memory.
 
     if chat.id == "":
       return
-    var categoryId = ""
+    var updatedChat = chat
+    updatedChat.categoryId = ""
     if self.chats.hasKey(chat.id):
-      categoryId = self.chats[chat.id].categoryId
-    self.chats[chat.id] = chat
-    self.chats[chat.id].categoryId = categoryId
+      updatedChat.categoryId = self.chats[chat.id].categoryId
+      if preserveLastMessage and chat.lastMessage.id.len == 0:
+        updatedChat.lastMessage = self.chats[chat.id].lastMessage
+    self.chats[chat.id] = updatedChat
     self.events.emit(SIGNAL_CHAT_ADDED_OR_UPDATED, ChatArgs(communityId: chat.communityId, chatId: chat.id))
 
   proc parseChatResponse*(self: Service, response: RpcResponse[JsonNode]): (seq[ChatDto], seq[MessageDto]) =
@@ -521,6 +600,8 @@ QtObject:
     self.events.emit(SIGNAL_CHAT_SWITCH_TO_OR_CREATE_1_1_CHAT, ChatExtArgs(chatId: chatId, ensName: ensName))
 
   proc leaveChat*(self: Service, chatId: string) =
+    if chatId == singletonInstance.userProfile.getPubKey():
+      return
     try:
       if self.chats.len == 0:
         return
@@ -556,10 +637,11 @@ QtObject:
       if args.chatId == chatId and args.threadId == threadId:
         result.add(args)
 
-  proc finishSending(self: Service, chatId, threadId, sendToken: string, error: string = "") =
+  proc finishSending(self: Service, chatId, threadId, sendToken: string, error = "", createdThreadId = "") =
     self.pendingSends.del(sendToken)
     self.events.emit(SIGNAL_SENDING_FINISHED,
-      SendingFinishedArgs(chatId: chatId, threadId: threadId, sendToken: sendToken, error: error))
+      SendingFinishedArgs(chatId: chatId, threadId: threadId, sendToken: sendToken, error: error,
+        createdThreadId: createdThreadId))
 
   proc asyncSendImages*(self: Service,
                    chatId: string,
@@ -572,8 +654,12 @@ QtObject:
                    threadId: string = "",
                    releaseCachedFiles: bool = true,
                    sendToken: string = "",
-                   releasePaths: seq[string] = @[]) =
+                   releasePaths: seq[string] = @[],
+                   startNewThread = false,
+                   newThreadName = "",
+                   reportFailureInParentChat = false) =
     let token = if sendToken == "": $genUUID() else: sendToken
+    let failureThreadId = if reportFailureInParentChat: "" else: threadId
     try:
       let (standardLinkPreviews, statusLinkPreviews) = extractLinkPreviewsLists(linkPreviews)
 
@@ -594,6 +680,9 @@ QtObject:
         sendToken: token,
         releasePathsJson: $(%releasePaths),
         preparedAttachmentsDir: getPreparedAttachmentsDir(),
+        startNewThread: startNewThread,
+        newThreadName: newThreadName,
+        failureThreadId: failureThreadId,
       )
 
       self.threadpool.start(arg)
@@ -605,13 +694,14 @@ QtObject:
         releasePreparedAttachments(toRelease, getPreparedAttachmentsDir())
         when defined(android) or defined(ios):
           releaseCachedShareFiles(toRelease)
-      self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(chatId: chatId, threadId: threadId, error: e.msg))
+      self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(chatId: chatId, threadId: failureThreadId, error: e.msg))
       self.finishSending(chatId, threadId, token, e.msg)
 
 
   proc onAsyncSendImagesDone*(self: Service, rpcResponseJson: string) {.slot.} =
     var rpcResponseObj: JsonNode = newJObject()
     var sendError = ""
+    var createdThreadId = ""
     try:
       rpcResponseObj = rpcResponseJson.parseJson
 
@@ -620,18 +710,31 @@ QtObject:
         raise newException(CatchableError, errorString)
 
       let rpcResponse = Json.decode($rpcResponseObj["response"], RpcResponse[JsonNode])
+      if not rpcResponse.error.isNil:
+        raise newException(ValueError, rpcResponse.error.message)
 
       let (chats, messages) = self.processMessengerResponse(rpcResponse)
       if chats.len == 0 or messages.len == 0:
         raise newException(CatchableError, "no chat or message returned")
+      if rpcResponseObj{"startNewThread"}.getBool():
+        let threads = rpcResponse.result{"threads"}
+        if threads != nil and threads.kind == JArray and threads.len == 1:
+          createdThreadId = threads[0]{"threadId"}.getStr()
+        if createdThreadId.len == 0:
+          raise newException(ValueError, "No thread returned for the root album")
+        if rpcResponse.result{"threadAlbumFailedImages"}.getInt() > 0:
+          self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(
+            chatId: rpcResponseObj{"chatId"}.getStr(), threadId: rpcResponseObj{"failureThreadId"}.getStr(),
+            error: "Thread created, but some images could not be sent"))
+
     except Exception as e:
       error "Error sending images", msg = e.msg
       sendError = e.msg
       self.events.emit(SIGNAL_SENDING_FAILED, MessageSendingFailure(chatId: rpcResponseObj{"chatId"}.getStr,
-        threadId: rpcResponseObj{"threadId"}.getStr, error: sendError))
+        threadId: rpcResponseObj{"failureThreadId"}.getStr, error: sendError))
     finally:
       self.finishSending(rpcResponseObj{"chatId"}.getStr, rpcResponseObj{"threadId"}.getStr,
-        rpcResponseObj{"sendToken"}.getStr, sendError)
+        rpcResponseObj{"sendToken"}.getStr, sendError, createdThreadId)
 
   proc asyncSendChatMessage*(self: Service,
       chatId: string,

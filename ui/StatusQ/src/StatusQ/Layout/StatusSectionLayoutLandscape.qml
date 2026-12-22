@@ -56,11 +56,13 @@ Control {
     // Keep same “API surface” used by StatusSectionLayout.qml
     property Component handle: Component {
         Item {
-            implicitWidth: 4 // make the resize target wider than the actual rect below
-            visible: d.showLeftSplitter
+            // Don't bind `visible`: SplitView sets it to hide a handle with no panel on its
+            // right, and crashes when such a handle is shown again and pressed.
+            implicitWidth: d.showLeftSplitter ? 8 : 0 // resize target wider than the actual rect below
+            onImplicitWidthChanged: width = implicitWidth // SplitView doesn't follow its changes
             Rectangle {
                 id: outerHandle
-                width: parent.width/2
+                width: parent.width/4
                 height: parent.height
                 anchors.horizontalCenter: parent.horizontalCenter
                 color: parent.SplitHandle.pressed ? Theme.palette.primaryColor1
@@ -68,11 +70,16 @@ Control {
                 Behavior on color { ColorAnimation { duration: ThemeUtils.AnimationDuration.Fast } }
             }
             Rectangle { // inner handle
-                width: parent.width
+                width: parent.width/2
                 height: 186 // by design
                 anchors.centerIn: parent
                 color: outerHandle.color
                 Behavior on color { ColorAnimation { duration: ThemeUtils.AnimationDuration.Fast } }
+            }
+            SplitHandle.onPressedChanged: {
+                if (!SplitHandle.pressed) {
+                    d.saveState()
+                }
             }
         }
     }
@@ -157,6 +164,7 @@ Control {
         header component.
     */
     property alias backButtonName: statusToolBar.backButtonName
+    property alias backButtonVisible: statusToolBar.backButtonVisible
 
     /*!
         \qmlproperty Item StatusSectionLayout::headerContent
@@ -215,6 +223,11 @@ Control {
         until it clears.
     */
     readonly property bool leftColumnAnimating: leftPanelWidthAnimation.running
+    onLeftColumnAnimatingChanged: {
+        if (!leftColumnAnimating && root.leftPanelWidthOverride === 0) {
+            Qt.callLater(() => d.restoreState())
+        }
+    }
 
     /*!
         \qmlsignal
@@ -226,11 +239,12 @@ Control {
     QtObject {
         id: d
 
-        // Default width of the left panel in its collapsed state.
-        readonly property int defaultLeftPanelWidth: 306
+        // Minimal width of the left/right panel in its collapsed state.
+        readonly property int minimalLeftPanelWidth: 200
+        readonly property int minimalRightPanelWidth: 150
 
-        // Default width of the right panel in its collapsed state.
-        readonly property int defaultRightPanelWidth: 300
+        // Default width of the left panel in its collapsed state.
+        readonly property int defaultLeftPanelWidth: 300
 
         // Effective left panel used for geometry reference:
         // - If real leftPanel if provided
@@ -284,7 +298,7 @@ Control {
         Control {
             visible: d.effectiveLeftPanelWidth > 0 // otherwise the splitter shows up here, even with 0 width
             SplitView.preferredWidth: d.effectiveLeftPanelWidth
-            SplitView.minimumWidth: !!root.leftPanel ? d.defaultLeftPanelWidth : 0
+            SplitView.minimumWidth: !!root.leftPanel ? d.minimalLeftPanelWidth : 0
             SplitView.fillHeight: true
             background: Rectangle {
                 color: root.Theme.palette.baseColor4
@@ -348,7 +362,7 @@ Control {
 
         Control {
             SplitView.preferredWidth: root.showRightPanel ? root.rightPanelWidth : 0
-            SplitView.minimumWidth: root.showRightPanel ? d.defaultRightPanelWidth : 0
+            SplitView.minimumWidth: root.showRightPanel ? d.minimalRightPanelWidth : 0
             opacity: root.showRightPanel ? 1.0 : 0.0
             visible: (opacity > 0.1)
             background: Rectangle {

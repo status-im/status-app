@@ -7,7 +7,8 @@ import Benchmark
 
 /*
   StatusChatImageLoader as GIF link previews (LinkPreviewGifDelegate) use
-  it: 100 animated GIFs, 300 px wide, playing, cache on.
+  it: 100 animated GIFs, 300 px wide, playing, cache off. The GIFs are local
+  files, so keepNetworkData is not exercised.
 
   Variant: gif (animated, scroll).
 */
@@ -34,7 +35,6 @@ Item {
             isAnimated: true
             playing: true
             asynchronous: true
-            cacheImage: true
             // a distinct pixmap per cell; the query only keys the pixmap cache
             source: `${root.animatedSource}?cell=${index}`
         }

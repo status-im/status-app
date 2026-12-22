@@ -58,6 +58,10 @@ proc init*(self: Controller) =
     let args = ActivityCenterNotificationsArgs(e)
     self.delegate.addActivityCenterNotifications(args.activityCenterNotifications, initialLoad = false)
 
+  self.events.on(community_service.SIGNAL_COMMUNITY_CHANNEL_EDITED) do(e: Args):
+    let args = CommunityChatArgs(e)
+    self.delegate.updateChannelReadAccess(args.chat.id, args.chat.canView)
+
   self.events.on(activity_center_service.SIGNAL_ACTIVITY_CENTER_MARK_NOTIFICATIONS_AS_READ) do(e: Args):
     var evArgs = ActivityCenterNotificationIdsArgs(e)
     if (evArgs.notificationIds.len > 0):
@@ -98,6 +102,10 @@ proc init*(self: Controller) =
   self.events.on(activity_center_service.SIGNAL_ACTIVITY_CENTER_NOTIFICATIONS_DISMISSED) do(e: Args):
     var evArgs = ActivityCenterNotificationIdArgs(e)
     self.delegate.dismissActivityCenterNotificationDone(evArgs.notificationId)
+
+  self.events.on(devices_service.SIGNAL_PAIRING_FALLBACK_SYNC_RESULT) do(e: Args):
+    let syncResult = PairingFallbackSyncResultArgs(e)
+    self.delegate.onPairingFallbackSyncResult(syncResult.installationId, syncResult.success)
 
 proc hasMoreToShow*(self: Controller): bool =
   return self.activityCenterService.hasMoreToShow()

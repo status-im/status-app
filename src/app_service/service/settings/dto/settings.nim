@@ -33,10 +33,8 @@ const KEY_PUSH_NOTIFICATIONS_FROM_CONTACTS_ONLY* = "push-notifications-from-cont
 const KEY_PUSH_NOTIFICATIONS_BLOCK_MENTIONS* = "push-notifications-block-mentions?"
 const KEY_PUSH_NOTIFICATIONS_SERVER_ENABLED* = "push-notifications-server-enabled?"
 const KEY_APPEARANCE* = "appearance"
-const KEY_USE_MAILSERVERS* = "use-mailservers?"
 const KEY_WALLET_ROOT_ADDRESS* = "wallet-root-address"
 const KEY_SEND_STATUS_UPDATES* = "send-status-updates?"
-const KEY_PINNED_MAILSERVERS* = "pinned-mailservers"
 const KEY_CURRENT_USER_STATUS* = "current-user-status"
 const KEY_RECENT_STICKERS* = "stickers/recent-stickers"
 const KEY_INSTALLED_STICKER_PACKS* = "stickers/packs-installed"
@@ -98,15 +96,6 @@ type UpstreamConfig* = object
   Enabled*: bool
   URL*: string
 
-type PinnedMailserver* = object
-  ethProd*: string
-  wakuSandbox*: string
-  wakuTest*: string
-  goWakuTest*: string
-  statusTest*: string
-  statusProd*: string
-  statusStaging*: string
-
 type CurrentUserStatus* = object
   statusType*: StatusType
   clock*: int64
@@ -138,7 +127,6 @@ type
     mnemonic*: string
     name*: string # user alias
     photoPath*: string
-    pinnedMailserver*: PinnedMailserver
     previewPrivacy*: bool
     publicKey*: string
     defaultSyncPeriod*: int
@@ -148,7 +136,6 @@ type
     pushNotificationsBlockMentions*: bool
     pushNotificationsServerEnabled*: bool
     appearance*: int
-    useMailservers*: bool
     walletRootAddress*: string
     sendStatusUpdates*: bool
     fleet*: string
@@ -187,15 +174,6 @@ type
     lastTokensUpdate*: int64
     thirdpartyServicesEnabled*: bool
 
-proc toPinnedMailserver*(jsonObj: JsonNode): PinnedMailserver =
-  # we maintain pinned mailserver per fleet
-  discard jsonObj.getProp("eth.prod", result.ethProd)
-  discard jsonObj.getProp("waku.sandbox", result.wakuSandbox)
-  discard jsonObj.getProp("waku.test", result.wakuTest)
-  discard jsonObj.getProp("status.test", result.statusTest)
-  discard jsonObj.getProp("status.prod", result.statusProd)
-  discard jsonObj.getProp("status.staging", result.statusStaging)
-
 proc toCurrentUserStatus*(jsonObj: JsonNode): CurrentUserStatus =
   var statusTypeInt: int
   discard jsonObj.getProp("statusType", statusTypeInt)
@@ -233,7 +211,6 @@ proc toSettingsDto*(jsonObj: JsonNode): SettingsDto =
   discard jsonObj.getProp(KEY_PUSH_NOTIFICATIONS_BLOCK_MENTIONS, result.pushNotificationsBlockMentions)
   discard jsonObj.getProp(KEY_PUSH_NOTIFICATIONS_SERVER_ENABLED, result.pushNotificationsServerEnabled)
   discard jsonObj.getProp(KEY_APPEARANCE, result.appearance)
-  discard jsonObj.getProp(KEY_USE_MAILSERVERS, result.useMailservers)
   discard jsonObj.getProp(KEY_WALLET_ROOT_ADDRESS, result.walletRootAddress)
   discard jsonObj.getProp(KEY_SEND_STATUS_UPDATES, result.sendStatusUpdates)
   discard jsonObj.getProp(KEY_FLEET, result.fleet)
@@ -265,10 +242,6 @@ proc toSettingsDto*(jsonObj: JsonNode): SettingsDto =
   discard jsonObj.getProp(KEY_URL_UNFURLING_MODE, urlUnfurlingMode)
   result.urlUnfurlingMode = toUrlUnfurlingMode(urlUnfurlingMode)
 
-  var pinnedMailserverObj: JsonNode
-  if (jsonObj.getProp(KEY_PINNED_MAILSERVERS, pinnedMailserverObj)):
-    result.pinnedMailserver = toPinnedMailserver(pinnedMailserverObj)
-
   var currentUserStatusObj: JsonNode
   if (jsonObj.getProp(KEY_CURRENT_USER_STATUS, currentUserStatusObj)):
     result.currentUserStatus = toCurrentUserStatus(currentUserStatusObj)
@@ -281,14 +254,3 @@ proc toSettingsDto*(jsonObj: JsonNode): SettingsDto =
     if (usernamesArr.kind == JArray):
       for username in usernamesArr:
         result.ensUsernames.add(username.getStr)
-
-proc pinnedMailserverToJsonNode*(mailserver: PinnedMailserver): JsonNode =
-  return
-    %*{
-      "eth.prod": mailserver.ethProd,
-      "waku.sandbox": mailserver.wakuSandbox,
-      "waku.test": mailserver.wakuTest,
-      "status.test": mailserver.statusTest,
-      "status.prod": mailserver.statusProd,
-      "status.staging": mailserver.statusStaging,
-    }

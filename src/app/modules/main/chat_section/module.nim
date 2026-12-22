@@ -195,28 +195,16 @@ proc rosterContact(self: Module, pubKey: string): RosterContact =
   let details = self.controller.cachedContact(pubKey)
   if details.isNil:
     return
-  RosterContact(
-    known: true,
-    localNickname: details.dto.localNickname,
-    displayName: details.dto.displayName,
-    ensName: details.dto.name,
-    ensVerified: details.dto.ensVerified,
-    alias: details.dto.alias,
-    icon: details.icon,
-    isContact: details.dto.isContact,
-    isBlocked: details.dto.isBlocked,
-    trustStatus: details.dto.trustStatus,
-    contactRequest: toContactStatus(details.dto.contactRequestState),
-  )
+  toRosterContact(details[])
 
 proc rosterOrderInputs(self: Module): RosterOrderInputs =
-  ## Online members and contact names for the roster load worker's sort.
+  ## Online members and contacts-cache names for the roster load worker's sort.
   self.roster.captureOrderChanges()
   result.online = self.controller.onlinePubKeys()
   let myPubKey = singletonInstance.userProfile.getPubKey()
   if toOnlineStatus(self.controller.getStatusForContactWithId(myPubKey).statusType) == OnlineStatus.Online:
     result.online.add myPubKey
-  for pubKey in self.controller.namedContactKeys():
+  for pubKey in self.controller.statusGoContactKeys():
     result.names[pubKey] = self.rosterContact(pubKey).names
   result.names[myPubKey] = self.rosterContact(myPubKey).names
 
@@ -364,6 +352,7 @@ proc createThreadItem(self: Module, parentItem: ChatItem, parentChatId: string, 
     canView = parentItem.canView,
     canPostReactions = parentItem.canPostReactions,
     viewersCanPostReactions = parentItem.viewersCanPostReactions,
+    hideIfPermissionsNotMet = parentItem.hideIfPermissionsNotMet,
     isThread = true,
     parentChatId = parentChatId,
     sortTimestamp = parentItem.lastMessageTimestamp,
@@ -443,8 +432,10 @@ proc buildChatSectionUI(
         self.pendingThreadPresentation = lastThread.presentation
         sectionLastOpenChat = lastThread.parentChatId
   let queuedThreadLink = self.pendingNavigation.threadId.len > 0 and self.pendingNavigation.messageId.len == 0
+  let queuedMessageLink = self.pendingNavigation.fromMessageLink
+  let selfChatId = if self.controller.isCommunity(): "" else: self.controller.getMySectionId()
   let navigation = self.pendingNavigation.resolveInitialNavigation(
-    chatIds, sectionLastOpenChat)
+    chatIds, sectionLastOpenChat, selfChatId)
   var items: seq[ChatItem] = @[]
   let community {.cursor.} = self.controller.getCommunityById(communityId)
   for categoryDto in community.categories:
@@ -481,6 +472,10 @@ proc buildChatSectionUI(
         self.events.emit(SIGNAL_THREAD_LINK_FAILED, Args())
   elif queuedThreadLink:
     self.events.emit(SIGNAL_THREAD_LINK_FAILED, Args())
+  elif queuedMessageLink:
+    if not navigation.fromMessageLink or not self.openCommunityChatAndScrollToMessage(
+        navigation.chatId, navigation.messageId, fromMessageLink = true):
+      self.events.emit(SIGNAL_MESSAGE_LINK_FAILED, Args())
   elif navigation.messageId.len > 0:
     self.chatContentModules[navigation.chatId].scrollToMessage(navigation.messageId)
   self.controller.loadChatThreadsForChats(chatIds)
@@ -728,6 +723,9 @@ method viewDidLoad*(self: Module) =
 
 method chatContentDidLoad*(self: Module) =
   self.checkIfModuleDidLoad()
+
+method getActiveChatId*(self: Module): string =
+  self.controller.getActiveChatId()
 
 method setActiveItem*(self: Module, itemId: string) =
   # Explicit channel selection supersedes a queued link navigation.
@@ -1024,13 +1022,10 @@ method activeItemSet*(self: Module, itemId: string) =
     singletonInstance.localAccountSettings.setSectionLastOpenThread(mySectionId,
       chat_item.id, chat_item.parentChatId, THREAD_PRESENTATION_SELECTED_CHAT)
 
-  let (deactivateSectionId, deactivateChatId) = singletonInstance.loaderDeactivator.addChatInMemory(mySectionId, activeChatId)
-
   # notify parent module about active chat/channel
   self.delegate.onActiveChatChange(mySectionId,
     if chat_item.isThread: chat_item.parentChatId else: activeChatId,
     if chat_item.isThread: activeChatId else: "")
-  self.delegate.onDeactivateChatLoader(deactivateSectionId, deactivateChatId)
 
   if self.controller.isCommunity():
     if not self.controller.getMyCommunity().isPrivilegedUser:
@@ -1317,7 +1312,6 @@ proc getChatItemFromChatDto(
     chatDto.highlight,
     categoryOpened,
     onlineStatus = onlineStatus,
-    loaderActive = setChatAsActive,
     locked = tokenGated and not canPost,
     requiresPermissions = tokenGated,
     canPost = canPost,
@@ -1328,6 +1322,7 @@ proc getChatItemFromChatDto(
     missingEncryptionKey = missingEncryptionKey,
     permissionsCheckOngoing = false,
   )
+  result.threadsCollapsed = self.chatService.areThreadsCollapsed(chatDto.id)
 
 proc addNewChat(
     self: Module,
@@ -1397,38 +1392,26 @@ method onCommunityCategoryEdited*(self: Module, cat: Category, chats: seq[ChatDt
     cat.name,
     cat.position
   )
-  # Update chat items that have that category
-  self.view.chatsModel().updateItemsWithCategoryDetailsById(
-    chats,
-    cat.id,
-    cat.position,
-  )
+  self.view.chatsModel().reorderChats(chats)
 
 method onCommunityCategoryCreated*(self: Module, cat: Category, chats: seq[ChatDto], communityId: string) =
   if (self.doesCatOrChatExist(cat.id)):
     return
 
   discard self.addCategoryItem(cat, self.controller.getMyCommunity().memberRole, communityId)
-  # Update chat items that now belong to that category
-  self.view.chatsModel().updateItemsWithCategoryDetailsById(
-    chats,
-    cat.id,
-    cat.position,
-  )
+  self.view.chatsModel().reorderChats(chats)
 
 method onCommunityCategoryDeleted*(self: Module, cat: Category, chats: seq[ChatDto]) =
   self.view.chatsModel().removeCategory(cat.id, chats)
 
 method setFirstChannelAsActive*(self: Module) =
-  if(self.view.chatsModel().getCount() == 0):
-    self.setActiveItem("")
-    return
-
-  let chat_items = self.view.chatsModel().items()
-  for chat_item in chat_items:
-    if chat_item.`type` != CATEGORY_TYPE:
-      self.setActiveItem(chat_item.id)
-      break
+  let selfChatId = if self.controller.isCommunity(): "" else: self.controller.getMySectionId()
+  for chatItem in self.view.chatsModel().items():
+    if chatItem.`type` != CATEGORY_TYPE and chatItem.id != selfChatId and
+        (selfChatId.len == 0 or not chatItem.isThread or chatItem.parentChatId != selfChatId):
+      self.setActiveItem(chatItem.id)
+      return
+  self.setActiveItem("")
 
 method onReorderChat*(self: Module, updatedChat: ChatDto) =
   self.view.chatsModel().reorderChats(@[updatedChat])
@@ -1490,6 +1473,7 @@ proc refreshHiddenBecauseNotPermittedState(self: Module) =
 method onCommunityChannelEdited*(self: Module, chat: ChatDto) =
   if(not self.chatContentModules.contains(chat.id)):
     return
+  self.view.chatsModel().reorderChats(@[chat])
   self.changeCanPostValues(chat.id, chat.canPost, chat.canView, chat.canPostReactions, chat.viewersCanPostReactions)
   discard self.view.chatsModel().updateCommunityItemDetailsById(chat.id, chat.name, chat.description, chat.emoji, chat.color, chat.hideIfPermissionsNotMet)
   self.refreshHiddenBecauseNotPermittedState()
@@ -1740,10 +1724,7 @@ method onJoinedCommunity*(self: Module) =
 
 method onMarkAllMessagesRead*(self: Module, chat: ChatDto, threadId: string = "") =
   if threadId.len > 0:
-    self.view.chatsModel().updateNotificationsForItemById(threadId, hasUnreadMessages=false, notificationsCount=0)
-    if self.chatContentModules.contains(threadId):
-      self.chatContentModules[threadId].onNotificationsUpdated(hasUnreadMessages=false, notificationCount=0)
-    self.updateParentBadgeNotifications()
+    # The thread summary in the read response has already updated the row.
     return
 
   self.updateBadgeNotifications(chat, hasUnreadMessages=false, unviewedMentionsCount=0)
@@ -1850,8 +1831,12 @@ method onNewMessagesReceived*(self: Module, sectionIdMsgBelongsTo: string, chatI
     return
 
   let chatDetails = self.controller.getChatDetails(chatIdMsgBelongsTo)
+  let community {.cursor.} = self.controller.getMyCommunity()
 
-  if (chatDetails.muted or self.controller.getMyCommunity().muted):
+  if chatDetails.chatType == ChatType.CommunityChat and not community.getCommunityChat(chatDetails.id).canView:
+    return
+
+  if (chatDetails.muted or community.muted):
     # No need to send a notification
     return
 
@@ -2081,6 +2066,16 @@ method reorderCommunityCategories*(self: Module, categoryId: string, categoryPos
 method toggleCollapsedCommunityCategoryAsync*(self: Module, categoryId: string, collapsed: bool) =
   self.controller.toggleCollapsedCommunityCategoryAsync(categoryId, collapsed)
 
+method toggleCollapsedThreads*(self: Module, chatId: string, collapsed: bool) =
+  let model = self.view.chatsModel()
+  let item = model.getItemById(chatId)
+  if item.isNil or item.isCategory or item.isThread or item.threadsCollapsed == collapsed:
+    return
+  self.chatService.saveThreadsCollapsedAsync(chatId, collapsed)
+
+method onThreadsCollapseSaved*(self: Module, chatId: string, collapsed: bool) =
+  self.view.chatsModel().setThreadsCollapsed(chatId, collapsed)
+
 method reorderCommunityChat*(self: Module, categoryId: string, chatId: string, toPosition: int) =
   self.controller.reorderCommunityChat(categoryId, chatId, toPosition + 1)
 
@@ -2230,9 +2225,6 @@ method createOrEditCommunityTokenPermission*(self: Module, permissionId: string,
 method deleteCommunityTokenPermission*(self: Module, permissionId: string) =
   self.controller.deleteCommunityTokenPermission(permissionId)
 
-method onDeactivateChatLoader*(self: Module, chatId: string) =
-  self.view.chatsModel().disableChatLoader(chatId)
-
 method collectCommunityMetricsMessagesTimestamps*(self: Module, intervals: string) =
   self.controller.collectCommunityMetricsMessagesTimestamps(intervals)
 
@@ -2288,8 +2280,27 @@ method onCommunityMemberMessagesDeleted*(self: Module, deletedMessages: seq[stri
 method communityContainsChat*(self: Module, chatId: string): bool =
   return self.view.chatsModel().isItemWithIdAdded(chatId)
 
+method scrollToMessageInOpenThreadPanel*(self: Module, chatId, threadId, messageId: string): bool =
+  if not THREADS_ENABLED or threadId.len == 0 or messageId.len == 0 or
+      self.view.getOpenThreadId() != threadId or self.view.getOpenThreadParentChatId() != chatId or
+      self.controller.getActiveChatId() != chatId:
+    return false
+
+  let parentItem = self.view.chatsModel().getItemById(chatId)
+  let content = self.chatContentModules.getOrDefault(threadId)
+  if parentItem.isNil or not parentItem.canView or content.isNil:
+    return false
+
+  self.pendingNavigation.clear()
+  if self.pendingThreadNavigation:
+    self.clearPendingThreadRestore(clearSettings = false)
+  if not content.isLoaded():
+    content.load(self.view.chatsModel().getItemById(threadId))
+  content.scrollToMessage(messageId)
+  return true
+
 method openCommunityChatAndScrollToMessage*(self: Module, chatId: string, messageId: string,
-    threadId: string = ""): bool =
+    threadId: string = "", fromMessageLink = false): bool =
   if chatId.len == 0 or (threadId.len > 0 and not THREADS_ENABLED):
     return false
 
@@ -2297,7 +2308,8 @@ method openCommunityChatAndScrollToMessage*(self: Module, chatId: string, messag
     self.clearPendingThreadRestore(clearSettings = false)
 
   if not self.chatsLoaded:
-    self.pendingNavigation = ChatNavigation(chatId: chatId, messageId: messageId, threadId: threadId)
+    self.pendingNavigation = ChatNavigation(chatId: chatId, messageId: messageId, threadId: threadId,
+      fromMessageLink: fromMessageLink)
     return true
 
   self.pendingNavigation.clear()
@@ -2339,10 +2351,10 @@ method openCommunityChatAndScrollToMessage*(self: Module, chatId: string, messag
   if THREADS_ENABLED and threadId.len > 0:
     self.closeThreadPanel()
   self.setActiveItem(conversationId)
-  if conversationId notin self.chatContentModules:
+  if conversationId notin self.chatContentModules or (fromMessageLink and not parentItem.canView):
     return false
   if messageId.len > 0:
-    self.chatContentModules[conversationId].scrollToMessage(messageId)
+    self.chatContentModules[conversationId].scrollToMessage(messageId, fromMessageLink)
   return true
 
 method updateRequestToJoinState*(self: Module, state: RequestToJoinState) =

@@ -55,6 +55,9 @@ Control {
     property bool statusSupportBotEnabled: false
     property bool swapProvidersEnabled: true
     property bool profileLoading: false
+    property bool signOutAvailable: true
+    property bool passwordSetupAvailable: false
+    property bool profilePasswordSetupHighlighted: false
 
     // Set from AppMain: used on mobile so native overlay can dismiss the drawer over Browser WebView.
     property bool browserSectionActive: false
@@ -74,10 +77,13 @@ Control {
     signal activityCenterRequested(bool shouldShow)
     signal supportBotChatRequested()
     signal viewProfileRequested(string pubKey)
+    signal profileMenuOpened()
     signal shareOwnProfileRequested
     signal settingsRequested
     signal setCurrentUserStatusRequested(int status)
     signal signOutRequested
+    signal setPasswordRequested
+    signal createOrLoginRequested
     signal quitRequested
 
     Component.onCompleted: d.snapToMode()
@@ -308,15 +314,21 @@ Control {
                     currentUserStatus: root.selfContactDetails.onlineStatus
                     usesDefaultName: root.selfContactDetails.usesDefaultName
                     bio: root.selfContactDetails.bio
+                    signOutAvailable: root.signOutAvailable
+                    passwordSetupAvailable: root.passwordSetupAvailable
+                    passwordSetupHighlighted: root.profilePasswordSetupHighlighted
 
                     getEmojiHashFn: root.getEmojiHashFn
                     getLinkToProfileFn: root.getLinkToProfileFn
 
                     onSetCurrentUserStatusRequested: (status) => root.setCurrentUserStatusRequested(status)
                     onViewProfileRequested: (pubKey) => root.viewProfileRequested(pubKey)
+                    onMenuOpened: root.profileMenuOpened()
                     onShareOwnProfileRequested: root.shareOwnProfileRequested()
                     onSettingsRequested: root.settingsRequested()
                     onSignOutRequested: root.signOutRequested()
+                    onSetPasswordRequested: root.setPasswordRequested()
+                    onCreateOrLoginRequested: root.createOrLoginRequested()
                     onQuitRequested: root.quitRequested()
                 }
             }
@@ -523,6 +535,14 @@ Control {
         }
     }
 
+    // Beneath the QML swipe fallback: takes the click it passes on for a handle tap,
+    // which would otherwise reach the content under the handle
+    MouseArea {
+        anchors.fill: handleTapArea
+        enabled: !navSwipeHandler.isNative && handleTapArea.visible
+        onClicked: {}
+    }
+
     // Swipe gesture handler for sidebar (native on iOS/Android/macOS)
     // Must be OUTSIDE the sidebar so it can catch gestures when the sidebar is closed.
     NativeSwipeHandler {
@@ -570,6 +590,58 @@ Control {
 
             d.dragActive = false
             opening ? root.open() : root.close()
+        }
+    }
+
+    Item {
+        id: handleTapArea
+        objectName: "sidebarHandleTapArea"
+        anchors.left: swipeIndicatorWrapper.left
+        anchors.verticalCenter: swipeIndicatorWrapper.verticalCenter
+        width: swipeIndicatorWrapper.width + Theme.bigPadding
+        height: swipeIndicatorWrapper.height
+        visible: root.interactive && root.position === 0.0
+        activeFocusOnTab: true
+
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Open menu")
+        Accessible.focusable: true
+        Accessible.onPressAction: root.open()
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                root.open()
+                event.accepted = true
+            }
+        }
+
+        Rectangle {
+            objectName: "sidebarHandleFocusRing"
+            width: swipeIndicatorWrapper.width + Theme.smallPadding
+            height: parent.height
+            visible: parent.activeFocus
+            color: "transparent"
+            radius: width / 2
+            border.width: 2
+            border.color: Theme.palette.primaryColor1
+        }
+
+        TapHandler {
+            // The QML swipe fallback needs the press, so only grab exclusively next to a native one
+            gesturePolicy: navSwipeHandler.isNative ? TapHandler.ReleaseWithinBounds
+                                                    : TapHandler.DragThreshold
+
+            // ReleaseWithinBounds keeps a drag that comes back near its start as a tap
+            property bool dragged: false
+
+            onPressedChanged: if (pressed) dragged = false
+            onPointChanged: {
+                if (pressed && !dragged)
+                    dragged = Qt.vector2d(point.position.x - point.pressPosition.x,
+                                          point.position.y - point.pressPosition.y).length()
+                              >= Application.styleHints.startDragDistance
+            }
+            onTapped: if (!dragged) root.open()
         }
     }
 }

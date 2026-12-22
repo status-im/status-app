@@ -54,6 +54,7 @@ type
     communityId: string
     importing: bool
     tryDatabase: bool
+    fetchRequestId: int
 
 proc asyncRequestCommunityInfoTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncRequestCommunityInfoTaskArg](argEncoded)
@@ -62,12 +63,14 @@ proc asyncRequestCommunityInfoTask(argEncoded: string) {.gcsafe, nimcall.} =
     arg.finish(%* {
       "communityId": arg.communityId,
       "importing": arg.importing,
+      "fetchRequestId": arg.fetchRequestId,
       "response": response,
       "error": "",
     })
   except Exception as e:
     arg.finish(%* {
       "communityId": arg.communityId,
+      "fetchRequestId": arg.fetchRequestId,
       "importing": arg.importing,
       "error": e.msg,
     })
@@ -78,11 +81,7 @@ type
 proc asyncLoadCuratedCommunitiesTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncLoadCuratedCommunitiesTaskArg](argEncoded)
   try:
-    let response = status_go.getCuratedCommunities()
-    arg.finish(%* {
-      "response": response,
-      "error": "",
-    })
+    arg.finish(status_go.getCuratedCommunities())
   except Exception as e:
     arg.finish(%* {
       "error": e.msg,

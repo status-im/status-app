@@ -12,10 +12,14 @@ import AppLayouts.Chat.stores as ChatStores
 import AppLayouts.Wallet.stores as WalletStores
 import AppLayouts.Profile.stores as ProfileStores
 
+import utils
+
 Loader {
     id: root
 
     required property Item popupParent
+    required property QtObject messageBackupSettings
+    required property QtObject pushNotificationsSettings
 
     required property AppStores.RootStore rootStore
     required property AppStores.FeatureFlagsStore featureFlagsStore
@@ -42,6 +46,7 @@ Loader {
     required property ProfileStores.PrivacyStore privacyStore
 
     required property Keychain keychain
+    required property SecureStorage secureStorage
 
     asynchronous: true
     active: false // loaded on demand by section loaders, never active by default
@@ -68,6 +73,8 @@ Loader {
         d.sourceSet = true
         setSource(QmlCompiler.handlersManagerUrl, {
             popupParent:            Qt.binding(() => root.popupParent),
+            messageBackupSettings:  Qt.binding(() => root.messageBackupSettings),
+            pushNotificationsSettings: Qt.binding(() => root.pushNotificationsSettings),
             rootStore:              Qt.binding(() => root.rootStore),
             featureFlagsStore:      Qt.binding(() => root.featureFlagsStore),
             contactsStore:          Qt.binding(() => root.contactsStore),
@@ -86,6 +93,7 @@ Loader {
             ensUsernamesStore:      Qt.binding(() => root.ensUsernamesStore),
             privacyStore:           Qt.binding(() => root.privacyStore),
             keychain:               Qt.binding(() => root.keychain),
+            secureStorage:          Qt.binding(() => root.secureStorage),
             notificationsStore:     Qt.binding(() => root.notificationsStore),
             devicesStore:           Qt.binding(() => root.devicesStore)
         })
@@ -134,6 +142,9 @@ Loader {
     function openSend() {
         invoke(() => root.item.openSend())
     }
+    function openBuy() {
+        invoke(() => root.item.openBuy())
+    }
     function transferOwnership(tokenId, senderAddress, tokenName, tokenImage) {
         invoke(() => root.item.transferOwnership(tokenId, senderAddress, tokenName, tokenImage))
     }
@@ -166,6 +177,22 @@ Loader {
     }
     function openEnableBiometricsPopup() {
         invoke(() => root.item.openEnableBiometricsPopup())
+    }
+    function openSetProfilePasswordPopup() {
+        invoke(() => root.item.openSetProfilePasswordPopup())
+    }
+    function requireProfilePassword(title, onSuccess, onCancel) {
+        invoke(() => root.item.requireProfilePassword(title, onSuccess, onCancel))
+    }
+
+    Connections {
+        target: Global
+
+        // The scanner emits this and closes. sendToRecipient queues the call
+        // when HandlersManager is not loaded yet.
+        function onSendToRecipientRequested(recipientAddress) {
+            root.sendToRecipient(recipientAddress)
+        }
     }
 
     onLoaded: d.flushPending()

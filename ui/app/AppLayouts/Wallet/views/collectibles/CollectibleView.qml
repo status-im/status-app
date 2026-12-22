@@ -8,6 +8,7 @@ import StatusQ.Components
 import StatusQ.Controls
 
 import AppLayouts.Communities.panels
+import AppLayouts.Wallet
 import AppLayouts.Wallet.controls
 
 import utils
@@ -47,7 +48,7 @@ AbstractButton {
     QtObject {
         id: d
 
-        readonly property bool unknownCommunityName: root.communityName.startsWith("0x") && root.communityId === root.communityName
+        readonly property bool unknownCommunityName: WalletUtils.isUnknownCommunity(root.communityId, root.communityName)
     }
 
     signal contextMenuRequested(real x, real y)

@@ -96,7 +96,7 @@ SplitView {
 
             rootStore: rootStore
             rootChatStore: rootChatStore
-            excludedChatId: "0x04me"
+            excludedChatId: ""
             paymentRequestFeatureEnabled: ctrlPaymentRequestEnabled.checked
         }
 

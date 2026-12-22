@@ -17,7 +17,7 @@ ColumnLayout {
     property bool isCommunityEditable: true
     property color color: "orchid"
     property url image: Assets.png("tokens/UNI")
-    property bool colorVisible: false
+    property bool colorVisible: ctrlNoImage.checked
     property url banner: ctrlCommunityBanner.checked ? Assets.png("settings/communities") : ""
     property bool adminControlsEnabled: true
 
@@ -64,6 +64,32 @@ ColumnLayout {
     }
 
     ColumnLayout {
+        Label {
+            Layout.fillWidth: true
+            text: "Community image:"
+        }
+
+        RadioButton {
+            checked: true
+            text: qsTr("UNI")
+            onCheckedChanged: if(checked) root.image = Assets.png("tokens/UNI")
+        }
+        RadioButton {
+            text: qsTr("SOCKS")
+            onCheckedChanged: if(checked) root.image = Assets.png("tokens/SOCKS")
+        }
+        RadioButton {
+            text: qsTr("Status")
+            onCheckedChanged: if(checked) root.image = Assets.png("tokens/SNT")
+        }
+        RadioButton {
+            id: ctrlNoImage
+            text: qsTr("None")
+            onCheckedChanged: if(checked) root.image = ""
+        }
+    }
+
+    ColumnLayout {
         visible: root.colorVisible
         Label {
             Layout.fillWidth: true
@@ -85,49 +111,19 @@ ColumnLayout {
         }
     }
 
-    ColumnLayout {
-        Label {
-            Layout.fillWidth: true
-            text: "Community image:"
-        }
-
-        RadioButton {
-            checked: true
-            text: qsTr("UNI")
-            onCheckedChanged: if(checked) root.image = Assets.png("tokens/UNI")
-        }
-        RadioButton {
-            text: qsTr("SOCKS")
-            onCheckedChanged: if(checked) root.image = Assets.png("tokens/SOCKS")
-        }
-        RadioButton {
-            text: qsTr("Status")
-            onCheckedChanged: if(checked) root.image = Assets.png("tokens/SNT")
-        }
-    }
-
-    RowLayout {
+    CheckBox {
         visible: root.adminControlsEnabled
-        Label {
-            text: "Is community admin:"
-        }
-
-        CheckBox {
-            checked: root.amISectionAdmin
-            onCheckedChanged: root.amISectionAdmin = checked
-        }
+        text: "Is community admin"
+        checked: root.amISectionAdmin
+        onCheckedChanged: root.amISectionAdmin = checked
     }
-    RowLayout {
+    CheckBox {
         visible: root.adminControlsEnabled
-        Label {
-            text: "Is community editable:"
-        }
-
-        CheckBox {
-            checked: root.isCommunityEditable
-            onCheckedChanged: root.isCommunityEditable = checked
-        }
+        text: "Is community editable"
+        checked: root.isCommunityEditable
+        onCheckedChanged: root.isCommunityEditable = checked
     }
+
     ColumnLayout {
         Label {
             text: "Banner"

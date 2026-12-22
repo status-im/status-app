@@ -68,6 +68,10 @@ proc getProfileEncryptionInfo*(paramsJSON: cstring): cstring {.importc: "GetProf
 
 proc exportProfileDEK*(paramsJSON: cstring): cstring {.importc: "ExportProfileDEK".}
 
+proc setZeroOnboardedProfilePassword*(paramsJSON: cstring): cstring {.importc: "SetZeroOnboardedProfilePassword".}
+
+proc exportZeroOnboardedSessionDEK*(paramsJSON: cstring): cstring {.importc: "ExportZeroOnboardedSessionDEK".}
+
 proc validateMnemonic*(mnemonic: cstring): cstring {.importc: "ValidateMnemonic".}
 
 proc getRandomMnemonic*(): cstring {.importc: "GetRandomMnemonic".}
@@ -158,7 +162,9 @@ proc getConnectionStringForBeingBootstrapped*(configJSON: cstring) : cstring {.i
 
 proc getConnectionStringForBootstrappingAnotherDevice*(configJSON: cstring) : cstring {.importc: "GetConnectionStringForBootstrappingAnotherDevice".}
 
-proc inputConnectionStringForBootstrapping*(connectionString: cstring, configJSON: cstring) : cstring {.importc: "InputConnectionStringForBootstrapping".}
+proc inputConnectionStringForBootstrappingV2*(requestJSON: cstring) : cstring {.importc: "InputConnectionStringForBootstrappingV2".}
+
+proc inputConnectionStringForResyncing*(requestJSON: cstring) : cstring {.importc: "InputConnectionStringForResyncing".}
 
 proc validateConnectionString*(connectionString: cstring) : cstring {.importc: "ValidateConnectionString".}
 

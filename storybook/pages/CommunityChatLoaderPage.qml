@@ -33,6 +33,7 @@ SplitView {
 
     readonly property ChatTextAppearance textAppearance: MessageTextAppearance { theme: root.Theme }
     readonly property ChatTextAppearance previewAppearance: ReplyTextAppearance { theme: root.Theme }
+    readonly property MessageHeaderServices messageHeaderServices: StatusMessageHeaderServices { theme: root.Theme }
 
     orientation: Qt.Vertical
 
@@ -102,6 +103,7 @@ SplitView {
             mock.canPostInPrivateChannels = ctrlCanViewPrivate.checked
             mock.tokenCriteriaMet = ctrlCriteriaMet.checked
             mock.allTokenRequirementsMet = ctrlCriteriaMet.checked
+            mock.permissionsArePrivate = ctrlPermissionsPrivate.checked
         }
     }
 
@@ -156,6 +158,7 @@ SplitView {
                 sourceComponent: CommunityChatLoader {
                     textAppearance: root.textAppearance
                     previewAppearance: root.previewAppearance
+                    messageHeaderServices: root.messageHeaderServices
                     active: true
 
                     userUID: "0xdeadbeef"
@@ -257,6 +260,12 @@ SplitView {
                     objectName: "communityLoaderPrivateUnlockedSwitch"
                     text: "Private channels unlocked"
                     checked: true
+                }
+
+                Switch {
+                    id: ctrlPermissionsPrivate
+                    objectName: "communityLoaderPermissionsPrivateSwitch"
+                    text: "Private channel permissions"
                 }
 
                 Item { Layout.fillWidth: true }

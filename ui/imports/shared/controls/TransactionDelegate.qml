@@ -59,7 +59,6 @@ StatusListItem {
 
     readonly property string txID: isModelDataValid ? modelData.id : "INVALID"
     readonly property int transactionStatus: isModelDataValid ? modelData.status : Constants.TransactionStatus.Pending
-    readonly property bool isMultiTransaction: isModelDataValid && modelData.isMultiTransaction
     readonly property string currentCurrency: currenciesStore.currentCurrency
     readonly property double cryptoValue: isModelDataValid ? modelData.amount : 0.0
     readonly property double fiatValue: isModelDataValid ? currenciesStore.getFiatValue(cryptoValue, Utils.composeTokenKey(modelData.chainId, modelData.tokenAddress)) : 0.0
@@ -69,8 +68,8 @@ StatusListItem {
     readonly property double outFiatValue: isModelDataValid ? currenciesStore.getFiatValue(outCryptoValue, Utils.composeTokenKey(modelData.chainIdOut, modelData.tokenOutAddress)): 0.0
     readonly property string networkColor: isModelDataValid ? SQUtils.ModelUtils.getByKey(flatNetworks, "chainId", modelData.chainId, "chainColor") : ""
     readonly property string networkName: isModelDataValid ? SQUtils.ModelUtils.getByKey(flatNetworks, "chainId", modelData.chainId, "chainName") : ""
-    readonly property string networkNameIn: isMultiTransaction ? SQUtils.ModelUtils.getByKey(flatNetworks, "chainId", modelData.chainIdIn, "chainName") : ""
-    readonly property string networkNameOut: isMultiTransaction ? SQUtils.ModelUtils.getByKey(flatNetworks, "chainId", modelData.chainIdOut, "chainName") : ""
+    readonly property string networkNameIn: d.isBridge ? SQUtils.ModelUtils.getByKey(flatNetworks, "chainId", modelData.chainIdIn, "chainName") : ""
+    readonly property string networkNameOut: d.isBridge ? SQUtils.ModelUtils.getByKey(flatNetworks, "chainId", modelData.chainIdOut, "chainName") : ""
     readonly property string addressNameTo: isModelDataValid ? activityStore.getNameForAddress(modelData.recipient) : ""
     readonly property string addressNameFrom: isModelDataValid ? activityStore.getNameForAddress(modelData.sender) : ""
     readonly property bool isNFT: isModelDataValid && modelData.isNFT
@@ -148,7 +147,7 @@ StatusListItem {
         if (root.isNFT) {
             return modelData.nftImageUrl ? modelData.nftImageUrl : ""
         } else {
-            return Constants.tokenIcon(isMultiTransaction ? d.txType === Constants.TransactionType.Receive ? modelData.inSymbol : modelData.outSymbol : modelData.symbol)
+            return Constants.tokenIcon(modelData.symbol)
         }
     }
 
@@ -218,6 +217,7 @@ StatusListItem {
         readonly property bool isLightTheme: Theme.palette.name === Constants.lightThemeName
         property color animatedBgColor
         readonly property int txType: activityStore.getTransactionType(root.modelData)
+        readonly property bool isBridge: root.isModelDataValid && txType === Constants.TransactionType.Bridge
 
         readonly property var secondIconAsset: StatusAssetSettings {
             width: root.tokenIconAsset.width
@@ -275,25 +275,11 @@ StatusListItem {
 
         switch(d.txType) {
         case Constants.TransactionType.Send:
-            // Cross chain send. Use bridge pattern
-            if (root.networkNameIn != root.networkNameOut && root.networkNameIn && root.networkNameOut) {
-                if (allAccounts)
-                    return qsTr("%1 from %2 to %3 on %4 and %5").arg(inTransactionValue).arg(fromAddress).arg(toAddress).arg(networkNameOut).arg(networkNameIn)
-                return qsTr("%1 to %2 on %3 and %4").arg(inTransactionValue).arg(toAddress).arg(networkNameOut).arg(networkNameIn)
-            }
-
             if (allAccounts)
                 return qsTr("%1 from %2 to %3 on %4").arg(transactionValue).arg(fromAddress).arg(toAddress).arg(networkName)
             return qsTr("%1 to %2 on %3").arg(transactionValue).arg(toAddress).arg(networkName)
 
         case Constants.TransactionType.Receive:
-            // Cross chain receive. Use bridge pattern
-            if (root.networkNameIn != root.networkNameOut && root.networkNameIn && root.networkNameOut) {
-                if (allAccounts)
-                    return qsTr("%1 from %2 to %3 on %4 and %5").arg(inTransactionValue).arg(fromAddress).arg(toAddress).arg(networkNameOut).arg(networkNameIn)
-                return qsTr("%1 from %2 on %3 and %4").arg(inTransactionValue).arg(toAddress).arg(networkNameOut).arg(networkNameIn)
-            }
-
             if (allAccounts)
                 return qsTr("%1 from %2 to %3 on %4").arg(transactionValue).arg(fromAddress).arg(toAddress).arg(networkName)
             return qsTr("%1 from %2 on %3").arg(transactionValue).arg(fromAddress).arg(networkName)
@@ -494,6 +480,7 @@ StatusListItem {
             sourceComponent: ColumnLayout {
                 StatusTextWithLoadingState {
                     id: cryptoValueText
+                    objectName: "cryptoValueText"
                     text: {
                         if (root.loading) {
                             return "dummy text"
@@ -507,12 +494,12 @@ StatusListItem {
 
                         switch(d.txType) {
                         case Constants.TransactionType.Send:
+                        case Constants.TransactionType.Bridge:
                             return "−" + root.transactionValue
                         case Constants.TransactionType.Receive:
                             return "+" + root.transactionValue
                         case Constants.TransactionType.Swap:
                             return "−" + root.outTransactionValue
-                        case Constants.TransactionType.Bridge:
                         case Constants.TransactionType.Approve:
                         default:
                             return "-"
@@ -536,6 +523,7 @@ StatusListItem {
                 }
                 StatusTextWithLoadingState {
                     id: fiatValueText
+                    objectName: "fiatValueText"
                     Layout.alignment: Qt.AlignRight
                     horizontalAlignment: Qt.AlignRight
                     text: {
@@ -547,12 +535,12 @@ StatusListItem {
 
                         switch(d.txType) {
                         case Constants.TransactionType.Send:
+                        case Constants.TransactionType.Bridge:
                             return "−" + root.currenciesStore.formatCurrencyAmount(root.fiatValue, root.currentCurrency)
                         case Constants.TransactionType.Receive:
                             return "+" + root.currenciesStore.formatCurrencyAmount(root.fiatValue, root.currentCurrency)
                         case Constants.TransactionType.Swap:
                             return "+" + root.inTransactionValue
-                        case Constants.TransactionType.Bridge:
                         case Constants.TransactionType.Approve:
                         default:
                             return "-"

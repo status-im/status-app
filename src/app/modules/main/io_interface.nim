@@ -162,12 +162,6 @@ method getActiveSectionId*(self: AccessInterface): string {.base.} =
 method communitiesModuleDidLoad*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method emitMailserverWorking*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
-method emitMailserverNotWorking*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
 method emitMessagingNetworkConnected*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -312,7 +306,7 @@ method isConnected*(self: AccessInterface): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onStatusUrlRequested*(self: AccessInterface, action: StatusUrlAction, communityId: string, chatId: string,
-  url: string, userId: string) {.base.} =
+  url: string, userId: string, communityName: string = "") {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method prepareAuthenticationModule*(self: AccessInterface) {.base.} =
@@ -355,10 +349,19 @@ method onProfileMigrationFlowClosed*(self: AccessInterface) {.base.} =
 method onMyRequestAdded*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method activateStatusDeepLink*(self: AccessInterface, statusDeepLink: string) {.base.} =
+method activateStatusDeepLink*(self: AccessInterface, statusDeepLink: string, activatedInApp = false) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method activateMessageDeepLink*(self: AccessInterface, statusDeepLink: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method onLinkHandlersReady*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method openUrlInNewBrowserTab*(self: AccessInterface, url: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method openFileInBrowserTab*(self: AccessInterface, fileUrl: string, refused: bool) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method launchShareFlow*(self: AccessInterface, text: string, imagePaths: seq[string]) {.base.} =
@@ -380,7 +383,7 @@ method onShareUrlsUnfurled*(self: AccessInterface, requestUuid: string, linkPrev
 method onShareUnfurlFailed*(self: AccessInterface, requestUuid: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method onShareImagesSendFinished*(self: AccessInterface, chatId: string, sendToken: string) {.base.} =
+method onShareImagesSendFinished*(self: AccessInterface, chatId, sendToken, threadId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method setCommunityIdToSpectate*(self: AccessInterface, commnityId: string, channelUuid: string = "") {.base.} =
@@ -446,9 +449,6 @@ method onDeclineRequestToJoinSuccess*(self: AccessInterface, communityId: string
 method onMembershipStateUpdated*(self: AccessInterface, communityId: string, memberPubkey: string, state: MembershipRequestState) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method onDeactivateChatLoader*(self: AccessInterface, sectionId: string, chatId: string) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
 method windowActivated*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -471,7 +471,8 @@ method onCommunityTokensDetailsLoaded*(self: AccessInterface, communityId: strin
 method addressWasShown*(self: AccessInterface, address: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method openSectionChatAndMessage*(self: AccessInterface, sectionId: string, chatId: string, messageId: string, threadId: string = ""): bool {.base.} =
+method openSectionChatAndMessage*(self: AccessInterface, sectionId: string, chatId: string, messageId: string,
+    threadId: string = "", preferOpenThreadPanel: bool = false): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method updateRequestToJoinState*(self: AccessInterface, sectionId: string, requestToJoinState: RequestToJoinState) {.base.} =

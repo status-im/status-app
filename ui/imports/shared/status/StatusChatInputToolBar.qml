@@ -46,6 +46,9 @@ Control {
 
         property string tooltipText
 
+        Accessible.role: Accessible.Button
+        Accessible.name: SQUtils.Utils.formatAccessibleName(tooltipText, objectName)
+
         icon.width: 28 + Math.max(0, Theme.fontSizeOffset * 2)
         icon.height: 28 + Math.max(0, Theme.fontSizeOffset * 2)
 
@@ -281,6 +284,7 @@ Control {
 
                         ChatIcon {
                             id: threadButton
+                            objectName: "statusChatInputThreadButton"
                             icon.name: "thread"
                             icon.width: 24
                             icon.height: 24

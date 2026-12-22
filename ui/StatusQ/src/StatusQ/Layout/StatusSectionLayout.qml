@@ -152,6 +152,12 @@ LayoutChooser {
     property string backButtonName
 
     /*!
+        \qmlproperty bool StatusSectionLayout::landscapeBackButtonVisible
+        Controls visibility of the landscape header's back button independently of its text.
+    */
+    property bool landscapeBackButtonVisible: !!backButtonName
+
+    /*!
         \qmlproperty Item StatusSectionLayout::headerContent
         This property holds a reference to the custom header content of
         the header component.
@@ -187,6 +193,19 @@ LayoutChooser {
     property int initialIndex: 0
 
     function setCurrentIndex(index: int) {
+        d.currentIndex = index
+        if (d.portrait)
+            d.portrait.setCurrentIndex(index)
+    }
+
+    /*!
+        \qmlmethod StatusSectionLayout::jumpToIndex(int index)
+        Like \l setCurrentIndex(), without the portrait view's slide.
+    */
+    function jumpToIndex(index: int) {
+        // The view first: it follows d.currentIndex with a slide
+        if (d.portrait)
+            d.portrait.jumpToIndex(index)
         d.currentIndex = index
     }
 
@@ -290,6 +309,9 @@ LayoutChooser {
         slide starts one.
     */
     signal panelSwitchEnded()
+
+    // True while the portrait swipe is moving between pages.
+    readonly property bool panelSwitchOngoing: d.panelSwitchOngoing
 
     // While the slide runs, keep QML incubation gentle so heavy async section
     // loads don't steal the animation's frame budget. The signal pair is
@@ -442,6 +464,7 @@ LayoutChooser {
             showFooter: root.showFooter
             footerSpacing: root.footerSpacing
             backButtonName: root.backButtonName
+            backButtonVisible: root.landscapeBackButtonVisible
             headerContent: root.headerContent
             backgroundColor: root.backgroundColor
             panelsFrozen: root.geometryTransitionOngoing
@@ -498,7 +521,7 @@ LayoutChooser {
 
                 // Workaround for QTBUG-74328
                 interactive = false
-                interactive = true
+                interactive = Qt.binding(() => portraitView.panelDragEnabled)
             }
 
             onBackButtonClicked: root.backButtonClicked()

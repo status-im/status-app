@@ -59,7 +59,7 @@ class BenchMarkdownParser : public QObject
         case WalletLinks:
             return QStringLiteral("alice.eth 0x1234567890abcdef1234567890abcdef12345678\n\n");
         case Mentions:
-            return QStringLiteral("Hello @0x00001 and @0x") + QString(130, QLatin1Char('a'))
+            return QStringLiteral("Hello @0x00001 and @0x04") + QString(128, QLatin1Char('a'))
                  + QStringLiteral("!\n\n");
         case Emoji:
             return QStringLiteral("\U0001F600\U0001F469\u200D\U0001F4BB\n");

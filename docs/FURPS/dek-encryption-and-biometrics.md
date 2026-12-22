@@ -70,7 +70,7 @@
 
 - **What is stored where**
   - The silent credential (tagged DEK, never the password, never a Keycard PIN) lives in platform secure storage under service `StatusDesktop.AutoLogin` — a separate namespace from the biometric item's `StatusDesktop`. Backends: macOS/iOS data-protection keychain with device-only, non-migratable accessibility (no legacy-keychain fallback — unlike biometrics, there is no auth gate to compensate for a weaker store); Windows DPAPI per-user blob in local (non-roaming) AppData with identity-bound entropy; Linux Secret Service (GNOME Keyring/KWallet) through a structurally prompt-free client; Android Keystore AES-GCM-wrapped blob in a backup-excluded preferences file.
-  - The `stayLoggedIn` preference lives in the per-profile settings file (`qt/<keyUID>`). Before login that file is bound to the profile selected on the login screen, after login to the logged-in profile. It survives logout by design: with it ON, the next explicit login silently re-stores the credential. Always false in test mode.
+  - The `stayLoggedIn` preference lives in the per-profile settings file (`qt/<keyUID>`). Before login that file is bound to the profile selected on the login screen, after login to the logged-in profile. It survives logout by design: with it ON, the next explicit login silently re-stores the credential.
   - `global/selected_profile_key_uid` (global app settings, pre-login) records the last logged-in profile — written whenever the main app loads, for every login path including fresh onboarding — and is the only profile auto-login ever targets.
   - The auto-login suppression marker (global app settings, pre-login) — see Sign-out below.
 
@@ -83,7 +83,7 @@
 
 - **Automatic login at startup**
   - The trigger is **credential presence itself**, not the preference: the preference survives sign-out while sign-out deletes the credential, so only the credential says whether auto-login may fire.
-  - One-shot attempt, gated in order: auto-login enabled (false in test mode or while suppressed), secure storage available, a last-selected profile recorded, that profile present in the accounts model and not a Keycard profile, a stored credential retrieved successfully and `dek:`-tagged (anything else is deleted on sight). Every bail reason is logged to the pre-login log.
+  - One-shot attempt, gated in order: auto-login enabled (false while suppressed), secure storage available, a last-selected profile recorded, that profile present in the accounts model and not a Keycard profile, a stored credential retrieved successfully and `dek:`-tagged (anything else is deleted on sight). Every bail reason is logged to the pre-login log.
   - On success the DEK is submitted through the standard DEK-login path (same rails as biometric login — splash screen, no login-screen flash). On a login error, a consume-once fallback deletes that profile's credential and shows the normal login screen; there is no retry loop, and the preference stays ON.
   - After every explicit password login, a post-login task reconciles state: clears any auto-login suppression, applies a changed login-screen toggle (see Opt-in), and otherwise re-stores the credential when the preference is ON, or deletes a stale credential when it is OFF.
 

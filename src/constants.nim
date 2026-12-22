@@ -52,6 +52,7 @@ const PUSH_TOPIC* {.strdefine.} = "app.status.mobile"
 let
   baseDir = absolutePath(expandTilde(desktopConfig.dataDir))
   OPENURI* = desktopConfig.uri
+  LAUNCH_ARGS* = desktopConfig.launchArgs
   DATADIR* = baseDir & sep
   STATUSGODIR* = joinPath(baseDir, "data") & sep
   ROOTKEYSTOREDIR* = joinPath(STATUSGODIR, "keystore")
@@ -101,8 +102,6 @@ let
   MIXPANEL_APP_ID* = desktopConfig.mixpanelAppId
   MIXPANEL_TOKEN* = desktopConfig.mixpanelToken
   BUILD_MODE* = if defined(production): "prod" else: "test"
-  HTTP_API_ENABLED* = desktopConfig.httpApiEnabled
-  WS_API_ENABLED* = desktopConfig.wsApiEnabled
   SENTRY_DSN_STATUS_GO* = BUILD_SENTRY_DSN_STATUS_GO
   SENTRY_DSN_STATUS_GO_DESKTOP* = BUILD_SENTRY_DSN_STATUS_DESKTOP
   API_LOGGING* = desktopConfig.apiLogging
@@ -111,6 +110,9 @@ let
   METRICS_ADDRESS* = desktopConfig.metricsAddress
   WAKU_FLEET* = desktopConfig.wakuFleet
   WAKU_FLEETS_CONFIG* = desktopConfig.wakuFleetsConfig
+  MESSAGING_BACKEND* =
+    if desktopConfig.messagingBackend != "": desktopConfig.messagingBackend
+    else: getEnv("STATUS_MESSAGING_BACKEND")
 
 proc hasLogLevelOption*(): bool =
   for p in cliParams:

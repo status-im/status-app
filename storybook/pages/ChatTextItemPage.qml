@@ -132,6 +132,8 @@ SplitView {
                     codeFontFamily: Fonts.codeFont.family
                     mentionColor: root.Theme.palette.primaryColor1
                     mentionBackground: root.Theme.palette.baseColor2
+                    inlineLinkColor: root.Theme.palette.primaryColor1
+                    inlineLinkBackground: root.Theme.palette.baseColor2
                     quoteColor: root.Theme.palette.baseColor1
                     emojiOnlyPixelSize: d.emojiOnlyPx
                     quoteBarColor: root.Theme.palette.baseColor1

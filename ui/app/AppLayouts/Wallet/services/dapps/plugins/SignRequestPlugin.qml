@@ -48,6 +48,8 @@ SQUtils.QObject {
     required property string fiatSymbol
     // Function to transform the eth value to fiat
     property var getFiatValue: (maxFeesEthStr, tokenKey) => console.error("getFiatValue not implemented")
+    // Session requests can arrive before getActiveSessions has populated dappsModel.
+    property int dappLookupTimeoutMs: 3000
 
     // Signals
     /// Signal emitted when a session request is accepted
@@ -163,28 +165,33 @@ SQUtils.QObject {
     }
 
     Connections {
+        target: root.dappsModel
+        ignoreUnknownSignals: true
+
+        function onRowsInserted() {
+            d.flushPendingSessionRequests()
+        }
+    }
+
+    Timer {
+        id: pendingSessionRequestTimer
+        interval: 50
+        repeat: true
+        onTriggered: d.flushPendingSessionRequests()
+    }
+
+    Connections {
         target: root.sdk
 
         function onSessionRequestEvent(sessionRequest) {
-            const { id, topic } = sessionRequest
-            const dapp = SQUtils.ModelUtils.getFirstModelEntryIf(root.dappsModel, (dapp) => {
-                if (dapp.topic === topic) {
-                    return true
-                }
-                return !!SQUtils.ModelUtils.getFirstModelEntryIf(dapp.rawSessions, (session) => {
-                    if (session.topic === topic) {
-                        return true
-                    }
-                })
-            })
-
-            if (!dapp) {
-                console.warn("Error finding dapp for topic", topic, "id", id)
-                root.sdk.rejectSessionRequest(topic, id, true)
+            if (d.tryDeliverSessionRequest(sessionRequest)) {
                 return
             }
-
-            root.requestReceived(sessionRequest, dapp.name, dapp.url, dapp.iconUrl, dapp.connectorId)
+            d.pendingSessionRequests.push({
+                sessionRequest,
+                firstSeen: Date.now()
+            })
+            pendingSessionRequestTimer.start()
         }
 
         function onSessionRequestExpired(sessionId) {
@@ -213,6 +220,57 @@ SQUtils.QObject {
 
     QtObject {
         id: d
+
+        property var pendingSessionRequests: []
+
+        function findDapp(topic) {
+            return SQUtils.ModelUtils.getFirstModelEntryIf(root.dappsModel, (dapp) => {
+                if (dapp.topic === topic) {
+                    return true
+                }
+                return !!SQUtils.ModelUtils.getFirstModelEntryIf(dapp.rawSessions, (session) => {
+                    if (session.topic === topic) {
+                        return true
+                    }
+                })
+            })
+        }
+
+        function tryDeliverSessionRequest(sessionRequest) {
+            const dapp = findDapp(sessionRequest.topic)
+            if (dapp) {
+                root.requestReceived(sessionRequest, dapp.name, dapp.url, dapp.iconUrl, dapp.connectorId)
+                return true
+            }
+            return false
+        }
+
+        function flushPendingSessionRequests() {
+            if (pendingSessionRequests.length === 0) {
+                pendingSessionRequestTimer.stop()
+                return
+            }
+
+            const remaining = []
+            for (let i = 0; i < pendingSessionRequests.length; i++) {
+                const pending = pendingSessionRequests[i]
+                const sessionRequest = pending.sessionRequest
+                if (tryDeliverSessionRequest(sessionRequest)) {
+                    continue
+                }
+                const { id, topic } = sessionRequest
+                if (Date.now() - pending.firstSeen >= root.dappLookupTimeoutMs) {
+                    console.warn("Error finding dapp for topic", topic, "id", id)
+                    root.sdk.rejectSessionRequest(topic, id, true)
+                    continue
+                }
+                remaining.push(pending)
+            }
+            pendingSessionRequests = remaining
+            if (pendingSessionRequests.length === 0) {
+                pendingSessionRequestTimer.stop()
+            }
+        }
 
         function onSessionRequestEvent(event, dappName, dappUrl, dappIcon, connectorId) {
             try {

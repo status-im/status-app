@@ -71,8 +71,6 @@ Item {
     signal infoButtonClicked
     signal manageButtonClicked
     signal chatItemClicked(string id)
-    signal renameThreadRequested(string threadId, string threadName, string parentChatId)
-    signal shareOwnProfileRequested
 
     // Permissions Related requests:
     signal createPermissionRequested(var holdings, int permissionType, bool isPrivate, var channels)
@@ -93,10 +91,9 @@ Item {
 
         readonly property int listContentLeftMarginOffset: 1
         readonly property int listContentLeftMargin: SQUtils.Utils.swipeIndicatorWidth + listContentLeftMarginOffset
-        readonly property int scrollBarWidth: Math.max(Theme.halfPadding, 8)
+        readonly property int scrollBarWidth: Math.max(root.Theme.halfPadding, 8)
         // 1px scrollbar inset and 1px gap before it
         readonly property int scrollBarSpacing: 2
-
     }
 
     ColumnLayout {
@@ -115,7 +112,7 @@ Item {
             color: communityData.color
             amISectionAdmin: root.isSectionAdmin
             onInfoButtonClicked: root.infoButtonClicked()
-            onShareOwnProfileRequested: root.shareOwnProfileRequested()
+            onCommunityMenuRequested: button => Global.communityMenuRequested(root.communityData, button)
         }
 
         Loader {
@@ -130,6 +127,7 @@ Item {
 
         SearchBox {
             id: searchField
+            readonly property bool isSearching: visible && !!text
             Layout.fillWidth: true
             Layout.leftMargin: Theme.halfPadding
             Layout.rightMargin: d.scrollBarWidth + d.scrollBarSpacing
@@ -209,6 +207,7 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: d.listContentLeftMargin
                 draggableItems: root.isSectionAdmin
+                ignoreCategoryCollapse: searchField.isSearching
 
                 // banners live below the channels and scroll with them
                 footer: root.isSectionAdmin ? bannerFooterComponent : null
@@ -239,10 +238,15 @@ Item {
                                 }
                             }
                         },
+                        ValueFilter {
+                            roleName: "hiddenByCollapsedThreads"
+                            value: false
+                            enabled: !searchField.isSearching
+                        },
                         SQUtils.SearchFilter {
                             roleName: "name"
                             searchPhrase: searchField.text
-                            enabled: searchField.visible && !!searchPhrase
+                            enabled: searchField.isSearching
                         }
                     ]
                 }
@@ -267,6 +271,7 @@ Item {
                 onCategoryAddButtonClicked: id => Global.openPopup(createChannelPopup, {categoryId: id})
 
                 onToggleCollapsedCommunityCategory: (categoryId, collapsed) => root.store.toggleCollapsedCommunityCategory(categoryId, collapsed)
+                onToggleCollapsedThreads: (chatId, collapsed) => root.communitySectionModule.toggleCollapsedThreads(chatId, collapsed)
 
                 popupMenu: adminPopupMenuComp
 
@@ -486,6 +491,7 @@ Item {
         id: joinCommunityButton
 
         StatusButton {
+            objectName: "communityColumnJoinButton"
             enabled: !root.communityData.amIBanned
             loading: d.requestToJoinState === Constants.RequestToJoinState.InProgress
 
@@ -530,68 +536,45 @@ Item {
         }
     }
 
-    Component {
+    SQUtils.DeferredComponent {
         id: createChannelPopup
-        CreateChannelPopup {
-            communitiesStore: root.communitiesStore
-            tokensStore: root.walletAssetsStore.walletTokensStore
-            assetsModel: root.store.assetsModel
-            assetsLoading: root.store.tokenListLoading
-            acquireTokenList: root.store.acquireTokenList
-            releaseTokenList: root.store.releaseTokenList
-            collectiblesModel: root.store.collectiblesModel
-            ensCommunityPermissionsEnabled: root.ensCommunityPermissionsEnabled
-            permissionsModel: {
-                root.prepareTokenModelForCommunityChatRequested(communityData.id, chatId)
+
+        source: Qt.resolvedUrl("CreateChannelPopupInstance.qml")
+        destroyOnClose: true
+        properties: ({
+            store: root.store,
+            communitiesStore: root.communitiesStore,
+            tokensStore: root.walletAssetsStore.walletTokensStore,
+            ensCommunityPermissionsEnabled: Qt.binding(() => root.ensCommunityPermissionsEnabled),
+            permissionsModel: root.spectatedPermissionsModel,
+            activeCommunity: Qt.binding(() => root.communityData)
+        })
+
+        onCreated: popup => {
+            popup.permissionsModel = Qt.binding(() => {
+                root.prepareTokenModelForCommunityChatRequested(root.communityData.id, popup.chatId)
                 return root.spectatedPermissionsModel
-            }
-            channelsModel: root.store.chatCommunitySectionModule.model
-            activeCommunity: root.communityData
-
-            property int channelPosition: -1
-            property var deleteChatConfirmationDialog
-
-            onCreateCommunityChannel: function (chName, chDescription, chEmoji, chColor,
-                                                chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
-                root.store.createCommunityChannel(chName, chDescription, chEmoji, chColor,
-                                                  chCategoryId, viewOnlyCanAddReaction, hideIfPermissionsNotMet)
-                chatId = root.store.currentChatContentModule().chatDetails.id
-            }
-            onEditCommunityChannel: {
-                root.store.editCommunityChannel(chatId,
-                                                chName,
-                                                chDescription,
-                                                chEmoji,
-                                                chColor,
-                                                chCategoryId,
-                                                channelPosition,
-                                                viewOnlyCanAddReaction,
-                                                hideIfPermissionsNotMet);
-            }
-
-            onAddPermissions: function (permissions) {
+            })
+            popup.addPermissions.connect(permissions => {
                 permissions.forEach(p => root.createPermissionRequested(p.holdingsListModel,
                                                                         p.permissionType,
                                                                         p.isPrivate,
                                                                         p.channelsListModel))
-            }
-            onRemovePermissions: function (permissions) {
+            })
+            popup.removePermissions.connect(permissions => {
                 permissions.forEach(p => root.removePermissionRequested(p.id))
-            }
-            onEditPermissions: function (permissions) {
+            })
+            popup.editPermissions.connect(permissions => {
                 permissions.forEach(p => root.editPermissionRequested(p.id,
                                                                       p.holdingsListModel,
                                                                       p.permissionType,
                                                                       p.channelsListModel,
                                                                       p.isPrivate))
-            }
-            onDeleteCommunityChannel: {
-                Global.openPopup(deleteChatConfirmationDialog);
-                close()
-            }
-            onClosed: {
-                destroy()
-            }
+            })
+            popup.deleteCommunityChannel.connect(() => {
+                Global.openPopup(popup.deleteChatConfirmationDialog)
+                popup.close()
+            })
         }
     }
 

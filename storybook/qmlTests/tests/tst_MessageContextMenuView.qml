@@ -173,7 +173,7 @@ Item {
             const createAction = findAction(createMenuItem, "messageContextMenu_openThread")
             verify(!!createAction)
             verify(createAction.enabled)
-            compare(createAction.text, qsTr("Create Thread"))
+            compare(createAction.text, "Reply in thread")
             createMenuItem.close()
 
             const existingThreadMenu = createMenu({
@@ -186,7 +186,7 @@ Item {
             const openAction = findAction(existingThreadMenu, "messageContextMenu_openThread")
             verify(!!openAction)
             verify(openAction.enabled)
-            compare(openAction.text, qsTr("Open thread"))
+            compare(openAction.text, "Open thread")
             existingThreadMenu.close()
         }
 
@@ -206,7 +206,7 @@ Item {
             menu.open()
             const reply = singleRowAction(menu, "messageContextMenu_replyTo")
             const thread = singleRowAction(menu, "messageContextMenu_openThread")
-            compare(thread.Accessible.name, data.hasThread ? qsTr("Open thread") : qsTr("Create Thread"))
+            compare(thread.Accessible.name, data.hasThread ? "Open thread" : "Reply in thread")
             verify(thread.visible)
             verify(thread.x > reply.x)
             compare(thread.icon.name, "thread")
@@ -228,7 +228,7 @@ Item {
             })
             menu.open()
 
-            verify(enabledActionTexts(menu).indexOf(qsTr("Create Thread")) < 0)
+            verify(enabledActionTexts(menu).indexOf("Reply in thread") < 0)
             menu.close()
         }
 
@@ -321,6 +321,41 @@ Item {
             compare(copySpy.signalArguments[0][0], "full message")
 
             copySpy.target = null
+        }
+
+        function test_pinAvailability_data() {
+            return [
+                { tag: "group member", type: Constants.chatType.privateGroupChat, allowed: true },
+                { tag: "group admin", type: Constants.chatType.privateGroupChat, admin: true, allowed: true },
+                { tag: "outside group", type: Constants.chatType.privateGroupChat, disabled: true, allowed: false },
+                { tag: "group thread", type: Constants.chatType.privateGroupChat, thread: true, allowed: false },
+                { tag: "community with member pinning off", type: Constants.chatType.communityChat, allowed: false },
+                { tag: "community with member pinning on", type: Constants.chatType.communityChat, memberPinning: true, allowed: true }
+            ]
+        }
+
+        function test_pinAvailability(data) {
+            const menu = createMenu({
+                chatType: data.type,
+                amIChatAdmin: data.admin ?? false,
+                disabledForChat: data.disabled ?? false,
+                isThreadView: data.thread ?? false,
+                pinMessageAllowedForMembers: data.memberPinning ?? false,
+                messageSenderId: "someone-else"
+            })
+            menu.open()
+            const pinButton = singleRowAction(menu, "messageContextMenu_pin")
+            verify(!!pinButton)
+            compare(pinButton.visible, data.allowed)
+
+            menu.expanded = true
+            const pinAction = findAction(menu, "messageContextMenu_pin")
+            verify(!!pinAction)
+            compare(pinAction.enabled, data.allowed)
+            menu.pinnedMessage = true
+            compare(pinAction.enabled, data.allowed)
+            compare(pinAction.text, qsTr("Unpin"))
+            menu.close()
         }
 
         function test_pinUnpinAndDeleteActionsEmitSignals() {
