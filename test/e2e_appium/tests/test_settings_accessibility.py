@@ -4,6 +4,8 @@ from collections.abc import Callable
 import pytest
 
 from pages.app import App
+from pages.onboarding.loading_page import SplashScreen
+from pages.onboarding.push_notifications_page import PushNotificationsPage
 from pages.onboarding.welcome_back_page import WelcomeBackPage
 from pages.settings.settings_page import SettingsPage
 from support.multi_device_helpers import StepMixin
@@ -96,6 +98,12 @@ class TestSettingsAccessibility(StepMixin):
             assert lifecycle.activate_app_with_ui_ready(), "Failed to relaunch the app"
             welcome_back = WelcomeBackPage(self.driver)
             assert welcome_back.perform_login(self.device.user.password), "Login failed after restart"
+            # Login returns before the app finishes loading; wait for that
+            # and dismiss the push-notifications dialog before navigating.
+            assert SplashScreen(self.driver).wait_for_loading_completion(timeout=60), (
+                "App did not finish loading after restart"
+            )
+            PushNotificationsPage(self.driver).dismiss_if_present(timeout=5)
 
         async with self.step(self.device, "Scroll through the Settings accessibility tree after restart"):
             _assert_accessible_settings_menu(app, settings)

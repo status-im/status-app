@@ -27,6 +27,7 @@ class SettingsPage(BasePage):
 
     def visible_menu_item_ids(self) -> set[str]:
         """Read the Settings rows with on-screen bounds in the Android tree."""
+        size = self.driver.get_window_size()
         items = set()
         for node in ElementTree.fromstring(self.driver.page_source).iter():
             menu_item = self.locators.MENU_ITEM_RESOURCE_ID.search(
@@ -42,7 +43,9 @@ class SettingsPage(BasePage):
             bounds = re.findall(r"-?\d+", node.get("bounds", ""))
             if len(bounds) == 4:
                 left, top, right, bottom = map(int, bounds)
-                if left < right and top < bottom:
+                # Buffered rows can keep real bounds below the fold.
+                if (max(left, 0) < min(right, size["width"])
+                        and max(top, 0) < min(bottom, size["height"])):
                     items.add(menu_item[1])
         return items
 
