@@ -14,7 +14,7 @@ requires "nim == 2.2.12"  # 2.2.4-2.2.8 cannot compile wallet_section/all_tokens
 requires "https://github.com/logos-messaging/nim-sds#v0.4.0"  # 2fa533d33f86ff50fcdf515383ca06abce6a1203
 requires "https://github.com/status-im/nim-token-lists#4df3308a32b0f3da18ef0d37d26fa9f1195f8b9e"
 requires "https://github.com/logos-storage/nim-leopard#3a24aa1f4b7ce227e8d30c51357ae241cf6b478d"
-requires "https://github.com/logos-messaging/logos-delivery#9b55b3c30a364cb6ba7791fa9de6614d9add9217"
+requires "https://github.com/logos-messaging/logos-delivery#14730c0aa9822f9f346046fec3f0952f0a3b2c9d"
 requires "chronos#0de7b335d0ad5557ad5ba71a4b7662f7b201750e"
 
 requires "https://github.com/status-im/nim-chronicles.git#45c823b8af409f82fa35fd5e1f6a7c9a06fe3137"  # chronicles
@@ -37,7 +37,7 @@ requires "https://github.com/status-im/nim-qrscan#5e66fe20d1a7913d25599515cc6faa
 # Transitive packages, pinned to the revisions the app was built with as submodules.
 requires "isaac == 0.2.0"  # isaac (uuids); by version: uuids requires it by version
 requires "https://github.com/status-im/nim-secp256k1.git#4e1ccd554777e4f9f790176bcffd8009a75fd2b7"  # secp256k1 (eth)
-requires "https://github.com/status-im/nim-metrics#9f2e1d4a4164deb37603b16cedd1707408ee5955"  # metrics (eth)
+requires "https://github.com/status-im/nim-metrics#b56bfb8656bd135f0be17d4da95680e86f71e8b4"  # metrics (eth)
 requires "https://github.com/status-im/nim-zlib.git#7b1d6ed291df9fddcbb5cf16c1968c2b8c6e5a90"  # zlib (websock)
 requires "https://github.com/status-im/nim-serialization#937a65c19fc49a5f79e2ecd89094d367b6ca0e1b"  # serialization (json_serialization)
 requires "https://github.com/vacp2p/nim-intops.git#ade5d78d60124d1fd50d2109c5eb9416ed147231"  # intops (stint)
