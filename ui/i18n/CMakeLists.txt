@@ -28,6 +28,7 @@ qt6_add_lupdate(
         ${CMAKE_SOURCE_DIR}/qml_fr.ts
         ${CMAKE_SOURCE_DIR}/qml_uk.ts
         ${CMAKE_SOURCE_DIR}/qml_be.ts
+        ${CMAKE_SOURCE_DIR}/qml_kk.ts
         ${CMAKE_SOURCE_DIR}/qml_bg.ts
         ${CMAKE_SOURCE_DIR}/qml_ro.ts
         ${CMAKE_SOURCE_DIR}/qml_ru.ts
@@ -49,6 +50,7 @@ qt6_add_lrelease(
         ${CMAKE_SOURCE_DIR}/qml_fr.ts
         ${CMAKE_SOURCE_DIR}/qml_uk.ts
         ${CMAKE_SOURCE_DIR}/qml_be.ts
+        ${CMAKE_SOURCE_DIR}/qml_kk.ts
         ${CMAKE_SOURCE_DIR}/qml_bg.ts
         ${CMAKE_SOURCE_DIR}/qml_ro.ts
         ${CMAKE_SOURCE_DIR}/qml_ru.ts
