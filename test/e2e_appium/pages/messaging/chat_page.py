@@ -716,31 +716,54 @@ class ChatPage(BasePage):
         return (text or "").replace("\ufe0f", "").strip()
 
     def newest_message_body(self) -> str | None:
-        """Normalised text of the newest message in the chat log, or None.
+        """Normalised text of the newest message in the open chat, or None.
 
         The log runs bottom to top, so the newest message is the body with the
-        lowest bottom edge. Bodies the list reports with a zero rect are wholly
-        off the display and are skipped.
+        lowest bottom edge. A body far from the end of the log reports a zero
+        rect and cannot be ranked, so the answer is None while the log is
+        scrolled away from its end (the app then shows its recent-messages
+        button), while the lowest body is outside the chat's viewport (as in
+        ``on_screen_message``), or while the chat's bounds cannot be read.
         """
+        bounds = self.chat_bounds()
+        if bounds is None:
+            return None
         # XCUITest has no "content-desc"; the message text is the element's label.
         text_attribute = "label" if is_ios(self.driver) else "content-desc"
-        newest_bottom, newest_text = -1, None
+        width = self.driver.get_window_size()["width"] if is_ios(self.driver) else None
+        for button in self.driver.find_elements(*self.locators.RECENT_MESSAGES_BUTTON):
+            # XCUITest reports a pane slid off to the side as visible too.
+            if width is None or 0 <= button.rect["x"] < width:
+                return None
+        newest_bottom, newest = -1, None
         for element in self.driver.find_elements(*self.locators.MESSAGE_BODY):
-            rect = element.rect
-            if rect.get("height", 0) <= 0:
+            try:
+                rect = element.rect
+            except Exception:
+                continue
+            if rect.get("height", 0) <= 0:  # wholly off the display
+                continue
+            # XCUITest reports a pane slid off to the side as visible too.
+            if width is not None and not 0 <= rect["x"] < width:
                 continue
             bottom = rect["y"] + rect["height"]
             if bottom > newest_bottom:
-                newest_bottom = bottom
-                newest_text = element.get_attribute(text_attribute)
-        return None if newest_text is None else self.normalise_body(newest_text)
+                newest_bottom, newest = bottom, (element, rect)
+        if newest is None or not self.rect_within_list(newest[1], *bounds):
+            return None
+        try:
+            return self.normalise_body(newest[0].get_attribute(text_attribute))
+        except Exception:
+            return None
 
     def wait_for_newest_message_body(self, expected: str, timeout: int = 10) -> bool:
-        """Wait until the newest message reads ``expected`` (normalised)."""
+        """Wait until the newest message reads ``expected`` (normalised).
+
+        Each poll reads the chat's bounds afresh, as the composer can move while
+        the keyboard or emoji picker closes.
+        """
         return self.wait_for_condition(
-            lambda: self.newest_message_body() == expected,
-            timeout=timeout,
-            poll_interval=0.5,
+            lambda: self.newest_message_body() == expected, timeout=timeout, poll_interval=0.5
         )
 
     def wait_for_message_count(self, minimum: int, timeout: int = 10) -> bool:

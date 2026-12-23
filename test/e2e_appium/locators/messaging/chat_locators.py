@@ -71,6 +71,8 @@ class ChatLocators(BaseLocators):
     # band between the toolbar's bottom edge and the composer panel's top edge.
     CHAT_TOOLBAR = BaseLocators.tid("statusToolBar")
     CHAT_INPUT_PANEL = BaseLocators.tid("statusChatInput")
+    # Shown while the chat log is scrolled away from its newest message.
+    RECENT_MESSAGES_BUTTON = BaseLocators.tid("recentMessagesButton")
     BACKUP_SKIP_BUTTON = BaseLocators.tid("backupMessageSkipStatusFlatButton")
     # QML: EnablePushNotificationsPopup.qml — "Maybe later" left footer button
     PUSH_NOTIF_LATER_BUTTON = BaseLocators.tid("btnPushNotificationsLater")
