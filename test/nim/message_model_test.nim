@@ -243,6 +243,54 @@ suite "outgoing status ordering":
       recover()
       check(status() != PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
 
+  test "an album is failed while one of its images is":
+    proc album(): Item =
+      message_model.createMessageItemFromDtos(
+        message = MessageDto(id: "img1", albumId: "album", contentType: ContentType.Image, outgoingStatus: PARSED_TEXT_OUTGOING_STATUS_SENDING),
+        communityId = "",
+        sender = ContactDetails(),
+        isCurrentUser = true,
+        clearText = "",
+        albumImages = @["1.png", "2.png", "3.png"],
+        albumMessageIds = @["img1", "img2", "img3"],
+        deletedByContactDetails = ContactDetails(),
+        quotedMessageAuthorDetails = ContactDetails(),
+        transactionContract = "",
+        transactionValue = "",
+      )
+    let model = newModel()
+    model.insertItemBasedOnClock(album())
+    proc status(): string = model.items[0].outgoingStatus
+    check(model.messagesToResend("img1") == @["img1"])
+
+    model.itemExpired("img2")
+    model.itemExpired("img3")
+    model.itemSent("img1")
+    check(status() == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(model.messagesToResend("img1") == @["img2", "img3"])
+
+    model.itemSending("img2")
+    check(status() == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    model.itemSending("img3")
+    check(status() == PARSED_TEXT_OUTGOING_STATUS_SENDING)
+
+    # The statuses are known before the row is built.
+    let reopened = newModel()
+    reopened.itemExpired("img2")
+    reopened.itemSent("img3")
+    reopened.insertItemBasedOnClock(album())
+    check(reopened.items[0].outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(reopened.messagesToResend("img1") == @["img2"])
+
+  test "a new status clears the error of an earlier resend":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    message1.outgoingStatus = PARSED_TEXT_OUTGOING_STATUS_EXPIRED
+    model.itemFailedResending(message1.id, "failed")
+    check(message1.resendError == "failed")
+    model.itemSent(message1.id)
+    check(message1.resendError == "")
+
   test "a delivered message only changes when its edit fails":
     let model = newModel()
     model.insertItemBasedOnClock(message1)

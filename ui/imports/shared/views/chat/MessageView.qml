@@ -266,6 +266,7 @@ Loader {
     // Rebind hygiene: state tied to the previous message must not outlive it.
     onMessageIdChanged: {
         root.stopMessageFoundAnimation()
+        d.resentAt = 0
         d.contextMenu?.close()
         d.emojiPopup?.close()
         d.emojiPopup = null
@@ -561,6 +562,10 @@ Loader {
         // sending, so the expiry-derived bindings below follow the clock.
         property double timeNow: Date.now()
 
+        // Resending restarts the time a message may take to be sent.
+        property double resentAt: 0
+        readonly property double sendingSince: Math.max(root.messageTimestamp, resentAt)
+
         readonly property bool followsClock: root.messageOutgoingStatus === Constants.messageOutgoingStatus.sending
             || root.nextMessageAsJsonObj?.outgoingStatus === Constants.messageOutgoingStatus.sending
         onFollowsClockChanged: {
@@ -568,7 +573,7 @@ Loader {
                 timeNow = Date.now()
         }
 
-        readonly property bool isExpired: getIsExpired(root.messageTimestamp, root.messageOutgoingStatus)
+        readonly property bool isExpired: getIsExpired(sendingSince, root.messageOutgoingStatus)
         readonly property bool shouldRepeatHeader: getShouldRepeatHeader(root.messageTimestamp, root.prevMessageTimestamp, root.messageOutgoingStatus)
         readonly property bool nextMessageHasHeader: getNextMessageHasHeader()
 
@@ -1228,6 +1233,7 @@ Loader {
                 onStickerClicked: root.openStickerPackPopup(root.stickerPack)
 
                 onResendClicked: {
+                    d.resentAt = Date.now()
                     root.messageStore.resendMessage(root.messageId)
                 }
 

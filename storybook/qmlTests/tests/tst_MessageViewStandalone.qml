@@ -572,6 +572,26 @@ Item {
             compare(msg.replyDetails.messageContent, "")
         }
 
+        // An old message must not show as failed again right after a resend.
+        function test_resendingAnOldMessageShowsItAsSending() {
+            const view = createTemporaryObject(storedMessageViewComp, root)
+            verify(!!view)
+            rebind(view, messageB)
+            view.messageTimestamp = Date.now() - 10 * 60 * 1000
+            view.messageOutgoingStatus = Constants.messageOutgoingStatus.expired
+            tryVerify(() => view.status === Loader.Ready && !!view.item)
+            const msg = statusMessageOf(view)
+            compare(msg.outgoingStatus, StatusMessage.OutgoingStatus.Expired)
+
+            msg.resendClicked()
+            view.messageOutgoingStatus = Constants.messageOutgoingStatus.sending
+            compare(msg.outgoingStatus, StatusMessage.OutgoingStatus.Sending)
+
+            // a row reused for another old message doesn't keep the resend
+            view.messageId = "msg-other"
+            compare(msg.outgoingStatus, StatusMessage.OutgoingStatus.Expired)
+        }
+
         function test_variantFlipsKeepTheWarmPath() {
             const view = createTemporaryObject(storedMessageViewComp, root)
             verify(!!view)

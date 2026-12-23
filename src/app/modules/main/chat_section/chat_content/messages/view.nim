@@ -371,11 +371,12 @@ QtObject:
       self.jumpToMessage(lastMessage.id)
 
   proc resendMessage*(self: View, messageId: string) {.slot.} =
-    let error = self.delegate.resendChatMessage(messageId)
-    if (error != ""):
-      self.model.itemFailedResending(messageId, error)
-      return
-    self.model.itemSending(messageId)
+    for id in self.model.messagesToResend(messageId):
+      let error = self.delegate.resendChatMessage(id)
+      if (error != ""):
+        self.model.itemFailedResending(id, error)
+        return
+      self.model.itemSending(id)
 
   proc messageSearchOngoingChanged*(self: View) {.signal.}
   proc getMessageSearchOngoing*(self: View): bool {.slot.} =
