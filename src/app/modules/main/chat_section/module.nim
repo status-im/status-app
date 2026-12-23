@@ -1055,15 +1055,15 @@ method activeItemSet*(self: Module, itemId: string) =
   if self.controller.isCommunity():
     let community {.cursor.} = self.controller.getMyCommunity()
     if community.id != "" and not community.isPrivilegedUser:
-      if not chat_item.permissionsCheckOngoing and not chat_item.missingEncryptionKey and
-          (not chat_item.canView or not chat_item.canPost):
-        # User doesn't have full access to this channel. Check permissions to know what is missing
-        self.view.chatsModel().updatePermissionsCheckOngoing(activeChatId, true)
-        self.controller.asyncCheckChannelPermissions(mySectionId, activeChatId)
+      let (channel, startCheck) = self.view.chatsModel().prepareChannelPermissionCheck(chat_item)
+      if channel.isNil:
+        return
+      if startCheck:
+        self.controller.asyncCheckChannelPermissions(mySectionId, channel.id)
 
-      self.updateChannelPermissionViewData(activeChatId,
-        ViewOnlyOrViewAndPostPermissionsResponseDto(satisfied: chat_item.canView),
-        ViewOnlyOrViewAndPostPermissionsResponseDto(satisfied: chat_item.canPost))
+      self.updateChannelPermissionViewData(channel.id,
+        ViewOnlyOrViewAndPostPermissionsResponseDto(satisfied: channel.canView),
+        ViewOnlyOrViewAndPostPermissionsResponseDto(satisfied: channel.canPost))
 
 method getModuleAsVariant*(self: Module): QVariant =
   return self.viewVariant

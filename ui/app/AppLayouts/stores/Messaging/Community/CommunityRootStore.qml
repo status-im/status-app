@@ -73,7 +73,8 @@ StatusQUtils.QObject {
         readonly property ModelEntry currentChannelEntry: ModelEntry {
             key: "itemId"
             sourceModel: d.currentCommunityModule?.model ?? null
-            value: d.currentChannelItem?.id ?? ""
+            value: d.currentChannelItem?.isThread ? d.currentChannelItem.parentChatId
+                                                  : (d.currentChannelItem?.id ?? "")
         }
 
         // This is the community section details for this specific `communityId`

@@ -834,16 +834,21 @@ QtObject {
     // full-model write storm would bill SFPM/ListView invalidation work to
     // whatever loads next
     function setActiveChat(id) {
+        let activeItem = { id: id, type: Constants.chatType.communityChat, isThread: false, parentChatId: "" }
         for (let i = 0; i < chatsModel.count; ++i) {
             const row = chatsModel.get(i)
             const isActive = row.itemId === id
+            if (isActive) {
+                activeItem.isThread = row.isThread
+                activeItem.parentChatId = row.parentChatId
+            }
             if (row.active !== isActive) {
                 chatsModel.setProperty(i, "active", isActive)
                 chatsModel.setProperty(i, "selected", isActive)
             }
         }
         activeChatId = id
-        sectionModule.activeItem = ({ id: id, type: Constants.chatType.communityChat })
+        sectionModule.activeItem = activeItem
         const module = d.contentModuleFor(id)
         if (module && !module.messagesModel) {
             module.messagesModel = messagesModelComponent.createObject(module)

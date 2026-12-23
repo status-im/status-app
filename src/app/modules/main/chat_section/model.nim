@@ -698,6 +698,17 @@ QtObject:
     updateItemRolesAndNotify self.getItemIdxById(id):
       updateRole(permissionsCheckOngoing)
 
+  proc prepareChannelPermissionCheck*(self: Model, selected: ChatItem): tuple[channel: ChatItem, startCheck: bool] =
+    # A followed thread shares its parent channel's permissions and in-flight check.
+    result.channel = if selected.isThread: self.getItemById(selected.parentChatId) else: selected
+    let channel = result.channel
+    if channel.isNil or channel.permissionsCheckOngoing or channel.missingEncryptionKey or
+        (channel.canView and channel.canPost):
+      return
+
+    self.updatePermissionsCheckOngoing(channel.id, true)
+    result.startCheck = true
+
   proc delete*(self: Model) =
     self.QAbstractListModel.delete
 
