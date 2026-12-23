@@ -1,10 +1,10 @@
 import QtQuick
 import QtTest
 
-import QtModelsToolkit
 import StatusQ.Layout
 
 import "helpers"
+import "../../../ui/app/AppLayouts/stores/Messaging/Community" as CommunityStores
 
 Item {
     id: root
@@ -18,12 +18,25 @@ Item {
     }
 
     Component {
-        id: activeChannelEntryComponent
+        id: communityRootStoreComponent
 
-        ModelEntry {
-            key: "itemId"
-            sourceModel: harness.mock.chatsModel
-            value: harness.mock.activeChatId
+        CommunityStores.CommunityRootStore {
+            communityId: harness.mock.communityId
+
+            property QtObject mainModule: QtObject {
+                readonly property var sectionsModel: null
+                readonly property var activeSection: ({ id: harness.mock.communityId })
+                function prepareCommunitySectionModuleForCommunityId(id) {}
+                function getCommunitySectionModule() { return harness.mock.sectionModule }
+            }
+
+            property QtObject communitiesModule: QtObject {
+                readonly property bool requirementsCheckPending: false
+                readonly property var spectatedCommunityPermissionModel: null
+                signal communityAccessFailed(string communityId, string error)
+                signal allSharedAddressesSigned()
+                function isMyCommunityRequestPending(communityId) { return false }
+            }
         }
     }
 
@@ -87,27 +100,42 @@ Item {
 
         function test_listClickWaitsForChannelPermissions_data() {
             return [
-                { tag: "writable" },
-                { tag: "read-only" },
-                { tag: "switched-away" }
+                { tag: "writable", outcome: "writable" },
+                { tag: "read-only", outcome: "read-only" },
+                { tag: "switched-away", outcome: "switched-away" },
+                { tag: "followed-thread-writable", followedThread: true, outcome: "writable" },
+                { tag: "followed-thread-read-only", followedThread: true, outcome: "read-only" },
+                { tag: "followed-thread-switched-away", followedThread: true, outcome: "switched-away" }
             ]
         }
 
         function test_listClickWaitsForChannelPermissions(data) {
             const mock = harness.mock
             mock.categoriesCount = 0
-            mock.uncategorizedChannelsCount = 2
+            mock.uncategorizedChannelsCount = data.followedThread ? 3 : 2
             mock.messagesPerChannel = 0
             mock.install()
-            const targetId = "channel-u-1"
-            const targetRow = 1
-            compare(mock.chatsModel.get(targetRow).itemId, targetId)
+            const channelRow = 1
+            const channelId = mock.chatsModel.get(channelRow).itemId
+            const targetRow = data.followedThread ? 2 : channelRow
+            const targetId = mock.chatsModel.get(targetRow).itemId
+            const targetName = mock.chatsModel.get(targetRow).name
+            mock.sectionModule.prepareChatContentModuleForChatId(channelId)
+            const channel = mock.sectionModule.getChatContentModule()
+            channel.info = Object.assign({}, channel.info, { canPost: false })
             mock.sectionModule.prepareChatContentModuleForChatId(targetId)
             const target = mock.sectionModule.getChatContentModule()
-            target.info = Object.assign({}, target.info, { canPost: false })
-            const activeChannelEntry = createTemporaryObject(activeChannelEntryComponent, this)
-            verify(!!activeChannelEntry)
-            mock.accessStore.chatPermissionsCheckOngoing = Qt.binding(() => activeChannelEntry.item?.permissionsCheckOngoing ?? false)
+            if (data.followedThread) {
+                mock.chatsModel.setProperty(targetRow, "isThread", true)
+                mock.chatsModel.setProperty(targetRow, "followed", true)
+                mock.chatsModel.setProperty(targetRow, "parentChatId", channelId)
+                target.messagesModule.threadId = targetId
+                target.messagesModule.parentChatId = channelId
+                target.info = Object.assign({}, target.info, { canPost: false })
+            }
+            const communityStore = createTemporaryObject(communityRootStoreComponent, this)
+            verify(!!communityStore)
+            mock.accessStore.chatPermissionsCheckOngoing = Qt.binding(() => communityStore.communityAccessStore.chatPermissionsCheckOngoing)
 
             harness.loader.active = true
             const loader = harness.loader.item
@@ -120,38 +148,41 @@ Item {
             const editor = findChild(view.centerPanel, "messageInputField")
             let row
             tryVerify(() => {
-                row = findChild(view.leftPanel, "channel-1")
+                row = findChild(view.leftPanel, targetName)
                 return row?.visible && row.width > 0 && row.height > 0
             })
-            mock.chatsModel.setProperty(targetRow, "permissionsCheckOngoing", true)
+            mock.chatsModel.setProperty(channelRow, "permissionsCheckOngoing", true)
             layout.forceActiveFocus()
             mouseClick(row)
             tryCompare(view, "activeItemId", targetId)
-            tryCompare(view, "chatPermissionsCheckOngoing", true)
+            tryCompare(view, "chatPermissionsCheckOngoing", true, 1000)
             tryCompare(editor, "enabled", false)
             layout.Window.window.update()
             verify(waitForRendering(layout))
             compare(state.composerFocusChatId, targetId)
             verify(!editor.activeFocus)
 
-            if (data.tag === "switched-away") {
+            const switchedAway = data.outcome === "switched-away"
+            if (switchedAway) {
                 mock.setActiveChat(mock.firstChannelId())
                 tryCompare(state, "composerFocusChatId", "")
             }
 
-            if (data.tag === "read-only") {
-                mock.chatsModel.setProperty(targetRow, "permissionsCheckOngoing", false)
+            if (data.outcome === "read-only") {
+                mock.chatsModel.setProperty(channelRow, "permissionsCheckOngoing", false)
                 tryCompare(state, "composerFocusChatId", "")
                 verify(!editor.activeFocus)
             }
 
-            target.info = Object.assign({}, target.info, { canPost: true })
-            mock.chatsModel.setProperty(targetRow, "permissionsCheckOngoing", false)
-            if (data.tag === "switched-away")
+            channel.info = Object.assign({}, channel.info, { canPost: true })
+            if (data.followedThread)
+                target.info = Object.assign({}, target.info, { canPost: true })
+            mock.chatsModel.setProperty(channelRow, "permissionsCheckOngoing", false)
+            if (switchedAway)
                 mock.setActiveChat(targetId)
             tryCompare(editor, "enabled", true)
 
-            if (data.tag === "writable") {
+            if (data.outcome === "writable") {
                 tryCompare(editor, "activeFocus", true)
                 keyClick(Qt.Key_X)
                 compare(editor.text, "x")

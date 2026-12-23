@@ -96,6 +96,25 @@ suite "updating chat items":
     check thread.hasUnreadMessages
     check thread.notificationsCount == 2
 
+  test "followed threads start and reuse the parent channel's permission check":
+    let channel = createTestChatItem("channel")
+    channel.canPost = false
+    var thread = createTestChatItem("thread", isThread = true, parentChatId = channel.id)
+    thread.followed = true
+    model.appendItem(channel)
+    model.appendItem(thread)
+
+    check model.prepareChannelPermissionCheck(channel) == (channel, true)
+    check model.prepareChannelPermissionCheck(thread) == (channel, false)
+    check channel.permissionsCheckOngoing
+    check not thread.permissionsCheckOngoing
+
+    model.updatePermissionsCheckOngoing(channel.id, false)
+    check model.prepareChannelPermissionCheck(thread) == (channel, true)
+    check model.prepareChannelPermissionCheck(channel) == (channel, false)
+    check channel.permissionsCheckOngoing
+    check not thread.permissionsCheckOngoing
+
   test "update can post values":
     # Call with the same values, so nothing should change
     var updatedRoles = model.changeCanPostValues(
