@@ -1163,6 +1163,7 @@ Item {
 
             Component.onCompleted: d.connectionChange()
             onIsOnlineChanged: d.connectionChange()
+            onReconnectedWhileInactive: d.connectionChange()
         }
 
         readonly property int activeSectionType: appMain.rootStore.activeSectionType

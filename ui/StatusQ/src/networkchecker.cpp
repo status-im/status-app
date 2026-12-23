@@ -4,6 +4,8 @@
 #include <QGuiApplication>
 #include <QTimer>
 
+#include <utility>
+
 namespace {
 using namespace std::chrono_literals;
 constexpr auto kCheckDelay = 10s;
@@ -46,10 +48,16 @@ void NetworkChecker::onReachabilityChanged(QNetworkInformation::Reachability rea
         return;
 
     const auto appStateFlags = QGuiApplication::applicationState();
-    if (!(appStateFlags & Qt::ApplicationActive))
+    const auto online = reachability == QNetworkInformation::Reachability::Online;
+    if (!(appStateFlags & Qt::ApplicationActive)) {
+        m_lostWhileInactive |= !online;
         return;
+    }
 
-    setOnline(reachability == QNetworkInformation::Reachability::Online);
+    const auto reconnected = std::exchange(m_lostWhileInactive, false) && online && m_online;
+    setOnline(online);
+    if (reconnected)
+        emit reconnectedWhileInactive();
 }
 
 bool NetworkChecker::isOnline() const

@@ -18,6 +18,8 @@ public:
 
 signals:
     void isOnlineChanged(bool online);
+    /// The connection was lost and restored while the app was inactive, so \c isOnline did not change
+    void reconnectedWhileInactive();
     void activeChanged(bool active);
     void checkingChanged(bool checking);
 
@@ -28,6 +30,8 @@ private:
     QNetworkInformation* m_netinfo{nullptr};
 
     void init();
+
+    bool m_lostWhileInactive{false};
 
     bool m_online{true};
     bool isOnline() const;
