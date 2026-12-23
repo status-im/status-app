@@ -139,15 +139,16 @@ altitudes: [manual]
 - **Rulings**:
   - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22528#issuecomment-7347689595: question 3. The default stands: a message in a private channel the user cannot read, in an unknown community or in an unknown chat shows "You don't have access". A deleted message, or a message in a deleted channel, shows "Content unavailable". A message not yet fetched shows "Content unavailable" until it arrives, then the element. Product confirmed; the dev lead has not commented. Effect: none.
 
-### SC-DLNK-11: The seven message-link states MUST map to L8 to L10 as in question 3
+### SC-DLNK-11: Of the seven message-link states, an available message MUST show the message element (SC-D
 altitudes: [manual]
 
-- **Requirement**: The seven message-link states MUST map to L8 to L10 as in question 3.
+- **Requirement**: Of the seven message-link states, an available message MUST show the message element (SC-DLNK-04, SC-DLNK-05), and the other six MUST show "You don't have access" (SC-DLNK-10) or "Content unavailable" (SC-DLNK-09), as question 3 says.
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: comment 24 Aug
 - **Rulings**:
   - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22528#issuecomment-7347689595: question 3. The default stands: a message in a private channel the user cannot read, in an unknown community or in an unknown chat shows "You don't have access". A deleted message, or a message in a deleted channel, shows "Content unavailable". A message not yet fetched shows "Content unavailable" until it arrives, then the element. Product confirmed; the dev lead has not commented. Effect: none.
+  - 2026-12-02, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22528#issuecomment-7347689595: question 3. An available message shows the element; a message not yet fetched shows "Content unavailable" until it arrives, then the element; the other states show "You don't have access" or "Content unavailable". Effect: text changed.
 - **Action**: Open a message link in each of the seven states the dev lead listed (question 3)
 - **Expected**:
   - Available: the message element
@@ -196,3 +197,4 @@ altitudes: [backend, manual]
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 14 live rows of #22528 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
 | 2   | 2026-12-03 | Answers of 2 December on the test plan (#22528) are now recorded as Rulings: question 2 from design; questions 3, 5, 6, 7, 8, 9 and 10 from product. No existing requirement text changes. L11's Expected no longer calls question 3 open. Answers that were read only in open pull requests are not recorded here. |
+| 3   | 2026-12-23 | Review of status-im/status-app#23798: SC-DLNK-11 now says what question 3 and its own Expected list say: an available message shows the element, and the other states show "You don't have access" or "Content unavailable". It said L8 to L10, and no state shows "Invalid link" (L8). |

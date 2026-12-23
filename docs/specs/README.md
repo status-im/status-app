@@ -37,8 +37,10 @@ reads every comment and every edit to the issue body, and records each decision 
 - Scope, release timing, security, privacy and data loss need product, or the owner the question
   names, in writing.
 
-A decision that settles meaning becomes a Ruling on its block. A change of behaviour becomes a new
-block with a new number that supersedes the old one. QA then refreshes the issue from the spec and
+A decision that settles meaning becomes a Ruling on its block. While a spec is a draft, as all of
+these are, a change of behaviour also changes the block's text in place, with a Ruling that says
+`Effect: text changed`. Once a spec is active, a change of behaviour becomes a new block with a new
+number that supersedes the old one. QA then refreshes the issue from the spec and
 posts a revision comment saying what changed, who decided it and which tests to re-check. An edit
 to the generated table on the issue is read as a proposal and decided the same way.
 

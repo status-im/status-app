@@ -29,6 +29,11 @@ Keycard Shell is a small device that holds a Keycard and signs by QR code, witho
 
 Words used in this issue:
 
+- **Shell**: the Keycard Shell device, which holds a Keycard and signs by QR code with no connection to the phone or computer
+- **card**: the Keycard inside the Shell, or any Keycard used by NFC or a USB reader
+- **extended public key**: the key Status reads from the Shell's QR code to derive wallet addresses without a password
+- **Shell account**: a wallet account whose keys live on the Shell
+
 This spec is the master copy of the requirements of the QA test plan for this feature, status-im/status-app#22529. The plan's requirements table and its Out of scope list are generated from it: SC-KSHL-01 is requirement K1 there. To change a requirement, comment on the plan; QA changes this file. Numbers are permanent.
 
 ## Reading the requirements
@@ -170,3 +175,4 @@ altitudes: [unit, manual, blocked:shell-hardware]
 | Rev | Date       | Change |
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 16 live rows of #22529 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
+| 2   | 2026-12-23 | Review of status-im/status-app#23798: "Words used in this issue" gets back its four definitions from the plan, dropped when the spec was drafted. |

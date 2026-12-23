@@ -27,6 +27,10 @@ refs:
 
 The wallet needs data about each token: name, symbol, decimals, contract address on each network, and logo. In this issue, "token catalogue" means all the tokens the wallet knows. status-go builds the token catalogue from:
 
+- built-in token lists, which are part of the app;
+- saved token lists, which the app downloaded before and stored on the device;
+- custom tokens, which the wallet finds in the user's transfers and in communities.
+
 Today, status-go builds the token catalogue with Go code from go-wallet-sdk. This change replaces that code with a Nim library, [status-im/nim-token-lists](https://github.com/status-im/nim-token-lists). status-go calls the Nim library through C.
 
 This spec is the master copy of the requirements of the QA test plan for this feature, status-im/status-app#22773. The plan's requirements table and its Out of scope list are generated from it: SC-TCAT-01 is requirement C1 there. To change a requirement, comment on the plan; QA changes this file. Numbers are permanent.
@@ -38,7 +42,7 @@ MUST is required. SHOULD is expected unless there is a good reason. MAY is allow
 ## Scenarios
 
 ### SC-TCAT-01: The wallet asset list MUST show the same tokens, balances and fiat values as before this c
-altitudes: [unit, manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: The wallet asset list MUST show the same tokens, balances and fiat values as before this change, for the same account.
 - **Group**: Requirements
@@ -48,7 +52,7 @@ altitudes: [unit, manual]
   - 2026-10-14, @saledjenic, confirmed by owner, https://github.com/status-im/status-app/issues/22773: question 4. The token data the app receives stays the same; QA notes that `custom` is `true` for tokens found in transfers, an observation from the code. Effect: none.
 
 ### SC-TCAT-02: The token selectors in Send, Swap and Bridge MUST show the same tokens as before
-altitudes: [unit, manual]
+altitudes: [unit, e2e, manual]
 
 - **Requirement**: The token selectors in Send, Swap and Bridge MUST show the same tokens as before. Each token MUST have the same symbol, decimals and contract address on each network.
 - **Group**: Requirements
@@ -118,7 +122,7 @@ altitudes: [backend, manual]
 - **Sources**: status-im/status-go#7912 (activity)
 
 ### SC-TCAT-10: After the user logs out and logs in again, without closing the app, the asset list and the
-altitudes: [unit, backend, manual]
+altitudes: [unit, backend, e2e, manual]
 
 - **Requirement**: After the user logs out and logs in again, without closing the app, the asset list and the token selectors MUST load.
 - **Group**: Requirements
@@ -223,3 +227,4 @@ altitudes: [unit, manual]
 | Rev | Date       | Change |
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 21 live rows of #22773 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
+| 2   | 2026-12-23 | Review of status-im/status-app#23798: the Summary gets back the list of the catalogue's three sources, dropped when the spec was drafted. C1, C2 and C10 list `e2e`, as the plan's Test levels line plans e2e for the asset list, the send token selector and logging out and in. |

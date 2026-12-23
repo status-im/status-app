@@ -27,7 +27,7 @@ refs:
 
 On first launch after install, Status creates a profile with a generated password and opens the Home page. There are no onboarding steps. The user never sees the password. An orange banner offers two actions: set a password for this profile, or create or log in to another profile, which deletes this one. The user can collapse the banner to a small sign and open it again from the sign.
 
-Until the user sets a password, Log out and Settings › Password are hidden. Actions that need authentication open the set-password popup first, the view address popup hides the address, and Copy address is hidden. The same two actions stay in the profile menu. Once the user sets a password, the profile is a normal profile.
+Until the user sets a password, Log out and Settings › Password are hidden. Actions that need authentication open the set-password popup first, the view address popup shortens the address and blurs the QR code, and Copy address opens "Set password to copy address" and copies nothing. The same two actions stay in the profile menu. Once the user sets a password, the profile is a normal profile.
 
 This spec is the master copy of the requirements of the QA test plan for this feature, status-im/status-app#22810. The plan's requirements table and its Out of scope list are generated from it: SC-ZOB-01 is requirement Z1 there. To change a requirement, comment on the plan; QA changes this file. Numbers are permanent.
 
@@ -472,3 +472,4 @@ altitudes: []
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 48 live rows of #22810 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
 | 2   | 2026-12-03 | Answers of 2 and 3 December on the test plan (#22810) are now recorded as Rulings: questions 1, 2, 3, 4, 7, 10, 11, 12 and 13 from product. No existing requirement text changes. No row is added for hiding "View on blockchain explorer": product will create a ticket for it. Answers that were read only in open pull requests are not recorded here. |
+| 3   | 2026-12-23 | Review of status-im/status-app#23798: the Summary says the view address popup shortens the address and blurs the QR code, and Copy address opens "Set password to copy address", as Z23, Z26 and Z48 say. |

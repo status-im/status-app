@@ -268,7 +268,7 @@ altitudes: [e2e, manual]
     a file by type, not a share, and is not checked here
 
 ### SC-SHARE-36: A shared text file is pasted as text
-altitudes: [component, manual]
+altitudes: []
 
 - **Requirement**: Status MUST paste a shared text file into the message input as text. Several files MUST be joined in the order shared, with an empty line between them. If the other app also sends text, Status MUST use that text instead of the file. The message length limit MUST apply.
 - **Group**: Wider text and file intake (out of scope for 2.40; question 20)
@@ -290,7 +290,7 @@ altitudes: [component, manual]
   - Text longer than the message limit is cut to the limit
 
 ### SC-SHARE-37: A shared contact card is pasted as readable text
-altitudes: [component, manual]
+altitudes: []
 
 - **Requirement**: Status MUST paste a shared contact card as readable text: name, job title, organisation, phone numbers with their labels, emails, web links, addresses and note. It MUST leave out the photo and MUST NOT show encoded data. If Status cannot read the card, it MAY paste the card as it is.
 - **Group**: Wider text and file intake (out of scope for 2.40; question 20)
@@ -312,7 +312,7 @@ altitudes: [component, manual]
   - A card Status cannot read may be pasted as it is
 
 ### SC-SHARE-38: A shared calendar event is pasted as readable text
-altitudes: [component, manual]
+altitudes: []
 
 - **Requirement**: Status MUST paste a shared calendar event as readable text: title, start and end time with the time zone, place, description and link. If the file has no event, Status MAY paste it as it is.
 - **Group**: Wider text and file intake (out of scope for 2.40; question 20)
@@ -332,7 +332,7 @@ altitudes: [component, manual]
   - A file with no event may be pasted as it is
 
 ### SC-SHARE-39: A share with nothing usable tells the user
-altitudes: [component, manual]
+altitudes: []
 
 - **Requirement**: When a share has nothing Status can use, such as an empty file or a binary file, Status MUST tell the user: a notice in the share sheet on iOS, a short message on Android. Status MUST NOT paste binary content as text.
 - **Group**: Wider text and file intake (out of scope for 2.40; question 20)
@@ -618,7 +618,7 @@ altitudes: [manual]
 ### SC-SHARE-16: The share screen uses the message input with the shared text
 altitudes: [manual]
 
-- **Requirement**: The share screen MUST use the message input, with the shared text in it. The user MAY change the text. The input MUST have text formatting, image upload, payment request, the @-mention list and the emoji picker. It MUST NOT have GIFs or stickers. See question 11.
+- **Requirement**: The share screen MUST use the message input, with the shared text in it. The user MAY change the text. The input MUST have text formatting, image upload, payment request and the emoji picker. It MUST NOT have GIFs, stickers or mentions: "@" stays plain text and no mention list opens. See question 11.
 - **Group**: Writing and sending
 - **Release**: in 2.40
 - **Sources**: epic 6.3; PRD story 10; #22578
@@ -626,11 +626,16 @@ altitudes: [manual]
 - **Platforms**: iOS, Android
 - **Rulings**:
   - 2026-10-14, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/22522#issuecomment-6180467832: question 11. The share screen's message input has text formatting, image upload, payment request, the @-mention list and the emoji picker, but no GIFs or stickers. This goes against the default and the app at the time. Effect: text changed.
+  - 2026-12-03, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/23370#issuecomment-7377486123: question 11. Product decided to hide the "@" mention control in the share screen's input: removing mentions that stop being valid when the user changes the selected chats would be confusing. The dev lead agreed. #23495 implements it: "@" is plain text there. Effect: text changed.
 - **Preconditions**:
   - The share screen is open after sharing text
-- **Action**: Change the text, then send
+- **Action**: Write a message with each kind of content the input allows,
+  including an @, then change the text and send
 - **Expected**:
   - The shared text is in the message input when the screen opens
+  - Text formatting, image upload, payment request and the emoji picker
+    are available; GIFs, stickers and the mention button are not
+  - Typing @ opens no mention list; the @ stays as text
   - The user can edit it; the edited text is what the chat receives
 
 ### SC-SHARE-17: Shared images show as attachments and the keyboard opens
@@ -979,3 +984,4 @@ The extension code was not read, so the iOS platform row is unverified.
 | 5   | 2026-12-01 | SC-SHARE-30 says it is about the share sheet: master `75762ca7` (30 November) offers Status in "Open with" for audio and video files, which is opening files by type and not part of this feature. Its Expected no longer mentions generic data, which went with #22656. |
 | 6   | 2026-12-01 | Trimmed to what only the spec holds: the short Requirements list, Regression Notes, the Sources table's Verified column and the `automation` and `last_verified` keys are gone. Bugs and test results per requirement are on the test plan. Two notes moved into blocks: chats from before 2.40 (SC-SHARE-15) and counting the images that arrive (EC-SHARE-43). |
 | 7   | 2026-12-03 | Answers of 2 December on the test plan (#22522) are now recorded as Rulings: question 19 on SC-SHARE-40, question 10 on SC-SHARE-13 and SC-SHARE-31, and question 8 on SC-SHARE-20 and SC-SHARE-21, where the meaning is open. No existing requirement text changes. Answers that were read only in the code are not recorded here. |
+| 8   | 2026-12-23 | Review of status-im/status-app#23798: SC-SHARE-16 has no mentions, as product decided on 3 December (#23370), and its steps now check the input's controls. SC-SHARE-36 to 39 are out of 2.40 and owe no tests. |

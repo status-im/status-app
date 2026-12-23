@@ -27,7 +27,7 @@ refs:
 
 A thread is a separate conversation that starts from one message, in a community channel, a group chat or a 1:1 chat. Under that message the chat shows a card with the thread's title, the number of replies, the participants and the last reply. Opening the thread shows the first message, the replies and an input for new replies. Threads the user follows appear under their channel in the chat list, and leave the list after a week without messages unless pinned. Notifications, search and the Info panel include threads.
 
-Out of scope, decided by product: sending a copy of a thread reply to the parent chat (#21935, "not included into the Threads MVP"), "closed" threads (replaced on 13 August by the rule that a thread leaves the chat list after a week without messages), and iOS push notifications that name the thread (question 3). The control for sending a copy to the parent chat is visible in the app and does nothing; dev will hide it behind a new feature flag (#23239).
+Out of scope, decided by product: sending a copy of a thread reply to the parent chat (#21935, "not included into the Threads MVP"), "closed" threads (replaced on 13 August by the rule that a thread leaves the chat list after a week without messages, [decision](https://github.com/status-im/status-app/issues/21090#issuecomment-5286545579)), and iOS push notifications that name the thread (question 3). The control for sending a copy to the parent chat is visible in the app and does nothing; dev will hide it behind a new feature flag (#23239).
 
 This spec is the master copy of the requirements of the QA test plan for this feature, status-im/status-app#22527. The plan's requirements table and its Out of scope list are generated from it: SC-THRD-01 is requirement T1 there. To change a requirement, comment on the plan; QA changes this file. Numbers are permanent.
 
@@ -129,13 +129,15 @@ altitudes: [unit, e2e, manual]
   - 2026-10-14, @sunleos, answered by someone else, not confirmed (@xAlisher), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911: question 6. The card opens the sidebar on desktop, the chat list opens the main pane, and mobile is always full screen. Effect: none.
 
 ### SC-THRD-38: On desktop, a thread started from the chat input MUST open in the right sidebar after Send
-altitudes: [manual]
+altitudes: []
 
-- **Requirement**: On desktop, a thread started from the chat input MUST open in the right sidebar after Send. Product parked this on 20 November (#23236).
+- **Requirement**: On desktop, a thread started from the chat input MUST open in the right sidebar after Send. Out of scope for 2.40: on 20 November product decided not to fix it for now (#23236).
 - **Group**: Seeing and opening threads
-- **Release**: in 2.40
+- **Release**: out of 2.40: oos-t38
 - **Sources**: #22273 point 3; #23236
 - **Platforms**: Desktop
+- **Rulings**:
+  - 2026-11-20, @sunleos, confirmed by owner, https://github.com/status-im/status-app/issues/23236#issuecomment-7027250316: #23236. Product decided not to fix it for now and closed #23236 as not planned. Effect: text changed.
 
 ### SC-THRD-09: The thread view MUST show the parent message and the replies, and an input whose placehold
 altitudes: [e2e, manual]
@@ -282,7 +284,7 @@ altitudes: [unit, backend, e2e, manual]
 ### SC-THRD-22: Delete MUST be available to the creator and a community admin, with a confirmation and a "
 altitudes: [unit, backend, e2e, manual]
 
-- **Requirement**: Delete MUST be available to the creator and a community admin, with a confirmation and a "don't show again" option; the card is replaced by "<name> deleted this thread". The thread's messages MUST be deleted with it.
+- **Requirement**: Delete MUST be available to the creator and a community admin, with a confirmation and a "don't show again" option; the card is replaced by "`<name>` deleted this thread". The thread's messages MUST be deleted with it.
 - **Group**: Managing a thread (context menu)
 - **Release**: in 2.40
 - **Sources**: #22280; #23014; #23036; status-im/status-go#8030; #22506; UC9
@@ -423,6 +425,7 @@ altitudes: [backend, manual]
 
 - **oos-t5**: admin-only thread creation is not in the 2.40 sign-off (question 8). The setting is off and the app does not show it, so every member of a community can start a thread (#22922). T5 comes back if #21898 lands before the cut. Decided by @sunleos (question 8), https://github.com/status-im/status-app/issues/22527#issuecomment-6179057911
 - **oos-t13**: hiding and showing all followed threads moved to 2.41 on 20 November (#23233). Decided by @glitchminer (recorded on the test plan), https://github.com/status-im/status-app/issues/22527
+- **oos-t38**: a thread started from the chat input opening in the right sidebar on desktop. On 20 November product decided not to fix it for now (#23236). Decided by @sunleos, https://github.com/status-im/status-app/issues/23236#issuecomment-7027250316
 
 ## Changelog
 
@@ -430,3 +433,4 @@ altitudes: [backend, manual]
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 41 live rows of #22527 (read 1 December 2026), word for word, with the answered questions as Rulings. Scenario numbers are the plan's requirement numbers. |
 | 2   | 2026-12-03 | Question 2 of the test plan (#22527) is now recorded as a Ruling on T31: #22244 turns Threads on by default. No existing requirement text changes. |
+| 3   | 2026-12-23 | Review of status-im/status-app#23798: T38 is out of 2.40: on 20 November product decided not to fix it for now (#23236). The Summary links the 13 August decision on closed threads. T22 shows `<name>` in code so it renders. |
