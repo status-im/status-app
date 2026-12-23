@@ -2085,10 +2085,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
 <context>
     <name>AppSearch</name>
     <message>
-        <source>No results</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Message search failed. Try again.</source>
         <translation type="unfinished"></translation>
     </message>

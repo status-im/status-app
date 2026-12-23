@@ -35,6 +35,7 @@ Item {
         resultModel: results
         threadLocationMenuModel: threads
         searchInProgress: false
+        searchFailed: false
         resolveMentionsFn: text => ({})
         setSearchLocationFn: (section, chat, thread) => { root.lastScope = [section, chat, thread] }
         prepareLocationMenuModelFn: () => {}

@@ -297,6 +297,23 @@ suite "thread content search":
     }))
     check delegate.failures == @[true, false]
 
+  test "search treats error objects with empty messages and unexpected error kinds as failures":
+    let events = createEventEmitter()
+    let delegate = SearchDelegate()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let controller = search_controller.newController(delegate, events, nil, nil, nil, service)
+    controller.init()
+
+    for rpcError in [%* {"code": -32000, "message": ""}, %(-32000)]:
+      controller.searchRequestId = "current"
+      service.onAsyncSearchMessages($(%* {
+        "requestId": "current",
+        "messages": {"messages": []},
+        "error": rpcError
+      }))
+
+    check delegate.failures == @[true, true]
+
   test "only the current request may replace search results":
     let events = createEventEmitter()
     let delegate = SearchDelegate()

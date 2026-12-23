@@ -1924,13 +1924,16 @@ QtObject:
 
       discard responseObj.getProp("requestId", requestId)
       let rpcError = responseObj{"error"}
-      let errorString =
-        if not rpcError.isNil and rpcError.kind == JObject:
-          rpcError{"message"}.getStr("Search RPC failed")
+      if not rpcError.isNil and rpcError.kind != JNull:
+        case rpcError.kind
+        of JString:
+          if rpcError.getStr().len > 0:
+            raise newException(CatchableError, rpcError.getStr())
+        of JObject:
+          let message = rpcError{"message"}.getStr()
+          raise newException(CatchableError, if message.len > 0: message else: "Search RPC failed")
         else:
-          rpcError.getStr()
-      if errorString.len > 0:
-        raise newException(CatchableError, errorString)
+          raise newException(CatchableError, "Search RPC failed")
 
       discard responseObj.getProp("chatId", chatId)
 

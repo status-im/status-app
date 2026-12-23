@@ -26,7 +26,7 @@ Item {
     required property var locationMenuModel
     required property var resultModel
     required property bool searchInProgress
-    property bool searchFailed: false
+    required property bool searchFailed
     required property var setSearchLocationFn
     required property var prepareLocationMenuModelFn
     required property var getSearchLocationObjectFn
