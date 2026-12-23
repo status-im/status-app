@@ -5350,7 +5350,7 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <source>Continue to create a new profile or log in to an existing one. Note that your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5387,8 +5387,8 @@ Send a contact request to the person you would like to chat with, you will be ab
 <context>
     <name>CreatePasswordPopup</name>
     <message>
-        <source>Create password</source>
-        <translation type="unfinished">Створити пароль</translation>
+        <source>Create password for this profile</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -5402,8 +5402,8 @@ Send a contact request to the person you would like to chat with, you will be ab
 <context>
     <name>CreatePasswordPopupHandler</name>
     <message>
-        <source>Create password</source>
-        <translation type="unfinished">Створити пароль</translation>
+        <source>Create password for this profile</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Failed to save the password for automatic login</source>

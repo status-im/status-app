@@ -25,7 +25,7 @@ QtObject {
             return
         }
         d.popup = popupComponent.createObject(root.popupParent, {
-            requests: [{ onSuccess, onCancel }], title: title || qsTr("Create password")
+            requests: [{ onSuccess, onCancel }], title: title || qsTr("Create password for this profile")
         })
         d.popup.open()
     }

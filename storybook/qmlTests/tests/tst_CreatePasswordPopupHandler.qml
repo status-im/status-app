@@ -129,7 +129,7 @@ Item {
         function test_titleDefaultsAndOverrides() {
             const handler = createTemporaryObject(handlerComponent, root)
             let p = require(handler)
-            compare(p.title, qsTr("Create password"))
+            compare(p.title, qsTr("Create password for this profile"))
             p.close()
             tryVerify(() => !popup())
 

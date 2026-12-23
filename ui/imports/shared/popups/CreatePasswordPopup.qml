@@ -25,7 +25,7 @@ StatusDialog {
     signal submitted(string password, bool stayLoggedIn, bool enableBiometrics)
 
     implicitWidth: 480
-    title: qsTr("Create password")
+    title: qsTr("Create password for this profile")
     fullScreenSheet: root.keyboardVisible
     closePolicy: root.loading ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
     closeHandler: () => {
