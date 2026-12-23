@@ -71,7 +71,8 @@ fi
 
 # If 'TARGET' is a directory, we assume it's an app
 # bundle, otherwise we consider it to be a dmg.
-if [[ -d "${TARGET}" ]]; then
+# MACOS_CODESIGN_DEEP=false signs the bundle alone and keeps the signatures of what is in it.
+if [[ -d "${TARGET}" && "${MACOS_CODESIGN_DEEP:-true}" == 'true' ]]; then
     CODESIGN_OPTS+=("--deep")
 fi
 
