@@ -11,7 +11,7 @@ import driver
 from constants import WalletAccount
 from constants.wallet import WalletNetworkSettings
 from driver.obj import colour_hex
-from driver.objects_access import emoji_text, walk_children
+from driver.objects_access import emoji_text
 from gui.components.context_menu import ContextMenu
 from gui.components.wallet.add_saved_address_popup import AddEditSavedAddressPopup
 from gui.components.wallet.asset_context_menu_popup import AssetContextMenuPopup
@@ -220,26 +220,44 @@ class SavedAddressesView(QObject):
     def __init__(self):
         super(SavedAddressesView, self).__init__(wallet_names.mainWindow_SavedAddressesView)
         self._add_new_address_button = Button(wallet_names.mainWallet_Saved_Addresses_Add_Buttton)
-        self._address_list_item = QObject(wallet_names.savedAddressView_Delegate)
+        self._address_delegate = QObject(wallet_names.savedAddressView_Delegate)
         self._addresses_area = QObject(wallet_names.savedAddresses_area)
-        self._addresses_list_view = QObject(wallet_names.mainWallet_Saved_Addresses_List)
         self._send_button = Button(wallet_names.send_StatusRoundButton)
         self._open_menu_button = Button(wallet_names.savedAddressView_Delegate_menuButton)
-        self._saved_address_item = QObject(wallet_names.savedAddressView_Delegate)
+
+    def _saved_address_locator(self, name: str):
+        locator = dict(self._address_delegate.real_name)
+        locator['objectName'] = f'savedAddressView_Delegate_{name}'
+        return locator
+
+    def has_saved_address(self, name: str) -> bool:
+        try:
+            return bool(driver.find_all(self._saved_address_locator(name)))
+        except driver.InspectorError as err:
+            if 'Object not found' in str(err) or 'Root object not found' in str(err):
+                return False
+            raise
 
     @property
     @allure.step('Get saved addresses wallet_names')
     def address_names(self):
-        address_names = []
-        for child in walk_children(self._addresses_list_view.object):
-            if getattr(child, 'id', '') == 'savedAddressDelegate':
-                address_names.append(str(child.name))
-        return address_names
+        return self.get_saved_addresses_list()
 
     @allure.step('Get saved addresses list')
     def get_saved_addresses_list(self):
-        addresses = [str(address.name) for address in driver.find_all(self._saved_address_item.real_name)]
-        return addresses
+        try:
+            delegates = driver.find_all(self._address_delegate.real_name)
+        except driver.InspectorError as err:
+            if 'Object not found' in str(err) or 'Root object not found' in str(err):
+                return []
+            raise
+        names = []
+        for delegate in delegates:
+            try:
+                names.append(str(delegate.name))
+            except driver.InspectorError:
+                continue
+        return names
 
     @allure.step('Open add new address popup')
     def open_add_edit_saved_address_popup(self, attempts=2) -> 'AddEditSavedAddressPopup':
@@ -268,8 +286,8 @@ class SavedAddressesView(QObject):
     @allure.step('Open context menu in saved address')
     def right_click(self, name) -> ContextMenu:
         self._open_menu_button.real_name['objectName'] = 'savedAddressView_Delegate_menuButton' + '_' + name
-        self._address_list_item.real_name['objectName'] = 'savedAddressView_Delegate' + '_' + name
-        self._address_list_item.hover()
+        self._address_delegate.real_name['objectName'] = 'savedAddressView_Delegate' + '_' + name
+        self._address_delegate.hover()
         self._open_menu_button.click()
         return ContextMenu().wait_until_appears()
 
