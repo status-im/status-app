@@ -18,8 +18,6 @@ import app/core/intake/pending_intake_slot
 import app/core/prepared_attachments
 import app/global/single_instance
 import app/global/qr_camera_frames
-import qtcamera/qml as qtcamera_qml
-import qrscan/qml as qrscan_qml
 
 when defined(ios):
   import app/core/services_pause_bridge
@@ -434,10 +432,6 @@ proc mainProc() =
   when defined(USE_QML_SERVER):
     echo "Setting remote import path: ", remoteImportPath
     singletonInstance.engine.addImportPath(remoteImportPath);
-  else:
-    singletonInstance.engine.addImportPath("qrc:/")
-    singletonInstance.engine.addImportPath("qrc:/./imports")
-    singletonInstance.engine.addImportPath("qrc:/./app");
 
   statusq_setupNetworkAccessManagerFactory(singletonInstance.engine.vptr, (TMPDIR & "netcache").cstring, NETWORK_DISK_CACHE_SIZE)
   # Async section loads (Loader asynchronous:true) finish several times faster
@@ -470,8 +464,7 @@ proc mainProc() =
 
   statusq_registerQmlTypes()
   # Camera access/frames (NimQtCamera) and QR decoding (NimQrScan) QML modules.
-  qtcamera_qml.installOnEngine(singletonInstance.engine.vptr)
-  qrscan_qml.installOnEngine(singletonInstance.engine.vptr, cameraFrames())
+  installCameraQmlModules(singletonInstance.engine, useBundledQml = not defined(USE_QML_SERVER))
 
   when defined(monitoring):
     statusq_registerMonitoringType()

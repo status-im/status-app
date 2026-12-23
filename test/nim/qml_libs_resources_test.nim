@@ -6,6 +6,7 @@
 import std/[os, unittest]
 import nimqml
 import seaqt/QtQml/gen_qqmlapplicationengine
+import app/global/qr_camera_frames
 
 putEnv("QT_QPA_PLATFORM", "offscreen")
 
@@ -23,5 +24,15 @@ suite "Nim library QML modules in resources.rcc":
       Item {}
     """)
     check engine.seaqt.rootObjects().len == 1
+    engine.delete()
+    app.delete()
+
+  test "bundled QML modules come first in the import paths":
+    let app = newQGuiApplication()
+    let engine = newQQmlApplicationEngine()
+    installCameraQmlModules(engine, useBundledQml = true)
+    let importPaths = engine.seaqt.importPathList()
+    require importPaths.len >= 3
+    check importPaths[0..2] == @["qrc:/./app", "qrc:/./imports", "qrc:/"]
     engine.delete()
     app.delete()
