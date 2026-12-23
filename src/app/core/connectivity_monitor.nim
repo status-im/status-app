@@ -46,7 +46,8 @@ proc report(self: ConnectivityMonitor) =
   let next = connectivityReport(
     toReachability(self.netinfo.reachability()),
     toTransport(self.netinfo.transportMedium()),
-    self.netinfo.isMetered())
+    self.netinfo.isMetered(),
+    self.last)
   if takeIfChanged(self.last, next).isNone:
     return
   info "connectivity changed", connectionType = next.connectionType, expensive = next.expensive

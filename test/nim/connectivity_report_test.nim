@@ -19,6 +19,19 @@ suite "connectivity report for status-go":
     check connectivityReport(NetworkReachability.Online, NetworkTransport.WiFi, true).expensive
     check not connectivityReport(NetworkReachability.Online, NetworkTransport.WiFi, false).expensive
 
+  test "a disconnected network stays offline until it is reachable again":
+    # NetworkManager is Unknown to Qt while it connects.
+    var last = none(ConnectivityReport)
+    proc next(reachability: NetworkReachability): string =
+      let report = connectivityReport(reachability, NetworkTransport.WiFi, false, last)
+      discard takeIfChanged(last, report)
+      report.connectionType
+    check next(NetworkReachability.Unknown) == "wifi"
+    check next(NetworkReachability.Disconnected) == "none"
+    check next(NetworkReachability.Unknown) == "none"
+    check next(NetworkReachability.Online) == "wifi"
+    check next(NetworkReachability.Unknown) == "wifi"
+
   test "a report is sent only when it changes":
     var last = none(ConnectivityReport)
     let wifi = ConnectivityReport(connectionType: "wifi", expensive: false)
