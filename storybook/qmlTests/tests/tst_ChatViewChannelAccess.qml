@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 
+import QtModelsToolkit
 import StatusQ.Layout
 
 import "helpers"
@@ -14,6 +15,16 @@ Item {
     CommunityChatSectionHarness {
         id: harness
         anchors.fill: parent
+    }
+
+    Component {
+        id: activeChannelEntryComponent
+
+        ModelEntry {
+            key: "itemId"
+            sourceModel: harness.mock.chatsModel
+            value: harness.mock.activeChatId
+        }
     }
 
     TestCase {
@@ -72,6 +83,83 @@ Item {
             tryCompare(view, "activeItemId", "channel-u-0")
             tryCompare(editor, "activeFocus", true)
             compare(editor.text, "")
+        }
+
+        function test_listClickWaitsForChannelPermissions_data() {
+            return [
+                { tag: "writable" },
+                { tag: "read-only" },
+                { tag: "switched-away" }
+            ]
+        }
+
+        function test_listClickWaitsForChannelPermissions(data) {
+            const mock = harness.mock
+            mock.categoriesCount = 0
+            mock.uncategorizedChannelsCount = 2
+            mock.messagesPerChannel = 0
+            mock.install()
+            const targetId = "channel-u-1"
+            const targetRow = 1
+            compare(mock.chatsModel.get(targetRow).itemId, targetId)
+            mock.sectionModule.prepareChatContentModuleForChatId(targetId)
+            const target = mock.sectionModule.getChatContentModule()
+            target.info = Object.assign({}, target.info, { canPost: false })
+            const activeChannelEntry = createTemporaryObject(activeChannelEntryComponent, this)
+            verify(!!activeChannelEntry)
+            mock.accessStore.chatPermissionsCheckOngoing = Qt.binding(() => activeChannelEntry.item?.permissionsCheckOngoing ?? false)
+
+            harness.loader.active = true
+            const loader = harness.loader.item
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [false, true]
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            const view = harness.findChildByTypePrefix(loader, "ChatView")
+            const state = findChild(view, "chatViewInternal")
+            tryVerify(() => view.activeChatContentVisible && layout.centerPanel === view.centerPanel)
+            const editor = findChild(view.centerPanel, "messageInputField")
+            let row
+            tryVerify(() => {
+                row = findChild(view.leftPanel, "channel-1")
+                return row?.visible && row.width > 0 && row.height > 0
+            })
+            mock.chatsModel.setProperty(targetRow, "permissionsCheckOngoing", true)
+            layout.forceActiveFocus()
+            mouseClick(row)
+            tryCompare(view, "activeItemId", targetId)
+            tryCompare(view, "chatPermissionsCheckOngoing", true)
+            tryCompare(editor, "enabled", false)
+            layout.Window.window.update()
+            verify(waitForRendering(layout))
+            compare(state.composerFocusChatId, targetId)
+            verify(!editor.activeFocus)
+
+            if (data.tag === "switched-away") {
+                mock.setActiveChat(mock.firstChannelId())
+                tryCompare(state, "composerFocusChatId", "")
+            }
+
+            if (data.tag === "read-only") {
+                mock.chatsModel.setProperty(targetRow, "permissionsCheckOngoing", false)
+                tryCompare(state, "composerFocusChatId", "")
+                verify(!editor.activeFocus)
+            }
+
+            target.info = Object.assign({}, target.info, { canPost: true })
+            mock.chatsModel.setProperty(targetRow, "permissionsCheckOngoing", false)
+            if (data.tag === "switched-away")
+                mock.setActiveChat(targetId)
+            tryCompare(editor, "enabled", true)
+
+            if (data.tag === "writable") {
+                tryCompare(editor, "activeFocus", true)
+                keyClick(Qt.Key_X)
+                compare(editor.text, "x")
+            } else {
+                layout.Window.window.update()
+                verify(waitForRendering(layout))
+                verify(!editor.activeFocus)
+            }
         }
 
         function test_returningToCommunityFocusesSelectedChannel() {
@@ -165,6 +253,7 @@ Item {
         function cleanup() {
             harness.loader.active = false
             harness.visible = true
+            harness.mock.accessStore.chatPermissionsCheckOngoing = Qt.binding(() => harness.mock.permissionsCheckOngoing)
             harness.mock.uninstall()
             harness.mock.canPostInPrivateChannels = true
         }

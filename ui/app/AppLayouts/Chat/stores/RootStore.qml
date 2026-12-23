@@ -201,6 +201,8 @@ QtObject {
     readonly property bool isSelfChat: d.activeChatType === Constants.chatType.oneToOne
                                        && !!d.activeContactId && isCurrentUser(d.activeContactId)
     readonly property bool isUserAllowedToSendMessage: d.isUserAllowedToSendMessage
+    readonly property bool oneToOneContactDetailsPending: d.oneToOneContactModelEntryLoader.active &&
+                                                         !d.oneToOneContactModelEntryLoader.item?.available
     readonly property string chatInputPlaceHolderText: d.chatInputPlaceHolderText
     readonly property var oneToOneChatContact: d.oneToOneChatContact
     // Since qml component doesn't follow encaptulation from the backend side, we're introducing

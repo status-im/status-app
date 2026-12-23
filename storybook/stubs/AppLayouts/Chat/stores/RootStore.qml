@@ -34,7 +34,10 @@ QtObject {
     // input area instead of being hardcoded no-ops.
     property bool isDebugEnabled: false
     property bool joined: true
+    property bool oneToOneContactDetailsPending: false
     readonly property bool isUserAllowedToSendMessage: {
+        if (activeChatType === Constants.chatType.oneToOne && oneToOneChatContact)
+            return oneToOneChatContact.contactRequestState === Constants.ContactRequestState.Mutual
         if (activeChatType === Constants.chatType.privateGroupChat)
             return chatCommunitySectionModule?.amIMember ?? false
         if (activeChatType === Constants.chatType.communityChat)

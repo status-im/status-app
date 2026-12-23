@@ -110,8 +110,10 @@ proc buildChatSectionUI(
 )
 proc reevaluateRequiresTokenPermissionToJoin(self: Module)
 proc changeCanPostValues*(self: Module, chatId: string, canPost, canView, canPostReactions, viewersCanPostReactions: bool)
+proc updateChannelPermissionViewData*(self: Module, chatId: string,
+  viewOnlyPermissions, viewAndPostPermissions: ViewOnlyOrViewAndPostPermissionsResponseDto)
 method onCommunityCheckPermissionsToJoinResponse*(self: Module, checkPermissionsToJoinResponse: CheckPermissionsToJoinResponseDto)
-method onCommunityCheckChannelPermissionsResponse*(self: Module, chatId: string, checkChannelPermissionsResponse: CheckChannelPermissionsResponseDto)
+method onCommunityCheckChannelPermissionsResponse*(self: Module, chatId: string, checkChannelPermissionsResponse: CheckChannelPermissionsResponseDto, failed: bool)
 method onCommunityCheckAllChannelsPermissionsResponse*(self: Module, checkAllChannelsPermissionsResponse: CheckAllChannelsPermissionsResponseDto)
 method addOrUpdateChat(self: Module,
     chat: ChatDto,
@@ -1028,19 +1030,17 @@ method activeItemSet*(self: Module, itemId: string) =
     if chat_item.isThread: activeChatId else: "")
 
   if self.controller.isCommunity():
-    if not self.controller.getMyCommunity().isPrivilegedUser:
-      if not chat_item.missingEncryptionKey and (not chat_item.canView or not chat_item.canPost):
+    let community {.cursor.} = self.controller.getMyCommunity()
+    if community.id != "" and not community.isPrivilegedUser:
+      if not chat_item.permissionsCheckOngoing and not chat_item.missingEncryptionKey and
+          (not chat_item.canView or not chat_item.canPost):
         # User doesn't have full access to this channel. Check permissions to know what is missing
+        self.view.chatsModel().updatePermissionsCheckOngoing(activeChatId, true)
         self.controller.asyncCheckChannelPermissions(mySectionId, activeChatId)
 
-      self.onCommunityCheckChannelPermissionsResponse(activeChatId, CheckChannelPermissionsResponseDto(
-        viewOnlyPermissions: ViewOnlyOrViewAndPostPermissionsResponseDto(
-          satisfied: chat_item.canView
-        ),
-        viewAndPostPermissions: ViewOnlyOrViewAndPostPermissionsResponseDto(
-          satisfied: chat_item.canPost
-        ),
-      ))
+      self.updateChannelPermissionViewData(activeChatId,
+        ViewOnlyOrViewAndPostPermissionsResponseDto(satisfied: chat_item.canView),
+        ViewOnlyOrViewAndPostPermissionsResponseDto(satisfied: chat_item.canPost))
 
 method getModuleAsVariant*(self: Module): QVariant =
   return self.viewVariant
@@ -1664,7 +1664,6 @@ proc updateChannelPermissionViewData*(
     self.updatePermissionsRequiredOnChat(communityChat)
     self.updateChatLocked(communityChat)
 
-  self.view.chatsModel().updatePermissionsCheckOngoing(chatId, false)
   self.refreshHiddenBecauseNotPermittedState()
 
 method onCommunityCheckPermissionsToJoinResponse*(self: Module, checkPermissionsToJoinResponse: CheckPermissionsToJoinResponseDto) =
@@ -1700,9 +1699,10 @@ method onCommunityTokenPermissionUpdateFailed*(self: Module, communityId: string
 method onCommunityTokenPermissionDeletionFailed*(self: Module, communityId: string) =
   singletonInstance.globalEvents.showCommunityTokenPermissionDeletionFailedNotification(communityId, "Failed to delete community permission", "Something went wrong")
 
-method onCommunityCheckChannelPermissionsResponse*(self: Module, chatId: string, checkChannelPermissionsResponse: CheckChannelPermissionsResponseDto) =
-  if self.controller.getMyCommunity().id != "":
+method onCommunityCheckChannelPermissionsResponse*(self: Module, chatId: string, checkChannelPermissionsResponse: CheckChannelPermissionsResponseDto, failed: bool) =
+  if not failed and self.controller.getMyCommunity().id != "":
     self.updateChannelPermissionViewData(chatId, checkChannelPermissionsResponse.viewOnlyPermissions, checkChannelPermissionsResponse.viewAndPostPermissions)
+  self.view.chatsModel().updatePermissionsCheckOngoing(chatId, false)
 
 method onCommunityCheckAllChannelsPermissionsResponse*(self: Module, checkAllChannelsPermissionsResponse: CheckAllChannelsPermissionsResponseDto) =
   if self.controller.getMyCommunity().id == "":

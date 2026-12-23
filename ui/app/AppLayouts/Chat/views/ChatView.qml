@@ -442,9 +442,11 @@ Item {
             composerFocusChatId = root.activeItemId
         }
 
-        // The layout can still be showing a skeleton after the loader finishes.
+        // Wait for unresolved access and for the composer to replace the skeleton.
         readonly property bool composerFocusReady: !!composerFocusChatId
                                                    && composerFocusChatId === root.activeItemId
+                                                   && (!root.chatPermissionsCheckOngoing || root.canPost)
+                                                   && !root.rootStore.oneToOneContactDetailsPending
                                                    && root.visible
                                                    && centerPanelLoader.visible
                                                    && root.sectionLayout?.centerPanel === centerPanelLoader

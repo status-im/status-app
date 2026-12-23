@@ -44,6 +44,15 @@ Item {
     ListModel { id: messagesModel }
     ListModel { id: secondChatMessages }
 
+    Component {
+        id: pendingContactComponent
+
+        QtObject {
+            property bool pending: true
+            property int contactRequestState: Constants.ContactRequestState.None
+        }
+    }
+
     QtObject {
         id: d
 
@@ -807,6 +816,71 @@ Item {
             compare(editor.text, "x")
             compare(target.inputAreaModule.preservedProperties.text, "x")
             compare(d.contentModuleFor("chat-0").inputAreaModule.preservedProperties.text, "")
+        }
+
+        function test_listClickWaitsForContactDetails_data() {
+            return [
+                { tag: "writable" },
+                { tag: "read-only" },
+                { tag: "switched-away" }
+            ]
+        }
+
+        function test_listClickWaitsForContactDetails(data) {
+            d.buildChats(2)
+            d.buildMessages(0)
+            d.setActiveChat("chat-0")
+
+            harness.active = true
+            const loader = harness.item
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [false, true]
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            const view = findChild(loader.item, "chatViewComponent")
+            const state = findChild(view, "chatViewInternal")
+            const editor = findChild(view.centerPanel, "messageInputField")
+            const contact = createTemporaryObject(pendingContactComponent, this)
+            verify(!!contact)
+            view.rootStore.oneToOneChatContact = Qt.binding(() => d.activeChatId === "chat-1" ? contact : null)
+            view.rootStore.oneToOneContactDetailsPending = Qt.binding(() => d.activeChatId === "chat-1" && contact.pending)
+            let row
+            tryVerify(() => {
+                row = findChild(view.leftPanel, "Contact 1")
+                return row?.visible && row.width > 0 && row.height > 0
+            })
+            layout.forceActiveFocus()
+            mouseClick(row)
+            tryCompare(d, "activeChatId", "chat-1")
+            tryCompare(editor, "enabled", false)
+            waitForNextFrame(layout)
+            compare(state.composerFocusChatId, "chat-1")
+            verify(!editor.activeFocus)
+
+            if (data.tag === "switched-away") {
+                d.setActiveChat("chat-0")
+                tryCompare(state, "composerFocusChatId", "")
+            }
+
+            if (data.tag === "read-only") {
+                contact.pending = false
+                tryCompare(state, "composerFocusChatId", "")
+                verify(!editor.activeFocus)
+            }
+
+            contact.contactRequestState = Constants.ContactRequestState.Mutual
+            contact.pending = false
+            if (data.tag === "switched-away")
+                d.setActiveChat("chat-1")
+            tryCompare(editor, "enabled", true)
+
+            if (data.tag === "writable") {
+                tryCompare(editor, "activeFocus", true)
+                keyClick(Qt.Key_X)
+                compare(editor.text, "x")
+            } else {
+                waitForNextFrame(layout)
+                verify(!editor.activeFocus)
+            }
         }
 
         function test_sectionEntryFocusesSelectedChat() {
