@@ -75,7 +75,7 @@ class SplashScreen(BasePage):
             )
             try:
                 if (
-                    self.is_element_visible(ChatLocators.START_CHAT_BUTTON, timeout=5)
+                    self.is_element_visible(ChatLocators.ADD_MENU_BUTTON, timeout=5)
                     or self.is_element_visible(WalletAccountsLocators.ADD_ACCOUNT_BUTTON, timeout=5)
                 ):
                     self.logger.info(

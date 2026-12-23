@@ -25,13 +25,13 @@ from locators.settings.settings_locators import SettingsLocators
 from locators.messaging.chat_locators import ChatLocators
 
 # Screen-unique landing anchor per screen. Presence == "on this screen".
-# Messages uses the new-chat header button, not the headline: a live a11y dump
-# on the Messages screen showed CHAT_HEADER's tid is stale (never resolves) while
-# startChatButton is present whether or not the chat list has conversations.
+# Messages uses the chat list's "Add..." header button, not the headline: a live
+# a11y dump on the Messages screen showed CHAT_HEADER's tid is stale (never
+# resolves) while the header button is present whether or not the list has chats.
 SCREEN_ANCHORS = {
     "wallet": WalletAccountsLocators().ADD_ACCOUNT_BUTTON,
     "settings": SettingsLocators().PROFILE_MENU_ITEM,
-    "messages": ChatLocators().START_CHAT_BUTTON,
+    "messages": ChatLocators().ADD_MENU_BUTTON,
 }
 
 BACKUP_MODAL = BaseLocators.tid("EnableMessageBackupPopup")

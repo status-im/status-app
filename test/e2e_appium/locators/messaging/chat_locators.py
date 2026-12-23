@@ -80,6 +80,8 @@ class ChatLocators(BaseLocators):
     # drawer-intro dialog, which has no dedicated skip button.
     # QML: StatusHeaderActions.qml objectName "headerActionsCloseButton"
     START_CHAT_BUTTON = BaseLocators.object_name_contains("startChatButton")
+    # The chat list header's "Add..." button; "New chat" is an item in its menu.
+    ADD_MENU_BUTTON = BaseLocators.tid("addMenuButton")
 
     CHAT_ROWS = BaseLocators.xpath(
         "//android.widget.Button[contains(@resource-id,'StatusDraggableListItem')]"
