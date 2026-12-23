@@ -139,7 +139,7 @@ Menu {
 
                 onItemAdded: (index, item) => {
                     item.Layout.fillWidth = true
-                    item.Layout.minimumWidth = scrollView.width
+                    item.Layout.minimumWidth = Qt.binding(() => scrollView.width)
                     item.Layout.maximumWidth = root.maxImplicitWidth
                 }
             }
