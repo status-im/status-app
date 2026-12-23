@@ -191,6 +191,7 @@ Control {
 
         SequentialAnimation {
             id: messageFoundAnimation
+            objectName: "messageFoundAnimation"
 
             ParallelAnimation {
                 NumberAnimation {
@@ -245,6 +246,7 @@ Control {
 
         Rectangle {
             id: highlightRect
+            objectName: "highlightRect"
             anchors.fill: parent
             opacity: 0
             visible: opacity > 0.001
@@ -265,6 +267,7 @@ Control {
 
         Rectangle {
             id: foundAccent
+            objectName: "foundAccent"
             anchors {
                 top: parent.top
                 bottom: parent.bottom

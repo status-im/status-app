@@ -36,24 +36,15 @@ Item {
         }
     }
 
+    Component {
+        id: animationControllerComponent
+
+        AnimationController {}
+    }
+
     TestCase {
         name: "StatusMessageHighlight"
         when: windowShown
-
-        function pixel(image, item, x) {
-            const scale = image.width / item.width
-            return image.pixel(Math.floor(x * scale), Math.floor(item.height / 2 * scale))
-        }
-
-        function sampleAt(message, started, elapsed) {
-            wait(Math.max(0, elapsed - (Date.now() - started)))
-            const image = grabImage(message.background)
-            return {
-                background: pixel(image, message.background, 20),
-                accent: pixel(image, message.background, 1),
-                outsideAccent: pixel(image, message.background, 5)
-            }
-        }
 
         function test_doublePulseAndFade_data() {
             return [
@@ -66,52 +57,84 @@ Item {
             const message = createTemporaryObject(messageComponent, root)
             verify(!!message, "Component exists")
             message.Theme.style = data.style
-            const base = message.Theme.palette.background
-            message.overrideBackgroundColor = base
-            waitForRendering(message)
+            const animation = findChild(message, "messageFoundAnimation")
+            verify(!!animation, "Object exists")
+            const highlight = findChild(message, "highlightRect")
+            verify(!!highlight, "Object exists")
+            const accent = findChild(message, "foundAccent")
+            verify(!!accent, "Object exists")
+            const controller = createTemporaryObject(animationControllerComponent, root,
+                                                     { animation: animation })
+            verify(!!controller, "Object exists")
 
-            const started = Date.now()
-            message.startMessageFoundAnimation()
-            const first = sampleAt(message, started, 280)
-            const dip = sampleAt(message, started, 680)
-            const second = sampleAt(message, started, 1100)
-            const held = sampleAt(message, started, 2500)
-            const fading = sampleAt(message, started, 3500)
-            const finished = sampleAt(message, started, 4200)
-            const strength = color => Math.abs(color.r - base.r)
+            compare(accent.width, 4)
+            compare(highlight.width, message.background.width)
+            compare(highlight.color, message.Theme.palette.messageHighlightColor)
+            compare(accent.color, message.Theme.palette.primaryColor1)
 
-            verify(strength(first.background) > strength(dip.background) + 0.05)
-            verify(strength(second.background) > strength(dip.background) + 0.05)
-            verify(strength(dip.background) > 0.02)
-            verify(Math.abs(second.background.r - held.background.r) < 0.03)
-            verify(strength(first.accent) > strength(first.background) + 0.1)
-            verify(Math.abs(first.outsideAccent.r - first.background.r) < 0.03)
-            verify(strength(fading.background) < strength(held.background))
-            verify(strength(fading.background) > strength(finished.background))
-            verify(strength(fading.accent) < strength(held.accent))
-            verify(strength(fading.accent) > strength(finished.accent))
-            fuzzyCompare(finished.background.r, base.r, 0.01)
-            fuzzyCompare(finished.accent.r, base.r, 0.01)
+            const phases = animation.animations
+            compare(phases.length, 5)
+            compare(phases[0].animations[0].duration, 300)
+            compare(phases[0].animations[1].duration, 300)
+            compare(phases[1].duration, 400)
+            compare(phases[2].duration, 300)
+            compare(phases[3].duration, 2000)
+            compare(phases[4].animations[0].duration, 1000)
+            compare(phases[4].animations[1].duration, 1000)
+
+            controller.progress = 0.0375
+            fuzzyCompare(highlight.opacity, 0.5, 0.01)
+            fuzzyCompare(accent.opacity, 0.5, 0.01)
+            controller.progress = 0.075
+            fuzzyCompare(highlight.opacity, 1, 0.01)
+            fuzzyCompare(accent.opacity, 1, 0.01)
+            controller.progress = 0.125
+            fuzzyCompare(highlight.opacity, 0.675, 0.01)
+            controller.progress = 0.175
+            fuzzyCompare(highlight.opacity, 0.35, 0.01)
+            fuzzyCompare(accent.opacity, 1, 0.01)
+            controller.progress = 0.2125
+            fuzzyCompare(highlight.opacity, 0.575, 0.01)
+            controller.progress = 0.25
+            fuzzyCompare(highlight.opacity, 0.8, 0.01)
+            controller.progress = 0.75
+            fuzzyCompare(highlight.opacity, 0.8, 0.01)
+            fuzzyCompare(accent.opacity, 1, 0.01)
+            controller.progress = 0.875
+            fuzzyCompare(highlight.opacity, 0.4, 0.01)
+            fuzzyCompare(accent.opacity, 0.5, 0.01)
+            controller.progress = 1
+            fuzzyCompare(highlight.opacity, 0, 0.01)
+            fuzzyCompare(accent.opacity, 0, 0.01)
+            compare(highlight.visible, false)
+            compare(accent.visible, false)
         }
 
         function test_restartAndStop() {
             const message = createTemporaryObject(messageComponent, root)
             verify(!!message, "Component exists")
-            waitForRendering(message)
+            const animation = findChild(message, "messageFoundAnimation")
+            verify(!!animation, "Object exists")
+            const highlight = findChild(message, "highlightRect")
+            verify(!!highlight, "Object exists")
+            const accent = findChild(message, "foundAccent")
+            verify(!!accent, "Object exists")
 
             message.startMessageFoundAnimation()
-            wait(2000)
+            compare(animation.running, true)
+            highlight.opacity = 0.8
+            accent.opacity = 1
             message.startMessageFoundAnimation()
-            wait(2200)
-            const replayed = grabImage(message.background)
-            verify(pixel(replayed, message.background, 20).r < 0.95)
-            verify(pixel(replayed, message.background, 1).r < 0.8)
+            compare(animation.running, true)
+            compare(highlight.opacity, 0)
+            compare(accent.opacity, 0)
 
+            highlight.opacity = 0.8
+            accent.opacity = 1
             message.stopMessageFoundAnimation()
-            waitForRendering(message)
-            const stopped = grabImage(message.background)
-            compare(pixel(stopped, message.background, 20).r, 1)
-            compare(pixel(stopped, message.background, 1).r, 1)
+            compare(animation.running, false)
+            compare(highlight.opacity, 0)
+            compare(accent.opacity, 0)
         }
     }
 }
