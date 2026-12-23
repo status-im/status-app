@@ -229,6 +229,30 @@ suite "outgoing status ordering":
     model.insertItemBasedOnClock(message1)
     check(model.getItemWithMessageId(message1.id).outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED)
 
+  test "a failed message recovers when it is resent or a retry goes out":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    message1.outgoingStatus = PARSED_TEXT_OUTGOING_STATUS_SENDING
+    proc status(): string = model.getItemWithMessageId(message1.id).outgoingStatus
+    for recover in [
+        (proc () = model.itemSending(message1.id)),
+        (proc () = model.itemSent(message1.id)),
+        (proc () = model.itemDelivered(message1.id))]:
+      model.itemExpired(message1.id)
+      check(status() == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+      recover()
+      check(status() != PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+
+  test "a delivered message only changes when its edit fails":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    message1.outgoingStatus = PARSED_TEXT_OUTGOING_STATUS_SENDING
+    model.itemDelivered(message1.id)
+    model.itemSent(message1.id)
+    check(model.getItemWithMessageId(message1.id).outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED)
+    model.itemExpired(message1.id)
+    check(model.getItemWithMessageId(message1.id).outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+
 # newest messages should be first, break ties by message id
 suite "inserting new messages":
   setup:

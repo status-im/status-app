@@ -554,7 +554,7 @@ Loader {
 
         function getIsExpired(messageTimeStamp, messageOutgoingStatus) {
             return (messageOutgoingStatus === Constants.messageOutgoingStatus.sending && (Math.floor(messageTimeStamp) + 180000) < d.timeNow)
-                || messageOutgoingStatus === Constants.expired
+                || messageOutgoingStatus === Constants.messageOutgoingStatus.expired
         }
 
         // Advanced by StatusSharedUpdateTimer while this or the next message is

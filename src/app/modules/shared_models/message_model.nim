@@ -580,9 +580,10 @@ QtObject:
     return items.filter(item => not existingItems.contains(item.id))
 
   proc shouldUpdateOutgoingStatus(currentStatus, nextStatus: string): bool =
-    if currentStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED or
-        currentStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED:
-      return false
+    # The edit of a delivered message can fail. A failed message is still
+    # retried, so it can leave that state in any way.
+    if currentStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED:
+      return nextStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED
     if currentStatus == PARSED_TEXT_OUTGOING_STATUS_SENT:
       return nextStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED or
         nextStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED
