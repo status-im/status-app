@@ -1580,22 +1580,6 @@ de &quot;%1&quot; a &quot;%2&quot;</translation>
         <translation>No se pudo abrir este hilo. Puede que no esté disponible o que no tengas acceso.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Las comisiones de red han cambiado</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>No se envió nada. Revisa la transacción de nuevo.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Swapping %1 por %2 en %3</translation>
     </message>
@@ -20772,6 +20756,22 @@ Si una transacción con un nonce más bajo está pendiente, las transacciones co
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Las comisiones de red han cambiado</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>No se envió nada. Revisa la transacción de nuevo.</translation>
     </message>
     <message>
         <source>~%1m</source>

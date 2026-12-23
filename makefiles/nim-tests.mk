@@ -54,6 +54,8 @@ NIM_TESTS_LINK_STATUSQ := \
 	thread_search_test \
 	thread_section_badges_test \
 	token_selector_module_test \
+	assets_view_module_test \
+	leave_self_chat_test \
 	typed_completion_test \
 	url_scheme_event_test \
 	wallet_connect_controller_test
@@ -87,6 +89,7 @@ NIM_TESTS_MODEL_SPY := \
 	admin_members_test \
 	all_tokens_view_test \
 	assets_adaptor_model_test \
+	assets_view_module_test \
 	chat_search_model_bulk_load_test \
 	chat_search_model_proxy_test \
 	collectibles_model_test \

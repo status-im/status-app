@@ -1579,22 +1579,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20741,6 +20725,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>~%1s</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

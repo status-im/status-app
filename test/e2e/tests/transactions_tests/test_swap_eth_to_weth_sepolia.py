@@ -46,9 +46,14 @@ def test_swap_eth_to_weth_sepolia(main_screen, user_account):
         authenticate_with_password(user_account)
         SwapPopup().wait_until_hidden(configs.timeouts.WALLET_TRANSACTION_SYNC_TIMEOUT_MSEC)
 
-    with step('Swap appears in History'):
-        wallet_account.wait_for_new_history_transaction(
+    with step('Swap appears in History with the received WETH amount'):
+        record = wallet_account.wait_for_new_history_transaction(
             titles=WalletHistoryTitles.SWAP,
             network_name=base_sepolia.value,
             sent_at=sent_at,
+        )
+        assert 'WETH' in record.inTransactionValue, record.inTransactionValue
+        received = record.inCryptoValue
+        assert 0.000095 <= received <= 0.00011, (
+            f'History shows {record.inTransactionValue!r} ({received}), expected about 0.0001 WETH after slippage'
         )

@@ -643,6 +643,8 @@ Control {
 
     StatusEmojiSuggestionPopup {
         id: emojiSuggestions
+        objectName: "emojiSuggestionsPopup"
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
 
         width: root.width
 
