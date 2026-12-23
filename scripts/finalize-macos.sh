@@ -21,7 +21,8 @@ trap 'rm -rf "${WORK}"' EXIT
 function sign_with_profile() {
     local profile="${WORK}/profile.plist" entitlements="${WORK}/entitlements.plist" app_id team_id
 
-    security cms -D -i "${MACOS_PROVISIONING_PROFILE}" -o "${profile}"
+    # Not `security cms -D`: it needs a default keychain, which the user of a CI agent may lack.
+    openssl smime -inform der -verify -noverify -in "${MACOS_PROVISIONING_PROFILE}" -out "${profile}"
     app_id="$(plutil -extract 'Entitlements.com\.apple\.application-identifier' raw "${profile}")"
     team_id="$(plutil -extract 'Entitlements.com\.apple\.developer\.team-identifier' raw "${profile}")"
 
