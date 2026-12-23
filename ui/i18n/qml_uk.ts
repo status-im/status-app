@@ -5025,6 +5025,10 @@ Log in with your new password.</source>
 <context>
     <name>CreateChannelPopup</name>
     <message>
+        <source>Could not save the channel. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save changes to #%1 channel?</source>
         <translation>Зберегти зміни до каналу #%1?</translation>
     </message>
@@ -5155,6 +5159,10 @@ Log in with your new password.</source>
     <message>
         <source>Only letters, numbers, underscores, periods and hyphens allowed</source>
         <translation>Дозволено лише літери, цифри, підкреслення, крапки та дефіси</translation>
+    </message>
+    <message>
+        <source>A channel with this name already exists.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Channel colour</source>

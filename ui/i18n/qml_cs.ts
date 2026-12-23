@@ -5025,6 +5025,10 @@ Přihlaste se pomocí nového hesla.</translation>
 <context>
     <name>CreateChannelPopup</name>
     <message>
+        <source>Could not save the channel. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save changes to #%1 channel?</source>
         <translation>Uložit změny v kanálu #%1?</translation>
     </message>
@@ -5155,6 +5159,10 @@ Přihlaste se pomocí nového hesla.</translation>
     <message>
         <source>Only letters, numbers, underscores, periods and hyphens allowed</source>
         <translation>Povoleny jsou pouze písmena, číslice, podtržítka, tečky a pomlčky</translation>
+    </message>
+    <message>
+        <source>A channel with this name already exists.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Channel colour</source>

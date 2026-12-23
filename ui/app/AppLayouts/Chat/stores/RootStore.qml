@@ -555,15 +555,31 @@ QtObject {
         chatCommunitySectionModule.unbanUserFromCommunity(pubKey);
     }
 
+    function isCommunityChannelNameTaken(name, excludedChannelId) {
+        return chatCommunitySectionModule.isCommunityChannelNameTaken(name, excludedChannelId)
+    }
+
+    function parseCommunityChannelSaveResult(response) {
+        try {
+            const result = JSON.parse(response)
+            if (typeof result?.chatId === "string" && typeof result.duplicateName === "boolean")
+                return result
+            console.warn("Unexpected community channel save response")
+        } catch (error) {
+            console.warn("Could not parse community channel save response:", error.message)
+        }
+        return { chatId: "", duplicateName: false }
+    }
+
     function createCommunityChannel(channelName, channelDescription, channelEmoji, channelColor,
             categoryId, viewersCanPostReactions, hideIfPermissionsNotMet) {
-        chatCommunitySectionModule.createCommunityChannel(channelName, channelDescription,
-            channelEmoji.trim(), channelColor, categoryId, viewersCanPostReactions, hideIfPermissionsNotMet);
+        return parseCommunityChannelSaveResult(chatCommunitySectionModule.createCommunityChannel(channelName, channelDescription,
+            channelEmoji.trim(), channelColor, categoryId, viewersCanPostReactions, hideIfPermissionsNotMet))
     }
 
     function editCommunityChannel(chatId, newName, newDescription, newEmoji, newColor,
             newCategory, channelPosition, viewOnlyCanAddReaction, hideIfPermissionsNotMet) {
-        chatCommunitySectionModule.editCommunityChannel(
+        return parseCommunityChannelSaveResult(chatCommunitySectionModule.editCommunityChannel(
                     chatId,
                     newName,
                     newDescription,
@@ -573,7 +589,7 @@ QtObject {
                     channelPosition,
                     viewOnlyCanAddReaction,
                     hideIfPermissionsNotMet
-                )
+                ))
     }
 
     function removeCommunityChat(chatId) {

@@ -1950,11 +1950,14 @@ method onAcceptRequestToJoinFailedNoPermission*(self: Module, communityId: strin
   let contact = self.controller.getContactById(memberKey)
   self.view.emitOpenNoPermissionsToJoinPopupSignal(community.name, contact.displayName,  community.id, requestId)
 
-method createCommunityChannel*(self: Module, name, description, emoji, color, categoryId: string, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool) =
+method isCommunityChannelNameTaken*(self: Module, name, excludedChannelId: string): bool =
+  self.controller.isCommunityChannelNameTaken(name, excludedChannelId)
+
+method createCommunityChannel*(self: Module, name, description, emoji, color, categoryId: string, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool): CommunityChannelSaveResult =
   self.controller.createCommunityChannel(name, description, emoji, color, categoryId, viewersCanPostReactions, hideIfPermissionsNotMet)
 
 method editCommunityChannel*(self: Module, channelId, name, description, emoji, color,
-    categoryId: string, position: int, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool) =
+    categoryId: string, position: int, viewersCanPostReactions: bool, hideIfPermissionsNotMet: bool): CommunityChannelSaveResult =
   self.controller.editCommunityChannel(channelId, name, description, emoji, color, categoryId,
     position, viewersCanPostReactions, hideIfPermissionsNotMet)
 
