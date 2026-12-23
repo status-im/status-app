@@ -27,7 +27,7 @@ StatusQUtils.QObject {
                                        d.communitiesModuleInst.spectatedCommunityPermissionModel : null
         communityPermissionsCheckOngoing: !!d.currentCommunityModule ?
                                               d.currentCommunityModule.permissionsCheckOngoing : false
-        chatPermissionsCheckOngoing: !!d.currentChannelItem ? d.currentChannelItem.permissionsCheckOngoing : false
+        chatPermissionsCheckOngoing: d.currentChannelEntry.item?.permissionsCheckOngoing ?? false
 
         onAcceptRequestToJoinCommunityRequested: (requestId, communityId) => {
             d.currentCommunityModule.acceptRequestToJoinCommunity(requestId, communityId)
@@ -68,6 +68,13 @@ StatusQUtils.QObject {
 
         // This will contain the active channel content item:
         property var currentChannelItem: d.currentCommunityModule ? d.currentCommunityModule.activeItem : null
+
+        // Permission checks can finish without replacing the active item.
+        readonly property ModelEntry currentChannelEntry: ModelEntry {
+            key: "itemId"
+            sourceModel: d.currentCommunityModule?.model ?? null
+            value: d.currentChannelItem?.id ?? ""
+        }
 
         // This is the community section details for this specific `communityId`
         readonly property var communityDetails: d.communityDetailsEntry.item

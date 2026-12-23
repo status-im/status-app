@@ -118,6 +118,7 @@ type
     communityId*: string
     chatId*: string
     checkChannelPermissionsResponse*: CheckChannelPermissionsResponseDto
+    failed*: bool
 
   CheckAllChannelsPermissionsResponseArgs* = ref object of Args
     communityId*: string
@@ -991,20 +992,27 @@ QtObject:
     self.threadpool.start(arg)
 
   proc onAsyncCheckChannelPermissionsDone*(self: Service, rpcResponse: string) {.slot.} =
+    var communityId, chatId: string
+    var response: CheckChannelPermissionsResponseDto
+    var failed = false
     try:
       let rpcResponseObj = rpcResponse.parseJson
-      if rpcResponseObj{"error"}.kind != JNull and rpcResponseObj{"error"}.getStr != "":
-        let error = Json.decode($rpcResponseObj["error"], RpcError)
-        error "Error checking community channel permissions", msg = error.message
-        return
-
-      let communityId = rpcResponseObj{"communityId"}.getStr()
-      let chatId = rpcResponseObj{"chatId"}.getStr()
-      let checkChannelPermissionsResponse = rpcResponseObj["response"].toCheckChannelPermissionsResponseDto()
-      self.events.emit(SIGNAL_CHECK_CHANNEL_PERMISSIONS_RESPONSE, CheckChannelPermissionsResponseArgs(communityId: communityId, chatId: chatId, checkChannelPermissionsResponse: checkChannelPermissionsResponse))
+      communityId = rpcResponseObj{"communityId"}.getStr()
+      chatId = rpcResponseObj{"chatId"}.getStr()
+      let errorMessage = rpcResponseObj{"error"}.getStr()
+      if errorMessage.len > 0:
+        failed = true
+        error "Error checking community channel permissions", msg = errorMessage
+      else:
+        response = rpcResponseObj["response"].toCheckChannelPermissionsResponseDto()
     except Exception as e:
-      let errMsg = e.msg
-      error "error checking all channel permissions: ", errMsg
+      failed = true
+      error "Error checking community channel permissions", msg = e.msg
+
+    if communityId.len > 0 and chatId.len > 0:
+      self.events.emit(SIGNAL_CHECK_CHANNEL_PERMISSIONS_RESPONSE,
+        CheckChannelPermissionsResponseArgs(communityId: communityId, chatId: chatId,
+          checkChannelPermissionsResponse: response, failed: failed))
 
   proc asyncCheckAllChannelsPermissions*(self: Service, communityId: string, addresses: seq[string]) =
     let arg = AsyncCheckAllChannelsPermissionsTaskArg(
