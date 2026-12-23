@@ -31,14 +31,7 @@ class CreateChatPage(BasePage):
     def tap_start_chat(
         self, timeout: Optional[int] = 5, wait_for_input: bool = True
     ) -> bool:
-        try:
-            ChatPage(self.driver).dismiss_backup_prompt(timeout=2)
-        except Exception as exc:
-            self.logger.debug("Backup prompt dismiss check failed: %s", exc)
-
-        if not self.try_click(self.locators.ADD_MENU_BUTTON, timeout=timeout):
-            return False
-        if not self.try_click(self.locators.START_CHAT_BUTTON, timeout=timeout):
+        if not ChatPage(self.driver).tap_start_chat(timeout=timeout):
             return False
 
         if wait_for_input and not self.is_element_visible(

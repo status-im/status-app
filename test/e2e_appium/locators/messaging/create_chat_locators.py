@@ -2,7 +2,6 @@ from locators.base_locators import BaseLocators
 
 
 class CreateChatLocators:
-    ADD_MENU_BUTTON = BaseLocators.tid("addMenuButton")
     START_CHAT_BUTTON = BaseLocators.object_name_contains("startChatButton")
     RECIPIENT_INPUT = BaseLocators.resource_id_contains("chatRecipientInput")
     CONTACT_REQUEST_MESSAGE_INPUT = BaseLocators.xpath(
