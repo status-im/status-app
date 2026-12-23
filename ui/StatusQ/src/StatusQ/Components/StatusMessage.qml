@@ -51,6 +51,7 @@ Control {
         FailedResending
     }
 
+    // Content may expose hasContent to collapse this section without unloading it.
     property alias linksComponent: linksLoader.sourceComponent
     property alias invitationComponent: invitationBubbleLoader.sourceComponent
 
@@ -64,6 +65,11 @@ Control {
     property string messageId: ""
     property bool editMode: false
     property bool isAReply: false
+    readonly property bool showReply: isAReply &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessagePinnedMessage &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventSent &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventAccepted &&
+                                      messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventRemoved
     property bool isEdited: false
 
     property bool hasMention: false
@@ -77,6 +83,9 @@ Control {
 
     property bool showHeader: true
     property bool isActiveMessage: false
+    // Keeps the message looking hovered (highlight, outgoing status) without affecting hover
+    // tracking, e.g. while a menu opened by hovering the message is under the pointer instead.
+    property bool highlighted: false
     property bool disableHover: false
     property bool disableEmojis: false
     property color overrideBackgroundColor: "transparent"
@@ -138,7 +147,12 @@ Control {
 
     HoverHandler {
         acceptedDevices: PointerDevice.TouchScreen
-        onHoveredChanged: if (hovered) d.touchHoverSuppressed = true
+        onHoveredChanged: {
+            if (hovered)
+                d.touchHoverSuppressed = true
+            else if (!root.hovered) // Qt >= 6.12.1 sends no synthesized hover after the tap
+                d.touchHoverSuppressed = false
+        }
     }
 
     hoverEnabled: (!root.isActiveMessage && !root.disableHover)
@@ -153,7 +167,7 @@ Control {
             if (root.editMode)
                 return Theme.palette.baseColor2;
 
-            if (root.effectiveHovered || root.isActiveMessage) {
+            if (d.hoveredLook || root.isActiveMessage) {
                 if (root.hasMention)
                     return Theme.palette.mentionColor3;
                 if (root.isPinned)
@@ -221,11 +235,7 @@ Control {
 
             Loader {
                 Layout.fillWidth: true
-                active: isAReply &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessagePinnedMessage &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventSent &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventAccepted &&
-                    root.messageDetails.contentType !== StatusMessage.ContentType.SystemMessageMutualEventRemoved
+                active: root.showReply
 
                 visible: active
                 sourceComponent: StatusMessageReply {
@@ -329,7 +339,7 @@ Control {
                             })
                             displayNameClickable: root.profileClickable
                             isMobile: root.isMobile
-                            showOutgoingStatusLabel: root.hovered && !root.isInPinnedPopup
+                            showOutgoingStatusLabel: d.hoveredLook && !root.isInPinnedPopup
                             onClicked: (sender) => root.senderNameClicked(sender)
                             onResendClicked: root.resendClicked()
                         }
@@ -416,7 +426,7 @@ Control {
                                 ((!!root.linkPreviewModel && root.linkPreviewModel.count > 0)
                                 || (!!root.gifLinks && root.gifLinks.length > 0)
                                 || (!!root.paymentRequestModel && root.paymentRequestModel.ModelCount.count > 0))
-                        visible: active 
+                        visible: active && (item?.hasContent ?? true)
                     }
                     Loader {
                         id: invitationBubbleLoader
@@ -434,7 +444,7 @@ Control {
                             enabled: !root.disableEmojis
                             reactionsModel: root.reactionsModel
                             limitReached: !!root.reactionsModel && root.reactionsModel.ModelCount.count >= root.maxEmojiReactionsPerMessage
-                            messageHighlighted: root.hovered || root.isActiveMessage
+                            messageHighlighted: d.hoveredLook || root.isActiveMessage
 
                             onAddEmojiClicked: (sender, mouse) => root.addReactionClicked(sender, mouse)
                             onToggleReaction: (hexcode) => root.toggleReactionClicked(hexcode)
@@ -510,6 +520,8 @@ Control {
         property bool touchHoverSuppressed: false
         readonly property bool effectiveHovered: (root.hovered || d.textHovered) && !d.touchHoverSuppressed
         onEffectiveHoveredChanged: root.hoverChanged(root.messageId, d.effectiveHovered)
+        // How the message looks while hovered, also kept by `highlighted`.
+        readonly property bool hoveredLook: d.effectiveHovered || root.highlighted
         property bool textHovered
     }
 

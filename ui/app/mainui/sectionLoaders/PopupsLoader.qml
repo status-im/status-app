@@ -26,7 +26,6 @@ Loader {
     required property NetworksStore networksStore
 
     property AppLayoutStores.ContactsStore contactsStore
-    property AppLayoutStores.ActivityCenterStore activityCenterStore
     property ChatStores.RootStore chatStore
     property UtilsStore utilsStore
     property CommunitiesStore communitiesStore
@@ -55,11 +54,11 @@ Loader {
     signal ownershipDeclined(string communityId, string communityName)
     signal transferOwnershipRequested(string tokenId, string senderAddress, string tokenName, string tokenImage)
     signal wcUriScanned(string uri)
-    signal navigationEducationDialogSeenRequested()
     signal restartRequested()
     signal emojiSkinColorSelected(string skinColor)
     signal buyStickerPackRequested(string packId, string price)
     signal enableThirdpartyServicesRequested()
+    signal passwordRequired(string title, var onSuccess, var onCancel)
 
     asynchronous: true
     active: false
@@ -69,12 +68,36 @@ Loader {
 
         property var pending: []
         property bool sourceSet: false
+        readonly property bool communityFetchNeedsPopup: (root.communitiesStore?.communityFetchState
+            ?? Constants.CommunityFetchState.Idle) !== Constants.CommunityFetchState.Idle
+
+        onCommunityFetchNeedsPopupChanged: {
+            if (!communityFetchNeedsPopup)
+                return
+
+            root.active = true
+            root.loadSection()
+        }
+
+        // The share dialog reads both stores, which come with the session
+        readonly property bool canShareProfile: !!root.contactsStore && !!root.profileStore
+        // Asked for before then
+        property string profileToShare
+
+        // Later, when the loaded popups have the stores too
+        onCanShareProfileChanged: Qt.callLater(() => d.shareProfile(d.profileToShare))
 
         function flushPending() {
             const calls = pending
             pending = []
             for (let i = 0; i < calls.length; ++i)
                 calls[i]()
+        }
+
+        function shareProfile(publicKey) {
+            d.profileToShare = d.canShareProfile ? "" : publicKey
+            if (d.canShareProfile && publicKey)
+                root.invoke(() => root.item.openShareProfilePopup(publicKey))
         }
     }
 
@@ -93,7 +116,6 @@ Loader {
             communityTokensStore:   Qt.binding(() => root.communityTokensStore),
             networksStore:          Qt.binding(() => root.networksStore),
             contactsStore:          Qt.binding(() => root.contactsStore),
-            activityCenterStore:    Qt.binding(() => root.activityCenterStore),
             chatStore:              Qt.binding(() => root.chatStore),
             utilsStore:             Qt.binding(() => root.utilsStore),
             communitiesStore:       Qt.binding(() => root.communitiesStore),
@@ -137,7 +159,21 @@ Loader {
 
     onLoaded: d.flushPending()
 
+    readonly property bool communityFetchPending:
+        (root.communitiesStore?.communityFetchState ?? Constants.CommunityFetchState.Idle)
+        !== Constants.CommunityFetchState.Idle
+
+    onCommunityFetchPendingChanged: root.loadForCommunityFetch()
+
+    function loadForCommunityFetch() {
+        if (!root.communityFetchPending || root.active)
+            return
+        root.active = true
+        root.loadSection()
+    }
+
     Component.onCompleted: {
+        root.loadForCommunityFetch()
         Qt.callLater(() => QmlCompiler.precompile(QmlCompiler.popupsUrl))
     }
 
@@ -154,6 +190,9 @@ Loader {
     }
     function openBackUpSeedPopup() {
         invoke(() => root.item.openBackUpSeedPopup())
+    }
+    function openCreateOrLoginPopup() {
+        invoke(() => root.item.openCreateOrLoginPopup())
     }
     function openDiscordImportProgressPopup(importingSingleChannel) {
         invoke(() => root.item.openDiscordImportProgressPopup(importingSingleChannel))
@@ -325,8 +364,8 @@ Loader {
         function onTermsOfUseRequested() {
             root.invoke(() => root.item.openTermsOfUsePopup())
         }
-        function onOpenNewsMessagePopupRequested(notification, notificationId) {
-            root.invoke(() => root.item.openNewsMessagePopup(notification, notificationId))
+        function onOpenNewsMessagePopupRequested(notification) {
+            root.invoke(() => root.item.openNewsMessagePopup(notification))
         }
         function onSignOutRequested() {
             root.invoke(() => root.item.openSignOutConfirmPopup())
@@ -338,10 +377,7 @@ Loader {
             root.invoke(() => root.item.openInfoPopup(title, message))
         }
         function onShareProfileDialogRequested(publicKey) {
-            root.invoke(() => root.item.openShareProfilePopup(publicKey))
-        }
-        function onOpenNavigationEducationPopupRequested() {
-            root.invoke(() => root.item.openNavigationEducationPopup())
+            d.shareProfile(publicKey)
         }
         function onOpenLimitReachedPopupRequested(warningType) {
             root.invoke(() => root.item.openLimitReachedPopup(warningType))
@@ -361,10 +397,10 @@ Loader {
             root.transferOwnershipRequested(tokenId, senderAddress, tokenName, tokenImage)
         }
         function onWcUriScanned(uri) { root.wcUriScanned(uri) }
-        function onNavigationEducationDialogSeenRequested() { root.navigationEducationDialogSeenRequested() }
         function onRestartRequested() { root.restartRequested() }
         function onEmojiSkinColorSelected(skinColor) { root.emojiSkinColorSelected(skinColor) }
         function onBuyStickerPackRequested(packId, price) { root.buyStickerPackRequested(packId, price) }
         function onEnableThirdpartyServicesRequested() { root.enableThirdpartyServicesRequested() }
+        function onPasswordRequired(title, onSuccess, onCancel) { root.passwordRequired(title, onSuccess, onCancel) }
     }
 }

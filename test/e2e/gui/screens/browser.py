@@ -19,7 +19,6 @@ class BrowserScreen(QObject):
         self.address_field = TextEdit(browser_names.browserAddressField)
         self.new_tab_button = Button(browser_names.browserNewTabButton)
         self.open_failed_text = QObject(browser_names.browserOpenFailedText)
-
     @property
     def tab_title(self) -> str:
         return str(self.object.currentTitle)
@@ -46,7 +45,12 @@ class BrowserScreen(QObject):
             current = self.tab_title
             return current.startswith(title) if startswith else current == title
 
-        assert driver.wait_until(matches, timeout_msec), (
+        # Stops waiting as soon as the page's render process is gone.
+        driver.wait_until(lambda: matches() or driver.exists(browser_names.browserCrashedPage), timeout_msec)
+        assert not driver.exists(browser_names.browserCrashedPage), (
+            f'The page render process died while waiting for title {title!r}'
+        )
+        assert matches(), (
             f'Browser tab title did not match {title!r}; last title={self.tab_title!r}'
         )
 

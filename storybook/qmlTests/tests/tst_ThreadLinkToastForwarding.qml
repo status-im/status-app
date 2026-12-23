@@ -28,6 +28,7 @@ Item {
             linkHandlersReadyCalls++
         }
         signal showToastThreadLinkFailed()
+        signal showToastMessageLinkFailed()
         signal openCommunityMembershipRequestsView(string sectionId)
         signal showToastLinkFailed()
         signal navigationActionRequested(string action)
@@ -87,6 +88,7 @@ Item {
         function test_forwarded_data() {
             return [
                 {tag: "showToastLinkFailed", args: []},
+                {tag: "showToastMessageLinkFailed", args: []},
                 {tag: "navigationActionRequested", args: ["send"]},
                 {tag: "settingsLinkActivated", args: ["keycard"]},
                 {tag: "communityMembershipRequestsRequested", from: "openCommunityMembershipRequestsView", args: ["0x1"]}

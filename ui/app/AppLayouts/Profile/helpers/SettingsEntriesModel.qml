@@ -45,11 +45,11 @@ SortFilterProxyModel {
     // Determines if the change password entry is included
     property bool showPassword: true
 
+    // Determines if the sign out entry is included
+    property bool showSignOut: true
+
     // Determines if local (on-device) backup entries are included
     property bool localBackupEnabled: true
-
-    // Badge count for the syncing entry
-    property int syncingBadgeCount: 0
 
     // Badge count for the messaging section
     property int messagingBadgeCount: 0
@@ -234,6 +234,8 @@ SortFilterProxyModel {
                         return root.showBackUpSeed
                     case Constants.settingsSubsection.password:
                         return root.showPassword
+                    case Constants.settingsSubsection.signout:
+                        return root.showSignOut
                     case Constants.settingsSubsection.keycardNew:
                         return root.isKeycardEnabled
                     case Constants.settingsSubsection.contacts:
@@ -249,8 +251,6 @@ SortFilterProxyModel {
                 switch (subsection) {
                     case Constants.settingsSubsection.backUpSeed:
                         return root.backUpSeedBadgeCount
-                    case Constants.settingsSubsection.syncingSettings:
-                        return root.syncingBadgeCount
                     case Constants.settingsSubsection.messaging:
                         return root.messagingBadgeCount
 

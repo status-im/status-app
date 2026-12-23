@@ -2,7 +2,7 @@ import unittest
 
 import app_service/common/media_server_url
 
-# status-go mints absolute media URLs (https://localhost:<port>/...) at
+# status-go mints absolute media URLs (https://127.0.0.1:<port>/...) at
 # marshal time. When the media server restarts on a new port (iOS
 # background/resume), cached URLs must be re-pointed — and only those:
 # the helper must be a safe no-op for every other string so callers can
@@ -56,7 +56,7 @@ suite "contactImageUrl":
 
   test "matches status-go MakeContactImageURL for the thumbnail":
     check contactImageUrl(40000, "0x04ab", 1712345678'u64) ==
-      "https://localhost:40000/contactImages?clock=1712345678&imageName=thumbnail&publicKey=0x04ab"
+      "https://127.0.0.1:40000/contactImages?clock=1712345678&imageName=thumbnail&publicKey=0x04ab"
 
   test "no URL without a known port or image":
     check contactImageUrl(0, "0x04ab", 7) == ""

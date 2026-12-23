@@ -41,6 +41,18 @@ on:
         description: Pytest path or node id, added after -m. Empty runs the marker selection.
         type: string
         default: ''
+      backend:
+        description: The messaging backend of the app, go-waku or logos-delivery.
+        type: string
+        default: go-waku
+      waku-release:
+        description: Optional nightly node release (Linux only). Empty keeps the pinned fleet.
+        type: string
+        default: ''
+      docs-only:
+        description: The pull request changed documentation only. Report success without a build.
+        type: boolean
+        default: false
     secrets:
       WALLET_TEST_USER_SEED:
         required: false
@@ -57,11 +69,13 @@ defaults:
 jobs:
   e2e:
     name: tests
-    runs-on: ${{ fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2022","macos":"macos-26"}')[inputs.os] }}
+    # A documentation-only pull request has no package. Stay on a small runner and skip the steps.
+    runs-on: ${{ inputs.docs-only && 'ubuntu-24.04' || fromJSON('{"linux":"ubuntu-24.04","windows":"windows-2022","macos":"macos-26"}')[inputs.os] }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     continue-on-error: ${{ inputs.allow-failure && inputs.os != 'linux' }}
     env:
       BUILD: ${{ inputs.artefact || fromJSON('{"linux":"*-linux-x86_64.tar.gz","windows":"*-windows-x86_64.7z","macos":"*-macos-aarch64.dmg"}')[inputs.os] }}
+      STATUS_RUNTIME_MESSAGING_BACKEND: ${{ inputs.backend }}
       # On Windows Bash needs the scripts with LF endings.
       GIT_CONFIG_COUNT: 2
       GIT_CONFIG_KEY_0: core.longpaths
@@ -69,12 +83,16 @@ jobs:
       GIT_CONFIG_KEY_1: core.autocrlf
       GIT_CONFIG_VALUE_1: 'false'
     steps:
+      - name: Documentation only
+        if: ${{ inputs.docs-only }}
+        run: echo "Documentation-only pull request. No build and no tests."
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: ${{ !inputs.docs-only }}
         with:
           persist-credentials: false
           ref: ${{ inputs.ref || github.sha }}
       - name: Driver unit tests
-        if: ${{ inputs.os == 'linux' }}
+        if: ${{ inputs.os == 'linux' && !inputs.docs-only }}
         working-directory: test/e2e
         run: |
           python3 -m venv "$RUNNER_TEMP/driver-venv"
@@ -82,8 +100,10 @@ jobs:
           "$RUNNER_TEMP/driver-venv/bin/python" -m pytest driver/tests -v
       # A file of a release of status-qml-inspector: test/e2e/scripts/inspector has the tag and the checksums.
       - name: Plugin
+        if: ${{ !inputs.docs-only }}
         run: test/e2e/scripts/inspector/download-plugin.sh "$RUNNER_TEMP/qmlinspector"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !inputs.docs-only }}
         with:
           run-id: ${{ inputs.run-id }}
           github-token: ${{ github.token }}
@@ -91,7 +111,7 @@ jobs:
           path: ${{ runner.temp }}/pkg
           merge-multiple: true
       - name: Java
-        if: ${{ inputs.java && inputs.os != 'linux' }}
+        if: ${{ inputs.java && inputs.os != 'linux' && !inputs.docs-only }}
         run: |
           # The keycard simulator is compiled for Java 11. windows-2022 has Java 8 first on the PATH.
           major="$(java -version 2>&1 | sed -nE 's/.* version "([0-9]+)[."].*/\1/p' | head -n 1 || true)"
@@ -119,13 +139,19 @@ jobs:
               ;;
           esac
       - name: E2E tests
+        if: ${{ !inputs.docs-only }}
         env:
+          E2E_WAKU_RELEASE: ${{ inputs.waku-release }}
           GITHUB_TOKEN: ${{ github.token }}
           WALLET_TEST_USER_SEED: ${{ secrets.WALLET_TEST_USER_SEED }}
           # Through the environment: pasted into the script, it would run as shell.
           MARKERS: ${{ inputs.pytest-args }}
           TESTS: ${{ inputs.tests }}
         run: |
+          if [ -n "$E2E_WAKU_RELEASE" ] && [ "$RUNNER_OS" != Linux ]; then
+            echo '::error::The nightly node release option is supported on Linux only.'
+            exit 1
+          fi
           if [ "$RUNNER_OS" = Linux ]; then
             echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin || echo "No GHCR login."
           fi
@@ -140,7 +166,7 @@ jobs:
           test/e2e/scripts/ci/run.sh "$RUNNER_TEMP/pkg" "$RUNNER_TEMP/qmlinspector/plugins" "${args[@]}"
       # Logs, reports and failure screenshots only: the app data of a run is hundreds of megabytes.
       - name: Upload results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.docs-only }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.results-name || format('e2e-{0}-results', inputs.os) }}
@@ -152,6 +178,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Failure summary
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.docs-only }}
         run: |
           "$(command -v python3 || command -v python)" test/e2e/scripts/ci/failure_summary.py
+      - name: Upload nightly fleet logs
+        if: ${{ always() && inputs.waku-release == 'nightly' && !inputs.docs-only }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logos-delivery-nightly-fleet
+          path: |
+            ~/.cache/status-e2e/waku/logs/
+            ~/.cache/status-e2e/waku/release.txt
+          if-no-files-found: warn
+          retention-days: 7

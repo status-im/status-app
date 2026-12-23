@@ -4,20 +4,42 @@
 
 type
   AsyncGetActiveChatsTaskArg = ref object of QObjectTaskArg
+    selfChatId: string
 
 proc asyncGetActiveChatsTask(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncGetActiveChatsTaskArg](argEncoded)
   try:
     let response = status_chat.getActiveChats()
+    let chats = ensureSelfChat(response.result, arg.selfChatId, proc(chatId: string): JsonNode =
+      status_group_chat.createOneToOneChat("", chatId, "").result{"chat"})
 
     arg.finish(%*{
-      "chats": response.result,
+      "chats": chats,
       "error": response.error,
     })
   except Exception as e:
     arg.finish(%* {
       "error": e.msg,
     })
+
+type
+  AsyncSaveThreadsCollapsedTaskArg = ref object of QObjectTaskArg
+    chatId: string
+    collapsed: bool
+
+  ThreadsCollapseSaveResult = ref object of RootObj
+    chatId: string
+    collapsed: bool
+    error: string
+
+proc asyncSaveThreadsCollapsedTask(argEncoded: string) {.gcsafe, nimcall.} =
+  let arg = decode[AsyncSaveThreadsCollapsedTaskArg](argEncoded)
+  let response = ThreadsCollapseSaveResult(chatId: arg.chatId, collapsed: arg.collapsed)
+  try:
+    discard status_chat.toggleCollapsedChatThreads(arg.chatId, arg.collapsed)
+  except RpcException as e:
+    response.error = e.msg
+  arg.finishTyped(response)
 
 type
   AsyncSectionUnreadCountsTaskArg = ref object of QObjectTaskArg
@@ -102,6 +124,7 @@ const asyncSendMessageTask: Task = proc(argEncoded: string) {.gcsafe, nimcall.} 
         arg.preferredUsername,
         arg.standardLinkPreviews,
         arg.statusLinkPreviews,
+        arg.paymentRequests,
         arg.newThreadName)
     else:
       status_chat.sendChatMessage(
@@ -146,46 +169,51 @@ type
     sendToken: string
     releasePathsJson: string
     preparedAttachmentsDir: string
+    startNewThread: bool
+    newThreadName: string
+    failureThreadId: string
 
 const asyncSendImagesTask: Task = proc(argEncoded: string) {.gcsafe, nimcall.} =
   let arg = decode[AsyncSendImagesTaskArg](argEncoded)
-  var imagePaths: seq[string] = @[]
+  var inputPaths: seq[string]
+  var imagePaths: seq[string]
   try:
-    var images = Json.decode(arg.imagePathsJson, seq[string])
-    # imagePaths is declared above the try: the finally below releases the
-    # share-intake cached copies and needs it in scope.
+    inputPaths = Json.decode(arg.imagePathsJson, seq[string])
     var temporaryImagePaths: seq[string] = @[]
     defer:
       for imagePath in temporaryImagePaths:
         if not tryRemoveFile(imagePath) and fileExists(imagePath):
           warn "asyncSendImagesTask: failed to remove temporary image", imagePath = imagePath
 
-    for imagePathOrSource in images.mitems:
+    for imagePathOrSource in inputPaths:
       if utils.isBase64DataUrl(imagePathOrSource):
         let imagePath = common_utils.save_byte_image_to_file(imagePathOrSource)
         if imagePath != "":
           imagePaths.add(imagePath)
           temporaryImagePaths.add(imagePath)
+        elif arg.startNewThread:
+          raise newException(ValueError, "Could not prepare a thread image")
       else:
         imagePaths.add(imagePathOrSource)
 
-    let response = status_chat.sendImages(
-      arg.chatId,
-      imagePaths,
-      arg.msg,
-      arg.replyTo,
-      arg.preferredUsername,
-      arg.threadId,
-      arg.standardLinkPreviews,
-      arg.statusLinkPreviews,
-      arg.paymentRequests
-    )
+    if arg.startNewThread and imagePaths.len == 0:
+      raise newException(ValueError, "No thread images could be prepared")
+    let response = if arg.startNewThread:
+      status_chat.startThreadFromNewMessage(arg.chatId, arg.msg, ContentType.Image.int,
+        arg.preferredUsername, arg.standardLinkPreviews, arg.statusLinkPreviews,
+        arg.paymentRequests, arg.newThreadName, imagePaths)
+    else:
+      status_chat.sendImages(arg.chatId, imagePaths, arg.msg, arg.replyTo,
+        arg.preferredUsername, arg.threadId, arg.standardLinkPreviews,
+        arg.statusLinkPreviews, arg.paymentRequests)
 
     arg.finish(%* {
       "response": response,
       "chatId": arg.chatId,
       "threadId": arg.threadId,
       "sendToken": arg.sendToken,
+      "startNewThread": arg.startNewThread,
+      "failureThreadId": arg.failureThreadId,
       "error": "",
     })
   except Exception as e:
@@ -194,13 +222,14 @@ const asyncSendImagesTask: Task = proc(argEncoded: string) {.gcsafe, nimcall.} =
       "chatId": arg.chatId,
       "threadId": arg.threadId,
       "sendToken": arg.sendToken,
+      "failureThreadId": arg.failureThreadId,
     })
   finally:
     # Release the app-owned copies now the images have been consumed (or the
     # send failed for good). A chunked share releases every copy from its
     # last chunk.
     if arg.releaseCachedFiles:
-      var toRelease = imagePaths
+      var toRelease = inputPaths
       try:
         toRelease.add(Json.decode(arg.releasePathsJson, seq[string]))
       except CatchableError:

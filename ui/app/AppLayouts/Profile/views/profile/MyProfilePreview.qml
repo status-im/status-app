@@ -21,6 +21,7 @@ Item {
     required property SharedStores.NetworksStore networksStore
 
     required property bool sendToAccountEnabled
+    property alias addressRevealNeedsPassword: profilePreview.addressRevealNeedsPassword
 
     property alias showcaseCommunitiesModel: profilePreview.showcaseCommunitiesModel
     property alias showcaseAccountsModel: profilePreview.showcaseAccountsModel

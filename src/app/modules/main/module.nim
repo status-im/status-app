@@ -472,8 +472,8 @@ proc sendNotification[T](self: Module[T], status: string, sendDetails: SendDetai
       communityMasterTokenName = ""
       communityDeployedTokenName = ""
 
-    # keep the review marker; the toast says the fees changed
-    error = sendDetails.errorResponse.errorForView()
+    # keep the review marker; the toast says why nothing was sent
+    error = sendDetails.errorResponse.errorForToast()
 
     if not sentTransaction.isNil and sentTransaction.hash.len > 0:
       txTo = sentTransaction.toAddress
@@ -628,6 +628,15 @@ proc connectForNotificationsOnly[T](self: Module[T]) =
   self.events.on(SIGNAL_THREAD_LINK_FAILED) do(e: Args):
     self.view.showToastThreadLinkFailed()
 
+  self.events.on(SIGNAL_MESSAGE_LINK_FAILED) do(e: Args):
+    if e of ActiveSectionChatArgs:
+      let target = ActiveSectionChatArgs(e)
+      if self.controller.getActiveSectionId() != target.sectionId or
+          target.sectionId notin self.chatSectionModules or
+          self.chatSectionModules[target.sectionId].getActiveChatId() != target.chatId:
+        return
+    self.view.showToastMessageLinkFailed()
+
   self.events.on(SIGNAL_WALLET_ACCOUNT_DELETED) do(e:Args):
     let args = AccountArgs(e)
     self.view.showToastAccountRemoved(args.account.name)
@@ -702,11 +711,14 @@ method load*[T](
   var activeSection: SectionItem
   var activeSectionId = singletonInstance.localAccountSettings.getActiveSection()
 
-  # Default to Wallet section if no active section is set or if the active section is the settings section
-  # or if the active section is the home page section but home page is not enabled
-  if activeSectionId == "" or activeSectionId == SETTINGS_SECTION_ID or
-    (activeSectionId == HOMEPAGE_SECTION_ID and not homePageEnabled):
-    activeSectionId = WALLET_SECTION_ID
+  let fallsBackToMessenger = defaultsToMessenger(activeSectionId, homePageEnabled)
+  # Only the personal chat counts: a saved community may be gone by now
+  self.view.setStartsInMessenger(
+    fallsBackToMessenger or activeSectionId == singletonInstance.userProfile.getPubKey()
+  )
+  if fallsBackToMessenger:
+    # chat not present on start; will morph into personalChatSectionItem once everything is loaded
+    activeSectionId = LOADING_SECTION_ID
 
   var homePageSectionItem: SectionItem
 
@@ -1212,12 +1224,6 @@ method networkConnectionModuleDidLoad*[T](self: Module[T]) =
 method viewDidLoad*[T](self: Module[T]) =
   self.checkIfModuleDidLoad()
 
-method emitMailserverWorking*[T](self: Module[T]) =
-  self.view.emitMailserverWorking()
-
-method emitMailserverNotWorking*[T](self: Module[T]) =
-  self.view.emitMailserverNotWorking()
-
 method emitMessagingNetworkConnected*[T](self: Module[T]) =
   self.view.emitMessagingNetworkConnected()
 
@@ -1271,11 +1277,8 @@ method activeSectionSet*[T](self: Module[T], sectionId: string, skipSavingInSett
     warn "main-module, incorrect section id", sectionId
     return
 
-  case sectionId:
-    of COMMUNITIESPORTAL_SECTION_ID:
-      self.communitiesModule.onActivated()
-    of BROWSER_SECTION_ID:
-      self.browserSectionModule.onActivated()
+  if sectionId == BROWSER_SECTION_ID:
+    self.browserSectionModule.onActivated()
 
   self.view.model().setActiveSection(sectionId)
   self.view.activeSectionSet(item)
@@ -1858,7 +1861,7 @@ method displayEphemeralNotification*[T](self: Module[T], title: string, subTitle
     )
 
   elif details.notificationType == NotificationType.NewsFeedMessage:
-    self.view.newsFeedEphemeralNotification(title, details.notificationId)
+    self.view.newsFeedEphemeralNotification(title, details.newsArticleJson)
 
   else:
     self.displayEphemeralNotification(
@@ -1980,7 +1983,7 @@ proc activateThreadDeepLink[T](self: Module[T], statusDeepLink: string) =
     warn "Unable to resolve thread deep link"
     self.view.showToastThreadLinkFailed()
 
-proc activateMessageDeepLink[T](self: Module[T], statusDeepLink: string) =
+method activateMessageDeepLink*[T](self: Module[T], statusDeepLink: string) =
   let data = self.sharedUrlsModule.parseMessageUrl(statusDeepLink)
   if data.chatId.len == 0 or data.messageId.len == 0:
     self.view.showToastLinkFailed()
@@ -1989,15 +1992,23 @@ proc activateMessageDeepLink[T](self: Module[T], statusDeepLink: string) =
   var sectionId = singletonInstance.userProfile.getPubKey()
   if data.communityId.len > 0:
     sectionId = data.communityId
+    if sectionId notin self.chatSectionModules and self.controller.getCommunityById(sectionId).id == "":
+      self.communitiesModule.startPendingCommunityFetch(sectionId, channelUuid = "", messageLink = statusDeepLink)
+      return
 
-  if self.getActiveSectionId() != sectionId:
-    self.setActiveSectionById(sectionId)
+    if sectionId notin self.chatSectionModules:
+      # Spectating registers the chat section synchronously via SIGNAL_COMMUNITY_SPECTATED.
+      discard self.communitiesModule.spectateCommunity(sectionId)
+
   if sectionId notin self.chatSectionModules:
     self.view.showToastLinkFailed()
     return
 
+  if self.getActiveSectionId() != sectionId:
+    self.setActiveSectionById(sectionId)
   self.view.emitNavigateToMessageDetailsSignal()
-  if not self.openSectionChatAndMessage(sectionId, data.chatId, data.messageId):
+  if not self.chatSectionModules[sectionId].openCommunityChatAndScrollToMessage(
+      data.chatId, data.messageId, fromMessageLink = data.communityId.len > 0):
     self.view.showToastLinkFailed()
 
 proc isSectionAvailable(item: SectionItem): bool =
@@ -2026,7 +2037,7 @@ proc activateNavigationLink[T](self: Module[T], link: NavigationLink) =
     self.view.navigationActionRequested(link.target)
 
 method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, communityId: string, channelId: string,
-    url: string, userId: string) =
+    url: string, userId: string, communityName: string = "") =
 
   case action:
     of StatusUrlAction.DisplayUserProfile:
@@ -2042,7 +2053,7 @@ method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, commun
         if self.controller.getCommunityById(communityId).id != "":
           self.controller.spectateCommunity(communityId)
           return
-        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = "")
+        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = "", communityName = communityName)
         return
 
       self.controller.switchTo(communityId, "", "")
@@ -2056,7 +2067,7 @@ method onStatusUrlRequested*[T](self: Module[T], action: StatusUrlAction, commun
           self.setCommunityIdToSpectate(communityId, channelId)
           self.controller.spectateCommunity(communityId)
           return
-        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = channelId)
+        self.communitiesModule.startPendingCommunityFetch(communityId, channelUuid = channelId, communityName = communityName)
         return
 
       self.view.emitNavigateToMessageDetailsSignal()
@@ -2080,10 +2091,10 @@ proc activateSharedDeepLink[T](self: Module[T], url: string) =
   let urlData = self.sharedUrlsModule.parseSharedUrl(url)
   if urlData.channel.uuid != "":
     self.onStatusUrlRequested(StatusUrlAction.OpenCommunityChannel, urlData.community.communityId, urlData.channel.uuid,
-      url="", userId="")
+      url="", userId="", communityName=urlData.community.displayName)
   elif urlData.community.communityId != "":
     self.onStatusUrlRequested(StatusUrlAction.OpenCommunity, urlData.community.communityId, channelId="",
-      url="", userId="")
+      url="", userId="", communityName=urlData.community.displayName)
   elif urlData.contact.publicKey != "":
     self.onStatusUrlRequested(StatusUrlAction.DisplayUserProfile, communityId="", channelId="", url="",
       userId = urlData.contact.publicKey)
@@ -2273,7 +2284,8 @@ proc dispatchNextShareImageSend[T](self: Module[T]) =
     linkPreviews = if d.withText: share.linkPreviews else: @[],
     paymentRequests = d.paymentRequests,
     releaseCachedFiles = d.releaseCachedFiles, sendToken = d.token,
-    releasePaths = if d.releaseCachedFiles: share.imagePaths else: @[])
+    releasePaths = if d.releaseCachedFiles: share.imagePaths else: @[],
+    threadId = d.threadId)
 
 proc dispatchShareSend[T](self: Module[T]) =
   let share = self.shareQueue[0]
@@ -2284,7 +2296,8 @@ proc dispatchShareSend[T](self: Module[T]) =
     self.dispatchNextShareImageSend()
     return
   for send in textSendPlan(share.destinations, share.paymentRequests):
-    self.controller.sendSharedText(send.chatId, share.text, share.contentType, share.linkPreviews, send.paymentRequests)
+    self.controller.sendSharedText(send.chatId, share.text, share.contentType, share.linkPreviews,
+      send.paymentRequests, send.threadId)
   self.finishActiveShare()
 
 proc startActiveShare[T](self: Module[T]) =
@@ -2334,8 +2347,8 @@ method onShareUnfurlFailed*[T](self: Module[T], requestUuid: string) =
   self.shareQueue[0].unfurlRequestUuid = ""
   self.dispatchShareSend()
 
-method onShareImagesSendFinished*[T](self: Module[T], chatId: string, sendToken: string) =
-  if not matchesActiveImageSend(self.shareQueue, chatId, sendToken):
+method onShareImagesSendFinished*[T](self: Module[T], chatId, sendToken, threadId: string) =
+  if not matchesActiveImageSend(self.shareQueue, chatId, sendToken, threadId):
     return
   self.dispatchNextShareImageSend()
 

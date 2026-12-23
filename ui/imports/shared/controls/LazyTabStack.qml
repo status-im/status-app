@@ -2,7 +2,7 @@ import QtQuick
 
 /// One loader per tab: a view is created when its tab is first selected and
 /// kept alive, so switching back to it only toggles visibility.
-/// A tab is a Component, or a DeferredComponent with a `source` URL.
+/// A tab is a Component or a DeferredComponent.
 Item {
     id: root
 
@@ -37,6 +37,11 @@ Item {
             readonly property bool deferred: typeof loader.tab?.adopt === "function"
             property bool activated: false
 
+            // a tab named by module + typeName has no URL until its type is loaded
+            property Component typeComponent: null
+            readonly property url typeUrl: loader.typeComponent?.status === Component.Ready
+                                           ? loader.typeComponent.url : ""
+
             anchors.fill: parent
             asynchronous: root.asynchronous
             active: loader.activated
@@ -46,20 +51,29 @@ Item {
             function takeOver() {
                 if (!loader.current)
                     return
+                if (loader.deferred && !loader.activated)
+                    loadDeferred()
                 loader.activated = true
                 d.currentLoader = loader
             }
 
+            function loadDeferred() {
+                if (loader.tab.source.toString() !== "")
+                    loader.setSource(loader.tab.source, loader.tab.properties)
+                else
+                    loader.typeComponent = loader.tab.component(Component.Asynchronous)
+            }
+
             onCurrentChanged: takeOver()
+            onTypeUrlChanged: {
+                if (loader.typeUrl.toString() !== "")
+                    loader.setSource(loader.typeUrl, loader.tab.properties)
+            }
             onLoaded: {
                 if (loader.deferred)
                     loader.tab.adopt(loader.item)
             }
-            Component.onCompleted: {
-                if (loader.deferred)
-                    loader.setSource(loader.tab.source, loader.tab.properties)
-                takeOver()
-            }
+            Component.onCompleted: takeOver()
         }
     }
 }

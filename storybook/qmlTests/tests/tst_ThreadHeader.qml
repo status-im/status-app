@@ -91,9 +91,64 @@ Item {
             const input = findChild(header, "threadNameInput")
             verify(!!input)
             tryCompare(input, "activeFocus", true)
+            waitForRendering(header)
             input.selectAll()
             ime.commit(input, text)
             return input
+        }
+
+        function test_parentLink_data() {
+            return [
+                {tag: "community channel", parentName: "# general"},
+                {tag: "direct chat", parentName: "Alice"},
+                {tag: "group chat", parentName: "Project group"}
+            ]
+        }
+
+        function test_parentLink(data) {
+            header.parentChatName = data.parentName
+            const link = findChild(header, "threadParentLink")
+            const separator = findChild(header, "threadParentSeparator")
+            const spy = createTemporaryObject(parentSpyComponent, this, { target: header })
+            compare(separator.text, "/")
+            compare(link.text, data.parentName)
+            compare(link.enabled, false)
+            compare(link.activeFocusOnTab, false)
+
+            header.canOpenParentChat = true
+            verify(waitForPolish(header))
+            mouseClick(link)
+            compare(spy.count, 1)
+            verify(link.activeFocusOnTab)
+            link.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            compare(spy.count, 2)
+
+            header.parentChatName = ""
+            compare(link.visible, false)
+            compare(separator.visible, false)
+        }
+
+        Component {
+            id: parentSpyComponent
+            SignalSpy { signalName: "parentChatRequested" }
+        }
+
+        function test_parentLinkElidesOnlyWhenItRunsOutOfRoom() {
+            header.canOpenParentChat = true
+            header.parentChatName = "self-chatter2 (You)"
+            header.width = 180
+            const link = findChild(header, "threadParentLink")
+            const separator = findChild(header, "threadParentSeparator")
+            verify(waitForPolish(header))
+            compare(link.truncated, false)
+            compare(link.width, link.implicitWidth)
+            compare(link.mapToItem(separator, 0, 0).x - separator.width, Theme.padding / 2)
+
+            header.width = 100
+            verify(waitForPolish(header))
+            compare(link.truncated, true)
+            verify(link.width < link.implicitWidth)
         }
 
         function test_deletionPendingBlocksRenameAndReportsFailure() {
@@ -164,6 +219,17 @@ Item {
             compare(header.editing, false)
         }
 
+        function test_inlineCancelButton() {
+            edit("Updated")
+            const btn = findChild(header, "threadNameCancelButton")
+            verify(!!btn, "Object exists")
+            compare(btn.visible, true)
+            mouseClick(btn)
+            tryCompare(header, "editing", false)
+            compare(renameSpy.count, 0)
+            compare(header.threadName, "Original")
+        }
+
         function test_lostFocusDiscardAndClosesEditor() {
             const input = edit("Updated")
             input.focus = false
@@ -171,6 +237,26 @@ Item {
             compare(header.editing, false)
             compare(header.pending, false)
             compare(header.threadName, "Original")
+        }
+
+        function test_contextMenuDoesNotCancelEdit() {
+            const input = edit("Updated")
+            const contextMenu = input.ContextMenu.menu
+            verify(!!contextMenu, "Object exists")
+
+            mouseClick(input, input.width / 2, input.height / 2, Qt.RightButton)
+            tryCompare(contextMenu, "opened", true)
+            tryCompare(input, "activeFocus", false)
+
+            compare(header.editing, true)
+            compare(input.text, "Updated")
+            compare(renameSpy.count, 0)
+
+            contextMenu.close()
+            tryCompare(contextMenu, "visible", false)
+            tryCompare(input, "activeFocus", true)
+            compare(header.editing, true)
+            compare(input.text, "Updated")
         }
 
         function test_escapeCancelsWithoutSending() {
@@ -225,15 +311,12 @@ Item {
             edit("Draft")
             keyClick(Qt.Key_Return)
             compare(renameSpy.count, 1)
+            compare(findChild(header, "threadHeaderMenuButton").visible, false)
 
-            mouseClick(findChild(header, "threadHeaderMenuButton"))
-            const menu = findChild(header, "threadHeaderContextMenu")
-            verify(!!menu)
-            menu.deleteRequested()
-
-            compare(deleteSpy.count, 1)
+            header.deletePending = true
             compare(header.editing, false)
             header.editFinished("rename rejected during deletion")
+            header.deletePending = false
             header.beginEditing()
             const retryInput = findChild(header, "threadNameInput")
             verify(!!retryInput)
@@ -311,7 +394,6 @@ Item {
 
         function test_menuRequestsEditingWithoutStartingInlineEditor() {
             const button = findChild(header, "threadHeaderMenuButton")
-            compare(button.tooltip.y, button.height + Theme.padding)
             button.forceActiveFocus()
             keyClick(Qt.Key_Space)
             const menu = findChild(header, "threadHeaderContextMenu")

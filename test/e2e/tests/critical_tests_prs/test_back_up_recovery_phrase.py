@@ -9,7 +9,7 @@ from gui.components.back_up_your_seed_phrase_banner import BackUpSeedPhraseBanne
 from gui.main_window import MainWindow
 from gui.screens.onboarding import ReturningLoginView
 
-@pytest.mark.critical  # TODO 'https://github.com/status-im/status-desktop/issues/13013'
+@pytest.mark.critical  # TODO 'https://github.com/status-im/status-app/issues/13013'
 @pytest.mark.smoke
 def test_back_up_recovery_phrase_sign_out(
         aut: AUT, main_screen: MainWindow, user_account):

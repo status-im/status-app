@@ -16,17 +16,17 @@ pipeline {
   parameters {
     string(
       name: 'QT_VERSION',
-      defaultValue: '6.11.0',
+      defaultValue: '6.12.1',
       description: 'Qt version to build'
     )
     string(
       name: 'DOCKER_TAG_ANDROID',
-      defaultValue: '20261021-qt6.11.0-android',
+      defaultValue: '20261203-qt6.12.1-android',
       description: 'Docker image tag for the Android image'
     )
     string(
       name: 'DOCKER_TAG_LINUX',
-      defaultValue: '20261021-qt6.11.0',
+      defaultValue: '20261203-qt6.12.1',
       description: 'Docker image tag for the Linux image'
     )
     string(
@@ -47,22 +47,27 @@ pipeline {
     string(
       name: 'JAVA_VERSION',
       description: 'Java version for Android builds',
-      defaultValue: '17',
+      defaultValue: '21',
     )
     string(
-      name: 'ANDROID_API_LEVEL',
-      description: 'Android API level',
-      defaultValue: '36',
+      name: 'ANDROID_PLATFORM',
+      description: 'Android SDK platform',
+      defaultValue: 'android-37.0',
+    )
+    string(
+      name: 'ANDROID_BUILD_TOOLS',
+      description: 'Android SDK build tools version',
+      defaultValue: '37.0.0',
     )
     string(
       name: 'ANDROID_NDK_VERSION',
       description: 'Android NDK version',
-      defaultValue: '27.2.12479018',
+      defaultValue: '30.0.16248370',
     )
     string(
       name: 'GOLANG_VERSION',
       description: 'Go language version',
-      defaultValue: '1.24.7',
+      defaultValue: '1.26.5',
     )
     string(
       name: 'NIX_VERSION',
@@ -124,7 +129,8 @@ pipeline {
               "${params.DOCKER_REGISTRY}/${DOCKER_IMAGE}:${params.DOCKER_TAG_ANDROID}",
               "--build-arg QT_VERSION=${params.QT_VERSION} " +
               "--build-arg JAVA_VERSION=${params.JAVA_VERSION} " +
-              "--build-arg ANDROID_API_LEVEL=${params.ANDROID_API_LEVEL} " +
+              "--build-arg ANDROID_PLATFORM=${params.ANDROID_PLATFORM} " +
+              "--build-arg ANDROID_BUILD_TOOLS=${params.ANDROID_BUILD_TOOLS} " +
               "--build-arg ANDROID_NDK_VERSION=${params.ANDROID_NDK_VERSION} " +
               "--build-arg GOLANG_VERSION=${params.GOLANG_VERSION} " +
               "--build-arg NIX_VERSION=${params.NIX_VERSION} " +

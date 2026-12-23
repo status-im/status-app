@@ -104,6 +104,9 @@ Item {
             }
 
             onboardingStore: OnboardingStore {
+                readonly property string zeroOnboardedKeyUid: ""
+                readonly property bool zeroOnboardingAllowed: false
+                function startZeroOnboarding() { return "" }
                 readonly property int keycardState: mockDriver.keycardState // enum Onboarding.KeycardState
                 readonly property string keycardUID: "kc_uid_4"
                 readonly property string keycardKeyUID: "uid_4"
@@ -163,7 +166,7 @@ Item {
 
             onLoginRequested: (keyUid, method, data) => {
                 // SIMULATION: emit an error in case of wrong password/PIN
-                if ((method === Onboarding.LoginMethod.Password && data.password !== mockDriver.dummyNewPassword) ||
+                if ((method === Onboarding.LoginMethod.Password && !data.dek && data.password !== mockDriver.dummyNewPassword) ||
                     (method === Onboarding.LoginMethod.Keycard && data.pin !== mockDriver.existingPin) ){
                     onboardingStore.accountLoginError("", true)
                 }
@@ -314,6 +317,7 @@ Item {
                 keycardCreatedAccount: false,
                 colorId: 1,
                 username: username,
+                usesDefaultName: false,
                 thumbnailImage: "",
                 keyUid: keyUid
             }
@@ -474,20 +478,16 @@ Item {
             // PAGE 3: Create password
             page = getCurrentPage(stack, CreatePasswordPage)
 
-            let infoButton = findChild(controlUnderTest, "infoButton")
-            verify(!!infoButton)
-            mouseClick(infoButton)
-            const passwordDetailsPopup = findChild(controlUnderTest, "passwordDetailsPopup")
-            verify(!!passwordDetailsPopup)
-            tryVerify(() => passwordDetailsPopup.opened)
-            keyClick(Qt.Key_Escape) // close the popup
-            tryVerify( () => passwordDetailsPopup.exit ? !passwordDetailsPopup.exit.running : true)
-
             // "Stay logged in" opt-in: offered and ON by default for new users
             const stayLoggedInSwitch = findChild(controlUnderTest, "stayLoggedInSwitch")
             verify(!!stayLoggedInSwitch)
             tryVerify(() => stayLoggedInSwitch.visible)
             compare(stayLoggedInSwitch.checked, true)
+
+            // Same form as the Create password popup
+            compare(findChild(page, "createPasswordIntroText").text, qsTr("Can’t be recovered"))
+            verify(findChild(page, "createPasswordInfoButton").visible)
+            compare(findChild(page, "passwordViewNewPasswordConfirm").placeholderText, qsTr("Repeat password"))
 
             const btnConfirmPassword = findChild(controlUnderTest, "btnConfirmPassword")
             verify(!!btnConfirmPassword)
@@ -679,8 +679,23 @@ Item {
 
             compare(loginSpy.count, 0)
             compare(controlUnderTest.autoLoginAttempted, false)
+            compare(controlUnderTest.silentStartupPending, false)
             if (data.credential !== undefined) // an unused credential is left untouched
                 compare(controlUnderTest.secureStorage.creds[keyUid], data.credential)
+        }
+
+        function test_silentStartupPendingUntilTheAttemptFails_data() {
+            return [{ tag: "stored DEK" }]
+        }
+
+        function test_silentStartupPendingUntilTheAttemptFails() {
+            compare(controlUnderTest.silentStartupPending, false)
+
+            setupAutoLogin("uid_1", "dek:" + dummyDekHex)
+            compare(controlUnderTest.silentStartupPending, true)
+
+            controlUnderTest.onboardingStore.accountLoginError("stale dek", false)
+            compare(controlUnderTest.silentStartupPending, false)
         }
 
         function test_autoLogin_garbageCredentialIsDropped_data() {
@@ -824,6 +839,13 @@ Item {
             compare(resultData.stayLoggedIn, true) // opt-in forwarded through the recovery-phrase flow too
         }
 
+        function test_flow_login_withSeedphrase_data() {
+            return [...init_data(),
+                    { tag: "pairing fallback", biometrics: false, pairingFallback: true },
+                    { tag: "after abandoning pairing fallback", biometrics: false,
+                      pairingFallback: false, abandonFallback: true }]
+        }
+
         // FLOW: Log in -> Log in with recovery phrase
         function test_flow_login_withSeedphrase(data) {
             verify(!!controlUnderTest)
@@ -841,9 +863,26 @@ Item {
 
             // PAGE 2: Log in -> Enter recovery phrase
             page = clickToPage(btnLogin, stack, NewAccountLoginPage)
-            const btnWithSeedphrase = findChild(page, "btnWithSeedphrase")
-            verify(!!btnWithSeedphrase)
-            mouseClick(btnWithSeedphrase)
+            if (data.pairingFallback || data.abandonFallback) {
+                page.loginWithSyncingRequested()
+                page = getCurrentPage(stack, LoginBySyncingPage)
+                page.syncProceedWithConnectionString("1234")
+                page = getCurrentPage(stack, SyncProgressPage)
+                page.syncState = Onboarding.LocalPairingState.Error
+                page.loginWithSeedphraseRequested()
+                getCurrentPage(stack, SeedphrasePage)
+                if (data.abandonFallback) {
+                    // Back out of recovery and then of the QR login.
+                    stack.popTopLevelItem()
+                    page = getCurrentPage(stack, SyncProgressPage)
+                    page.restartSyncRequested()
+                    getCurrentPage(stack, LoginBySyncingPage)
+                    stack.popTopLevelItem()
+                    page = getCurrentPage(stack, NewAccountLoginPage)
+                }
+            }
+            if (!data.pairingFallback)
+                clickToPage(findChild(page, "btnWithSeedphrase"), stack, SeedphrasePage)
 
             // PAGE 3: Sign in with your Status recovery phrase
             page = getCurrentPage(stack, SeedphrasePage)
@@ -915,6 +954,7 @@ Item {
             compare(resultData.keycardPin, "")
             compare(resultData.seedphrase, mockDriver.mnemonic)
             compare(resultData.backupImportFileUrl, "")
+            compare(resultData.pairingFallback, !!data.pairingFallback)
         }
 
         // FLOW: Log in -> Log in by syncing
@@ -986,6 +1026,7 @@ Item {
             compare(finishedSpy.signalArguments[0][0], Onboarding.OnboardingFlow.LoginWithSyncing)
             const resultData = finishedSpy.signalArguments[0][1]
             verify(!!resultData)
+            compare(resultData.pairingFallback, false)
             compare(resultData.password, "")
             compare(resultData.keycardPin, "")
             compare(resultData.seedphrase, "")

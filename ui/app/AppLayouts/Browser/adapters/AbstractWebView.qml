@@ -34,20 +34,25 @@ Item {
     readonly property var history: null
     readonly property url icon: ""
     readonly property bool htmlPageLoaded: false
+    // The page plays audible media (a Keep-alive reason).
+    readonly property bool playingAudio: false
     readonly property var scrollPosition: Qt.point(0, 0)
 
     // True while at least one data-clearing operation is in flight (see CONTEXT: Clearing).
     property bool clearing: false
 
-    // Desktop only: mobile Backends host no separate render process.
+    // The render process died and the page is gone until reloaded.
     property bool crashed: false
 
     // The Opened File a Preview Tab shows, or failed to show; "" otherwise.
     property string openedFilePath: ""
     property bool openFailed: false
+    // The Opened File outlives this view: a Drop handed it to the Tab that
+    // comes back.
+    property bool openedFileOutlivesView: false
 
     Component.onDestruction: {
-        if (openedFilePath)
+        if (openedFilePath && !openedFileOutlivesView)
             SystemUtils.releaseOpenedFile(openedFilePath)
     }
 
@@ -62,6 +67,10 @@ Item {
     // Whether "clear current site data" is available on this platform/backend.
     // Desktop: always true (JS path). Mobile: reflects native capability.
     property bool clearSiteDataSupported: false
+
+    // A navigation that turns into a Download moves url to it before the
+    // Download is announced.
+    property bool navigationDownloadMovesUrl: false
 
     // Mobile-only: pauses native webview updates (no-op on desktop)
     property bool freeze: false
@@ -109,6 +118,14 @@ Item {
         DownloadPaused = 5
     }
 
+    // === Render Process Termination Status (WebEngine-shaped numbering) ===
+    enum RenderProcessTerminationStatus {
+        NormalTerminationStatus = 0,
+        AbnormalTerminationStatus = 1,
+        CrashedTerminationStatus = 2,
+        KilledTerminationStatus = 3
+    }
+
     // === JavaScript Dialog Types (constants for cross-platform compatibility) ===
     // These map to JavaScriptDialogRequest.DialogType enum on desktop
     enum JavaScriptDialogType {
@@ -138,7 +155,8 @@ Item {
     signal javaScriptDialogRequested(var request)
     signal findTextFinished(var result)
     /// status/exitCode are the Backend's own values, not normalised.
-    signal renderProcessTerminated(int status, int exitCode)
+    /// willRevive: the Backend brings the page back by itself.
+    signal renderProcessTerminated(int status, int exitCode, bool willRevive)
 
     function loadUrl(url) { console.warn("AbstractWebView: loadUrl not implemented") }
 

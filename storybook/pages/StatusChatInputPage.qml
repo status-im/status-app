@@ -198,7 +198,10 @@ SplitView {
                                        logs.logEvent("StatusChatInput:openGifPopupRequest --> Open GIF Popup Request!")
                                        root.openGifTestPopup(params, cbOnGifSelected, cbOnClose)
                                    }
-            onEditCancelRequested: logs.logEvent("StatusChatInput::editCancelRequested")
+            onEditCancelRequested: {
+                logs.logEvent("StatusChatInput::editCancelRequested")
+                editModeCheckBox.checked = false
+            }
         }
     }
 

@@ -5,6 +5,7 @@ import std/os
 import ./dto/installation as Installation_dto
 import ./dto/local_pairing_event
 import ./dto/local_pairing_status
+import ./dto/pairing_sync_result
 
 import app_service/service/settings/service as settings_service
 import app_service/service/accounts/service as accounts_service
@@ -50,13 +51,20 @@ type
   BackupCompletedArg* = ref object of Args
     error*: string
 
+type
+  PairingFallbackSyncResultArgs* = ref object of Args
+    installationId*: string
+    success*: bool
+
 # Signals which may be emitted by this service:
 const SIGNAL_UPDATE_DEVICE* = "updateDevice"
 const SIGNAL_DEVICES_LOADED* = "devicesLoaded"
 const SIGNAL_ERROR_LOADING_DEVICES* = "devicesErrorLoading"
 const SIGNAL_LOCAL_PAIRING_STATUS_UPDATE* = "localPairingStatusUpdate"
+const SIGNAL_DEVICE_RESYNC_COMPLETED* = "deviceResyncCompleted"
 const SIGNAL_INSTALLATION_NAME_UPDATED* = "installationNameUpdated"
 const SIGNAL_PAIRING_FALLBACK_COMPLETED* = "pairingFallbackCompleted"
+const SIGNAL_PAIRING_FALLBACK_SYNC_RESULT* = "pairingFallbackSyncResult"
 const SIGNAL_BACKUP_COMPLETED* = "backupCompleted"
 
 QtObject:
@@ -67,6 +75,7 @@ QtObject:
     accountsService: accounts_service.Service
     walletAccountService: wallet_account_service.Service
     localPairingStatus: LocalPairingStatus
+    activeResync: LocalPairingStatus
 
   proc delete*(self: Service)
   proc newService*(events: EventEmitter,
@@ -86,13 +95,14 @@ QtObject:
     self.localPairingStatus.update(data)
     self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
 
+  proc emitInstallationUpdate(self: Service, installation: InstallationDto) =
+    self.events.emit(SIGNAL_UPDATE_DEVICE, UpdateInstallationArgs(installation: installation))
+
   proc doConnect(self: Service) =
     self.events.on(SignalType.Message.event) do(e:Args):
       let receivedData = MessageSignal(e)
       for dto in receivedData.installations:
-        let data = UpdateInstallationArgs(
-          installation: dto)
-        self.events.emit(SIGNAL_UPDATE_DEVICE, data)
+        self.emitInstallationUpdate(dto)
 
     self.events.on(SignalType.LocalPairing.event) do(e:Args):
       let signalData = LocalPairingSignal(e)
@@ -188,16 +198,12 @@ QtObject:
     # Once we get more info from `status-go` we may emit success/failed signal from here.
     discard status_installations.syncDevices(preferredName, "")
 
-  proc advertise*(self: Service) =
-    # Once we get more info from `status-go` we may emit success/failed signal from here.
-    discard status_installations.sendPairInstallation()
-
-
   #
   # Local Pairing
   #
 
   proc inputConnectionStringForBootstrappingFinished*(self: Service, responseJson: string) {.slot.} =
+    self.localPairingStatus.bootstrappingInProgress = false
     try:
       var currentError = ""
       if self.localPairingStatus.state == LocalPairingState.Error:
@@ -205,8 +211,10 @@ QtObject:
         currentError = self.localPairingStatus.error
 
       let response = responseJson.parseJson
+      let installationId = response{"installationId"}.getStr
 
       if response["error"].kind != JNull:
+        self.localPairingStatus.fallbackTarget = pairingFallbackTarget(response)
         var errorDescription = response["error"].getStr
         if len(errorDescription) == 0:
           # Error is not a string
@@ -215,7 +223,7 @@ QtObject:
         raise newException(CatchableError, errorDescription)
 
       var installation = InstallationDto()
-      installation.id = response["installationId"].getStr # Set the installation with the ID (only info we have for now)
+      installation.id = installationId
       let data = LocalPairingEventArgs(
         installation: installation, 
         eventType: EventCompletedAndNodeReady,
@@ -265,20 +273,99 @@ QtObject:
     return status_go.getConnectionStringForBootstrappingAnotherDevice($configJSON)
 
   proc inputConnectionStringForBootstrapping*(self: Service, connectionString: string) =
-
-    let configJSON = %* {
-      "receiverConfig": %* {
-        "createAccount": %*accounts_service.defaultCreateAccountRequest(),
-      },
-      "clientConfig": %* {}
-    }
     self.localPairingStatus = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
-    let arg = AsyncInputConnectionStringArg(
-      tptr: asyncInputConnectionStringTask,
+    self.localPairingStatus.bootstrappingInProgress = true
+    let arg = AsyncInputConnectionStringRequestArg(
+      tptr: asyncInputConnectionStringForBootstrappingTask,
       vptr: cast[uint](self.vptr),
       slot: "inputConnectionStringForBootstrappingFinished",
-      connectionString: connectionString,
-      configJSON: configJSON
+      requestJSON: %* {
+        "connectionString": connectionString,
+        "receiverClientConfig": {
+          "receiverConfig": {
+            "createAccount": %*accounts_service.defaultCreateAccountRequest(),
+          },
+          "clientConfig": {},
+        },
+      },
+    )
+    self.threadpool.start(arg)
+
+  proc installationShownAfterResync*(received: InstallationDto, responseId: string,
+      saved: seq[InstallationDto]): InstallationDto =
+    result = InstallationDto(id: responseId)
+    if not received.isNil and received.id.len > 0 and
+        (result.id.len == 0 or result.id == received.id):
+      result = received
+    if result.id.len > 0:
+      for savedInstallation in saved:
+        if not savedInstallation.isNil and savedInstallation.id == result.id:
+          return savedInstallation
+
+  proc inputConnectionStringForResyncingFinished*(self: Service, responseJson: string) {.slot.} =
+    let status = self.activeResync
+    if status.isNil:
+      return
+    self.activeResync = nil
+    status.resyncInProgress = false
+    var errorDescription = ""
+    var errorCode = LocalPairingErrorCode.None
+    var responseId = ""
+    try:
+      let response = responseJson.parseJson
+      errorDescription = response{"error"}.getStr
+      errorCode = toLocalPairingErrorCode(response{"errorCode"}.getStr)
+      responseId = response{"installationId"}.getStr
+    except Exception as e:
+      errorDescription = e.msg
+
+    if errorDescription.len > 0:
+      if errorCode == LocalPairingErrorCode.None:
+        errorCode = LocalPairingErrorCode.Generic
+      error "failed to resync from another device", error = errorDescription, errorCode = $errorCode
+      status.update(LocalPairingEventArgs(
+        eventType: EventConnectionError,
+        action: ActionUnknown,
+        accountData: LocalPairingAccountData(),
+        error: errorDescription,
+      ))
+      status.errorCode = errorCode
+      self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
+      return
+
+    let receivedInstallation = status.installation
+    var saved: seq[InstallationDto]
+    if responseId.len > 0 or (not receivedInstallation.isNil and receivedInstallation.id.len > 0):
+      saved = self.getAllDevices()
+    let installation = installationShownAfterResync(receivedInstallation, responseId, saved)
+
+    status.update(LocalPairingEventArgs(
+      installation: installation,
+      eventType: EventCompletedAndNodeReady,
+      action: ActionPairingInstallation,
+      accountData: LocalPairingAccountData(),
+    ))
+    self.events.emit(SIGNAL_DEVICE_RESYNC_COMPLETED, Args())
+    self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, status)
+
+  # Receives all data of another device of the logged in profile, from that device's sync code,
+  # whether or not the two devices were paired before. The data is merged into the running profile.
+  proc inputConnectionStringForResyncing*(self: Service, connectionString: string) =
+    if not self.activeResync.isNil:
+      return
+
+    self.activeResync = newLocalPairingStatus(PairingType.AppSync, LocalPairingMode.Receiver)
+    self.activeResync.state = LocalPairingState.Transferring
+    self.activeResync.resyncInProgress = true
+    self.localPairingStatus = self.activeResync
+    self.events.emit(SIGNAL_LOCAL_PAIRING_STATUS_UPDATE, self.localPairingStatus)
+    let arg = AsyncInputConnectionStringRequestArg(
+      tptr: asyncInputConnectionStringForResyncingTask,
+      vptr: cast[uint](self.vptr),
+      slot: "inputConnectionStringForResyncingFinished",
+      requestJSON: %* {
+        "connectionString": connectionString,
+      },
     )
     self.threadpool.start(arg)
 
@@ -414,17 +501,34 @@ QtObject:
     except Exception as e:
       error "error: ", desription = e.msg
 
-  proc enableInstallationAndSync*(self: Service, installationId: string) =
+  proc enableInstallationAndSyncFinished(self: Service, responseJson: string) {.slot.} =
+    let resultArgs = PairingFallbackSyncResultArgs()
     try:
-      let response = status_installations.enableInstallationAndSync(installationId)
-      if response.error != nil:
-        let e = Json.decode($response.error, RpcError)
-        raise newException(CatchableError, e.message)
-      # Parse AC notif
-      checkAndEmitACNotificationsFromResponse(self.events, response.result{"activityCenterNotifications"})
+      let response = responseJson.parseJson
+      resultArgs.installationId = response["installationId"].getStr
+      let failure = response["error"].getStr
+      if failure.len > 0:
+        raise newException(CatchableError, failure)
+      for installation in response{"installations"}.getElems():
+        self.emitInstallationUpdate(installation.toInstallationDto())
+      checkAndEmitACNotificationsFromResponse(self.events, response{"notifications"})
       self.events.emit(SIGNAL_PAIRING_FALLBACK_COMPLETED, Args())
+      resultArgs.success = true
     except Exception as e:
-      error "error: ", desription = e.msg
+      error "failed to pair and sync", error = e.msg
+    self.events.emit(SIGNAL_PAIRING_FALLBACK_SYNC_RESULT, resultArgs)
+
+  proc enableInstallationAndSync*(self: Service, installationId: string) =
+    if self.threadpool.isClosed():
+      self.events.emit(SIGNAL_PAIRING_FALLBACK_SYNC_RESULT,
+        PairingFallbackSyncResultArgs(installationId: installationId))
+      return
+    self.threadpool.start(AsyncEnableInstallationAndSyncArg(
+      tptr: asyncEnableInstallationAndSyncTask,
+      vptr: cast[uint](self.vptr),
+      slot: "enableInstallationAndSyncFinished",
+      installationId: installationId,
+    ))
 
   proc unpairDevice*(self: Service, installationId: string): string =
     try:
@@ -444,16 +548,6 @@ QtObject:
         raise newException(CatchableError, e.message)
     except Exception as e:
       error "error in deleteDevice: ", desription = e.msg
-      return e.msg
-
-  proc pairDevice*(self: Service, installationId: string): string =
-    try:
-      let response = status_installations.pairDevice(installationId)
-      if response.error != nil:
-        let e = Json.decode($response.error, RpcError)
-        raise newException(CatchableError, e.message)
-    except Exception as e:
-      error "error in pairDevice: ", desription = e.msg
       return e.msg
 
   proc performLocalBackup*(self: Service) =

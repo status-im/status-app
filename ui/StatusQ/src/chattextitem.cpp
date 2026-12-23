@@ -1,16 +1,20 @@
 #include "StatusQ/chattextitem.h"
+
 #include "StatusQ/chattextformat.h"
 #include "chattextaccessibility.h"
+#include "roundedrectnode.h"
 
 #include "StatusQ/markdownast.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QFontMetricsF>
 #include <QGlyphRun>
 #include <QStyleHints>
 #include <QHoverEvent>
 #include <QKeyEvent>
+#include <QMetaEnum>
 #include <QMouseEvent>
 #include <QPointingDevice>
 #include <QTextBoundaryFinder>
@@ -43,6 +47,7 @@ constexpr int QuoteRightToLeftProperty = QTextFormat::UserProperty + 4; // bool,
 // bool, left-to-right code in a right-to-left quote: its box sits on the
 // right, so its left margin is fitted to the widest line after layout.
 constexpr int FittedCodeProperty = QTextFormat::UserProperty + 5;
+constexpr int InlineLinkProperty = QTextFormat::UserProperty + 6; // painted by computeInlineBackgrounds
 
 // A paint key's colour, compared as one QRgb. An invalid colour means "use the
 // default" and must not compare equal to opaque black, which its rgba() is.
@@ -91,12 +96,16 @@ struct FramePaintKey {
 struct BackgroundPaintKey {
     quint64 revision;
     QString hoveredLink, highlightedLink;
-    KeyColor highlight, mention;
+    KeyColor highlight, mention, inlineLink;
+    qreal inlineLinkRadius;
+    qreal devicePixelRatio;
 
     bool operator==(const BackgroundPaintKey& other) const {
-        return std::tie(revision, hoveredLink, highlightedLink, highlight, mention)
+        return std::tie(revision, hoveredLink, highlightedLink, highlight, mention, inlineLink,
+                        inlineLinkRadius, devicePixelRatio)
                 == std::tie(other.revision, other.hoveredLink, other.highlightedLink,
-                            other.highlight, other.mention);
+                            other.highlight, other.mention, other.inlineLink, other.inlineLinkRadius,
+                            other.devicePixelRatio);
     }
 };
 
@@ -165,129 +174,6 @@ bool continuesCode(const QTextBlock& first, const QTextBlock& second)
             && first.blockFormat().intProperty(CodeBlockProperty)
                     == second.blockFormat().intProperty(CodeBlockProperty)
             && quoteLevelOf(first) == quoteLevelOf(second);
-}
-
-QSGGeometry::ColoredPoint2D vertex(QPointF point, const QColor& color)
-{
-    // QSGVertexColorMaterial takes premultiplied colours.
-    const qreal a = color.alphaF();
-    QSGGeometry::ColoredPoint2D v;
-    v.set(float(point.x()), float(point.y()),
-          uchar(qRound(color.red() * a)), uchar(qRound(color.green() * a)),
-          uchar(qRound(color.blue() * a)), uchar(color.alpha()));
-    return v;
-}
-
-// An antialiased rounded rectangle with an inner border, from public scene
-// graph API: QQuickRectangle's node (QSGInternalRectangleNode) is private,
-// and QSGRectangleNode has neither radius nor border.
-//
-// The shape is a set of concentric contours, each some distance inside the
-// outer edge. Neighbouring contours are joined into strips and the innermost is
-// filled as a fan -- a rounded rectangle is convex, so a fan from its centre
-// covers it. Every edge gets a one-device-pixel ramp to transparent (or from
-// border to fill) across it, which is what antialiases it: ramps in logical
-// pixels would leave a 1 px border no solid band on a high-DPI screen.
-QSGGeometryNode* createRoundedRectNode(const QRectF& rect, qreal radius, qreal border,
-                                       const QColor& fill, const QColor& borderColor,
-                                       qreal devicePixelRatio)
-{
-    constexpr int segmentsPerCorner = 8;
-    constexpr int pointsPerContour = 4 * (segmentsPerCorner + 1);
-
-    // The angular subdivisions are identical for every frame and contour.
-    static const auto directions = [] {
-        std::array<QPointF, pointsPerContour> result;
-        int index = 0;
-        for (int corner = 0; corner < 4; ++corner) {
-            for (int step = 0; step <= segmentsPerCorner; ++step) {
-                const qreal angle = M_PI * (1 + corner * 0.5 + 0.5 * step / segmentsPerCorner);
-                result[index++] = QPointF(std::cos(angle), std::sin(angle));
-            }
-        }
-        return result;
-    }();
-
-    const qreal r = qBound<qreal>(0, radius, qMin(rect.width(), rect.height()) / 2);
-
-    struct Contour { qreal inset; QColor color; };
-    std::array<Contour, 4> contours;
-    int contourCount;
-    const QColor clear(0, 0, 0, 0);
-    const qreal aa = 0.5 / qMax<qreal>(1, devicePixelRatio);
-    if (border > 0 && borderColor.alpha() > 0) {
-        contours = {{{-aa, clear}, {aa, borderColor},
-                     {qMax<qreal>(aa, border - aa), borderColor}, {border + aa, fill}}};
-        contourCount = 4;
-    } else {
-        contours[0] = {-aa, clear};
-        contours[1] = {aa, fill};
-        contourCount = 2;
-    }
-
-    const QPointF centres[4] = {
-        {rect.left() + r, rect.top() + r},     // top left, angles 180..270
-        {rect.right() - r, rect.top() + r},    // top right, 270..360
-        {rect.right() - r, rect.bottom() - r}, // bottom right, 0..90
-        {rect.left() + r, rect.bottom() - r},  // bottom left, 90..180
-    };
-
-    const int vertexCount = contourCount * pointsPerContour + 1;
-    const int indexCount = (contourCount - 1) * pointsPerContour * 6 + pointsPerContour * 3;
-
-    auto* geometry = new QSGGeometry(QSGGeometry::defaultAttributes_ColoredPoint2D(),
-                                     vertexCount, indexCount, QSGGeometry::UnsignedShortType);
-    geometry->setDrawingMode(QSGGeometry::DrawTriangles);
-
-    auto* vertices = geometry->vertexDataAsColoredPoint2D();
-    int v = 0;
-    for (int contourIndex = 0; contourIndex < contourCount; ++contourIndex) {
-        const Contour& contour = contours[contourIndex];
-        const qreal cornerRadius = qMax<qreal>(0, r - contour.inset);
-        const qreal shrink = qMax<qreal>(0, contour.inset - r);
-        for (int corner = 0; corner < 4; ++corner) {
-            // Each corner centre moves inward when the radius is used up.
-            const QPointF centre = centres[corner]
-                    + QPointF(corner == 0 || corner == 3 ? shrink : -shrink,
-                              corner < 2 ? shrink : -shrink);
-            const int firstDirection = corner * (segmentsPerCorner + 1);
-            for (int step = 0; step <= segmentsPerCorner; ++step) {
-                vertices[v++] = vertex(centre + cornerRadius * directions[firstDirection + step],
-                                       contour.color);
-            }
-        }
-    }
-
-    const int centre = v;
-    vertices[v++] = vertex(rect.center(), contours[contourCount - 1].color);
-
-    auto* indices = geometry->indexDataAsUShort();
-    int i = 0;
-    for (int c = 0; c + 1 < contourCount; ++c) {
-        const int outer = c * pointsPerContour;
-        const int inner = outer + pointsPerContour;
-        for (int p = 0; p < pointsPerContour; ++p) {
-            const int q = (p + 1) % pointsPerContour;
-            indices[i++] = ushort(outer + p);
-            indices[i++] = ushort(outer + q);
-            indices[i++] = ushort(inner + p);
-            indices[i++] = ushort(outer + q);
-            indices[i++] = ushort(inner + q);
-            indices[i++] = ushort(inner + p);
-        }
-    }
-    const int innermost = (contourCount - 1) * pointsPerContour;
-    for (int p = 0; p < pointsPerContour; ++p) {
-        indices[i++] = ushort(centre);
-        indices[i++] = ushort(innermost + p);
-        indices[i++] = ushort(innermost + (p + 1) % pointsPerContour);
-    }
-
-    auto* node = new QSGGeometryNode;
-    node->setGeometry(geometry);
-    node->setMaterial(new QSGVertexColorMaterial);
-    node->setFlags(QSGNode::OwnsGeometry | QSGNode::OwnsMaterial);
-    return node;
 }
 
 // The software scene graph backend draws only the node types it creates itself
@@ -519,7 +405,9 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
     bool afterCodeBlock = false;
     bool hasLinks = false;
 
-    for (const Segment& segment : std::as_const(m_segments)) {
+    m_inlineSpans.clear();
+    for (qsizetype segmentIndex = 0; segmentIndex < m_segments.size(); ++segmentIndex) {
+        const Segment& segment = m_segments.at(segmentIndex);
         const bool codeBlock = segment.has(Segment::CodeBlock);
         hasLinks |= !segment.href.isEmpty();
         m_hasCodeBlocks |= codeBlock;
@@ -551,6 +439,8 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
         // supplies it for segments that carry none, and leaving it out means a
         // colour change no longer needs the document rebuilt.
         QTextCharFormat format = ChatTextFormat::emphasis(segment);
+        if (!segment.inlineIconOffsets.isEmpty())
+            format.setProperty(InlineLinkProperty, true);
 
         if (segment.has(Segment::Code)) {
             setCodeFont(format, m_appearance->codeFontFamily());
@@ -567,7 +457,10 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
         const auto role = ChatTextFormat::foregroundRole(segment, quoteLevelOf(cursor.block()));
         // The mention background is painted by the item, under the text.
         if (segment.mention()) format.setProperty(MentionProperty, true);
-        if (role == ChatTextFormat::ForegroundRole::Mention) format.setForeground(m_appearance->mentionColor());
+        // An inline link's label takes the inline link colour, a mention the mention one.
+        const bool inlineLink = !segment.inlineIconOffsets.isEmpty();
+        if (role == ChatTextFormat::ForegroundRole::Mention)
+            format.setForeground(inlineLink ? m_appearance->inlineLinkColor() : m_appearance->mentionColor());
         else if (role == ChatTextFormat::ForegroundRole::Link) format.setForeground(m_appearance->linkColor());
         else if (role == ChatTextFormat::ForegroundRole::Quote) format.setForeground(m_appearance->quoteColor());
 
@@ -579,18 +472,69 @@ void ChatTextItem::rebuildFromSegments(bool preserveInteraction)
         }
 
         const int start = cursor.position();
+        QList<InlineIcon> icons;
+        bool trailingPadding = false;
         if (codeBlock) {
             // Code keeps its lines inside one paragraph. Only this path needs
             // a mutable copy; ordinary spans can borrow the segment's text.
             QString text = segment.text;
             text.replace(QLatin1Char('\n'), QChar::LineSeparator);
             cursor.insertText(text, format);
-        } else {
+        } else if (segment.inlineIconOffsets.isEmpty()) {
             cursor.insertText(segment.text, format);
+        } else {
+            // An icon reserves a no-break space widened to an em. Qt lays a
+            // no-break space out like a letter, so unlike an em space it is
+            // neither squeezed at a line end nor a break opportunity, and
+            // unlike an inline object (which always ends a line when the
+            // next word does not fit) it keeps the icon on its label's line.
+            // The spacing is relative, so it follows font size changes.
+            QTextCharFormat iconFormat = format;
+            const QFontMetricsF metrics(format.font().resolve(m_document->defaultFont()));
+            const qreal em = metrics.horizontalAdvance(QChar(0x2003));
+            if (const qreal space = metrics.horizontalAdvance(QChar::Nbsp); space > 0) {
+                iconFormat.setFontLetterSpacingType(QFont::PercentageSpacing);
+                iconFormat.setFontLetterSpacing(100 * em / space);
+            }
+            // The narrow no-break spaces at the two ends pad the background
+            // as much as it extends above and below an icon, so an icon has
+            // the same room on every side (see computeInlineBackgrounds()).
+            QTextCharFormat paddingFormat = format;
+            const qreal textHeight = metrics.ascent() + metrics.descent();
+            const qreal padding = (qMax(qreal(m_appearance->lineHeight()), textHeight) - qMin(em, textHeight)) / 2;
+            if (const qreal narrow = metrics.horizontalAdvance(QChar(0x202f)); padding > narrow) {
+                paddingFormat.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+                paddingFormat.setFontLetterSpacing(padding - narrow);
+            }
+            int previous = 0;
+            for (qsizetype i = 0; i < segment.inlineIconOffsets.size(); ++i) {
+                const int offset = segment.inlineIconOffsets.at(i);
+                if (offset < previous || offset > segment.text.size())
+                    continue;
+                cursor.insertText(segment.text.mid(previous, offset - previous), format);
+                icons.append({cursor.position(), int(i)});
+                // Reserve font-sized space for the inline icon, glued to the
+                // following text by the no-break spaces and the word joiner.
+                if (i == 0)
+                    cursor.insertText(QStringLiteral("\u202f"), paddingFormat);
+                cursor.insertText(QString(QChar::Nbsp), iconFormat);
+                // An icon that ends the label ends the inline link.
+                cursor.insertText(QStringLiteral("\u202f"), offset == segment.text.size() ? paddingFormat : format);
+                cursor.insertText(QStringLiteral("\u2060"), format);
+                previous = offset;
+            }
+            cursor.insertText(segment.text.mid(previous), format);
+            // A final icon already has a trailing gap; labels need the same padding.
+            trailingPadding = !icons.isEmpty() && previous < segment.text.size();
+            if (trailingPadding)
+                cursor.insertText(QStringLiteral("\u202f"), paddingFormat);
         }
+        if (!icons.isEmpty() || !segment.copyText.isEmpty())
+            m_inlineSpans.append({start, cursor.position(), int(segmentIndex), icons, trailingPadding,
+                                  !segment.inlineIconOffsets.isEmpty()});
         int kinds = 0;
         if (role == ChatTextFormat::ForegroundRole::Mention)
-            kinds |= MentionForegroundAppearance;
+            kinds |= inlineLink ? InlineLinkForegroundAppearance : MentionForegroundAppearance;
         else if (role == ChatTextFormat::ForegroundRole::Quote)
             kinds |= QuoteAppearance;
         if (role == ChatTextFormat::ForegroundRole::Link)
@@ -1110,6 +1054,16 @@ void ChatTextItem::ensureLayout()
     if (m_hasFittedCode && fitCodeMargins(true))
         height = m_document->documentLayout()->documentSize().height();
 
+    // Only real changes notify, so icon delegates are neither recreated nor
+    // rebound by a relayout that leaves them in place.
+    QVariantList iconRects = computeInlineIconRects();
+    if (iconRects != m_inlineIconRects) {
+        const bool countChanged = iconRects.size() != m_inlineIconRects.size();
+        m_inlineIconRects = std::move(iconRects);
+        if (countChanged)
+            emit inlineIconCountChanged();
+        emit inlineIconRectsChanged();
+    }
     if (qFuzzyCompare(m_contentHeight, height))
         return;
 
@@ -1238,6 +1192,25 @@ QString ChatTextItem::selectedText() const
         const int to = qMin(end, block.position() + block.length() - 1) - block.position();
 
         QString text = block.text().mid(from, to - from);
+        // Work backwards so substitutions do not move subsequent positions.
+        for (auto it = m_inlineSpans.crbegin(); it != m_inlineSpans.crend(); ++it) {
+            const int spanStart = it->start - block.position();
+            const int spanEnd = it->end - block.position();
+            const auto& segment = m_segments.at(it->segmentIndex);
+            if (from <= spanStart && to >= spanEnd && !segment.copyText.isEmpty()) {
+                text.replace(spanStart - from, spanEnd - spanStart, segment.copyText);
+            } else {
+                if (it->trailingPadding && from < spanEnd && to >= spanEnd)
+                    text.remove(spanEnd - from - 1, 1);
+                for (auto icon = it->icons.crbegin(); icon != it->icons.crend(); ++icon) {
+                    const int position = icon->position - block.position();
+                    const int iconStart = qMax(from, position);
+                    const int iconEnd = qMin(to, position + (icon->index == 0 ? 4 : 3));
+                    if (iconEnd > iconStart)
+                        text.remove(iconStart - from, iconEnd - iconStart);
+                }
+            }
+        }
         text.replace(QChar::LineSeparator, QLatin1Char('\n'));
 
         const int level = block.blockFormat().intProperty(QTextFormat::BlockQuoteLevel);
@@ -1251,6 +1224,56 @@ QString ChatTextItem::selectedText() const
     }
 
     return lines.join(QLatin1Char('\n'));
+}
+
+QVariantList ChatTextItem::inlineIconRects() const
+{
+    return m_inlineIconRects;
+}
+
+int ChatTextItem::inlineIconCount() const
+{
+    return int(m_inlineIconRects.size());
+}
+
+QVariantList ChatTextItem::computeInlineIconRects() const
+{
+    QVariantList result;
+    for (const auto& span : m_inlineSpans) {
+        const QTextBlock block = m_document->findBlock(span.start);
+        const auto* layout = block.layout();
+        if (!layout)
+            continue;
+        const QPointF origin = m_document->documentLayout()->blockBoundingRect(block).topLeft();
+        for (const auto& icon : span.icons) {
+            const int position = icon.position - block.position() + (icon.index == 0 ? 1 : 0);
+            const auto line = layout->lineForTextPosition(position);
+            if (!line.isValid())
+                continue;
+            const qreal x1 = line.cursorToX(position);
+            const qreal x2 = line.cursorToX(position + 1);
+            const qreal size = qMin(qAbs(x2 - x1), line.height());
+            result.append(QVariantMap{{QStringLiteral("segmentIndex"), span.segmentIndex},
+                                     {QStringLiteral("href"), m_segments.at(span.segmentIndex).href},
+                                     {QStringLiteral("iconIndex"), icon.index},
+                                     {QStringLiteral("rect"), QRectF(origin.x() + qMin(x1, x2),
+                                         origin.y() + line.y() + (line.height() - size) / 2, size, size)}});
+        }
+    }
+    return result;
+}
+
+QVariantList ChatTextItem::inlineLinkRects() const
+{
+    QVariantList result;
+    for (const auto& background : computeInlineBackgrounds()) {
+        result.append(QVariantMap{{QStringLiteral("rect"), background.rect},
+                                  {QStringLiteral("href"), background.href},
+                                  {QStringLiteral("color"), background.color},
+                                  {QStringLiteral("roundLeft"), background.roundLeft},
+                                  {QStringLiteral("roundRight"), background.roundRight}});
+    }
+    return result;
 }
 
 bool ChatTextItem::selectable() const
@@ -1691,6 +1714,8 @@ QVector<std::pair<QRectF, QColor>> ChatTextItem::computeBackgrounds() const
         for (auto it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
             const QTextCharFormat format = fragment.charFormat();
+            if (format.boolProperty(InlineLinkProperty))
+                continue;
             QColor color;
             const QString href = highlighting ? format.anchorHref() : QString();
             if (!href.isEmpty() && (href == m_hoveredLink || href == m_highlightedLink))
@@ -1735,6 +1760,75 @@ QVector<std::pair<QRectF, QColor>> ChatTextItem::computeBackgrounds() const
                     }
                 }
             }
+        }
+    }
+    return backgrounds;
+}
+
+bool ChatTextItem::hasInlineLinkBackgrounds() const
+{
+    return std::any_of(m_inlineSpans.cbegin(), m_inlineSpans.cend(),
+                       [](const InlineSpan& span) { return span.pill; });
+}
+
+// Inline links paint the whole span, including the space reserved for icons,
+// so cursor positions rather than glyph runs give their extent on each line.
+// A side is rounded when the span really starts or ends there; a side cut by a
+// line break stays square. Trailing spaces at a break are not covered.
+//
+// Vertically the background takes the whole line height, centred on the text
+// rather than on the line: a minimum line height puts all its extra room above
+// the text, and covering only the line would leave more space above the label
+// than below it. The backgrounds of consecutive lines meet without overlapping,
+// and the last line's reaches below the item by half that extra room.
+QVector<ChatTextItem::InlineBackground> ChatTextItem::computeInlineBackgrounds() const
+{
+    QVector<InlineBackground> backgrounds;
+    const QColor highlight = m_appearance->hoverHighlightColor();
+    const QColor background = m_appearance->inlineLinkBackground();
+
+    for (const auto& span : m_inlineSpans) {
+        if (!span.pill)
+            continue;
+        const QTextBlock block = m_document->findBlock(span.start);
+        const QTextLayout* layout = block.layout();
+        if (!layout)
+            continue;
+        const QPointF origin = layout->position();
+        const QString text = block.text();
+        const QString& href = m_segments.at(span.segmentIndex).href;
+        const bool highlighted = highlight.isValid() && !href.isEmpty()
+                && (href == m_hoveredLink || href == m_highlightedLink);
+        const QColor color = highlighted ? highlight : background;
+        const int spanStart = span.start - block.position();
+        const int spanEnd = span.end - block.position();
+        const QTextBlockFormat blockFormat = block.blockFormat();
+        const qreal minimumLineHeight = blockFormat.lineHeightType() == QTextBlockFormat::MinimumHeight
+                ? blockFormat.lineHeight() : 0;
+
+        for (int i = 0; i < layout->lineCount(); ++i) {
+            const QTextLine line = layout->lineAt(i);
+            const qreal height = qMax(minimumLineHeight, line.height());
+            const int from = qMax(spanStart, line.textStart());
+            int to = qMin(spanEnd, line.textStart() + line.textLength());
+            if (from >= to)
+                continue;
+            const bool starts = from == spanStart;
+            const bool ends = to == spanEnd;
+            if (!ends) {
+                while (to > from && text.at(to - 1) == QLatin1Char(' '))
+                    --to;
+            }
+            const qreal x1 = line.cursorToX(from);
+            const qreal x2 = line.cursorToX(to);
+            // In a right-to-left run the span starts on the right.
+            const bool leftToRight = x1 <= x2;
+            backgrounds.append({QRectF(origin.x() + qMin(x1, x2),
+                                       origin.y() + line.y() - (height - line.height()) / 2,
+                                       qAbs(x2 - x1), height),
+                                color, href,
+                                leftToRight ? starts : ends,
+                                leftToRight ? ends : starts});
         }
     }
     return backgrounds;
@@ -1884,15 +1978,57 @@ QSGNode* ChatTextItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
     }
     const BackgroundPaintKey backgroundKey{m_layoutRevision, m_hoveredLink, m_highlightedLink,
                                            m_appearance->hoverHighlightColor(),
-                                           m_appearance->mentionBackground()};
+                                           m_appearance->mentionBackground(),
+                                           m_appearance->inlineLinkBackground(),
+                                           m_appearance->inlineLinkRadius(), devicePixelRatio};
     if (!root->backgroundKey || !(*root->backgroundKey == backgroundKey)) {
         root->backgroundKey = backgroundKey;
-        deleteChildren(backgroundsNode);
-        for (const auto& [rect, color] : computeBackgrounds()) {
-            QSGRectangleNode* background = window()->createRectangleNode();
-            background->setRect(rect);
-            background->setColor(color);
-            backgroundsNode->appendChildNode(background);
+        auto backgrounds = computeBackgrounds();
+        const auto inlineBackgrounds = computeInlineBackgrounds();
+        if (software) {
+            // Square, and updated in place: the software renderer does not
+            // draw a rectangle node that replaces a removed one in the same
+            // update, so a recolour would leave the area blank.
+            for (const auto& background : inlineBackgrounds) {
+                if (background.color.isValid() && background.color.alpha() > 0)
+                    backgrounds.append({background.rect, background.color});
+            }
+            QSGNode* child = backgroundsNode->firstChild();
+            for (const auto& [rect, color] : std::as_const(backgrounds)) {
+                auto* node = static_cast<QSGRectangleNode*>(child);
+                if (!node) {
+                    node = window()->createRectangleNode();
+                    backgroundsNode->appendChildNode(node);
+                } else {
+                    child = child->nextSibling();
+                }
+                node->setRect(rect);
+                node->setColor(color);
+            }
+            while (child) {
+                QSGNode* next = child->nextSibling();
+                backgroundsNode->removeChildNode(child);
+                delete child;
+                child = next;
+            }
+        } else {
+            deleteChildren(backgroundsNode);
+            for (const auto& [rect, color] : std::as_const(backgrounds)) {
+                QSGRectangleNode* background = window()->createRectangleNode();
+                background->setRect(rect);
+                background->setColor(color);
+                backgroundsNode->appendChildNode(background);
+            }
+            for (const auto& background : inlineBackgrounds) {
+                if (!background.color.isValid() || background.color.alpha() == 0)
+                    continue;
+                Qt::Edges rounded;
+                rounded.setFlag(Qt::LeftEdge, background.roundLeft);
+                rounded.setFlag(Qt::RightEdge, background.roundRight);
+                backgroundsNode->appendChildNode(createRoundedRectNode(
+                        background.rect, m_appearance->inlineLinkRadius(), 0, background.color, {},
+                        devicePixelRatio, rounded));
+            }
         }
     }
 
@@ -1935,7 +2071,7 @@ void ChatTextItem::setAppearance(ChatTextAppearance* appearance)
         appearance = ChatTextAppearance::defaults();
     if (appearance == m_appearance)
         return;
-    const quint32 changes = m_appearance->differences(*appearance);
+    const ChatTextAppearance::Changes changes = m_appearance->differences(*appearance);
     disconnect(m_appearance, nullptr, this, nullptr);
     m_appearance = appearance;
     connectAppearance();
@@ -1943,9 +2079,12 @@ void ChatTextItem::setAppearance(ChatTextAppearance* appearance)
         // Every field's edits first, then a single layout of the document.
         m_document->setLayoutEnabled(false);
         ++m_layoutBatch;
-        for (int field = ChatTextAppearance::Font; field <= ChatTextAppearance::EditedMarkerText; ++field)
-            if (changes & (1u << (field - 1)))
-                applyAppearance(static_cast<ChatTextAppearance::Change>(field));
+        const QMetaEnum fields = QMetaEnum::fromType<ChatTextAppearance::Changes>();
+        for (int i = 0; i < fields.keyCount(); ++i) {
+            const auto field = static_cast<ChatTextAppearance::Change>(fields.value(i));
+            if (field != ChatTextAppearance::All && changes.testFlag(field))
+                applyAppearance(field);
+        }
         --m_layoutBatch;
         markLayoutDirty();
     }
@@ -1966,6 +2105,11 @@ void ChatTextItem::applyAppearance(ChatTextAppearance::Change change)
         // One full layout for the font and the emoji sizes that follow it.
         m_document->setLayoutEnabled(false);
         m_document->setDefaultFont(m_appearance->font());
+        // Inline link padding is sized from the font when the text is built.
+        if (hasInlineLinkBackgrounds()) {
+            rebuildFromSegments(true);
+            break;
+        }
 
         // Ordinary spans inherit the new default font. Emoji carry an explicit
         // size, so update their formats while preserving selection and hover.
@@ -2017,6 +2161,11 @@ void ChatTextItem::applyAppearance(ChatTextAppearance::Change change)
         break;
     }
     case ChatTextAppearance::LineHeight: {
+        // Inline link padding is sized from the line height when the text is built.
+        if (hasInlineLinkBackgrounds()) {
+            rebuildFromSegments(true);
+            break;
+        }
         m_document->setLayoutEnabled(false);
         QTextCursor cursor(m_document.get());
         cursor.beginEditBlock();
@@ -2087,7 +2236,15 @@ void ChatTextItem::applyAppearance(ChatTextAppearance::Change change)
         });
         break;
     }
-    case ChatTextAppearance::MentionBackground: {
+    case ChatTextAppearance::InlineLinkColor: {
+        updateAppearance(InlineLinkForegroundAppearance, [this](QTextCharFormat& format) {
+            format.setForeground(m_appearance->inlineLinkColor());
+        });
+        break;
+    }
+    case ChatTextAppearance::MentionBackground:
+    case ChatTextAppearance::InlineLinkBackground:
+    case ChatTextAppearance::InlineLinkRadius: {
         update();
         break;
     }

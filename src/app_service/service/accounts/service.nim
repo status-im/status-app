@@ -7,6 +7,7 @@ import ./dto/accounts as dto_accounts
 import ./dto/generated_accounts as dto_generated_accounts
 import ./dto/login_request
 import ./dto/restore_account_request
+import ./login_error
 
 from ../keycardV2/dto import KeycardExportedKeysDto, KeyDetailsV2
 from ../wallet_account/dto/keypair_dto import ColdWalletTypeStatusKeycard
@@ -31,7 +32,6 @@ logScope:
 const ACCOUNT_ALREADY_EXISTS_ERROR* =  "account already exists"
 const KDF_ITERATIONS* {.intdefine.} = 256_000
 const DEFAULT_CUSTOMIZATION_COLOR = "primary"  # to match `CustomizationColor` on the go side
-const MOBILE_WAKU_V2_NAMESERVER = "8.8.8.8"  # Temporary fix until status-go#3024/status-go#7606 is resolved
 
 # allow runtime override via environment variable. core contributors can set a
 # specific peer to set for testing messaging and mailserver functionality with squish.
@@ -78,6 +78,9 @@ QtObject:
     self.loggedInAccount.name = displayName
     self.loggedInAccount.images = images
 
+  proc clearLoggedInAccountZeroOnboarded*(self: Service) =
+    self.loggedInAccount.zeroOnboarded = false
+
   proc init*(self: Service) =
     discard
 
@@ -103,7 +106,9 @@ QtObject:
       error "error: ", procName="validateMnemonic", errName = e.name, errDesription = e.msg
 
   proc openedAccounts*(self: Service): seq[AccountDto] =
-    if self.accounts.len > 0:
+    # Fetching is InitializeApplication: with a profile logged in it would restart the media
+    # server and reset logging, so the cache is all there is
+    if self.accounts.len > 0 or self.loggedInAccount.isValid():
       return self.accounts
 
     try:
@@ -119,6 +124,10 @@ QtObject:
 
   proc clearOpenedAccountsCache*(self: Service) =
     self.accounts = @[]
+
+  # Not a refetch: while logged in the cache is all there is
+  proc forgetOpenedAccount(self: Service, keyUid: string) =
+    self.accounts.keepItIf(it.keyUid != keyUid)
 
   proc localProfileNames(self: Service, keyUid: string):
       tuple[displayName: string, otherProfiles: seq[ProfileName]] =
@@ -238,7 +247,6 @@ QtObject:
         logLevel: some(main_constants.getStatusGoLogLevel()),
         logFilePath: main_constants.LOGDIR,
         wakuV2LightClient: main_constants.IS_MOBILE,
-        wakuV2Nameserver: if main_constants.IS_MOBILE: some(MOBILE_WAKU_V2_NAMESERVER) else: none(string),
         wakuV2EnableMissingMessageVerification: true,
         wakuV2EnableStoreConfirmationForMessagesSent: true,
         previewPrivacy: true,
@@ -253,19 +261,23 @@ QtObject:
       )
 
   proc buildCreateAccountRequest(password: string, displayName: string, imagePath: string,
-    imageCropRectangle: ImageCropRectangle, thirdpartyServicesEnabled: bool): CreateAccountRequest =
+    imageCropRectangle: ImageCropRectangle, thirdpartyServicesEnabled: bool,
+    zeroOnboarded = false): CreateAccountRequest =
     var request = defaultCreateAccountRequest()
     request.password = hashPassword(password)
     request.displayName = displayName
     request.imagePath = imagePath
     request.imageCropRectangle = imageCropRectangle
     request.thirdpartyServicesEnabled = thirdpartyServicesEnabled
+    request.zeroOnboarded = zeroOnboarded
     return request
 
   proc createAccountAndLogin*(self: Service, password: string, displayName: string,
-    imagePath: string, imageCropRectangle: ImageCropRectangle, thirdpartyServicesEnabled: bool): string =
+    imagePath: string, imageCropRectangle: ImageCropRectangle, thirdpartyServicesEnabled: bool,
+    zeroOnboarded = false): string =
     try:
-      let request = buildCreateAccountRequest(password, displayName, imagePath, imageCropRectangle, thirdpartyServicesEnabled)
+      let request = buildCreateAccountRequest(password, displayName, imagePath, imageCropRectangle,
+        thirdpartyServicesEnabled, zeroOnboarded)
       let response = status_account.createAccountAndLogin(request)
 
       if not response.result.contains("error"):
@@ -278,11 +290,11 @@ QtObject:
         return ""
 
       error "createAccountAndLogin status-go error: ", error
-      return "createAccountAndLogin failed: " & error
+      return loginCallError("createAccountAndLogin", error)
 
     except Exception as e:
       error "failed to create account or login", procName="createAccountAndLogin", errName = e.name, errDesription = e.msg
-      return e.msg
+      return loginCallError("createAccountAndLogin", e)
 
   proc importAccountAndLogin*(self: Service,
     mnemonic: string,
@@ -356,10 +368,11 @@ QtObject:
         return ""
 
       error "restoreAccountAndLogin status-go error: ", error
-      return "restoreAccountAndLogin failed: " & error
+      return loginCallError("restoreAccountAndLogin", error)
 
     except Exception as e:
       error "restore account failed", procName="restoreAccountAndLogin", errName = e.name, errDesription = e.msg
+      return loginCallError("restoreAccountAndLogin", e)
 
   proc deleteMultiaccount*(self: Service, keyUid: string): string =
     let (displayName, otherProfiles) = self.localProfileNames(keyUid)
@@ -378,9 +391,15 @@ QtObject:
       error "deleteMultiaccount failed", procName="deleteMultiaccount", errName = e.name, errDesription = e.msg
       return "deleteMultiaccount failed: " & e.msg
 
-    self.clearOpenedAccountsCache()
+    self.forgetOpenedAccount(keyUid)
     singletonInstance.localAccountSettings.removeAccount(keyUid, displayName, otherProfiles)
     return ""
+
+  proc removeLocalProfileData*(self: Service, keyUid: string) =
+    ## The profile's qt/<keyUid> settings, for a delete that failed after removing the record.
+    let (displayName, otherProfiles) = self.localProfileNames(keyUid)
+    self.forgetOpenedAccount(keyUid)
+    singletonInstance.localAccountSettings.removeAccount(keyUid, displayName, otherProfiles)
 
   proc createAccountFromPrivateKey*(self: Service, privateKey: string): GeneratedAccountDto =
     if privateKey.len == 0:
@@ -494,7 +513,6 @@ QtObject:
       bandwidthStatsEnabled: false,
       apiConfig: defaultApiConfig(),
       walletConnectProjectID: main_constants.WALLET_CONNECT_PROJECT_ID,
-      wakuV2Nameserver: if main_constants.IS_MOBILE: MOBILE_WAKU_V2_NAMESERVER else: "",
       logFilePath: main_constants.LOGDIR,
     )
 

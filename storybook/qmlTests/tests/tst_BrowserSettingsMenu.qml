@@ -46,6 +46,14 @@ Item {
                 mouseClick(entry, entry.width / 2, entry.height / 2)
         }
 
+        function triggerExpectSignal(menu, label, signalName) {
+            const spy = createTemporaryQmlObject("import QtTest; SignalSpy {}", root)
+            spy.target = menu
+            spy.signalName = signalName
+            trigger(menu, label)
+            compare(spy.count, 1)
+        }
+
         function test_copyFilePath_onlyForAnOpenedFile() {
             const menu = openMenu()
             const entry = BrowserToolbarTestUtils.menuEntryByText(menu, qsTr("Copy file path"))
@@ -118,12 +126,23 @@ Item {
         }
 
         function test_clearBrowsingData() {
+            triggerExpectSignal(openMenu(), qsTr("Clear browsing data"), "clearBrowsingData")
+        }
+
+        function test_forceReload() {
+            triggerExpectSignal(openMenu(), qsTr("Force reload"), "forceReload")
+        }
+
+        function test_clearSiteDataHiddenUntilTheBackendSupportsIt() {
             const menu = openMenu()
-            const spy = createTemporaryQmlObject("import QtTest; SignalSpy {}", root)
-            spy.target = menu
-            spy.signalName = "clearBrowsingData"
-            trigger(menu, qsTr("Clear browsing data"))
-            compare(spy.count, 1)
+            menu.clearSiteDataSupported = false
+            const entry = BrowserToolbarTestUtils.menuEntryByText(menu, qsTr("Clear site data"))
+            verify(!!entry)
+            verify(!entry.visible)
+
+            menu.clearSiteDataSupported = true
+            verify(entry.visible)
+            triggerExpectSignal(menu, qsTr("Clear site data"), "clearSiteData")
         }
     }
 }

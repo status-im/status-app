@@ -73,6 +73,51 @@ Item {
             compare(item.bgColor, Theme.palette.primaryColor3)
         }
 
+        // The host owns `checked`: flip it on every toggled, like the picker does.
+        function createHosted(props = {}) {
+            const item = create(props)
+            item.toggled.connect(() => item.checked = !item.checked)
+            return item
+        }
+
+        function checkIcon(item) {
+            const indicator = findChild(findChild(item, "shareDestinationCheckBox"), "indicator")
+            for (let i = 0; i < indicator.children.length; ++i)
+                if (indicator.children[i].icon === "check")
+                    return indicator.children[i]
+            return null
+        }
+
+        function tapCheckBox(item) {
+            const checkBox = findChild(item, "shareDestinationCheckBox")
+            const center = checkBox.mapToItem(item, checkBox.width / 2, checkBox.height / 2)
+            // A real finger always drifts a little between down and up.
+            touchEvent(item).press(0, item, center.x, center.y).commit()
+            touchEvent(item).move(0, item, center.x + 1, center.y + 1).commit()
+            touchEvent(item).release(0, item, center.x + 1, center.y + 1).commit()
+        }
+
+        // #23368: on touch, tapping the tick of a selected row must untick it once and leave
+        // no tick drawn.
+        function test_tappingCheckboxOfSelectedRowUnticksIt() {
+            const item = createHosted({ checked: true })
+            tapCheckBox(item)
+            compare(toggledSpy.count, 1)
+            verify(!item.checked)
+            const icon = checkIcon(item)
+            verify(icon)
+            tryCompare(icon, "opacity", 0)
+            compare(item.bgColor, Theme.palette.statusListItem.backgroundColor)
+        }
+
+        function test_tappingCheckboxOfUnselectedRowTicksIt() {
+            const item = createHosted()
+            tapCheckBox(item)
+            compare(toggledSpy.count, 1)
+            verify(item.checked)
+            tryCompare(checkIcon(item), "opacity", 1)
+        }
+
         function test_clickingRowOrCheckboxEmitsToggledOnce() {
             const item = create()
             mouseClick(item)

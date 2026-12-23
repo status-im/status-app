@@ -1,6 +1,8 @@
 import QtQuick
 import QtTest
 
+import StatusQ.Core.Theme
+
 import shared.controls
 import utils
 
@@ -80,6 +82,47 @@ Item {
             menu.settingsRequested()
 
             compare(spy.count, 1)
+        }
+    
+        function test_attentionDotHiddenByDefault() {
+            const button = createTemporaryObject(buttonComponent, root, { passwordSetupAvailable: true })
+            compare(findChild(button, "profileAttentionDot").visible, false)
+            compare(button.Accessible.description, "")
+        }
+
+        function test_attentionDotNeedsPasswordSetup() {
+            const button = createTemporaryObject(buttonComponent, root, { passwordSetupHighlighted: true })
+            compare(findChild(button, "profileAttentionDot").visible, false)
+        }
+
+        function test_attentionDotSitsTopRight() {
+            const button = createTemporaryObject(buttonComponent, root,
+                                                 { passwordSetupAvailable: true, passwordSetupHighlighted: true })
+            const dot = findChild(button, "profileAttentionDot")
+            verify(dot.visible)
+            compare(dot.color, Theme.palette.warningColor1)
+            verify(button.Accessible.description !== "")
+
+            const center = dot.mapToItem(button, dot.width / 2, dot.height / 2)
+            verify(center.x > button.width / 2)
+            verify(center.y < button.height / 2)
+        }
+
+        function test_highlightReachesMenuPasswordSection() {
+            const button = createTemporaryObject(buttonComponent, root, { passwordSetupAvailable: true })
+            mouseClick(button)
+            const menu = menuOf(button)
+            tryCompare(menu, "opened", true)
+            compare(menu.passwordSetupHighlighted, false)
+
+            button.passwordSetupHighlighted = true
+            compare(menu.passwordSetupHighlighted, true)
+        }
+
+        function test_attentionDotHiddenWhileLoading() {
+            const button = createTemporaryObject(buttonComponent, root,
+                                                 { passwordSetupAvailable: true, passwordSetupHighlighted: true, loading: true })
+            compare(findChild(button, "profileAttentionDot").visible, false)
         }
     }
 }

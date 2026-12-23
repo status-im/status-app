@@ -401,6 +401,12 @@ method reorderCommunityCategories*(self: AccessInterface, categoryId: string, po
 method toggleCollapsedCommunityCategoryAsync*(self: AccessInterface, categoryId: string, collapsed: bool) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method toggleCollapsedThreads*(self: AccessInterface, chatId: string, collapsed: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
+method onThreadsCollapseSaved*(self: AccessInterface, chatId: string, collapsed: bool) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method reorderCommunityChat*(self: AccessInterface, categoryId: string, chatId: string, position: int) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -500,7 +506,8 @@ method communityContainsChat*(self: AccessInterface, chatId: string): bool {.bas
 method scrollToMessageInOpenThreadPanel*(self: AccessInterface, chatId, threadId, messageId: string): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method openCommunityChatAndScrollToMessage*(self: AccessInterface, chatId: string, messageId: string, threadId: string = ""): bool {.base.} =
+method openCommunityChatAndScrollToMessage*(self: AccessInterface, chatId: string, messageId: string,
+    threadId: string = "", fromMessageLink = false): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method updateRequestToJoinState*(self: AccessInterface, state: RequestToJoinState) {.base.} =

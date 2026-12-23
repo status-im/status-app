@@ -1,7 +1,6 @@
 AcceptRejectOptionsButtonsPanel 1.0 AcceptRejectOptionsButtonsPanel.qml
 Address 1.0 Address.qml
 ConnectionWarnings 1.0 ConnectionWarnings.qml
-DidYouKnowSplashScreen 1.0 DidYouKnowSplashScreen.qml
 DropAndEditImagePanel 1.0 DropAndEditImagePanel.qml
 EditCroppedImagePanel 1.0 EditCroppedImagePanel.qml
 EnterSeedPhrase 1.0 EnterSeedPhrase.qml
@@ -18,5 +17,6 @@ SeedPhrase 1.0 SeedPhrase.qml
 Separator 1.0 Separator.qml
 SequenceColumnLayout 1.0 SequenceColumnLayout.qml
 SequenceColumnLayoutSeparator 1.0 SequenceColumnLayoutSeparator.qml
+StartupLoadingScreen 1.0 StartupLoadingScreen.qml
 StyledText 1.0 StyledText.qml
 SuggestionsBar 1.0 SuggestionsBar.qml

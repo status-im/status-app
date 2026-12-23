@@ -205,12 +205,27 @@ Item {
             input.text = text
             input.cursorPosition = input.length
             tryVerify(() => input.spellChecker.issues.length > 0)
+            verify(waitForRendering(input))
             const rect = input.positionToRectangle(position)
             documentTester.requestContextMenu(input, Qt.point(rect.x + 1, rect.y + rect.height / 2))
             const menu = findChild(controlUnderTest, "chatInputEditMenu")
             verify(menu)
             tryCompare(menu, "opened", true)
             tryCompare(input.spellChecker, "suggestionsPending", false)
+            // Suggestions are inserted asynchronously after the menu opens; wait for the
+            // menu's ColumnLayout to lay them out so newly added items aren't stacked at y = 0.
+            tryVerify(() => {
+                let prevBottom = -1
+                for (let i = 0; i < menu.count; ++i) {
+                    const item = menu.itemAt(i)
+                    if (!item || !item.visible)
+                        continue
+                    if (item.width <= 0 || item.height <= 0 || item.y < prevBottom)
+                        return false
+                    prevBottom = item.y + item.height
+                }
+                return prevBottom > 0
+            })
             return menu
         }
 
@@ -266,7 +281,7 @@ Item {
         }
 
         function test_spellingMenu_noSuggestions() {
-            const menu = openSpellingMenu("zzzzqqqqzzzzqqqq ", 3)
+            const menu = openSpellingMenu("øøøøøøøøøøøøøøøø ", 3)
             compare(menu.spellingSuggestions.length, 0)
             const placeholder = findChild(menu, "spellingSuggestionsPlaceholder")
             verify(placeholder)
@@ -381,6 +396,24 @@ Item {
             verify(!!sendButton)
             controlUnderTest.isEdit = data.isEdit
             compare(sendButton.iconName, data.iconName)
+        }
+
+        // The counter counts what is sent, as the send does: an inline link as
+        // its URL, not as the one character it takes in the input.
+        function test_limitCounterCountsInlineLinksAsSent() {
+            const input = controlUnderTest.textInput
+            const url = "https://status.app/c/G00AAGS2#zQ3shZeEJqTC1xhGUjxuS4rtHSrhJ8vUYp64v6qWkLpvdy9L9"
+            input.inlineLinksEnabled = true
+            input.inlineLinks = ({[url]: {title: "Status", path: [], trailingIcons: []}})
+            // Short of the counter in the input, past it once sent.
+            const text = "a".repeat(controlUnderTest.messageLimit - controlUnderTest.messageLimitSoft - 10)
+                    + " " + url
+            input.loadText(text)
+            tryVerify(() => input.inlineLinksModel.rowCount() === 1)
+            verify(input.length < controlUnderTest.messageLimit - controlUnderTest.messageLimitSoft)
+
+            const sendButton = findChild(getToolBar(), "statusChatInputSendButton")
+            compare(sendButton.limitText, (controlUnderTest.messageLimit - text.length).toString())
         }
 
         function test_rejectedAttachment_showsReasonAndIsRemoved() {
@@ -846,6 +879,21 @@ Item {
             compare(signalSpy.count, 0)
         }
 
+        function test_mentionsDisabled_noButtonNoSuggestionsEnterSends() {
+            appendContact("Alice")
+            controlUnderTest.mentionsEnabled = false
+            verify(!getToolBar().mentionButton.visible)
+
+            controlUnderTest.textInput.forceActiveFocus()
+            typeText("@Al")
+            compare(controlUnderTest.textInput.enteringSuggestion, false)
+            verify(!findChild(controlUnderTest, "suggestionsBox").visible)
+
+            signalSpy.setup(controlUnderTest, "sendMessageRequested")
+            keyClick(Qt.Key_Return)
+            compare(signalSpy.count, 1)
+        }
+
         function test_mentionSuggestions_membersNotMaterializedBeforeEntry() {
             appendContact("JohnDoe")
             waitForRendering(controlUnderTest)
@@ -977,6 +1025,81 @@ Item {
 
             verify(!box.visible)
             tryVerify(() => controlUnderTest.getPlainText() === "Hello @0x0JohnDoe ")
+        }
+
+        function test_mentionSuggestions_arrowKeysAfterClickingInput() {
+            controlUnderTest.y = 200
+            controlUnderTest.usersModelIncludeAtEveryone = true
+            appendContact("Alice")
+
+            const input = controlUnderTest.textInput
+            const draft = "above\n@\nbelow"
+            const mentionEnd = draft.indexOf("@") + 1
+            input.text = draft
+            input.cursorPosition = mentionEnd
+            input.forceActiveFocus()
+
+            const list = suggestionList()
+            tryCompare(list, "count", 2)
+            tryCompare(list, "currentIndex", 0)
+            waitForRendering(controlUnderTest)
+
+            const caret = input.positionToRectangle(mentionEnd)
+            mouseClick(input, caret.x + 2, caret.y + caret.height / 2)
+            verify(input.activeFocus)
+            compare(input.cursorPosition, mentionEnd)
+
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex, 1)
+            compare(input.cursorPosition, mentionEnd)
+            keyClick(Qt.Key_Up)
+            compare(list.currentIndex, 0)
+            compare(input.cursorPosition, mentionEnd)
+
+            const box = findChild(controlUnderTest, "suggestionsBox")
+            keyClick(Qt.Key_Escape)
+            verify(!box.visible)
+            keyClick(Qt.Key_Down)
+            verify(input.cursorPosition > mentionEnd)
+            keyClick(Qt.Key_Up)
+            compare(input.cursorPosition, mentionEnd)
+            verify(box.visible)
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex, 1)
+            compare(input.cursorPosition, mentionEnd)
+
+            keyClick(Qt.Key_Up, Qt.ShiftModifier)
+            compare(list.currentIndex, 1)
+            keyClick(Qt.Key_Down, Qt.ShiftModifier)
+            compare(list.currentIndex, 1)
+        }
+
+        function test_emojiSuggestions_arrowKeysAfterClickingInput() {
+            controlUnderTest.y = 200
+            const input = controlUnderTest.textInput
+            input.text = ":grin"
+            input.cursorPosition = input.text.length
+            input.forceActiveFocus()
+            waitForRendering(controlUnderTest)
+
+            const popup = findChild(controlUnderTest, "emojiSuggestionsPopup")
+            verify(!!popup)
+            tryCompare(popup, "visible", true)
+            tryVerify(() => popup.listView.count > 1)
+            compare(popup.listView.currentIndex, 0)
+
+            const caret = input.positionToRectangle(input.cursorPosition)
+            mouseClick(input, caret.x + 2, caret.y + caret.height / 2)
+            verify(input.activeFocus)
+            verify(popup.visible, "the click must keep the emoji list open")
+            const caretAfterClick = input.cursorPosition
+
+            keyClick(Qt.Key_Down)
+            compare(popup.listView.currentIndex, 1)
+            compare(input.cursorPosition, caretAfterClick)
+            keyClick(Qt.Key_Up)
+            compare(popup.listView.currentIndex, 0)
+            compare(input.cursorPosition, caretAfterClick)
         }
 
         // Typing "@" + a name that matches no user (nor "everyone") must not open a
@@ -1132,6 +1255,109 @@ Item {
             input.validateImagesAndShowImageArea(distinctImagePaths(31))
             tryCompare(input.fileUrlsAndSources, "length", 30)
             verify(findChild(input, "imageQtyValidator").visible)
+        }
+
+        function test_clickingAndDraggingTextInput_stillWorks() {
+            const textInput = controlUnderTest.textInput
+            textInput.text = "hello world"
+            waitForRendering(textInput)
+            const startRect = textInput.positionToRectangle(0)
+            const endRect = textInput.positionToRectangle(5)
+
+            // Clicking directly on text while unfocused focuses AND positions the cursor
+            root.forceActiveFocus()
+            verify(!textInput.activeFocus)
+            mouseClick(textInput, endRect.x, endRect.y + endRect.height / 2)
+            verify(textInput.activeFocus)
+            compare(textInput.cursorPosition, 5)
+
+            // Dragging inside messageInputField still selects text normally
+            mousePress(textInput, startRect.x, startRect.y + startRect.height / 2, Qt.LeftButton)
+            mouseMove(textInput, endRect.x, endRect.y + endRect.height / 2, 10, Qt.LeftButton)
+            mouseRelease(textInput, endRect.x, endRect.y + endRect.height / 2, Qt.LeftButton)
+            compare(textInput.selectedText, "hello")
+        }
+
+        function test_clickingInputScrollViewMargins_focusesMessageInputField() {
+            const textInput = controlUnderTest.textInput
+            const flickable = textInput.parent.parent // Flickable inside inputScrollView
+            verify(!!flickable)
+
+            // Verify there is a top margin above messageInputField
+            const textTopInFlickable = textInput.mapToItem(flickable, 0, 0).y
+            verify(textTopInFlickable > 2)
+
+            // Mouse click in top margin above messageInputField
+            root.forceActiveFocus()
+            verify(!textInput.activeFocus)
+            mouseClick(flickable, flickable.width / 2, textTopInFlickable / 2)
+            verify(textInput.activeFocus)
+
+            // Touch tap in top margin above messageInputField (mobile)
+            root.forceActiveFocus()
+            verify(!textInput.activeFocus)
+            const touch = touchEvent(flickable)
+            touch.press(0, flickable, flickable.width / 2, textTopInFlickable / 2)
+            touch.commit()
+            touch.release(0, flickable, flickable.width / 2, textTopInFlickable / 2)
+            touch.commit()
+            verify(textInput.activeFocus)
+        }
+
+        function test_clickingInputAreaWithThreadName_respectsThreadNameFocus() {
+            controlUnderTest.threadsEnabled = true
+            const toolBar = getToolBar()
+            verify(toolBar.threadButton.visible)
+
+            mouseClick(toolBar.threadButton)
+            const threadNameLoader = findChild(controlUnderTest, "threadNameInput")
+            tryVerify(() => threadNameLoader && threadNameLoader.item && threadNameLoader.visible)
+            waitForRendering(controlUnderTest)
+
+            // Clicking threadNameInput focuses it, not messageInputField
+            const threadNameField = threadNameLoader.item
+            mouseClick(threadNameField, threadNameField.width / 2, threadNameField.height / 2)
+            verify(threadNameField.activeFocus)
+            verify(!controlUnderTest.textInput.activeFocus)
+
+            // Clicking inside inputScrollView moves focus to messageInputField
+            const textInput = controlUnderTest.textInput
+            const flickable = textInput.parent.parent
+            mouseClick(flickable, flickable.width / 2, flickable.height - 2)
+            verify(textInput.activeFocus)
+        }
+
+        function test_returnInThreadNameSendsTheMessage() {
+            controlUnderTest.threadsEnabled = true
+            controlUnderTest.isThread = false
+            controlUnderTest.textInput.text = "hello from the thread name"
+            const toolBar = getToolBar()
+            verify(!!toolBar)
+            mouseClick(toolBar.threadButton)
+            tryCompare(toolBar.threadButton, "checked", true)
+
+            const threadNameLoader = findChild(controlUnderTest, "threadNameInput")
+            tryVerify(() => threadNameLoader && threadNameLoader.item && threadNameLoader.visible)
+            waitForRendering(controlUnderTest)
+            const threadNameField = threadNameLoader.item
+            threadNameField.forceActiveFocus()
+            verify(threadNameField.activeFocus)
+
+            signalSpy.setup(controlUnderTest, "sendMessageRequested")
+            keyClick(Qt.Key_Return)
+            compare(signalSpy.count, 1)
+            compare(signalSpy.signalArguments[0][0], true)
+        }
+
+        function test_escapeWhileEditingCancelsTheEdit() {
+            controlUnderTest.isEdit = true
+            controlUnderTest.textInput.text = "edited"
+            controlUnderTest.textInput.forceActiveFocus()
+            verify(controlUnderTest.textInput.activeFocus)
+
+            signalSpy.setup(controlUnderTest, "editCancelRequested")
+            keyClick(Qt.Key_Escape)
+            compare(signalSpy.count, 1)
         }
     }
 }

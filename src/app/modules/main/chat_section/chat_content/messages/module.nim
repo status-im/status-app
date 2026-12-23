@@ -1,4 +1,7 @@
-import nimqml, chronicles, sequtils, uuids, sets, times, tables, system, options, strutils
+import nimqml, chronicles, sequtils, uuids, sets, times, tables, system, options, strutils, json
+import std/monotimes
+from seaqt/qtimer import QTimer, create, start, stop
+import app/core/session_timer
 import io_interface
 import ../io_interface as delegate_interface
 import view, controller, reading_positions
@@ -31,6 +34,8 @@ const CHAT_IDENTIFIER_MESSAGE_ID = "chat-identifier-message-id"
 const CHAT_IDENTIFIER_CLOCK = -2
 const FETCH_MORE_MESSAGES_MESSAGE_ID = "fetch-more_messages-message-id"
 const FETCH_MORE_MESSAGES_CLOCK = -1
+const MESSAGE_LINK_WAIT_SECONDS = 30
+const MESSAGE_LINK_RECHECK_INTERVAL_MS = 1000
 const THREAD_DELETE_PERMISSION_DENIED = "thread-delete-permission-denied"
 
 type
@@ -47,11 +52,22 @@ type
     controller: Controller
     moduleLoaded: bool
     initialMessagesLoaded: bool
+    pendingThreadAlbumImages: OrderedTable[string, MessageDto]
     firstUnseenMessageState: FirstUnseenMessageState
     getMessageRequestId: UUID
+    pendingMessageLinkId: string
+    messageLinkDeadline: MonoTime
+    messageLinkTimer: QTimer
+    detachMessageLinkTimer: proc()
     threadEditRequestId: string
     threadDeleteRequestId: string
     threadCanView: Option[bool]
+
+method getInlineThreadDetails*(self: Module, chatId, threadId, messageId: string): string =
+  return $self.controller.getInlineThreadDetails(chatId, threadId, messageId)
+
+method inlineLinkDataChanged*(self: Module, changes: string) =
+  self.view.emitInlineLinkDataChanged(changes)
 
 proc newModule*(delegate: delegate_interface.AccessInterface, events: EventEmitter, sectionId: string, chatId: string,
     belongsToCommunity: bool, contactService: contact_service.Service, communityService: community_service.Service,
@@ -74,7 +90,6 @@ proc createChatIdentifierItem(self: Module): Item
 proc createFetchMoreMessagesItem(self: Module): Item
 proc historyEndItems(self: Module): seq[Item]
 proc setChatDetails(self: Module, chatDetails: ChatDto)
-proc updateItemsByAlbum(self: Module, items: var seq[Item], message: MessageDto): bool
 proc updateLinkPreviewsContacts(self: Module, item: Item, requestFromMailserver: bool)
 proc updateLinkPreviewsCommunities(self: Module, item: Item, requestFromMailserver: bool)
 proc currentUserWalletContainsAddress(self: Module, address: string): bool
@@ -83,6 +98,11 @@ proc threadSummary(self: Module, thread: ThreadDto): ThreadSummary
 proc updateThreadSummary(self: Module, thread: ThreadDto)
 
 method delete*(self: Module) =
+  if not self.messageLinkTimer.h.isNil:
+    self.messageLinkTimer.stop()
+    self.detachMessageLinkTimer()
+    self.detachMessageLinkTimer = nil
+    self.messageLinkTimer = QTimer()
   self.controller.delete
   self.view.delete
   self.viewVariant.delete
@@ -125,15 +145,43 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
     if message.deletedForMe:
       continue
 
-    # Add image to album if album already exists
-    if (message.contentType == ContentType.Image and len(message.albumId) != 0):
-      if (self.view.model().updateAlbumIfExists(message.albumId, message.image, message.id)):
-        continue
+    var albumModelIndex = -1
+    var albumPageIndex = -1
+    var albumItem: Item
+    var albumImages, albumMessageIds: seq[string]
+    if message.contentType == ContentType.Image and message.albumId.len > 0:
+      let model = self.view.model()
+      albumModelIndex = model.findIndexForAlbumId(message.albumId)
+      if albumModelIndex >= 0:
+        albumItem = model.items[albumModelIndex]
+      else:
+        self.updateQuotedImages(result, message)
+        for index, item in result:
+          if item.albumId == message.albumId:
+            albumPageIndex = index
+            albumItem = item
+            break
 
-      self.updateQuotedImages(result, message)
+      if not albumItem.isNil:
+        let thread = self.controller.getThreadForParentMessage(message.id)
+        let isRoot = message.startsThread or thread.threadId.len > 0
+        if not isRoot or albumItem.hasMessageMetadata(message.id):
+          if albumModelIndex >= 0:
+            discard model.updateAlbumIfExists(message.albumId, message.image, message.id, message.startsThread)
+            if thread.threadId.len > 0:
+              self.updateThreadSummary(thread)
+          elif message.id notin albumItem.albumMessageIds:
+            albumItem.albumMessageIds = albumItem.albumMessageIds & @[message.id]
+            albumItem.albumMessageImages = albumItem.albumMessageImages & @[message.image]
+          continue
 
-      if (self.updateItemsByAlbum(result, message)):
-        continue
+        # Build the representative from the root DTO and keep the images
+        # already collected from other members of the album.
+        albumImages = albumItem.albumMessageImages
+        albumMessageIds = albumItem.albumMessageIds
+        if message.id notin albumMessageIds:
+          albumImages.add(message.image)
+          albumMessageIds.add(message.id)
 
     let sender = self.controller.getContactDetails(message.`from`)
 
@@ -170,8 +218,8 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
       sender,
       isCurrentUser,
       clearText = message.text,
-      albumImages = @[],
-      albumMessageIds = @[],
+      albumImages = albumImages,
+      albumMessageIds = albumMessageIds,
       deletedByContactDetails,
       quotedMessageAuthorDetails,
       transactionContract,
@@ -187,13 +235,6 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
     self.updateLinkPreviewsContacts(item, requestFromMailserver = item.seen)
     self.updateLinkPreviewsCommunities(item, requestFromMailserver = item.seen)
 
-    for r in reactions:
-      if r.messageId == message.id:
-        let userWhoAddedThisReaction = self.controller.getContactById(r.`from`)
-        let didIReactWithThisEmoji = userWhoAddedThisReaction.id == singletonInstance.userProfile.getPubKey()
-        item.addReaction(r.emoji, didIReactWithThisEmoji, userWhoAddedThisReaction.id,
-          userWhoAddedThisReaction.userDefaultDisplayName(), r.id)
-
     if message.editedAt != 0:
       item.isEdited = true
 
@@ -201,7 +242,31 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
       item.gapFrom = message.gapParameters.`from`
       item.gapTo = message.gapParameters.to
 
-    result.add(item)
+    if albumItem != nil:
+      item.inheritAlbumReactions(albumItem)
+    if albumModelIndex >= 0:
+      self.view.model().replaceAlbumRepresentative(albumModelIndex, item)
+    elif albumPageIndex >= 0:
+      result[albumPageIndex] = item
+    else:
+      result.add(item)
+
+  if reactions.len > 0:
+    let model = self.view.model()
+    var newItemsById = initTable[string, Item]()
+    for item in result:
+      newItemsById[item.id] = item
+    for reaction in reactions:
+      var item = newItemsById.getOrDefault(reaction.messageId)
+      if item.isNil:
+        let index = model.findIndexForMessageId(reaction.messageId)
+        if index < 0 or model.items[index].id != reaction.messageId:
+          continue
+        item = model.items[index]
+      let author = self.controller.getContactById(reaction.`from`)
+      if item.shouldAddReaction(reaction.emoji, reaction.`from`):
+        let isOwnReaction = reaction.`from` == singletonInstance.userProfile.getPubKey()
+        item.addReaction(reaction.emoji, isOwnReaction, reaction.`from`, author.userDefaultDisplayName(), reaction.id)
 
 
 proc createFetchMoreMessagesItem(self: Module): Item =
@@ -268,31 +333,38 @@ proc historyEndItems(self: Module): seq[Item] =
     result.add(self.createFetchMoreMessagesItem())
   result.add(self.createChatIdentifierItem())
 
-proc checkIfMessageLoadedAndScroll(self: Module) =
-  let searchedMessageId = self.controller.getSearchedMessageId()
-
-  if searchedMessageId.len == 0:
-    return
-
-  let index = self.view.model().findIndexForMessageId(searchedMessageId)
-  if index == -1:
-    self.controller.increaseLoadingMessagesPerPageFactor()
-    if self.controller.loadMoreMessages():
-      # Wait for more messages to be fetched before checking for the searched message again
-      return
-    else:
-      warn "failed to start loading more messages"
-      # If it failed to `loadMoreMessages`, then the most recent messages are already loaded.
-      # It means the message is not found or was already loaded. We can clear the search
-
+proc clearMessageSearch(self: Module) =
+  self.getMessageRequestId = default(UUID)
   self.controller.clearSearchedMessageId()
   self.controller.resetLoadingMessagesPerPageFactor()
-  if index != -1:
-    # kept until the view takes it: a dropped section's view is built later
-    self.view.readingPositions().setJump(searchedMessageId)
-    self.view.emitScrollToMessageSignal(index)
   self.view.setMessageSearchOngoing(false)
   self.reevaluateViewLoadingState()
+
+proc clearPendingMessageLink(self: Module) =
+  self.pendingMessageLinkId = ""
+  if not self.messageLinkTimer.h.isNil:
+    self.messageLinkTimer.stop()
+
+proc checkIfMessageLoadedAndScroll(self: Module) =
+  let searchedMessageId = self.controller.getSearchedMessageId()
+  let messageId = if searchedMessageId.len > 0: searchedMessageId else: self.pendingMessageLinkId
+  if messageId.len == 0:
+    return
+
+  let index = self.view.model().findIndexForMessageId(messageId)
+  if index == -1:
+    if searchedMessageId.len > 0:
+      self.controller.increaseLoadingMessagesPerPageFactor()
+      if not self.controller.loadMoreMessages():
+        self.clearMessageSearch()
+    return
+
+  if messageId == self.pendingMessageLinkId:
+    self.clearPendingMessageLink()
+  self.clearMessageSearch()
+  # Kept until the view takes it: a dropped section's view is built later.
+  self.view.readingPositions().setJump(messageId)
+  self.view.emitScrollToMessageSignal(index)
 
 proc currentUserWalletContainsAddress(self: Module, address: string): bool =
   if (address.len == 0):
@@ -336,16 +408,48 @@ method newMessagesLoaded*(self: Module, messages: seq[MessageDto], reactions: se
     if filtered.len > 0:
       self.view.model().resetNewMessagesMarker()
 
+  if self.pendingThreadAlbumImages.len > 0:
+    let model = self.view.model()
+    let rootIndex = model.findIndexForMessageId(self.controller.getThread().parentMessageId)
+    if rootIndex >= 0:
+      let albumId = model.items[rootIndex].albumId
+      for image in self.pendingThreadAlbumImages.values:
+        if image.albumId == albumId:
+          discard model.updateAlbumIfExists(albumId, image.image, image.id)
+    self.pendingThreadAlbumImages.clear()
   self.initialMessagesLoaded = true
   # Empty or filtered pages must also advance or finish a pending message search.
   self.checkIfMessageLoadedAndScroll()
   self.reevaluateViewLoadingState()
   self.view.emitMoreMessagesLoadedSignal()
 
+method reloadMessageHistory*(self: Module) =
+  self.initialMessagesLoaded = false
+  self.pendingThreadAlbumImages.clear()
+  self.view.model().clear()
+  for args in self.controller.pendingSends():
+    self.onSendingStarted(args.sendToken, args.text, args.replyTo, args.contentType,
+      args.startNewThread, args.newThreadName)
+  discard self.controller.loadMoreMessages()
+  self.reevaluateViewLoadingState()
+
 method messagesAdded*(self: Module, messages: seq[MessageDto]) =
-  if self.controller.getThread().deleted:
+  let thread = self.controller.getThread()
+  if thread.deleted:
     return
   let threadId = self.controller.getMyThreadId()
+  if THREADS_ENABLED and threadId.len > 0:
+    # Remaining images can reach the parent chat after the thread was opened.
+    let model = self.view.model()
+    let rootIndex = model.findIndexForMessageId(thread.parentMessageId)
+    let albumId = if rootIndex >= 0: model.items[rootIndex].albumId else: ""
+    for message in messages:
+      if message.threadId.len != 0 or message.albumId.len == 0 or message.deleted or message.deletedForMe:
+        continue
+      if message.albumId == albumId:
+        discard model.updateAlbumIfExists(albumId, message.image, message.id)
+      elif rootIndex < 0 and not self.initialMessagesLoaded:
+        self.pendingThreadAlbumImages[message.id] = message
   let filtered = if THREADS_ENABLED: messages.filterIt(it.threadId == threadId) else: messages
 
   if filtered.len == 0:
@@ -377,6 +481,7 @@ method onSendingStarted*(self: Module, sendToken, text, replyTo: string, content
   let now = int64(epochTime() * 1000)
   var dto = MessageDto(
     id: pendingMessageId(sendToken),
+    startsThread: startNewThread,
     chatId: chatDto.id,
     localChatId: chatDto.id,
     threadId: self.controller.getMyThreadId(),
@@ -524,6 +629,7 @@ method setThreadId*(self: Module, threadId: string) =
   self.view.setThreadEditPending(false)
   self.updateThreadDetails()
   self.initialMessagesLoaded = false
+  self.pendingThreadAlbumImages.clear()
   self.view.model().clear()
 
   self.updateChatFetchMoreMessages()
@@ -802,6 +908,7 @@ method deleteMessage*(self: Module, messageId: string) =
   self.controller.deleteMessage(messageId)
 
 method onMessageRemoved*(self: Module, messageId, removedBy: string) =
+  self.pendingThreadAlbumImages.del(messageId)
   var removedByValue = removedBy
   if removedBy == "":
     # removedBy is empty if it was removed by the sender
@@ -816,6 +923,7 @@ method onMessageRemoved*(self: Module, messageId, removedBy: string) =
 
 method onMessagesDeleted*(self: Module, messageIds: seq[string]) =
   for messageId in messageIds:
+    self.pendingThreadAlbumImages.del(messageId)
     self.view.model().removeItem(messageId)
 
 method editMessage*(self: Module, messageId: string, updatedMsg: string) =
@@ -872,29 +980,63 @@ proc switchToMessage*(self: Module, messageId: string) =
   else:
     self.controller.setSearchedMessageId(messageId)
 
-method scrollToMessage*(self: Module, messageId: string) =
-  if messageId == "":
-    return
-
-  if self.view.getMessageSearchOngoing():
-    return
-
+proc requestMessageSearch(self: Module, messageId: string, showLoading: bool) =
   self.getMessageRequestId = self.controller.asyncGetMessageById(messageId)
-  self.controller.setSearchedMessageId(messageId)
-  self.view.setMessageSearchOngoing(true)
+  if showLoading:
+    self.controller.setSearchedMessageId(messageId)
+  self.view.setMessageSearchOngoing(showLoading)
+
+proc onMessageLinkTimer(self: Module) =
+  if getMonoTime() >= self.messageLinkDeadline:
+    self.clearPendingMessageLink()
+    self.clearMessageSearch()
+    self.controller.notifyMessageLinkTimedOut()
+  elif self.getMessageRequestId == default(UUID) and self.controller.getSearchedMessageId().len == 0:
+    self.requestMessageSearch(self.pendingMessageLinkId, showLoading = false)
+
+method scrollToMessage*(self: Module, messageId: string, fromMessageLink = false) =
+  if messageId.len == 0 or (not fromMessageLink and self.view.getMessageSearchOngoing()):
+    return
+
+  self.clearPendingMessageLink()
+  self.clearMessageSearch()
+  if fromMessageLink:
+    self.pendingMessageLinkId = messageId
+    self.messageLinkDeadline = getMonoTime() + initDuration(seconds = MESSAGE_LINK_WAIT_SECONDS)
+    if self.messageLinkTimer.h.isNil:
+      self.messageLinkTimer = QTimer.create()
+      # The seaqt slot outlives the timer; detach it from this module on delete.
+      var target = self
+      self.detachMessageLinkTimer = proc() = target = nil
+      self.messageLinkTimer.onSessionTimeout("message link timeout", proc() =
+        if not target.isNil:
+          target.onMessageLinkTimer())
+    self.messageLinkTimer.start(MESSAGE_LINK_RECHECK_INTERVAL_MS)
+    self.checkIfMessageLoadedAndScroll()
+    if self.pendingMessageLinkId.len == 0:
+      return
+  self.requestMessageSearch(messageId, showLoading = not fromMessageLink)
 
 method onGetMessageById*(self: Module, requestId: UUID, messageId: string, message: MessageDto, errorMessage: string) =
   if self.getMessageRequestId != requestId:
     return
 
-  if errorMessage != "":
-    error "attempted to scroll to a not fetched message", errorMessage, messageId, chatId = self.controller.getMyChatId()
-    self.view.setMessageSearchOngoing(false)
+  if errorMessage.len > 0:
+    if messageId != self.pendingMessageLinkId:
+      error "attempted to scroll to a not fetched message", errorMessage, messageId, chatId = self.controller.getMyChatId()
+    self.clearMessageSearch()
     return
+
+  if messageId == self.pendingMessageLinkId:
+    if message.localChatId.len > 0 and message.localChatId != self.controller.getMyChatId():
+      self.clearMessageSearch()
+      return
+    self.getMessageRequestId = default(UUID)
+    self.controller.setSearchedMessageId(messageId)
 
   if message.contentType == ContentType.ContactIdentityVerification:
     warn "attempted to scroll to a non-visual message", messageId, contentType = $message.contentType
-    self.view.setMessageSearchOngoing(false)
+    self.clearMessageSearch()
     return
 
   self.checkIfMessageLoadedAndScroll()
@@ -970,25 +1112,6 @@ proc updateQuotedImages(self: Module, items: var seq[Item], message: MessageDto)
       var quotedAlbumImages = item.quotedMessageAlbumMessageImages
       quotedAlbumImages.add(message.quotedMessage.albumImages)
       item.quotedMessageAlbumMessageImages = quotedAlbumImages
-
-proc updateItemsByAlbum(self: Module, items: var seq[Item], message: MessageDto): bool =
-  for i in 0 ..< items.len:
-    let item = items[i]
-    if item.albumId == message.albumId:
-      # Check if message already in album
-      for j in 0 ..< item.albumMessageIds.len:
-        if item.albumMessageIds[j] == message.id:
-          return true
-
-        var albumImages = item.albumMessageImages
-        var albumMessagesIds = item.albumMessageIds
-        albumMessagesIds.add(message.id)
-        albumImages.add(message.image)
-        item.albumMessageImages = albumImages
-        item.albumMessageIds = albumMessagesIds
-        items[i] = item
-        return true
-  return false
 
 method isFirstUnseenMessageInitialized*(self: Module): bool =
   return self.firstUnseenMessageState.initialized

@@ -4,10 +4,12 @@ import time
 import typing
 
 import allure
+import pyperclip
 
 import configs
 import constants.tesseract
 from constants.onboarding import OnboardingScreensHeaders
+from constants.syncing import PairingProgress
 import driver
 from constants import ColorCodes
 from constants.keycard import KEYCARD_NOT_VERIFIED_SNIPPET
@@ -107,7 +109,10 @@ class OnboardingLogIn(QObject):
 
     @allure.step('Wait until Log in page appears')
     def wait_until_appears(self, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC):
-        self.use_keycard_button.wait_until_appears(timeout_msec)
+        assert driver.wait_until(
+            lambda: self.enter_recovery_phrase_button.is_visible and self.use_keycard_button.is_visible,
+            timeout_msec,
+        ), 'Log in page did not appear'
         return self
 
     @allure.step('Open login with keycard flow')
@@ -115,9 +120,10 @@ class OnboardingLogIn(QObject):
         self.use_keycard_button.click()
         return KeycardManagementPopup().wait_until_appears()
 
-    def wait_until_appears(self, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC):
-        self.enter_recovery_phrase_button.wait_until_appears(timeout_msec)
-        return self
+    @allure.step('Open login with recovery phrase')
+    def open_recovery_phrase_view(self) -> 'OnboardingImportSeedPhraseView':
+        self.enter_recovery_phrase_button.click()
+        return OnboardingImportSeedPhraseView().wait_until_appears()
 
 
 class OnboardingView(QObject):
@@ -145,6 +151,13 @@ class OnboardingSyncCodeView(QObject):
     @allure.step('Paste sync code')
     def click_paste_button(self):
         self.paste_sync_code_button.click()
+
+    @allure.step('Paste a sync code and continue')
+    def paste_sync_code_and_continue(self, sync_code: str):
+        pyperclip.copy(sync_code)
+        self.click_paste_button()
+        self.continue_button.click()
+        return self
 
     @property
     @allure.step('Get wrong sync code message')
@@ -181,6 +194,47 @@ class OnboardingProfileSyncedView(QObject):
         self.profile_synced_view = QObject(onboarding_names.profileSyncedView)
         self.log_in_button = Button(onboarding_names.startupLoginButton)
         self.profile_synced_view_header = TextLabel(onboarding_names.profileSyncedViewHeader)
+
+
+class OnboardingSyncFailedView(QObject):
+    FAILED_TITLE = PairingProgress.FAILED_TO_PAIR_DEVICES.value
+
+    def __init__(self):
+        super().__init__(onboarding_names.profileSyncedView)
+        self.login_with_recovery_phrase_button = Button(onboarding_names.loginWithRecoveryPhraseButton)
+        self.try_again_button = Button(onboarding_names.tryToPairAgainButton)
+        self._text_item = TextLabel(onboarding_names.profileSyncedViewText)
+
+    @allure.step('Wait until pairing failure is shown')
+    def wait_until_appears(self, timeout_msec: int = configs.timeouts.APP_LOAD_TIMEOUT_MSEC):
+        self.login_with_recovery_phrase_button.wait_until_appears(timeout_msec)
+        return self
+
+    @property
+    @allure.step('Get pairing progress texts')
+    def visible_texts(self) -> typing.List[str]:
+        texts = []
+        for obj in driver.find_all(self._text_item.real_name):
+            texts.append(str(getattr(obj, 'text', '') or ''))
+        return texts
+
+    @allure.step('Open recovery phrase login after failed pairing')
+    def login_with_recovery_phrase(self) -> 'OnboardingImportSeedPhraseView':
+        self.login_with_recovery_phrase_button.click()
+        return OnboardingImportSeedPhraseView().wait_until_appears()
+
+
+class OnboardingImportLocalBackupView(QObject):
+    def __init__(self):
+        super().__init__(onboarding_names.importLocalBackupSkipButton)
+        self.skip_button = Button(onboarding_names.importLocalBackupSkipButton)
+
+    @allure.step('Skip importing a local backup')
+    def skip(self):
+        self.skip_button.wait_until_appears()
+        self.skip_button.click()
+        self.skip_button.wait_until_hidden()
+        return self
 
 
 class SyncDeviceFoundView(OnboardingView):
@@ -239,6 +293,12 @@ class OnboardingImportSeedPhraseView(QObject):
         self.seed_phrase_input_text_edit = TextEdit(onboarding_names.seedPhraseInputField)
         self.continue_button = Button(onboarding_names.onboardingImportSeedPhraseContinueButton)
         self.invalid_seed_text = TextLabel(onboarding_names.invalidSeedText)
+
+    @allure.step('Wait until recovery phrase form appears')
+    def wait_until_appears(self, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC):
+        # Continue stays disabled until the phrase is valid, and driver.wait skips disabled objects.
+        self.tab_12_words_button.wait_until_appears(timeout_msec)
+        return self
 
     def fill_in_seed_phrase_grid(self, seed_phrase: typing.List[str], autocomplete: bool):
         if len(seed_phrase) == 12:

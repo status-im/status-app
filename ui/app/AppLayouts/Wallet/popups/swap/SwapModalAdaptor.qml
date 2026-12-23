@@ -33,8 +33,9 @@ QObject {
     // the main swap tx is being built and sent, possibly for a route replaced since
     readonly property bool swapTxPending: d.sentUuid !== ""
     readonly property bool txPending: root.approvalPending || root.swapTxPending
+    readonly property string pendingApprovalTxHash: root.approvalPending ? d.txHash : ""
 
-    // the route's gas changed; nothing was sent, fetch the route again
+    // nothing was sent, the route must be fetched and reviewed again
     signal routeReviewRequired()
     // the main swap tx was sent, or failed for another reason than a review or a cancel
     signal swapTxFinished()
@@ -409,6 +410,7 @@ QObject {
     }
 
     function sendApproveTx() {
+        d.txHash = ""
         root.approvalPending = true
         root.swapStore.authenticateAndTransfer(d.uuid)
     }

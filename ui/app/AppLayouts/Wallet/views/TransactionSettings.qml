@@ -624,6 +624,7 @@ Rectangle {
 
                         StatusInput {
                             id: customNonceInput
+                            objectName: "customNonceInput"
 
                             readonly property bool displayHighNonceWarning: {
                                 if (!customNonceInput.text) {

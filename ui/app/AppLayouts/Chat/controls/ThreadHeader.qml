@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 import StatusQ.Controls
@@ -18,6 +19,7 @@ RowLayout {
     required property string threadId
     required property string threadName
     required property string parentChatName
+    property bool canOpenParentChat: false
     required property bool canEdit
     property string threadLinkToCopyShare: ""
     required property bool pending
@@ -25,8 +27,8 @@ RowLayout {
     property bool followed: false
 
     readonly property bool editing: d.editing
-    readonly property StatusTextArea editor: inputLoader.status === Loader.Ready
-                                             ? inputLoader.item as StatusTextArea : null
+    readonly property StatusTextField editor: inputLoader.status === Loader.Ready
+                                              ? inputLoader.item as StatusTextField : null
 
     property bool muted: false
     signal muteRequested(int interval)
@@ -37,6 +39,7 @@ RowLayout {
     signal deleteRequested()
     signal followRequested()
     signal unfollowRequested()
+    signal parentChatRequested()
 
     function deleteFinished(error: string) {
         if (error)
@@ -69,6 +72,7 @@ RowLayout {
 
     onThreadIdChanged: d.reset()
     onCanEditChanged: if (!canEdit) d.reset()
+    onDeletePendingChanged: if (deletePending) d.reset()
 
     QtObject {
         id: d
@@ -87,7 +91,7 @@ RowLayout {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 0
+        spacing: 2
 
         StatusBaseText {
             objectName: "threadHeaderTitle"
@@ -99,98 +103,140 @@ RowLayout {
             elide: Text.ElideRight
         }
 
-        Loader {
-            id: inputLoader
+        RowLayout {
             Layout.fillWidth: true
-            active: root.editing
-            visible: active
-            onLoaded: {
-                root.editor.text = d.draft
-                root.editor.forceActiveFocus(Qt.OtherFocusReason)
-                root.editor.selectAll()
+
+            Loader {
+                id: inputLoader
+                Layout.fillWidth: true
+                active: root.editing
+                visible: active
+                onLoaded: {
+                    root.editor.text = d.draft
+                    root.editor.forceActiveFocus(Qt.OtherFocusReason)
+                    root.editor.selectAll()
+                }
+                sourceComponent: StatusTextField {
+                    function submit() {
+                        if (root.pending || d.submitted || inputMethodComposing)
+                            return
+                        if (text === "") {
+                            d.error = qsTr("Thread name is required")
+                            return
+                        }
+                        if (length > Constants.maxThreadNameLengthForRenaming) {
+                            d.error = qsTr("Max %n character(s)", "", Constants.maxThreadNameLengthForRenaming)
+                            return
+                        }
+                        d.error = ""
+                        d.submitted = true
+                        root.renameRequested(text.trim())
+                    }
+
+                    objectName: "threadNameInput"
+                    placeholderText: qsTr("Thread name")
+                    Accessible.name: placeholderText
+
+                    topPadding: 4
+                    bottomPadding: 4
+
+                    inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
+                    EnterKey.type: Qt.EnterKeyDone
+
+                    font.bold: true
+                    readOnly: root.pending
+                    wrapMode: TextInput.Wrap
+                    onTextEdited: {
+                        d.draft = text
+                        d.error = ""
+                    }
+                    Keys.onPressed: function(event) {
+                        switch (event.key) {
+                        case Qt.Key_Escape:
+                            event.accepted = true
+                            d.reset()
+                            break
+                        }
+                    }
+                    onAccepted: submit()
+
+                    onActiveFocusChanged: {
+                        // context menu might steal the focus; no reason to reset/discard the edit though
+                        if (ContextMenu.menu?.visible)
+                            return
+                        if (!activeFocus)
+                            d.reset()
+                    }
+                }
             }
-            sourceComponent: StatusTextArea {
-                function submit() {
-                    if (root.pending || d.submitted || inputMethodComposing)
-                        return
-                    if (text === "") {
-                        d.error = qsTr("Thread name is required")
-                        return
-                    }
-                    if (length > Constants.maxThreadNameLengthForRenaming) {
-                        d.error = qsTr("Max %n character(s)", "", Constants.maxThreadNameLengthForRenaming)
-                        return
-                    }
-                    d.error = ""
-                    d.submitted = true
-                    root.renameRequested(text.trim())
-                }
+            StatusFlatButton {
+                id: cancelButton
+                objectName: "threadNameCancelButton"
+                Layout.preferredWidth: implicitWidth
+                Layout.preferredHeight: implicitHeight
+                icon.name: "close"
+                visible: d.editing
+                tooltip.text: qsTr("Cancel")
+                tooltip.orientation: StatusToolTip.Orientation.Bottom
+                tooltip.y: height + Theme.padding
+                focusPolicy: Qt.NoFocus
+                onClicked: d.reset()
+            }
 
-                objectName: "threadNameInput"
-                placeholderText: qsTr("Thread name")
-                Accessible.name: placeholderText
-                font.bold: true
-                leftPadding: Theme.halfPadding
-                rightPadding: Theme.halfPadding + submitButton.width
-                topPadding: 3
-                bottomPadding: 3
-                readOnly: root.pending
-                onTextEdited: {
-                    d.draft = text
-                    d.error = ""
-                }
-                Keys.onPressed: function(event) {
-                    switch (event.key) {
-                    case Qt.Key_Escape:
-                        event.accepted = true
-                        d.reset()
-                        break
-                    case Qt.Key_Enter:
-                    case Qt.Key_Return:
-                        // e.g. Shift+Enter handled internally as newline
-                        if (event.modifiers !== Qt.NoModifier)
-                            return event.accepted = false
-                        event.accepted = true
-                        submit()
-                        break
-                    }
-                }
-
-                onActiveFocusChanged: {
-                    if (!activeFocus)
-                        d.reset()
-                }
-
-                StatusButton {
-                    id: submitButton
-                    objectName: "threadNameSubmitButton"
-                    icon.name: "checkmark"
-                    type: StatusRoundButton.Type.Primary
-                    size: StatusBaseButton.Size.XSmall
-                    height: parent.availableHeight
-                    width: height
-                    anchors.right: parent.right
-                    anchors.rightMargin: 4
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: parent.cursorVisible
-                    interactive: !!parent.text
-                    tooltip.orientation: StatusToolTip.Orientation.Bottom
-                    tooltip.text: qsTr("Rename thread")
-                    focusPolicy: Qt.NoFocus
-                    onClicked: parent.submit()
-                }
+            StatusFlatButton {
+                id: submitButton
+                objectName: "threadNameSubmitButton"
+                Layout.preferredWidth: cancelButton.implicitWidth
+                Layout.preferredHeight: cancelButton.implicitHeight
+                icon.name: "check"
+                icon.width: 16
+                icon.height: 16
+                visible: d.editing
+                interactive: (root.editor?.text.length ?? 0) > 0 && !(root.editor?.inputMethodComposing ?? false)
+                tooltip.text: qsTr("Rename thread")
+                tooltip.orientation: StatusToolTip.Orientation.Bottom
+                tooltip.y: height + Theme.padding
+                focusPolicy: Qt.NoFocus
+                onClicked: root.editor?.submit()
             }
         }
 
-        StatusBaseText {
+        RowLayout {
             Layout.fillWidth: true
             visible: !!root.parentChatName
-            //: Thread header: %1 is the parent channel or chat name.
-            text: qsTr("in %1").arg(root.parentChatName)
-            textFormat: Text.PlainText
-            font.pixelSize: Theme.additionalTextSize
-            color: Theme.palette.baseColor1
-            elide: Text.ElideRight
+            spacing: Theme.padding / 2
+
+            StatusBaseText {
+                objectName: "threadParentSeparator"
+                text: "/"
+                font.pixelSize: Theme.additionalTextSize
+                color: Theme.palette.baseColor1
+                Accessible.ignored: true
+            }
+
+            Item {
+                Layout.fillWidth: true
+                implicitWidth: parentLink.implicitWidth
+                implicitHeight: parentLink.implicitHeight
+
+                StatusLinkText {
+                    id: parentLink
+                    objectName: "threadParentLink"
+                    width: Math.min(implicitWidth, parent.width)
+                    text: root.parentChatName
+                    textFormat: Text.PlainText
+                    enabled: root.canOpenParentChat
+                    activeFocusOnTab: enabled
+                    normalColor: enabled ? linkColor : Theme.palette.baseColor1
+                    font.underline: enabled && (containsMouse || activeFocus)
+                    Accessible.role: enabled ? Accessible.Link : Accessible.StaticText
+                    Accessible.name: text
+                    Accessible.onPressAction: if (enabled) root.parentChatRequested()
+                    Keys.onReturnPressed: root.parentChatRequested()
+                    Keys.onEnterPressed: root.parentChatRequested()
+                    onClicked: root.parentChatRequested()
+                }
+            }
         }
 
         StatusBaseText {
@@ -209,7 +255,7 @@ RowLayout {
     StatusToolBarButton {
         id: menuButton
         objectName: "threadHeaderMenuButton"
-        visible: !!root.threadId
+        visible: !!root.threadId && !d.editing
         enabled: !root.pending && !root.deletePending
         focusPolicy: SQUtils.Utils.isMobile ? Qt.NoFocus : Qt.StrongFocus
         icon.name: "more"

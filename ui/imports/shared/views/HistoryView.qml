@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 import StatusQ
 import StatusQ.Core
+import StatusQ.Core.Utils as SQUtils
 import StatusQ.Components
 import StatusQ.Controls
 import StatusQ.Core.Theme
@@ -275,8 +276,14 @@ ColumnLayout {
             }
 
             onViewTxOnExplorerRequested: {
-                let link = Utils.getUrlForTxOnNetwork(networkShortName, isNetworkTestnet, modelData.transaction.hash)
-                Global.requestOpenLink(link)
+                const hash = modelData.transaction.hash
+                const explorerUrl = SQUtils.ModelUtils.getByKey(root.networksStore.allNetworks, "chainId",
+                                                                modelData.transaction.chainId, "blockExplorerURL")
+                if (!!explorerUrl) {
+                    Global.requestOpenLink(Utils.getTxUrlFromExplorer(explorerUrl, hash))
+                    return
+                }
+                Global.requestOpenLink(Utils.getUrlForTxOnNetwork(networkShortName, isNetworkTestnet, hash))
             }
         }
     }

@@ -1,0 +1,32 @@
+name: CI cache save
+description: >-
+  Saves the caches ci-cache-restore restored, with the paths and keys it set.
+  Call it with if: !cancelled(): a failed build keeps what it compiled; a
+  cancelled one may still be writing.
+
+runs:
+  using: composite
+  steps:
+    # A pull request saves only when there was nothing to restore.
+    - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      if: >-
+        ${{ !cancelled() && contains(env.CI_CACHES, 'go') && env.CI_CACHE_GO_HIT != 'true' &&
+        (github.event_name != 'pull_request' || env.CI_CACHE_GO_MATCHED == '') }}
+      with:
+        path: ${{ env.CI_CACHE_GO_PATH }}
+        key: ${{ env.CI_CACHE_GO_KEY }}
+    - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      if: >-
+        ${{ !cancelled() && contains(env.CI_CACHES, 'ccache') && env.CI_CACHE_CCACHE_HIT != 'true' &&
+        (github.event_name != 'pull_request' || env.CI_CACHE_CCACHE_MATCHED == '') }}
+      with:
+        path: ${{ env.CI_CACHE_CCACHE_PATH }}
+        key: ${{ env.CI_CACHE_CCACHE_KEY }}
+    # OpenSSL is saved after a successful build only, by pull requests too.
+    - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      if: >-
+        ${{ job.status == 'success' && contains(env.CI_CACHES, 'openssl') &&
+        env.CI_CACHE_OPENSSL_HIT != 'true' }}
+      with:
+        path: ${{ env.CI_CACHE_OPENSSL_PATH }}
+        key: ${{ env.CI_CACHE_OPENSSL_KEY }}

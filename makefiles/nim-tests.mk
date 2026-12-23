@@ -26,14 +26,19 @@ NIM_TESTS_LINK_STATUSQ := \
 	held_resource_qtimer_test \
 	community_permission_save_test \
 	contact_info_requests_test \
+	curated_communities_load_test \
+	inline_link_parsing_test \
+	inline_message_service_test \
 	input_area_text_send_test \
 	message_history_paging_test \
 	message_loading_isolation_test \
 	notification_conversation_read_test \
+	profile_url_resolution_test \
 	send_handler_adaptors_bench \
 	send_handler_lookup_bench \
 	send_modal_instantiation_bench \
 	services_pause_bridge_test \
+	self_chat_test \
 	session_host_lifecycle_test \
 	session_host_signals_test \
 	share_intake_wake_test \
@@ -49,6 +54,8 @@ NIM_TESTS_LINK_STATUSQ := \
 	thread_search_test \
 	thread_section_badges_test \
 	token_selector_module_test \
+	assets_view_module_test \
+	leave_self_chat_test \
 	typed_completion_test \
 	url_scheme_event_test \
 	wallet_connect_controller_test
@@ -82,11 +89,13 @@ NIM_TESTS_MODEL_SPY := \
 	admin_members_test \
 	all_tokens_view_test \
 	assets_adaptor_model_test \
+	assets_view_module_test \
 	chat_search_model_bulk_load_test \
 	chat_search_model_proxy_test \
 	collectibles_model_test \
 	collectibles_selector_model_test \
 	community_roster_model_test \
+	curated_community_model_test \
 	grouped_account_assets_model_test \
 	market_leaderboard_model_test \
 	member_model_test \

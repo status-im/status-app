@@ -26,7 +26,6 @@ Item {
             communityHoldingsModel: emptyModel
             viewOnlyHoldingsModel: emptyModel
             viewAndPostHoldingsModel: emptyModel
-            moderateHoldingsModel: emptyModel
         }
     }
 

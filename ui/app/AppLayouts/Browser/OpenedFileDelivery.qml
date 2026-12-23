@@ -7,7 +7,7 @@ QtObject {
     /// Off in privacy mode, where the browser section shows the privacy wall.
     property bool thirdpartyServicesEnabled: true
 
-    /// The loaded browser section, or what stands in its place.
+    /// The browser section: opens the file now or once its layout is there.
     property var browserFn: () => null
     property var showBrowserFn: () => {}
     property var releaseFn: fileUrl => {}

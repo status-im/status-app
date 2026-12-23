@@ -42,6 +42,8 @@ MenuItem {
                                                      (d.isStatusSubMenu && root.subMenu.type === StatusAction.Type.Danger)
         readonly property bool isStatusSuccessAction: (d.isStatusAction && root.action.type === StatusAction.Type.Success) ||
                                                       (d.isStatusSubMenu && root.subMenu.type === StatusAction.Type.Success)
+        readonly property bool isStatusWarningAction: (d.isStatusAction && root.action.type === StatusAction.Type.Warning) ||
+                                                      (d.isStatusSubMenu && root.subMenu.type === StatusAction.Type.Warning)
 
         readonly property StatusAssetSettings originalAssetSettings: d.isStatusSubMenu && root.subMenu.assetSettings
                                                              ? root.subMenu.assetSettings
@@ -137,6 +139,7 @@ MenuItem {
 
             text: root.text
             color: !root.enabled ? Theme.palette.baseColor1
+                                 : d.isStatusWarningAction ? Theme.palette.indirectColor1
                                  : d.isStatusDangerAction ? Theme.palette.dangerColor1
                                                           : d.isStatusSuccessAction ? Theme.palette.successColor1 : Theme.palette.directColor1
 
@@ -178,6 +181,10 @@ MenuItem {
         id: menuItemBackground
         radius: root.backgroundRadius
         color: {
+            if (d.isStatusWarningAction && root.enabled)
+                return hoverHandler.hovered || d.subMenuOpened
+                        ? Qt.tint(Theme.palette.warningColor1, Qt.alpha(Theme.palette.indirectColor1, 0.1))
+                        : Theme.palette.warningColor1
             if (!hoverHandler.hovered && !d.subMenuOpened)
                 return "transparent"
             if (d.isStatusDangerAction)
@@ -199,7 +206,8 @@ MenuItem {
             sourceComponent: StatusRipple {
                 objectName: "statusMenuItemRipple"
                 enabled: root.enabled
-                color: d.isStatusDangerAction ? Theme.palette.dangerColor1
+                color: d.isStatusWarningAction ? Theme.palette.indirectColor1
+                      : d.isStatusDangerAction ? Theme.palette.dangerColor1
                       : d.isStatusSuccessAction ? Theme.palette.successColor1
                                                 : Theme.palette.directColor1
                 radius: menuItemBackground.radius

@@ -74,7 +74,7 @@ QC.Popup {
     /*!
        \qmlproperty bool fillHeightOnBottomSheet
         This property decides the height of the dialog when `bottomSheet` is active:
-          * If active: it fills the 90% of the screen viewport.
+          * If active: it fills the 85% of the screen viewport.
           * If not active: the height is the minimum value between the implicitHeight and the 90% of the screen viewport.
     */
     property bool fillHeightOnBottomSheet: false

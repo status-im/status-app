@@ -193,7 +193,7 @@ AbstractWebView {
         settings.webRTCPublicInterfacesOnly: root.localAccountSettings.webRTCPublicInterfacesOnly
         settings.pdfViewerEnabled: true
         settings.focusOnNavigationEnabled: true
-        settings.forceDarkMode: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
+        settings.forceDarkMode: root.Theme.style === Theme.Style.Dark
         // A local page never talks to the network, so nothing it reads off the
         // disk can leave the machine (ADR 0006 §8).
         settings.localContentCanAccessRemoteUrls: false
@@ -238,7 +238,7 @@ AbstractWebView {
             console.warn("Render process exited with code " + exitCode + " " + status)
             webView.rendererGone = true
             webView.navigatedSinceCrash = false
-            root.renderProcessTerminated(terminationStatus, exitCode)
+            root.renderProcessTerminated(terminationStatus, exitCode, false)
         }
         onSelectClientCertificate: function(selection) {
             selection.certificates[0].select()
@@ -326,7 +326,7 @@ AbstractWebView {
         height: root.devToolsEnabled ? root.devToolsHeight : 0
         visible: root.devToolsEnabled
         inspectedView: root.devToolsEnabled ? webView : null
-        settings.forceDarkMode: Application.styleHints.colorScheme === Qt.ColorScheme.Dark
+        settings.forceDarkMode: root.Theme.style === Theme.Style.Dark
 
         onWindowCloseRequested: root.devToolsToggled(false)
     }

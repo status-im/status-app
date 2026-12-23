@@ -77,6 +77,12 @@ Item {
     property bool stickersLoaded: false
     property alias chatLogView: chatLogView
     readonly property bool fillPlaceholderVisible: chatLogView.fillPlaceholderVisible
+    property bool deferFillPlaceholder: false
+    readonly property bool messagesReady: !!d.attachedStore
+                                          && d.attachedStore === messageStore
+                                          && !d.attaching
+                                          && !!renamedMessages.sourceModel
+                                          && !chatLogView.initialLoading
     property bool isContactBlocked: false
     property bool isChatBlocked: false
     property bool isOneToOne: false
@@ -275,6 +281,7 @@ Item {
                 return
 
             d.captureRecord()
+            d.cancelMentionJump()
             d.closeLoadingBatch()
             d.forgetRequests()
 
@@ -301,6 +308,7 @@ Item {
         }
 
         function forgetRequests() {
+            d.cancelMentionJump()
             d.closeFetchBatch()
             d.fetchPending = false
             d.fetchForRequest = false
@@ -554,8 +562,8 @@ Item {
             // have since reached the bottom band, reveal the newest rows there.
             if (followNewest)
                 d.scrollToBottom()
-            else if (added > 0)
-                // Admit the older page in the same batch as the answer.
+            else if (added > 0 && !d.jumpKey)
+                // A jump already placed the window around its target.
                 messageWindow.growEnd(added)
 
             if (forRequest)
@@ -578,10 +586,11 @@ Item {
         // row is positioned inside the reveal of the batch that brings it, so
         // it appears already in place.
         property string jumpKey: ""
+        property string mentionJumpKey: ""
         property bool toNewest: false
 
         function moveWindowAsBatch(move) {
-            const own = !d.loadingBatch
+            const own = !d.loadingBatch && !d.fetchOwnsBatch
 
             if (own)
                 chatLogView.beginBatch()
@@ -594,51 +603,86 @@ Item {
 
         function goToMessage(messageIndex) {
             const key = SQUtils.ModelUtils.get(root.messageStore.messagesModel, messageIndex, "id")
+            d.goToMessageByKey(key, false)
+        }
 
-            if (key === undefined || key === null || key === "")
+        function goToMessageByKey(key, markMentionRead) {
+            if (!key)
                 return
 
+            chatLogView.stopWheelScroll()
+            chatLogView.cancelFlick()
+
             d.toNewest = false
+            d.pendingRestore = null
+            d.deferredRecord = null
             d.jumpKey = key
             d.deferredJump = ""
-            d.deferredRecord = null
-            d.pendingRestore = null
+            d.mentionJumpKey = markMentionRead ? key : ""
 
-            if (chatLogView.rowForKey(key) < 0)
+            // A pending page can still trim a row the window currently holds.
+            if (messageWindow.growing || chatLogView.rowForKey(key) < 0)
                 d.moveWindowAsBatch(() => messageWindow.moveToKey(key))
 
-            // The window already held it, or moving it changed no rows: there
-            // is no batch to complete the jump in.
-            if (!chatLogView.busy)
-                d.applyJump()
+            d.applyPositionWhenIdle()
+        }
+
+        function applyPositionWhenIdle() {
+            if (chatLogView.busy)
+                return
+
+            if (d.toNewest && messageWindow.moreAvailableStart) {
+                d.moveWindowAsBatch(() => messageWindow.moveTo(0))
+                if (chatLogView.busy)
+                    return
+            }
+
+            d.applyNewest()
+            d.applyJump()
+        }
+
+        function cancelMentionJump() {
+            if (d.jumpKey === d.mentionJumpKey)
+                d.jumpKey = ""
+            d.mentionJumpKey = ""
         }
 
         function applyJump() {
             if (!d.jumpKey)
                 return
 
-            const row = chatLogView.rowForKey(d.jumpKey)
+            const key = d.jumpKey
+            const row = chatLogView.rowForKey(key)
             d.jumpKey = ""
 
-            if (row >= 0)
-                chatLogView.positionViewAtRow(row, WindowedView.PositionMode.Center)
+            const accepted = row >= 0 && chatLogView.positionViewAtRow(row, WindowedView.PositionMode.Center)
+            if (!accepted && d.mentionJumpKey === key)
+                d.cancelMentionJump()
         }
 
         function scrollToBottom() {
+            chatLogView.stopWheelScroll()
+            chatLogView.cancelFlick()
+
             d.jumpKey = ""
+            d.mentionJumpKey = ""
             d.pendingRestore = null
 
-            if (messageWindow.moreAvailableStart) {
-                d.toNewest = true
+            // Even with the newest row in the window, an in-flight reveal can
+            // still be holding the old position.
+            d.toNewest = true
+            if (messageWindow.moreAvailableStart || messageWindow.growing)
                 d.moveWindowAsBatch(() => messageWindow.moveTo(0))
-            }
-
-            if (!chatLogView.busy) {
-                d.toNewest = false
-                chatLogView.positionViewAtBeginning()
-            }
-
+            d.applyPositionWhenIdle()
             d.markAllMessagesReadIfMostRecentMessageIsInViewport()
+        }
+
+        function applyNewest() {
+            if (!d.toNewest || messageWindow.moreAvailableStart)
+                return
+
+            d.toNewest = false
+            chatLogView.positionViewAtBeginning()
         }
 
         function onRevealed() {
@@ -657,11 +701,11 @@ Item {
                     chatLogView.positionViewAtRowOffset(row, restore.offset)
             }
 
-            if (d.toNewest) {
-                d.toNewest = false
-                chatLogView.positionViewAtBeginning()
-            }
-
+            d.applyNewest()
+            // Trimming may have removed the newest rows. Move the window
+            // after this reveal so the next batch can stage its own rows.
+            if (d.toNewest)
+                pendingPositionTimer.restart()
             d.applyJump()
         }
 
@@ -931,7 +975,13 @@ Item {
         function onMessagesModelChanged() {
             d.attach(d.wantedStore)
         }
+
+        function onThreadIdChanged() {
+            d.cancelMentionJump()
+        }
     }
+
+    onChatContentModuleChanged: d.cancelMentionJump()
 
     Connections {
         target: root.rootStore
@@ -950,6 +1000,7 @@ Item {
 
         // while the outgoing rows still have their geometry
         function onModelAboutToBeReset() {
+            d.cancelMentionJump()
             if (!d.attaching)
                 d.captureRecord()
         }
@@ -967,6 +1018,8 @@ Item {
 
         function onRowsRemoved() {
             d.updateHistoryEnded()
+            if (d.mentionJumpKey && messageWindow.rowForKey(d.mentionJumpKey) < 0)
+                d.cancelMentionJump()
         }
 
         function onRowsMoved() {
@@ -1120,6 +1173,7 @@ Item {
         placeholder: MessageRowsSkeleton {
             stackFromTop: chatLogView.placeholderBelowRows
         }
+        showFillPlaceholder: !root.deferFillPlaceholder
         placeholderHeight: height
         prefetchMargin: height / 2
         acquireBudget: 8
@@ -1136,12 +1190,34 @@ Item {
 
         onMoreRequested: edge => d.fetchMore(edge)
         onBatchRevealed: d.onRevealed()
+        onUserScrolled: {
+            d.toNewest = false
+            d.cancelMentionJump()
+        }
+
+        // A history request that adds no rows can finish without a reveal.
+        onBusyChanged: {
+            if (!busy && (d.jumpKey || d.toNewest))
+                pendingPositionTimer.restart()
+        }
+
+        Timer {
+            id: pendingPositionTimer
+            interval: 0
+            onTriggered: d.applyPositionWhenIdle()
+        }
 
         onRowPositioned: row => {
             const shell = chatLogView.itemAtRow(row)
 
             if (shell && shell.content)
                 shell.content.startMessageFoundAnimation()
+
+            const key = chatLogView.keyAtRow(row)
+            if (d.mentionJumpKey && key === d.mentionJumpKey) {
+                d.mentionJumpKey = ""
+                root.chatContentModule.markMessageRead(key)
+            }
         }
 
         onMovementEnded: d.markAllMessagesReadIfMostRecentMessageIsInViewport()
@@ -1173,6 +1249,7 @@ Item {
         // screen, below the newest message.
         header: {
             if (!root.isContactBlocked && root.isOneToOne && root.rootStore
+                    && !root.rootStore.isCurrentUser(root.chatId)
                     && root.rootStore.oneToOneChatContact) {
                 switch (root.rootStore.oneToOneChatContact.contactRequestState) {
                 case Constants.ContactRequestState.None: // no break
@@ -1206,12 +1283,7 @@ Item {
 
         onRecentMessagesButtonClicked: d.scrollToBottom()
         onMentionsButtonClicked: {
-            const id = root.messageStore.firstUnseenMentionMessageId()
-
-            if (id !== "") {
-                root.messageStore.jumpToMessage(id)
-                root.chatContentModule.markMessageRead(id)
-            }
+            d.goToMessageByKey(root.messageStore?.firstUnseenMentionMessageId(), true)
         }
     }
 

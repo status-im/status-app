@@ -197,8 +197,6 @@ def inline_review(pr_url, sha, review):
 
 
 def post():
-    if os.environ["ASSOC"] not in {"OWNER", "MEMBER", "COLLABORATOR"}:
-        return 1
     sha = os.environ["HEAD_SHA"]
     if not SHA.fullmatch(sha):
         return 1

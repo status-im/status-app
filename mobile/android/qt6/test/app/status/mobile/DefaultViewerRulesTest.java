@@ -27,24 +27,48 @@ public class DefaultViewerRulesTest {
     private static final String DIR = "/cache/default-viewer";
 
     @Test
+    public void theSameAppsInAnotherOrderAreTheSameChoice() {
+        assertTrue(DefaultViewerRules.sameApps(Arrays.asList("a/A", "b/B"), Arrays.asList("b/B", "a/A")));
+    }
+
+    @Test
+    public void anAppOnlyOneFileBringsInMakesAnotherChoice() {
+        assertFalse(DefaultViewerRules.sameApps(Arrays.asList("a/A"), Arrays.asList("a/A", "gallery/Player")));
+    }
+
+    @Test
+    public void aMediaFileOfEachKindHasItsOwnAddress() {
+        assertEquals("content://media/external/video/media/0", DefaultViewerRules.mediaUri("video/mp4"));
+        assertEquals("content://media/external/images/media/0", DefaultViewerRules.mediaUri("image/PNG"));
+        assertEquals("content://media/external/audio/media/0", DefaultViewerRules.mediaUri("audio/mpeg"));
+        assertEquals("content://media/external/file/0", DefaultViewerRules.mediaUri("application/pdf"));
+    }
+
+    @Test
     public void isTheDefaultWhenAndroidPicksUs() {
-        assertEquals("self", DefaultViewerRules.state(US, US, true, "Status"));
+        assertEquals("self", DefaultViewerRules.state(US, US, true, "Status", false));
     }
 
     @Test
     public void canBeOfferedWhenAndroidAsksEachTime() {
-        assertEquals("none", DefaultViewerRules.state(US, "android", false, "Android System"));
+        assertEquals("none", DefaultViewerRules.state(US, "android", false, "Android System", false));
+    }
+
+    @Test
+    public void saysOpenedOnceWhenAndroidStillAsksAfterTheUserPickedUs() {
+        assertEquals("once", DefaultViewerRules.state(US, "android", false, "Android System", true));
+        assertEquals("self", DefaultViewerRules.state(US, US, true, "Status", true));
     }
 
     @Test
     public void namesTheAppThatIsTheDefault() {
         assertEquals("other:Drive",
-                DefaultViewerRules.state(US, "com.google.android.apps.docs", true, "Drive"));
+                DefaultViewerRules.state(US, "com.google.android.apps.docs", true, "Drive", false));
     }
 
     @Test
     public void offersNothingWhenNoAppOpensTheType() {
-        assertEquals("", DefaultViewerRules.state(US, null, false, null));
+        assertEquals("", DefaultViewerRules.state(US, null, false, null, false));
     }
 
     @Test

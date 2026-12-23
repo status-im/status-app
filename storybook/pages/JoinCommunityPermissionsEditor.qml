@@ -20,7 +20,6 @@ ColumnLayout {
     property var communityHoldingsModel: PermissionsModel.shortPermissionsModel
     property var viewOnlyHoldingsModel: PermissionsModel.shortPermissionsModel
     property var viewAndPostHoldingsModel: PermissionsModel.shortPermissionsModel
-    property var moderateHoldingsModel: PermissionsModel.shortPermissionsModel
 
     spacing: 16
 
@@ -200,31 +199,6 @@ ColumnLayout {
         RadioButton {
             text: "None"
             onCheckedChanged: if(checked) root.viewAndPostHoldingsModel = undefined
-        }
-    }
-
-    ColumnLayout {
-        visible: !root.joinCommunity
-
-        Label {
-            Layout.fillWidth: true
-            text: "Moderate holdings model type:"
-        }
-
-        RadioButton {
-            checked: true
-            text: "Short model"
-            onCheckedChanged: if(checked) root.moderateHoldingsModel = PermissionsModel.shortPermissionsModel
-        }
-
-        RadioButton {
-            text: "Long model"
-            onCheckedChanged: if(checked) root.moderateHoldingsModel = PermissionsModel.longPermissionsModel
-        }
-
-        RadioButton {
-            text: "None"
-            onCheckedChanged: if(checked) root.moderateHoldingsModel = undefined
         }
     }
 }

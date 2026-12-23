@@ -360,8 +360,16 @@
         <translation>Bylo detekováno nové zařízení s profilem %1.</translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
         <translation>Synchronizovat váš profil</translation>
+    </message>
+    <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Check your other device for a pairing request.</source>
@@ -983,8 +991,16 @@
 <context>
     <name>AddressesInputList</name>
     <message>
+        <source>Enter another ETH address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Example: 0x39cf...fbd2</source>
         <translation>Příklad: 0x39cf...fbd2</translation>
+    </message>
+    <message>
+        <source>Correct or remove invalid ETH addresses.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1157,10 +1173,6 @@
         <translation>Oprávnění ENS komunity povolena</translation>
     </message>
     <message>
-        <source>Enable Copying Message Links</source>
-        <translation>Povolit kopírování odkazů na zprávy</translation>
-    </message>
-    <message>
         <source>The account will be logged out. When you login again, the selected mode will be enabled</source>
         <translation>Účet bude odhlášen. Po opětovném přihlášení bude vybraný režim povolen</translation>
     </message>
@@ -1179,6 +1191,14 @@
     <message>
         <source>Relay mode</source>
         <translation>Režim Relay</translation>
+    </message>
+    <message>
+        <source>Messaging backend</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The account will be logged out. When you login again, the selected messaging backend will be used</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Developer features</source>
@@ -1563,16 +1583,12 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Odesílání %1 %2 z %3 na %4</translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this message. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Couldn&apos;t open this thread. It may be unavailable or you may not have access.</source>
         <translation>Toto vlákno nelze otevřít. Možná je nedostupné nebo nepřístupné.</translation>
-    </message>
-    <message>
-        <source>Network fees changed</source>
-        <translation>Síťové poplatky se změnily</translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Nic nebylo odesláno. Zkontrolujte transakci znovu.</translation>
     </message>
     <message>
         <source>Swapping %1 to %2 in %3</source>
@@ -1959,10 +1975,6 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Navštívit vaši komunitu</translation>
     </message>
     <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation>Nelze se připojit k úložnému uzlu. Automatické opakování</translation>
-    </message>
-    <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
         <translation>Pocket Network (POKT) &amp; Infura jsou momentálně nedostupné pro %1. Zůstatky pro tyto řetězce jsou k %2.</translation>
     </message>
@@ -2228,6 +2240,10 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
     <message>
         <source>Minted by</source>
         <translation>Vyraženo kým</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Neznámá komunita</translation>
     </message>
     <message>
         <source>Contract</source>
@@ -2740,6 +2756,14 @@ Do you wish to override the security check and continue?</source>
 Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
     </message>
     <message>
+        <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android opened %1 in Status just once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation>Přidat záložku</translation>
     </message>
@@ -3101,12 +3125,20 @@ Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
 <context>
     <name>ChannelIdentifierView</name>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt; group!</source>
         <translation>Vítejte na začátku skupiny &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;!</translation>
     </message>
     <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt; channel!</source>
         <translation>Vítejte na začátku kanálu &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt;!</translation>
+    </message>
+    <message>
+        <source>This is a private chat with yourself. Only you can read the messages you send here.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Any messages you send here are encrypted and can only be read by you and &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt;</source>
@@ -3331,6 +3363,10 @@ Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
         <source>More</source>
         <translation>Více</translation>
     </message>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation>
@@ -3512,10 +3548,6 @@ Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
     <message>
         <source>Links</source>
         <translation>Odkazy</translation>
-    </message>
-    <message>
-        <source>Activity will appear here</source>
-        <translation>Aktivita se zobrazí zde</translation>
     </message>
     <message>
         <source>Opensea</source>
@@ -3732,8 +3764,8 @@ formát souboru</translation>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Pozvat kontakty</translation>
+        <source>Community menu</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>
@@ -3810,6 +3842,26 @@ formát souboru</translation>
 </context>
 <context>
     <name>CommunitiesPortalLayout</name>
+    <message>
+        <source>Some communities couldn&apos;t be loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load communities.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some communities couldn&apos;t be loaded. Pull to refresh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load communities. Pull to refresh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation type="unfinished">Zkusit znovu</translation>
+    </message>
     <message>
         <source>Discover Communities</source>
         <translation>Objevujte komunity</translation>
@@ -3965,6 +4017,14 @@ formát souboru</translation>
 </context>
 <context>
     <name>CommunityFetchPopup</name>
+    <message>
+        <source>Community - %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Community</source>
+        <translation type="unfinished">Komunita</translation>
+    </message>
     <message>
         <source>Unable to fetch the community</source>
         <translation>Nelze stáhnout komunitu</translation>
@@ -4568,6 +4628,46 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation>Pokračování bude vyžadovat transakci pro propojení uživatelského jména s vaším aktuálním klíčem pro chat.</translation>
     </message>
+    <message>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t check this username. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username isn&apos;t registered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can only use lowercase Latin letters and numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can&apos;t look like an address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -4601,6 +4701,10 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
     <message>
         <source>Search contacts and groups...</source>
         <translation>Hledat kontakty a skupiny...</translation>
+    </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -4783,6 +4887,17 @@ Přihlaste se pomocí nového hesla.</translation>
     <message>
         <source>Back to login</source>
         <translation>Zpět na přihlášení</translation>
+    </message>
+</context>
+<context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished">Zkopírováno</translation>
     </message>
 </context>
 <context>
@@ -5113,6 +5228,10 @@ Přihlaste se pomocí nového hesla.</translation>
         <translation>Kontakty</translation>
     </message>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>You can only send direct messages to your Contacts.
 
 Send a contact request to the person you would like to chat with, you will be able to chat with them once they have accepted your contact request.</source>
@@ -5225,34 +5344,82 @@ Pošlete žádost o kontakt osobě, se kterou chcete chatovat, a budete s ní mo
     </message>
 </context>
 <context>
+    <name>CreateOrLoginConfirmationPopup</name>
+    <message>
+        <source>Create or log in to another profile?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation type="unfinished">Pokračovat</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordForm</name>
+    <message>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your password is local to this device. Status doesn&apos;t know it and cannot recover or reset it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>≥%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordPage</name>
     <message>
         <source>Create profile password</source>
         <translation>Vytvořit heslo profilu</translation>
     </message>
     <message>
-        <source>This password can’t be recovered</source>
-        <translation>Toto heslo nelze obnovit</translation>
+        <source>Confirm</source>
+        <translation>Potvrdit</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopup</name>
+    <message>
+        <source>Create password</source>
+        <translation type="unfinished">Vytvořit heslo</translation>
     </message>
     <message>
-        <source>Confirm password</source>
-        <translation>Potvrdit heslo</translation>
+        <source>Cancel</source>
+        <translation type="unfinished">Zrušit</translation>
     </message>
     <message>
-        <source>Got it</source>
-        <translation>Rozumím</translation>
+        <source>Confirm</source>
+        <translation type="unfinished">Potvrdit</translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopupHandler</name>
+    <message>
+        <source>Create password</source>
+        <translation type="unfinished">Vytvořit heslo</translation>
     </message>
     <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
-        <translation>Vaše klíče Status jsou základem vaší suverénní identity ve Web3. Máte nad těmito klíči úplnou kontrolu a můžete je používat k podepisování transakcí, přístupu k vašim datům a interakci se službami Web3.
-
-Vaše klíče jsou vždy bezpečně uloženy ve vašem zařízení a chráněny heslem vašeho profilu Status. Status nezná vaše heslo a nemůže ho za vás obnovit. Pokud heslo zapomenete, můžete ztratit přístup ke svému profilu Status a prostředkům v peněžence.
-
-Pamatujte si své heslo a s nikým ho nesdílejte.</translation>
+        <source>Failed to save the password for automatic login</source>
+        <translation type="unfinished">Heslo pro automatické přihlášení se nepodařilo uložit</translation>
+    </message>
+    <message>
+        <source>Failed to remove the saved password</source>
+        <translation type="unfinished">Uložené heslo se nepodařilo odstranit</translation>
+    </message>
+    <message>
+        <source>Failed to enable biometric login and transaction authentication for this device</source>
+        <translation type="unfinished">Nepodařilo se povolit biometrické přihlášení a ověřování transakcí pro toto zařízení</translation>
+    </message>
+    <message>
+        <source>The password could not be set. Please try again.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5706,25 +5873,33 @@ Pamatujte si své heslo a s nikým ho nesdílejte.</translation>
     </message>
 </context>
 <context>
-    <name>DAppsWorkflow</name>
-    <message>
-        <source>Connect a dApp</source>
-        <translation>Připojit dApp</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Zrušit</translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
-        <translation>Jak si přejete připojit se?</translation>
-    </message>
-</context>
-<context>
     <name>DappsComboBox</name>
     <message>
         <source>dApp connections</source>
         <translation>dApp spojení</translation>
+    </message>
+</context>
+<context>
+    <name>DeepLinkErrorDialog</name>
+    <message>
+        <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation type="unfinished">Rozumím</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to open this link. Get access to view it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The content couldn&apos;t be retrieved or may have been deleted.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5745,39 +5920,51 @@ Pamatujte si své heslo a s nikým ho nesdílejte.</translation>
 <context>
     <name>DefaultViewerBanner</name>
     <message>
-        <source>Status opens your %1 now.</source>
-        <translation>Status nyní otevírá vaše &apos;%1&apos;.</translation>
+        <source>To open %1 in Status by default, Continue → select Status → tap Always</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open %1 in Status? Choose Status, then Always.</source>
-        <translation>Otevřít &apos;%1&apos; ve Statusu? Vyberte Status a potom Vždy.</translation>
+        <source>Never ask</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not now</source>
-        <translation>Nyní ne</translation>
+        <source>Later</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Choose</source>
-        <translation>Vybrat</translation>
-    </message>
-    <message>
-        <source>Got it</source>
-        <translation>Rozumím</translation>
+        <source>Continue</source>
+        <translation type="unfinished">Pokračovat</translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerSettings</name>
     <message>
-        <source>Suggest opening files in Status</source>
-        <translation>Navrhovat otevírání souborů ve Statusu</translation>
+        <source>Suggest Status as the default app for files opened from outside Status</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Opened in Status</source>
-        <translation>Otevřeno ve Statusu</translation>
+        <source>Status is the default app for</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop</source>
-        <translation>Zastavit</translation>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">Vyčistit</translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -6077,188 +6264,6 @@ Keycard bude vyžadována pro podepisování</translation>
     <message>
         <source>No free pairing slots</source>
         <translation>Žádné volné sloty pro párování</translation>
-    </message>
-</context>
-<context>
-    <name>DidYouKnowMessages</name>
-    <message>
-        <source>Status messenger is the most secure fully decentralised messenger in the world</source>
-        <translation>Status messenger je nejbezpečnější plně decentralizovaný messenger na světě</translation>
-    </message>
-    <message>
-        <source>Status is truly private - none of your personal details (or any other information) are sent to us</source>
-        <translation>Status je skutečně soukromý – neposílají se nám žádné vaše osobní údaje (ani žádné jiné informace)</translation>
-    </message>
-    <message>
-        <source>Messages sent using Status are end to end encrypted and can only be opened by the recipient</source>
-        <translation>Zprávy odeslané pomocí Statusu jsou šifrovány metodou end-to-end a může je otevřít pouze příjemce</translation>
-    </message>
-    <message>
-        <source>Status removes intermediaries to keep your messages private and your assets secure</source>
-        <translation>Status odstraňuje zprostředkovatele, aby vaše zprávy zůstaly soukromé a vaše aktiva v bezpečí</translation>
-    </message>
-    <message>
-        <source>Status uses the latest encryption and security tools to secure your messages and transactions</source>
-        <translation>Status používá nejnovější šifrovací a bezpečnostní nástroje k zabezpečení vašich zpráv a transakcí</translation>
-    </message>
-    <message>
-        <source>Status enables pseudo-anonymous interaction with Web3, DeFi, and society in general</source>
-        <translation>Status umožňuje pseudoanonymní interakci s Web3, DeFi a společností obecně</translation>
-    </message>
-    <message>
-        <source>The Status Network token (SNT) is a modular utility token that fuels the Status network</source>
-        <translation>Token sítě Status (SNT) je modulární užitkový token, který pohání síť Status</translation>
-    </message>
-    <message>
-        <source>Your non-custodial wallet gives you full control over your funds without the use of a server</source>
-        <translation>Vaše non-custodial peněženka vám dává plnou kontrolu nad vašimi prostředky bez použití serveru</translation>
-    </message>
-    <message>
-        <source>Status is decentralized and serverless - chat, transact, and browse without surveillance and censorship</source>
-        <translation>Status je decentralizovaný a bez serverů – chatujte, provádějte transakce a prohlížejte bez sledování a cenzury</translation>
-    </message>
-    <message>
-        <source>Full metadata privacy means it&apos;s impossible to tell who you are talking to by surveilling your internet traffic</source>
-        <translation>Úplné soukromí metadat znamená, že je nemožné zjistit, s kým komunikujete, sledováním vašeho internetového provozu</translation>
-    </message>
-    <message>
-        <source>Status is home to crypto&apos;s leading multi-chain self-custodial wallet</source>
-        <translation>Status je domovem přední multi-chainové peněženky, kde máte plnou kontrolu nad svými kryptoměnami.</translation>
-    </message>
-    <message>
-        <source>Your cryptographic key pairs encrypt all of your messages which can only be unlocked by the intended recipient</source>
-        <translation>Vaše kryptografické páry klíčů šifrují všechny vaše zprávy, které může odemknout pouze zamýšlený příjemce</translation>
-    </message>
-    <message>
-        <source>Status&apos; Web3 browser requires all DApps to ask permission before connecting to your wallet</source>
-        <translation>Webový prohlížeč Web3 od Status vyžaduje, aby se všechny DApps před připojením k vaší peněžence zeptaly na povolení</translation>
-    </message>
-    <message>
-        <source>Status is open source software that lets you interact with p2p networks. Status itself doesn&apos;t provide any services</source>
-        <translation>Status je software s otevřeným zdrojovým kódem, který vám umožňuje komunikovat s p2p sítěmi. Samotný Status neposkytuje žádné služby</translation>
-    </message>
-    <message>
-        <source>Status is a way to access p2p networks that are permissionlessly created and run by individuals around the world</source>
-        <translation>Status je způsob přístupu k p2p sítím, které jsou bez povolení vytvářeny a provozovány jednotlivci po celém světě</translation>
-    </message>
-    <message>
-        <source>Our 10 core principles include liberty, security, transparency, censorship resistance and inclusivity</source>
-        <translation>Našich 10 základních principů zahrnuje svobodu, bezpečnost, transparentnost, odolnost vůči cenzuře a inkluzivitu</translation>
-    </message>
-    <message>
-        <source>Status believes in freedom, and in maximizing the individual freedom of our users</source>
-        <translation>Status věří ve svobodu a v maximalizaci individuální svobody našich uživatelů</translation>
-    </message>
-    <message>
-        <source>Status is designed and built to protect the sovereignty of individuals</source>
-        <translation>Status je navržen a postaven tak, aby chránil suverenitu jednotlivců</translation>
-    </message>
-    <message>
-        <source>Status aims to protect the right to private, secure conversations, and the freedom to associate and collaborate</source>
-        <translation>Status si klade za cíl chránit právo na soukromé, bezpečné konverzace a svobodu sdružování a spolupráce</translation>
-    </message>
-    <message>
-        <source>One of our core aims is to maximize social, political, and economic freedoms</source>
-        <translation>Jedním z našich hlavních cílů je maximalizovat sociální, politické a ekonomické svobody</translation>
-    </message>
-    <message>
-        <source>Status abides by the cryptoeconomic design principle of censorship resistance</source>
-        <translation>Status se řídí kryptoekonomickým principem odolnosti vůči cenzuře</translation>
-    </message>
-    <message>
-        <source>Status is a public good licensed under the MPL-2.0 open source license, for anyone to share, modify and benefit from</source>
-        <translation>Status je veřejné statek licencovaný pod MPL-2.0 s otevřeným zdrojovým kódem, který může kdokoli sdílet, upravovat a využívat</translation>
-    </message>
-    <message>
-        <source>The only continent that doesn&apos;t (yet!) have any Status core contributors is Antarctica</source>
-        <translation>Jediný kontinent, který (zatím!) nemá žádné hlavní přispěvatele projektu Status, je Antarktida</translation>
-    </message>
-    <message>
-        <source>We are the 5th most active crypto project on GitHub</source>
-        <translation>Jsme pátý nejaktivnější kryptoprojekt na GitHubu</translation>
-    </message>
-    <message>
-        <source>Many other messengers with e2e encryption don&apos;t have metadata privacy!</source>
-        <translation>Mnoho dalších messengerů s šifrováním end-to-end nemá ochranu metadat!</translation>
-    </message>
-    <message>
-        <source>Help to translate Status into your native language. See https://status.app/translations for more info</source>
-        <translation>Pomozte s překladem Status do vašeho rodného jazyka. Další informace naleznete na adrese https://status.app/translations</translation>
-    </message>
-    <message>
-        <source>Status has a multi-chain wallet which will allow quick and easy multi-chain txns.</source>
-        <translation>Status má multi-chain peněženku, která umožní rychlé a snadné multi-chain transakce.</translation>
-    </message>
-    <message>
-        <source>Status&apos; Nimbus team is collaborating with the Ethereum Foundation to create the Portal Network</source>
-        <translation>Tým Nimbus od Status spolupracuje s nadací Ethereum na vytvoření sítě Portal Network</translation>
-    </message>
-    <message>
-        <source>Status&apos; Portal Network client (Fluffy) will let Status users interact with Ethereum in a fully decentralised way</source>
-        <translation>Klientská aplikace Portal Network od Status (Fluffy) umožní uživatelům Status komunikovat s Ethereem plně decentralizovaným způsobem</translation>
-    </message>
-    <message>
-        <source>Status supports free communication without the approval or oversight of big tech</source>
-        <translation>Status podporuje svobodnou komunikaci bez schválení nebo dohledu velkých technologických firem</translation>
-    </message>
-    <message>
-        <source>Status uses the Logos Messaging p2p gossip messaging protocol — an evolution of the EF&apos;s original Whisper protocol</source>
-        <translation>Status používá protokol pro p2p komunikaci Logos Messaging — evoluci původního protokolu Whisper od nadace Ethereum</translation>
-    </message>
-    <message>
-        <source>Status allows you to communicate freely without the threat of surveillance</source>
-        <translation>Status vám umožňuje svobodně komunikovat bez hrozby sledování</translation>
-    </message>
-    <message>
-        <source>Status supports free speech. Using p2p networks prevents us, or anyone else, from censoring you</source>
-        <translation>Status podporuje svobodu projevu. Používání p2p sítí brání nám, nebo komukoli jinému, vás cenzurovat</translation>
-    </message>
-    <message>
-        <source>Status is entirely open source and made by contributors all over the world</source>
-        <translation>Status je zcela open source a je tvořen přispěvateli z celého světa</translation>
-    </message>
-    <message>
-        <source>Our team of core contributors work remotely from over 50+ countries spread across 6 continents</source>
-        <translation>Náš tým hlavních přispěvatelů pracuje na dálku z více než 50 zemí na 6 kontinentech</translation>
-    </message>
-    <message>
-        <source>We are dedicated to transitioning our governance model to being decentralised and autonomous</source>
-        <translation>Jsme odhodláni přejít s naším modelem řízení na decentralizovaný a autonomní</translation>
-    </message>
-    <message>
-        <source>Status core-contributors use Status as their primary communication tool</source>
-        <translation>Hlavní přispěvatelé Statusu používají Status jako svůj primární komunikační nástroj</translation>
-    </message>
-    <message>
-        <source>Status was co-founded by Jarrad Hope and Carl Bennetts</source>
-        <translation>Status spoluzaložili Jarrad Hope a Carl Bennetts</translation>
-    </message>
-    <message>
-        <source>Status was created to ease the transition to a more open mobile internet</source>
-        <translation>Status byl vytvořen pro usnadnění přechodu na otevřenější mobilní internet</translation>
-    </message>
-    <message>
-        <source>Status aims to help anyone, anywhere, interact with Ethereum, requiring no more than a phone</source>
-        <translation>Status si klade za cíl pomoci komukoli a kdekoli interagovat s Ethereem, k čemuž stačí pouze telefon</translation>
-    </message>
-    <message>
-        <source>Your mobile company, and government are able to see the contents of all your private SMS messages</source>
-        <translation>Váš mobilní operátor a vláda mohou vidět obsah všech vašich soukromých SMS zpráv</translation>
-    </message>
-    <message>
-        <source>By using Keycard, you can ensure your funds are safe even if your phone is stolen</source>
-        <translation>Použitím Keycard můžete zajistit, že vaše prostředky budou v bezpečí, i když vám ukradnou telefon</translation>
-    </message>
-    <message>
-        <source>You can enhance security by using Keycard + PIN entry as two-factor authentication</source>
-        <translation>Bezpečnost můžete zvýšit použitím Keycard + zadání PINu jako dvoufaktorové autentizace</translation>
-    </message>
-</context>
-<context>
-    <name>DidYouKnowSplashScreen</name>
-    <message>
-        <source>DID YOU KNOW?</source>
-        <translation>VĚDĚLI JSTE?</translation>
     </message>
 </context>
 <context>
@@ -7067,6 +7072,18 @@ Keycard bude vyžadována pro podepisování</translation>
         <source>Chat with the Status Team peer-to-peer bot</source>
         <translation>Napište peer-to-peer botovi týmu Status</translation>
     </message>
+    <message>
+        <source>By proceeding you accept Status %1 and %2</source>
+        <translation>Pokračováním přijímáte %1 a %2 aplikace Status</translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation>Podmínky použití</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation>Zásady ochrany osobních údajů</translation>
+    </message>
 </context>
 <context>
     <name>EmptyPlaceholder</name>
@@ -7302,6 +7319,14 @@ Keycard bude vyžadována pro podepisování</translation>
         <translation>(čekající)</translation>
     </message>
     <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Chat settings</source>
         <translation>Nastavení chatu</translation>
     </message>
@@ -7398,16 +7423,16 @@ Keycard bude vyžadována pro podepisování</translation>
 <context>
     <name>EnsSearchView</name>
     <message>
-        <source>At least 4 characters. Latin letters, numbers, and lowercase only.</source>
-        <translation>Alespoň 4 znaky. Pouze latinská písmena, čísla a malá písmena.</translation>
-    </message>
-    <message>
-        <source>Letters and numbers only.</source>
-        <translation>Pouze písmena a čísla.</translation>
-    </message>
-    <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation>Zadejte celé uživatelské jméno včetně vlastní domény, např. uzivatel.domena.eth</translation>
+    </message>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Custom domain</source>
@@ -7531,6 +7556,14 @@ Keycard bude vyžadována pro podepisování</translation>
 Please add it and try again.</source>
         <translation>Účet, se kterým bylo toto uživatelské jméno zakoupeno, již není mezi aktivními účty.
 Prosím přidejte jej a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -7656,8 +7689,20 @@ Prosím přidejte jej a zkuste to znovu.</translation>
         <translation>Zadejte své heslo</translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation>Skrýt heslo</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>Ukázat heslo</translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
         <translation>Nesprávné heslo</translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
+        <translation>Heslo uložené pro biometrii je neaktuální. Zadejte své aktuální heslo.</translation>
     </message>
 </context>
 <context>
@@ -8683,6 +8728,10 @@ Opravdu to chcete udělat?</translation>
         <source>Push notifications enabled</source>
         <translation>Zapnutá funkce push notifikací</translation>
     </message>
+    <message>
+        <source>Password set</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Helpers</name>
@@ -9399,6 +9448,37 @@ aplikace: %2</translation>
     </message>
 </context>
 <context>
+    <name>InlineLinkResolver</name>
+    <message>
+        <source>Unknown channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown thread name</source>
+        <translation type="unfinished">Neznámý název vlákna</translation>
+    </message>
+    <message>
+        <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source># no access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Neznámá komunita</translation>
+    </message>
+    <message>
+        <source>Unknown chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>InlineSelectorPanel</name>
     <message>
         <source>No results found</source>
@@ -9627,8 +9707,8 @@ aplikace: %2</translation>
         <translation>Pro zobrazení a přispívání do kanálu &lt;b&gt;#%1&lt;/b&gt; musíte vlastnit</translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation>Pro moderování v kanálu &lt;b&gt;#%1&lt;/b&gt; musíte vlastnit</translation>
+        <source>You don’t have permission to view this channel.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11522,14 +11602,6 @@ selhalo</translation>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation>Komunita %1</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Neznámé</translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation>Neznámá komunita</translation>
     </message>
@@ -11932,7 +12004,7 @@ selhalo</translation>
         <translation>Kopírovat zprávu</translation>
     </message>
     <message>
-        <source>Copy link to message</source>
+        <source>Copy message link</source>
         <translation>Kopírovat odkaz na zprávu</translation>
     </message>
     <message>
@@ -11979,6 +12051,18 @@ selhalo</translation>
 </context>
 <context>
     <name>MessageView</name>
+    <message numerus="yes">
+        <source>%n images</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation type="unfinished">Obrázek</translation>
+    </message>
     <message>
         <source>You sent a contact request to %1</source>
         <translation>Odeslali jste žádost o kontakt uživateli %1</translation>
@@ -12043,16 +12127,28 @@ selhalo</translation>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>Zprávy</translation>
+        <source>Messenger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Pozvat kontakty</translation>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>Zahájit konverzaci</translation>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>
@@ -12589,13 +12685,6 @@ selhalo</translation>
     <message>
         <source>Receive</source>
         <translation type="unfinished">Přijmout</translation>
-    </message>
-</context>
-<context>
-    <name>NavigationEducationDialog</name>
-    <message>
-        <source>To open app menu</source>
-        <translation>Pro otevření nabídky aplikace</translation>
     </message>
 </context>
 <context>
@@ -13471,6 +13560,25 @@ selhalo</translation>
     </message>
 </context>
 <context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PairWCModal</name>
     <message>
         <source>Connect a dApp via WalletConnect</source>
@@ -14058,6 +14166,10 @@ selhalo</translation>
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation>Pár klíčů profilu nelze přesunout na Keycard: uložené heslo se nepodařilo odstranit, zkuste to prosím znovu</translation>
     </message>
@@ -14257,6 +14369,10 @@ selhalo</translation>
         <source>There are no enabled providers</source>
         <translation>Nejsou povoleni žádní poskytovatelé</translation>
     </message>
+    <message>
+        <source>Open menu</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PrivacyAndSecurityView</name>
@@ -14320,6 +14436,40 @@ selhalo</translation>
     <message>
         <source>Included</source>
         <translation>Zahrnuto</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileButton</name>
+    <message>
+        <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation type="unfinished">Odkaz na profil</translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -15163,6 +15313,10 @@ selhalo</translation>
         <source>QR code for wallet address</source>
         <translation>QR kód pro adresu peněženky</translation>
     </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RecipientInfoButtonWithMenu</name>
@@ -15497,6 +15651,29 @@ selhalo</translation>
     </message>
 </context>
 <context>
+    <name>ResyncFromDevicePopup</name>
+    <message>
+        <source>Sync with another device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan or enter the sync code of another device with this profile to sync all its data to this device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can&apos;t pair different Status profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished">Hotovo</translation>
+    </message>
+</context>
+<context>
     <name>ReviewContactRequestPopup</name>
     <message>
         <source>Review contact request</source>
@@ -15528,6 +15705,10 @@ selhalo</translation>
     <message>
         <source>Checking collectibles ownership…</source>
         <translation>Probíhá kontrola vlastnictví sběratelských předmětů…</translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished">Neznámá komunita</translation>
     </message>
 </context>
 <context>
@@ -16361,6 +16542,14 @@ selhalo</translation>
 </context>
 <context>
     <name>ShareDestinationDelegate</name>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 › #%2</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation>
@@ -16867,14 +17056,10 @@ selhalo</translation>
     </message>
 </context>
 <context>
-    <name>SplashScreen</name>
+    <name>StartupLoadingScreen</name>
     <message>
-        <source>Preparing Status for you</source>
-        <translation>Připravujeme pro vás Status</translation>
-    </message>
-    <message>
-        <source>Hang in there! Just a few more seconds!</source>
-        <translation>Vydržte! Ještě pár sekund!</translation>
+        <source>End‑to‑end encrypted messaging on a censorship‑resistant network powered by its users</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -17117,6 +17302,13 @@ selhalo</translation>
     </message>
 </context>
 <context>
+    <name>StatusChatList</name>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>StatusChatListCategoryItem</name>
     <message>
         <source>Add channel inside category</source>
@@ -17129,6 +17321,14 @@ selhalo</translation>
 </context>
 <context>
     <name>StatusChatListItem</name>
+    <message>
+        <source>Expand threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collapse threads</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Unmute</source>
         <translation>Zrušit ztlumení</translation>
@@ -17747,10 +17947,6 @@ selhalo</translation>
         <translation>Naposledy online: %1</translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation>Spárovat</translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation>Zrušit párování</translation>
     </message>
@@ -18057,6 +18253,10 @@ selhalo</translation>
     <message>
         <source>Add %1</source>
         <translation>Přidat %1</translation>
+    </message>
+    <message>
+        <source>Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it&apos;s confirmed in History</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1s</source>
@@ -18497,24 +18697,12 @@ selhalo</translation>
         <translation>To je nejlepší provádět v soukromí. Kód umožní přístup k vašemu profilu.</translation>
     </message>
     <message>
+        <source>Scan or enter sync code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>How to get a sync code</source>
         <translation>Jak získat synchronizační kód</translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation>Spárovat zařízení</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation>Opravdu chcete spárovat toto zařízení?</translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation>Spárovat</translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
-        <translation>Chyba při párování zařízení: %1</translation>
     </message>
     <message>
         <source>Unpair Device</source>
@@ -18646,6 +18834,25 @@ Tuto akci nelze vzít zpět.</translation>
     <message>
         <source>Add at least 1 tag</source>
         <translation>Přidejte alespoň 1 štítek</translation>
+    </message>
+</context>
+<context>
+    <name>TermsOfUseBanner</name>
+    <message>
+        <source>By using Status you accept the %1 and %2</source>
+        <translation type="unfinished">Používáním Statusu příjímáte %1 a %2</translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished">Podmínky použití</translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished">Zásady ochrany osobních údajů</translation>
+    </message>
+    <message>
+        <source>Ok</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18883,9 +19090,8 @@ Tuto akci nelze vzít zpět.</translation>
         <translation>Přejmenovat vlákno</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <extracomment>Thread header: %1 is the parent channel or chat name.</extracomment>
-        <translation>v %1</translation>
+        <source>Cancel</source>
+        <translation type="unfinished">Zrušit</translation>
     </message>
     <message>
         <source>Renaming...</source>
@@ -19342,24 +19548,12 @@ Tuto akci nelze vzít zpět.</translation>
         <translation>%1 (komunitní aktivum) od %2 dne %3</translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation>%1 od %2 do %3 dne %4 a %5</translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation>%1 do %2 dne %3 a %4</translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation>%1 od %2 do %3 dne %4</translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
         <translation>%1 do %2 dne %3</translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
-        <translation>%1 od %2 dne %3 a %4</translation>
     </message>
     <message>
         <source>%1 from %2 on %3</source>
@@ -19872,14 +20066,6 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Kopírovat klíč chatu</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Kopírovat odkaz na profil</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
@@ -19892,8 +20078,28 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
         <translation>Ukončit</translation>
     </message>
     <message>
+        <source>Set password for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new profile or Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Always online</source>
         <translation>Vždy online</translation>
+    </message>
+    <message>
+        <source>Online status</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Inactive</source>
@@ -19902,10 +20108,6 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
     <message>
         <source>Set status automatically</source>
         <translation>Nastavit stav automaticky</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Pozvat kontakty</translation>
     </message>
 </context>
 <context>
@@ -20648,6 +20850,22 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
         <translation>~%1s</translation>
     </message>
     <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Síťové poplatky se změnily</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Nic nebylo odesláno. Zkontrolujte transakci znovu.</translation>
+    </message>
+    <message>
         <source>~%1m</source>
         <translation>~%1m</translation>
     </message>
@@ -21063,6 +21281,10 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
         <translation>Decentralizovaná peněženka a messenger s otevřeným zdrojovým kódem</translation>
     </message>
     <message>
+        <source>Your existing profile couldn&apos;t be opened on this device. Restart the app to try again. Creating a new profile or logging in will delete it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create profile</source>
         <translation>Vytvořit profil</translation>
     </message>
@@ -21096,6 +21318,28 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
     <message>
         <source>No trusted sites added yet</source>
         <translation>Žádné důvěryhodné stránky nepřidány</translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingBanner</name>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>or</source>
+        <translation type="unfinished">nebo</translation>
+    </message>
+    <message>
+        <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingGate</name>
+    <message>
+        <source>Set password to copy address</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

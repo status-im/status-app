@@ -34,9 +34,11 @@ RowLayout {
 
     property bool showMembersButtonHighlighted
     property bool threadMuted: false
+    property bool canOpenThreadParentChat: false
 
     signal muteThreadRequested(int interval)
     signal unmuteThreadRequested()
+    signal threadParentChatRequested()
 
     signal groupMembersUpdateRequested(string membersPubKeysList)
 
@@ -105,6 +107,7 @@ RowLayout {
         StatusToolBarButton {
             id: searchButton
             icon.name: "search"
+            visible: !messageStore.threadId
             onClicked: root.searchButtonClicked()
             tooltip.text: qsTr("Search")
         }
@@ -167,6 +170,8 @@ RowLayout {
                         id: contextMenu
                         objectName: "moreOptionsContextMenu"
                         showDebugOptions: root.rootStore.isDebugEnabled
+                        isSelfChat: contextMenu.chatType === Constants.chatType.oneToOne
+                                    && root.rootStore.isCurrentUser(contextMenu.chatId)
                         openHandler: function () {
                             if(!chatContentModule) {
                                 console.debug("error on open chat context menu handler - chat content module is not set")
@@ -265,9 +270,15 @@ RowLayout {
             onMuteRequested: interval => root.muteThreadRequested(interval)
             onUnmuteRequested: root.unmuteThreadRequested()
             parentChatName: {
-                const prefix = messageStore.chatType === Constants.chatType.communityChat ? "# " : ""
+                if (!messageStore.threadParentChatName)
+                    return ""
+                const isChannel = messageStore.chatType === Constants.chatType.communityChat
+                               || messageStore.chatType === Constants.chatType.publicChat
+                const prefix = isChannel ? "# " : ""
                 return prefix + messageStore.threadParentChatName
             }
+            canOpenParentChat: root.canOpenThreadParentChat
+            onParentChatRequested: root.threadParentChatRequested()
             canEdit: messageStore.canEditThread
             pending: messageStore.threadEditPending
             onEditNameRequested: root.beginThreadNameEdit(messageStore.threadId)
@@ -300,7 +311,13 @@ RowLayout {
 
             objectName: "chatInfoBtnInHeader"
             leftPadding: 0
-            title: chatContentModule? chatContentModule.chatDetails.name : ""
+            title: {
+                const details = chatContentModule?.chatDetails
+                if (!details)
+                    return ""
+                return details.type === Constants.chatType.oneToOne && root.rootStore.isCurrentUser(details.id)
+                        ? qsTr("%1 (You)").arg(details.name) : details.name
+            }
             requiresPermissions: chatContentModule ? chatContentModule.chatDetails.requiresPermissions : false
             locked: requiresPermissions && (chatContentModule ? !chatContentModule.chatDetails.canPost : false)
             subTitle: {

@@ -53,13 +53,10 @@ SplitView {
         }
 
         AirdropRecipientsSelector {
-            id: selector
-
             implicitWidth: 400
             anchors.centerIn: parent
 
             addressesModel: addresses
-            loadingAddresses: timer.running
             membersModel: members
             showAddressesInputWhenEmpty:
                 showAddressesInputWhenEmptyCheckBox.checked
@@ -69,22 +66,9 @@ SplitView {
 
             maxNumberOfRecipients: maxNumberOfRecipientsSpinBox.value
 
-            onAddAddressesRequested: timer.start()
+            onAddAddressesRequested: (acceptedAddresses) => addresses.addAddresses(acceptedAddresses)
             onRemoveAddressRequested: addresses.remove(index)
             onRemoveMemberRequested: members.remove(index)
-
-            Timer {
-                id: timer
-
-                interval: 1000
-
-                onTriggered: {
-                    addresses.addAddressesFromString(
-                                selector.addressesInputText)
-                    selector.clearAddressesInput()
-                    selector.positionAddressesListAtEnd()
-                }
-            }
         }
     }
 

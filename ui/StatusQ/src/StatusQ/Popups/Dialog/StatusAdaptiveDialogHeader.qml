@@ -25,6 +25,7 @@ Control {
     readonly property alias headline: headline
     readonly property alias actions: actions
     property alias title: headline.title
+    property alias titleElide: headline.titleElide
     property alias subtitle: headline.subtitle
     property alias leftComponent: leftComponentLoader.sourceComponent
 

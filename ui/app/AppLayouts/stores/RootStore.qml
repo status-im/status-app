@@ -30,6 +30,8 @@ QtObject {
     readonly property bool shareFlowPending: !!internal.mainModuleInst && internal.mainModuleInst.shareFlowPending
     readonly property string activeSectionId: internal.mainModuleInst.activeSection.id
     readonly property int activeSectionType: internal.mainModuleInst.activeSection.sectionType
+    // This start ends in the messenger: known while the section is still the loading one
+    readonly property bool startsInMessenger: !!internal.mainModuleInst && internal.mainModuleInst.startsInMessenger
     property bool localBackupEnabled: false
 
     // TODO: Once RootStore initializes all stores, initialize this property here instead.
@@ -46,19 +48,18 @@ QtObject {
     // being handled locally in the UI layer.
     readonly property bool navToMsgDetails: internal.forceNavToMsgDetails
     readonly property bool navToMsgList: internal.forceNavToMsgList
+    // Each request to navigate is a rising edge, even if an earlier request was
+    // never reset: re-emitting the notify signal doesn't reach bound consumers
+    // when the value stays the same.
     function setNavToMsgDetailsFlag(navigate) {
+        if (navigate)
+            internal.forceNavToMsgDetails = false
         internal.forceNavToMsgDetails = navigate
-
-        // force actions even if the value is not changed to support deep navigation
-        // within swipe view if necessary (portrait mode)
-        internal.forceNavToMsgDetailsChanged()
     }
     function setNavToMsgListFlag(navigate) {
+        if (navigate)
+            internal.forceNavToMsgList = false
         internal.forceNavToMsgList = navigate
-
-        // force actions even if the value is not changed to support deep navigation
-        // within swipe view if necessary (portrait mode)
-        internal.forceNavToMsgListChanged()
     }
 
     // Here define the needed properties that access to `Context Properties`:
@@ -175,11 +176,13 @@ QtObject {
     // Notifications related properties and functions that shall be moved to `NotificationsRootStore`
     readonly property var ephemeralNotificationModel: internal.mainModuleInst.ephemeralNotificationModel
 
+    function setEphemeralNotificationLimit(limit: int) {
+        internal.mainModuleInst.setEphemeralNotificationLimit(limit)
+    }
+
     signal closePopupsRequested()
-    signal showEphemeralNewsNotification(string newsTitle, string notificationId)
+    signal showEphemeralNewsNotification(string newsTitle, string newsArticleJson)
     signal playNotificationSound()
-    signal mailserverWorking()
-    signal mailserverNotWorking()
     signal messagingNetworkConnected()
     signal messagingNetworkDisconnected()
 
@@ -210,20 +213,12 @@ QtObject {
             root.closePopupsRequested()
         }
 
-        function onNewsFeedEphemeralNotification(newsTitle: string, notificationId: string) {
-            root.showEphemeralNewsNotification(newsTitle, notificationId)
+        function onNewsFeedEphemeralNotification(newsTitle: string, newsArticleJson: string) {
+            root.showEphemeralNewsNotification(newsTitle, newsArticleJson)
         }
 
         function onPlayNotificationSound() {
             root.playNotificationSound()
-        }
-
-        function onMailserverWorking() {
-            root.mailserverWorking()
-        }
-
-        function onMailserverNotWorking() {
-            root.mailserverNotWorking()
         }
 
         function onMessagingNetworkConnected() {
@@ -529,6 +524,7 @@ QtObject {
     property string currentCurrency: walletSection.currentCurrency
 
     signal showToastAccountAdded(string name)
+    signal showToastMessageLinkFailed()
     signal showToastThreadLinkFailed()
     signal showToastAccountRemoved(string name)
     signal showToastKeypairRenamed(string oldName, string newName)
@@ -579,6 +575,10 @@ QtObject {
 
         function onShowToastAccountAdded(name: string) {
             root.showToastAccountAdded(name)
+        }
+
+        function onShowToastMessageLinkFailed() {
+            root.showToastMessageLinkFailed()
         }
 
         function onShowToastThreadLinkFailed() {

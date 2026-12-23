@@ -28,6 +28,7 @@ type
     parentMessageId: string
     msgCursor: string
     limit: int
+    historyGeneration: int
 
   AsyncFetchChatThreadsForChatsTaskArg = ref object of QObjectTaskArg
     chatIds: seq[string]
@@ -65,6 +66,7 @@ proc asyncFetchChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
     var responseJson = %*{
       "chatId": arg.chatId,
       "threadId": arg.threadId,
+      "historyGeneration": arg.historyGeneration,
     }
 
     # handle messages
@@ -85,14 +87,10 @@ proc asyncFetchChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
     if messagesArr.isNil or messagesArr.kind != JArray:
       messagesArr = newJArray()
 
-    # Thread pagination only returns replies. Include the parent on the first page;
-    # threadId is set on this response copy so the thread view accepts the row.
-    if arg.threadId.len > 0 and arg.parentMessageId.len > 0 and arg.msgCursor.len == 0:
-      let parentResponse = status_go.getMessageByMessageId(arg.parentMessageId)
-      if not parentResponse.error.isNil:
-        raise newException(CatchableError, parentResponse.error.message)
-      if parentResponse.result.kind == JObject:
-        var parentMessage = parentResponse.result
+    # Mark copies of the root album for display alongside the thread replies.
+    let rootMessages = msgsResponse.result{"rootMessages"}
+    if rootMessages != nil and rootMessages.kind == JArray:
+      for parentMessage in rootMessages:
         parentMessage["threadId"] = %arg.threadId
         messagesArr.add(parentMessage)
 
@@ -137,6 +135,7 @@ proc asyncFetchChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
     arg.finish(%* {
       "chatId": arg.chatId,
       "threadId": arg.threadId,
+      "historyGeneration": arg.historyGeneration,
       "error": e.msg,
     })
 
@@ -312,7 +311,8 @@ proc asyncFetchPinnedChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
 
   try:
     var responseJson = %*{
-      "chatId": arg.chatId
+      "chatId": arg.chatId,
+      "historyGeneration": arg.historyGeneration,
     }
     # handle pinned messages
     var pinnedMsgArr: JsonNode
@@ -351,6 +351,7 @@ proc asyncFetchPinnedChatMessagesTask(argEncoded: string) {.gcsafe, nimcall.} =
   except Exception as e:
     arg.finish(%* {
       "chatId": arg.chatId,
+      "historyGeneration": arg.historyGeneration,
       "error": e.msg,
     })
 
@@ -559,6 +560,9 @@ proc asyncMarkAllMessagesReadTask(argEncoded: string) {.gcsafe, nimcall.} =
       else:
         status_go.markAllMessagesFromChatWithIdAsRead(arg.chatId)
 
+    if not rpcResponse.error.isNil:
+      raise newException(CatchableError, rpcResponse.error.message)
+
     var activityCenterNotifications: JsonNode = newJObject()
     discard rpcResponse.result.getProp("activityCenterNotifications", activityCenterNotifications)
 
@@ -570,7 +574,6 @@ proc asyncMarkAllMessagesReadTask(argEncoded: string) {.gcsafe, nimcall.} =
       "threadId": arg.threadId,
       "threads": threads,
       "activityCenterNotifications": activityCenterNotifications,
-      "error": rpcResponse.error,
     })
 
   except Exception as e:

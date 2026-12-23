@@ -6,7 +6,7 @@ buildscript {
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.9.3'
+        classpath 'com.android.tools.build:gradle:9.2.1'
     }
 }
 
@@ -26,7 +26,7 @@ configurations.all { config ->
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
     //noinspection GradleDependency
-    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.core:core:1.17.0'
     // Required for WebViewFeature / addDocumentStartJavaScript / DELETE_BROWSING_DATA
     // (clearSiteData). DELETE_BROWSING_DATA + WebStorageCompat need >= 1.13.
     implementation 'androidx.webkit:webkit:1.13.0'
@@ -81,6 +81,7 @@ android {
     buildFeatures {
         aidl true
         buildConfig true
+        resValues true
     }
 
     sourceSets {
@@ -105,11 +106,11 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
-    lintOptions {
+    lint {
         abortOnError = false
     }
 

@@ -1,16 +1,23 @@
 import app/modules/shared_models/model_utils
 import nimqml, tables
+import app_service/service/ens/connection
 
 type Item* = object
   ensUsername*: string
   isPending*: bool
   chainId*: int
+  notConnected*: bool
+  reconnectAddress*: string
+  reconnectNotOwner*: bool
 
 type
   ModelRole {.pure.} = enum
     EnsUsername = UserRole + 1
     IsPending
     ChainId
+    NotConnected
+    ReconnectAddress
+    ReconnectNotOwner
 
 QtObject:
   type
@@ -37,7 +44,10 @@ QtObject:
     {
       ModelRole.EnsUsername.int:"ensUsername",
       ModelRole.IsPending.int:"isPending",
-      ModelRole.ChainId.int:"chainId"
+      ModelRole.ChainId.int:"chainId",
+      ModelRole.NotConnected.int:"notConnected",
+      ModelRole.ReconnectAddress.int:"reconnectAddress",
+      ModelRole.ReconnectNotOwner.int:"reconnectNotOwner"
     }.toTable
 
   method data(self: Model, index: QModelIndex, role: int): QVariant =
@@ -54,6 +64,12 @@ QtObject:
       result = newQVariant(item.isPending)
     of ModelRole.ChainId:
       result = newQVariant(item.chainId)
+    of ModelRole.NotConnected:
+      result = newQVariant(item.notConnected)
+    of ModelRole.ReconnectAddress:
+      result = newQVariant(item.reconnectAddress)
+    of ModelRole.ReconnectNotOwner:
+      result = newQVariant(item.reconnectNotOwner)
 
   proc findIndex(self: Model, chainId: int, ensUsername: string): int =
     for i in 0 ..< self.items.len:
@@ -94,6 +110,25 @@ QtObject:
   proc updatePendingStatus*(self: Model, chainId: int, ensUsername: string, pendingStatus: bool) =
     updateItemRolesAndNotify self.findIndex(chainId, ensUsername):
       updateRoleWithValue(isPending, pendingStatus)
+
+  proc updateConnection*(self: Model, chainId: int, ensUsername: string, row: EnsConnectionRow) =
+    updateItemRolesAndNotify self.findIndex(chainId, ensUsername):
+      updateRoleWithValue(notConnected, row.notConnected)
+      updateRoleWithValue(reconnectAddress, row.reconnectAddress)
+      updateRoleWithValue(reconnectNotOwner, row.reconnectNotOwner)
+
+  proc connectionRow*(self: Model, chainId: int, ensUsername: string): EnsConnectionRow =
+    let index = self.findIndex(chainId, ensUsername)
+    if index == -1:
+      return
+    return EnsConnectionRow(notConnected: self.items[index].notConnected,
+      reconnectAddress: self.items[index].reconnectAddress,
+      reconnectNotOwner: self.items[index].reconnectNotOwner)
+
+  proc confirmedEnsUsernames*(self: Model, chainId: int): seq[string] =
+    for item in self.items:
+      if item.chainId == chainId and not item.isPending:
+        result.add(item.ensUsername)
 
   proc delete(self: Model) =
     self.QAbstractListModel.delete

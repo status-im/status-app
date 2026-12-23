@@ -31,9 +31,15 @@ Page {
     // credential must never hijack an e2e run.
     property bool autoLoginEnabled: false
 
+    // Shown while a silent profile is created
+    property Component loadingScreen: null
+
     // One-shot marker: a failed auto-login must fall back to the normal login screen,
     // never retry (the wrapper also uses it to drop the stale credential on error).
     readonly property alias autoLoginAttempted: d.autoLoginAttempted
+
+    // A silent login or profile creation runs and has not failed
+    readonly property bool silentStartupPending: d.autoLoginErrorPending
 
     // Consumed by the wrapper on the FIRST login error after an auto-login attempt:
     // returns the key UID whose stored credential is stale, then clears itself — so a
@@ -42,10 +48,19 @@ Page {
     function consumeAutoLoginFailure() : string {
         const keyUid = d.autoLoginPendingKeyUid
         d.autoLoginPendingKeyUid = ""
+        if (keyUid !== "" && keyUid === root.onboardingStore.zeroOnboardedKeyUid)
+            d.zeroOnboardedProfileUnavailable = true
         return keyUid
     }
 
+    // The silent login was not passed on or was left behind: no failure of it is to come
+    function dropAutoLoginAttempt() : void {
+        d.autoLoginPendingKeyUid = ""
+        d.autoLoginErrorPending = false
+    }
+
     onAutoLoginEnabledChanged: d.tryAutoLogin()
+    onSecureStorageChanged: d.tryAutoLogin()
     required property bool privacyModeFeatureEnabled
 
     // list of language/locale codes, e.g. ["cs_CZ","ko","fr"]
@@ -57,6 +72,14 @@ Page {
     property string lastSelectedProfileKeyUid
 
     property bool networkChecksEnabled: true
+
+    // Mobile: a launch while the device is locked finds the storage locked, and the app stays alive
+    property bool retryWhenActivated: SQUtils.Utils.isMobile
+    property bool applicationActive: Qt.application.state === Qt.ApplicationActive
+    onApplicationActiveChanged: {
+        if (root.applicationActive)
+            d.retryAfterLockedStorage()
+    }
 
     property alias keycardPinInfoPageDelay: onboardingFlow.keycardPinInfoPageDelay
 
@@ -121,6 +144,10 @@ Page {
         property bool autoLoginAttempted
         property string autoLoginPendingKeyUid // set with the attempt, consumed on its failure
         property bool autoLoginErrorPending: false
+        // The zero-onboarded profile exists but could not be opened in this run
+        property bool zeroOnboardedProfileUnavailable: false
+        // The storage was locked or unreachable, not proven empty
+        property bool storageRetryPending: false
 
         // login screen state
         property string selectedProfileKeyId
@@ -148,13 +175,14 @@ Page {
             }
         }
 
-        function finishFlow(flow: int) : void {
+        function finishFlow(flow: int, pairingFallback: bool) : void {
             const keyUid = onboardingFlow.loginScreen ? onboardingFlow.loginScreen.selectedProfileKeyId : ""
             const data = {
                 selectedProfileKeyUid: keyUid, // used to determine whether import seed phrase was done for the login or onboarding purpose
                 password: d.password,
                 keycardPin: d.keycardPin,
                 seedphrase: d.seedphrase,
+                pairingFallback,
                 keyUid: d.keyUid,
                 backupImportFileUrl: d.backupImportFileUrl,
                 enableBiometrics: d.enableBiometrics,
@@ -176,12 +204,28 @@ Page {
         // itself is never logged) — auto-login failures are otherwise invisible: the
         // app just shows the ordinary login screen.
         function tryAutoLogin() : void {
+            if (d.autoLoginAttempted)
+                return
+            const zeroOnboardedKeyUid = root.onboardingStore.zeroOnboardedKeyUid
+            if (zeroOnboardedKeyUid === "" && root.onboardingStore.zeroOnboardingAllowed) {
+                d.tryZeroOnboarding()
+                return
+            }
             // No log for the disabled case: the attempt always runs once before
             // main.qml enables auto-login; main.qml logs the real "disabled" reasons.
-            if (d.autoLoginAttempted || !root.autoLoginEnabled)
+            // After a sign-out the silent profile stays closed until the next start.
+            if (!root.autoLoginEnabled)
                 return
             if (!root.secureStorage || !root.secureStorage.available) {
                 console.info("auto-login: secure storage unavailable")
+                if (root.secureStorage && zeroOnboardedKeyUid !== "") {
+                    d.zeroOnboardedProfileUnavailable = true
+                    d.storageRetryPending = true
+                }
+                return
+            }
+            if (zeroOnboardedKeyUid !== "") {
+                d.openZeroOnboardedProfile(zeroOnboardedKeyUid)
                 return
             }
 
@@ -215,11 +259,75 @@ Page {
             }
 
             console.info("auto-login: attempting silent login for", keyUid)
+            d.requestDekLogin(keyUid, result.credential)
+        }
+
+        function requestDekLogin(keyUid: string, credential: string) : void {
             d.autoLoginAttempted = true
             d.autoLoginPendingKeyUid = keyUid
             d.autoLoginErrorPending = true
             root.loginRequested(keyUid, Onboarding.LoginMethod.Password,
-                                { dek: result.credential.slice(Constants.keychain.dekPrefix.length) })
+                                { dek: credential.slice(Constants.keychain.dekPrefix.length) })
+        }
+
+        // Needs storage for the credential that reopens the profile. Once per run.
+        function tryZeroOnboarding() : void {
+            if (!root.secureStorage)
+                return
+            if (!root.secureStorage.available) {
+                console.info("zero-onboarding: secure storage unavailable")
+                d.storageRetryPending = true
+                return
+            }
+            d.autoLoginAttempted = true
+            // available alone doesn't prove writes on Linux (a locked keyring refuses them)
+            const probeAccount = "zero-onboarding-probe"
+            const probeStatus = root.secureStorage.setCredential(probeAccount, "probe")
+            if (probeStatus !== SecureStorage.StatusSuccess) {
+                console.info("zero-onboarding: secure storage refuses writes (status:", probeStatus + ")")
+                d.storageRetryPending = true
+                return
+            }
+            root.secureStorage.deleteCredential(probeAccount)
+            const error = root.onboardingStore.startZeroOnboarding()
+            if (error !== "") {
+                console.warn("zero-onboarding: creating the profile failed:", error)
+                return
+            }
+            // A login failure falls back to Welcome without an error dialog
+            d.autoLoginErrorPending = true
+            if (root.loadingScreen)
+                onboardingFlow.push(root.loadingScreen, {}, StackView.Immediate)
+        }
+
+        // Kept whatever the store says: "not found" may only mean this build can't see the credential
+        function openZeroOnboardedProfile(keyUid: string) : void {
+            d.autoLoginAttempted = true
+            const result = root.secureStorage.getCredential(keyUid)
+            if (result.status !== SecureStorage.StatusSuccess
+                    || !result.credential.startsWith(Constants.keychain.dekPrefix)) {
+                console.warn("zero-onboarding: no usable credential for", keyUid, "(status:", result.status
+                             + "), keeping the profile for the next start")
+                d.zeroOnboardedProfileUnavailable = true
+                d.storageRetryPending = true
+                return
+            }
+            console.info("zero-onboarding: opening the profile", keyUid)
+            d.requestDekLogin(keyUid, result.credential)
+        }
+
+        function retryAfterLockedStorage() : void {
+            if (!root.retryWhenActivated || !d.storageRetryPending || root.currentPageName !== "WelcomePage")
+                return
+            d.storageRetryPending = false
+            d.autoLoginAttempted = false
+            d.zeroOnboardedProfileUnavailable = false
+            d.tryAutoLogin()
+        }
+
+        function removeProfile(keyUid: string) : void {
+            root.secureStorage?.deleteCredential(keyUid)
+            root.onboardingStore.deleteMultiaccountRequested(keyUid)
         }
 
         Component.onCompleted: d.tryAutoLogin()
@@ -232,6 +340,8 @@ Page {
     OnboardingFlow {
         id: onboardingFlow
         objectName: "onboardingFlow"
+
+        existingProfileUnavailable: d.zeroOnboardedProfileUnavailable
 
         anchors.fill: parent
 
@@ -299,7 +409,7 @@ Page {
                                                           d.keycardPayload = null
                                                       }
                                                   }
-        onFinished: (flow) => d.finishFlow(flow)
+        onFinished: (flow, pairingFallback) => d.finishFlow(flow, pairingFallback)
 
         onBiometricsRequested: (profileId) => {
             const isKeycardProfile = SQUtils.ModelUtils.getByKey(
@@ -323,10 +433,7 @@ Page {
         }
 
         onSkippedBiometricFlow: root.skippedBiometricFlow()
-        onDeleteMultiaccountRequested: keyUid => {
-            root.secureStorage?.deleteCredential(keyUid)
-            root.onboardingStore.deleteMultiaccountRequested(keyUid)
-        }
+        onDeleteMultiaccountRequested: keyUid => d.removeProfile(keyUid)
     }
 
     // needs to be on top of the stack

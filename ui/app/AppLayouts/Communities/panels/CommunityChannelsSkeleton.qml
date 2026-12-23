@@ -15,7 +15,7 @@ Column {
     property alias image: header.image
     property alias color: header.color
 
-    signal shareOwnProfileRequested()
+    signal communityMenuRequested(Item button)
 
     // mirrors CommunityColumnView's own top margin; the chrome slot adds none
     topPadding: Theme.smallPadding
@@ -25,7 +25,7 @@ Column {
         id: header
         width: parent.width
         amISectionAdmin: false
-        onShareOwnProfileRequested: root.shareOwnProfileRequested()
+        onCommunityMenuRequested: button => root.communityMenuRequested(button)
     }
 
     LoadingSkeletonGroup {

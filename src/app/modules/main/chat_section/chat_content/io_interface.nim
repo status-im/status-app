@@ -144,5 +144,5 @@ method onMadeActive*(self: AccessInterface) {.base.} =
 method onMadeInactive*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method scrollToMessage*(self: AccessInterface, messageId: string) {.base.} =
+method scrollToMessage*(self: AccessInterface, messageId: string, fromMessageLink = false) {.base.} =
   raise newException(ValueError, "No implementation available")

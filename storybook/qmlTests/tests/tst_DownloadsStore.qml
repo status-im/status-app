@@ -476,6 +476,88 @@ Item {
             compare(store.downloadModel.length, 1) // still session-visible
         }
 
+        // A Drop takes the store down: a History write still pending is made
+        // at once, not lost with the store.
+        function test_captureRecords_writesAPendingHistorySave() {
+            const store = createStoreWithPrefs()
+            store.historySaveDebounceMs = 60000
+            const live = createTemporaryObject(fakeDownloadComponent, root)
+            const record = store.addDownload(live)
+            store.acceptLiveDownload(live, record)
+            live.complete()
+            compare(JSON.parse(store.preferencesStore.getDownloadHistoryRaw() || "[]").length, 0)
+
+            store.captureRecords()
+
+            const saved = JSON.parse(store.preferencesStore.getDownloadHistoryRaw() || "[]")
+            compare(saved.length, 1)
+            compare(saved[0].state, AbstractWebView.DownloadState.DownloadCompleted)
+        }
+
+        // Private Records live in memory only: they come back with the next
+        // store, never through History.
+        function test_restoreRecords_bringsBackPrivateRecords() {
+            const store = createStoreWithPrefs()
+            const live = createTemporaryObject(fakeDownloadComponent, root)
+            const record = store.addDownload(live)
+            record.offTheRecord = true
+            store.acceptLiveDownload(live, record)
+            live.complete()
+
+            const captured = store.captureRecords()
+            const next = createStoreWithPrefs()
+            next.preferencesStore = store.preferencesStore
+            next.restoreRecords(captured)
+
+            compare(next.downloadModel.length, 1)
+            compare(next.downloadModel[0].fileName, "report.pdf")
+            verify(next.downloadModel[0].offTheRecord)
+            compare(next.downloadModel[0].state, AbstractWebView.DownloadState.DownloadCompleted)
+            next.saveDownloadHistoryNow()
+            compare(JSON.parse(next.preferencesStore.getDownloadHistoryRaw() || "[]").length, 0)
+        }
+
+        function test_restoreRecords_bringsBackTheStrip() {
+            const store = createStoreWithPrefs()
+            const first = createTemporaryObject(fakeDownloadComponent, root)
+            const dismissed = store.addDownload(first)
+            store.acceptLiveDownload(first, dismissed)
+            first.complete()
+            const second = createTemporaryObject(fakeDownloadComponent, root)
+            const shown = store.addDownload(second)
+            store.acceptLiveDownload(second, shown)
+            second.complete()
+            store.dismissRecordFromStrip(dismissed)
+
+            const next = createStoreWithPrefs()
+            next.preferencesStore = store.preferencesStore
+            next.restoreRecords(store.captureRecords())
+
+            compare(next.downloadModel.length, 2)
+            compare(next.downloadStripModel.length, 1)
+            compare(next.downloadStripModel[0], next.downloadModel[store.downloadModel.indexOf(shown)])
+        }
+
+        // The strip shows the newest first.
+        function test_restoreRecords_keepsTheStripOrder() {
+            const store = createStoreWithPrefs()
+            const first = createTemporaryObject(fakeDownloadComponent, root)
+            const older = store.addDownload(first)
+            store.acceptLiveDownload(first, older)
+            const second = createTemporaryObject(fakeDownloadComponent, root)
+            const newer = store.addDownload(second)
+            store.acceptLiveDownload(second, newer)
+            compare(store.downloadStripModel, [newer, older])
+
+            const next = createStoreWithPrefs()
+            next.preferencesStore = store.preferencesStore
+            next.restoreRecords(store.captureRecords())
+
+            compare(next.downloadStripModel.length, 2)
+            compare(next.downloadStripModel[0], next.downloadModel[store.downloadModel.indexOf(newer)])
+            compare(next.downloadStripModel[1], next.downloadModel[store.downloadModel.indexOf(older)])
+        }
+
         function test_history_restore_incompleteBecomesInterrupted() {
             const prefs = createTemporaryObject(fakePreferencesComponent, root)
             prefs.setDownloadHistoryRaw(JSON.stringify([{

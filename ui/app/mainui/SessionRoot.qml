@@ -27,8 +27,14 @@ Item {
     // Whether the login screen may log in silently with the stored credential of a profile:
     // (keyUid) => bool
     required property var allowsAutoLogin
+    // The app appears from under a cover that goes at once: no fade-in
+    property bool revealInstantly: false
 
     readonly property bool userLoggedIn: appMainLoader.item !== null
+    // Heading to the app without user input: a resumed session, a silent login or profile creation
+    readonly property bool silentStartupPending: !appMainLoader.item
+                                                 && (root.skipOnboarding
+                                                     || (startupOnboardingLoader.item?.silentStartupPending ?? false))
 
     signal contentLoaded()
     signal storeAppStateRequested()
@@ -109,6 +115,7 @@ Item {
         visible: !startupOnboardingLoader.active
 
         Behavior on opacity {
+            enabled: !root.revealInstantly
             NumberAnimation { duration: 120 }
         }
 
@@ -127,10 +134,18 @@ Item {
             // screen's profileSelected only covers profiles picked THERE — a freshly
             // onboarded profile never passes through it, yet startup auto-login
             // ("Stay logged in") targets exactly this key UID on the next launch.
-            if (typeof userProfile !== "undefined" && userProfile.keyUid)
+            if (typeof userProfile !== "undefined" && userProfile.keyUid) {
                 localAppSettings.selectedProfileKeyUid = userProfile.keyUid
+                localAppSettings.mainAppProfileKeyUid = userProfile.keyUid
+            }
 
-            appMainFadeIn.running = true
+            if (root.revealInstantly)
+                appMainLoader.opacity = 1
+            else
+                appMainFadeIn.running = true
+            // Before the startup screen goes: it deletes the removed profiles' stored credentials
+            if (typeof onboardingModule !== "undefined" && !!onboardingModule)
+                onboardingModule.removeZeroOnboardedAfterLogin()
             startupOnboardingLoader.active = false
             root.contentLoaded()
             if (typeof onboardingModule !== "undefined"
@@ -188,9 +203,10 @@ Item {
             item.biometricFlowPending = Qt.binding(() => d.biometricFlowPending)
             // MUST be assigned LAST: enabling triggers the one-shot auto-login
             // attempt, which needs the key UID (and storage) already in place.
+            // Assigning the storage may already create a zero-onboarded profile.
             // Decided (and logged) on the Nim side: the login screen does not
             // auto-login after a sign-out or a logout.
-            item.autoLoginEnabled = root.allowsAutoLogin(localAppSettings.selectedProfileKeyUid)
+            item.autoLoginEnabled = root.allowsAutoLogin(item.autoLoginKeyUid)
             root.contentLoaded()
             Backpressure.debounce(root, 750, () => {
                 Qt.callLater(() => QmlCompiler.precompileAll()) // precompile all components after onboarding is loaded to speed up the login flow

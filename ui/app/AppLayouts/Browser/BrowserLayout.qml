@@ -57,6 +57,39 @@ StatusSectionLayout {
     required property var connectorController
 
     property bool isDebugEnabled: false
+    property bool addressRevealNeedsPassword: false
+
+    /// Outlives this layout (owned by the section loader); see
+    /// BrowserSavedSessionContext.sessionCache.
+    property var sessionCache: null
+
+    /// For the section's BrowserDropPolicy.
+    readonly property bool hasLivePage: webViewContext.hasLivePage
+    readonly property bool keepAlive: webViewContext.hasKeepAliveReason
+
+    /// Drop every idle Web View; the Tabs stay.
+    function dropIdleTabs() {
+        webViewContext.dropIdleViews()
+    }
+
+    /// Keep the Tabs and the Download Records in sessionCache for the next
+    /// layout.
+    function captureSession() {
+        savedSessionContext.captureToCache()
+        if (root.sessionCache)
+            root.sessionCache.downloads = root.downloadsStore.captureRecords()
+    }
+
+    /// The layout goes with nothing kept alive: no renderer has to stay.
+    function terminateRenderers() {
+        webViewContext.terminateRenderers()
+    }
+
+    /// Back on screen: a dropped current Tab loads again.
+    function resumeCurrentTab() {
+        webViewContext.ensureCurrentWebViewLoaded()
+    }
+
     signal sendToRecipientRequested(string address)
 
     function openUrlInNewTab(url, initialTitle, activate=false) {
@@ -75,6 +108,12 @@ StatusSectionLayout {
     /// An Opened File in a Preview Tab, or a Preview Tab saying it could not
     /// be opened; never handed back to the OS.
     function openOpenedFile(fileUrl, refused) {
+        // A menu left open would cover the file.
+        mobileSettingsMenu.instance?.close()
+        settingsMenu.instance?.close()
+        // The file's tab shows its name, not an address being typed.
+        if (root.invertedLayout)
+            mobileAddressBar.deactivateAddressBar()
         downloadsContext.openOpenedFile(fileUrl, refused)
     }
 
@@ -169,13 +208,6 @@ StatusSectionLayout {
             const delta = _internal.currentWebView.scrollPosition.y - _internal.lastScrollPos
             _internal.scrolledUp = delta < 0
             _internal.lastScrollPos = _internal.currentWebView.scrollPosition.y
-        }
-    }
-
-    Connections {
-        target: typeof browserSection !== "undefined" ? browserSection : null
-        function onOpenUrl(url: string) {
-            root.openUrlInNewTab(url);
         }
     }
 
@@ -465,6 +497,9 @@ StatusSectionLayout {
         webViewContext: webViewContext
         tabs: tabs
         defaultProfileParams: browserConfig.defaultProfileParams
+        otrProfileParams: browserConfig.otrProfileParams
+        localPreviewProfileParams: browserConfig.localPreviewProfileParams
+        sessionCache: root.sessionCache
         determineRealURL: (u) => root.browserRootStore.determineRealURL(u)
         preferencesStore: root.browserPreferencesStore
         currentWebView: _internal.currentWebView
@@ -679,12 +714,12 @@ StatusSectionLayout {
 
         DefaultViewerBanner {
             Layout.fillWidth: true
-            visible: defaultViewerOffer.shown || defaultViewerOffer.confirmed
+            visible: defaultViewerOffer.shown || confirmation !== ""
             typeName: defaultViewerOffer.typeName
-            confirmed: defaultViewerOffer.confirmed
-            onAcceptRequested: defaultViewerOffer.accept()
-            onDismissRequested: defaultViewerOffer.dismiss()
-            onAcknowledged: defaultViewerOffer.acknowledge()
+            confirmation: defaultViewerConfirmation.text
+            onContinueRequested: defaultViewerOffer.accept()
+            onLaterRequested: defaultViewerOffer.postpone()
+            onNeverAskRequested: defaultViewerOffer.neverAsk()
         }
 
         FindBar {
@@ -751,8 +786,26 @@ StatusSectionLayout {
     DefaultViewerOffer {
         id: defaultViewerOffer
         openedFile: root.isMobile ? _internal.currentShownOpenedFile : ""
-        suggestedFn: () => root.browserPreferencesStore.getSuggestDefaultViewer()
-        dismissFn: () => root.browserPreferencesStore.setSuggestDefaultViewer(false)
+        preferences: root.browserPreferencesStore
+        onConfirmed: typeName => defaultViewerConfirmation.show(
+                         qsTr("Status is now the default app to open %1").arg(typeName))
+        onOpenedOnce: typeName => defaultViewerConfirmation.show(
+                          qsTr("Android opened %1 in Status just once").arg(typeName))
+    }
+
+    // Says so in the banner's strip: a toast would be drawn under the native mobile web view.
+    Timer {
+        id: defaultViewerConfirmation
+
+        property string text: ""
+
+        function show(message) {
+            text = message
+            restart()
+        }
+
+        interval: 5000
+        onTriggered: text = ""
     }
 
     // The offer may have been turned off or on in the settings meanwhile.
@@ -840,7 +893,8 @@ StatusSectionLayout {
             webViewContext: webViewContext,
             activityStore: root.browserActivityStore,
             currencyStore: root.currencyStore,
-            networksStore: root.networksStore
+            networksStore: root.networksStore,
+            addressRevealNeedsPassword: Qt.binding(() => root.addressRevealNeedsPassword)
         })
 
         onCreated: menu => menu.sendTriggered.connect(root.sendToRecipientRequested)

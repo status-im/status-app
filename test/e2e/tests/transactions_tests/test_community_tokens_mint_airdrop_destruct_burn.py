@@ -6,7 +6,8 @@ from allure_commons._allure import step
 import configs
 import constants
 from constants import RandomCommunity
-from constants.wallet import WalletHistoryTitles, WalletNetworkNaming
+from constants.networks import WalletNetworkNaming
+from constants.wallet import WalletHistoryTitles
 from gui.screens.community_settings import CommunitySettingsScreen
 from gui.screens.community_settings_tokens import MintedTokensView, TokensView
 from helpers.community_tokens_helper import (
@@ -39,7 +40,6 @@ HISTORY_TIMESTAMP_SKEW_SEC = 1
 @pytest.mark.parametrize('network_name', [
     pytest.param(WalletNetworkNaming.LAYER2_BASE_SEPOLIA.value, id='base-sepolia'),
 ])
-@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_community_tokens_mint_airdrop_destruct_burn(main_screen, user_account, network_name):
     skip_post_login_popups_if_visible()
 

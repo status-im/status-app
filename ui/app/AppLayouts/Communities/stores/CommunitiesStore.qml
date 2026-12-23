@@ -11,6 +11,7 @@ QtObject {
 
     readonly property var curatedCommunitiesModel: root.communitiesModuleInst.curatedCommunities
     readonly property bool curatedCommunitiesLoading: root.communitiesModuleInst.curatedCommunitiesLoading
+    readonly property int curatedCommunitiesRefreshError: root.communitiesModuleInst.curatedCommunitiesRefreshError
 
     property var discordFileList: root.communitiesModuleInst.discordFileList
     property var discordCategoriesModel: root.communitiesModuleInst.discordCategories
@@ -43,6 +44,7 @@ QtObject {
     readonly property bool communityFetchInProgress: d.communityFetchInProgress
     readonly property bool communityFetchFailed: d.communityFetchFailed
     readonly property string communityFetchId: d.communityFetchId
+    readonly property string communityFetchName: d.communityFetchName
     readonly property string communityFetchChannelUuid: d.communityFetchChannelUuid
     // Guards against stale backend signals from previous fetch attempts.
     readonly property int communityFetchRequestId: d.communityFetchRequestId
@@ -57,6 +59,7 @@ QtObject {
         readonly property bool communityFetchInProgress: communityFetchState === Constants.CommunityFetchState.Fetching
         readonly property bool communityFetchFailed: communityFetchState === Constants.CommunityFetchState.Failed
         property string communityFetchId: ""
+        property string communityFetchName: ""
         property string communityFetchChannelUuid: ""
         property int communityFetchRequestId: -1
         property int communityFetchTimeoutSeconds: 0
@@ -66,6 +69,7 @@ QtObject {
     signal importingCommunityStateChanged(string communityId, int state, string errorMsg)
 
     signal communityInfoRequestCompleted(string communityId, string errorMsg)
+    signal communityJoinRequestSubmitted(string communityId)
 
     readonly property Connections _signingRequestConnections: Connections {
         target: root.communitiesModuleInst
@@ -146,21 +150,18 @@ QtObject {
     }
 
     function retryCommunityFetch() {
-        if(!root.communitiesModuleInst || !d.communityFetchId)
+        if(!root.communitiesModuleInst || !d.communityFetchFailed)
             return
-        root.communitiesModuleInst.retryCommunityFetch(d.communityFetchId, d.communityFetchChannelUuid)
+        root.communitiesModuleInst.retryCommunityFetch()
     }
 
     function clearCommunityFetchState() {
         d.communityFetchState = Constants.CommunityFetchState.Idle
         d.communityFetchId = ""
+        d.communityFetchName = ""
         d.communityFetchChannelUuid = ""
         d.communityFetchRequestId = -1
         d.communityFetchTimeoutSeconds = 0
-    }
-
-    function clearCommunityFetchFailure() {
-        root.clearCommunityFetchState()
     }
 
     property var communitiesList: communitiesModuleInst.model
@@ -193,6 +194,18 @@ QtObject {
 
     function navigateToCommunity(communityId) {
         root.communitiesModuleInst.navigateToCommunity(communityId)
+    }
+
+    function refreshCuratedCommunities() {
+        root.communitiesModuleInst.refreshCuratedCommunities()
+    }
+
+    function stopCuratedCommunitiesRefresh() {
+        root.communitiesModuleInst.stopCuratedCommunitiesRefresh()
+    }
+
+    function retryCuratedCommunitiesRefresh() {
+        root.communitiesModuleInst.retryCuratedCommunitiesRefresh()
     }
 
     function removeFileListItem(filePath) {
@@ -306,6 +319,10 @@ QtObject {
 
     readonly property Connections connections: Connections {
         target: communitiesModuleInst
+        function onCommunityAccessRequested(communityId) {
+            root.communityJoinRequestSubmitted(communityId)
+        }
+
         function onImportingCommunityStateChanged(communityId, state, errorMsg) {
             root.importingCommunityStateChanged(communityId, state, errorMsg)
         }
@@ -318,12 +335,13 @@ QtObject {
     readonly property Connections communityFetchConnections: Connections {
         target: root.communitiesModuleInst
 
-        function onCommunityFetchStarted(communityId, channelUuid, requestId, timeoutSeconds) {
-            d.communityFetchState = Constants.CommunityFetchState.Fetching
+        function onCommunityFetchStarted(communityId, channelUuid, requestId, timeoutSeconds, communityName) {
             d.communityFetchId = communityId
+            d.communityFetchName = communityName
             d.communityFetchChannelUuid = channelUuid
             d.communityFetchRequestId = requestId
             d.communityFetchTimeoutSeconds = timeoutSeconds
+            d.communityFetchState = Constants.CommunityFetchState.Fetching
         }
 
         function onCommunityFetchCompleted(communityId, requestId) {

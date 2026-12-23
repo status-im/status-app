@@ -34,6 +34,8 @@ StatusEmoji 0.1 StatusEmoji.qml
 StatusFlowSelector 0.1 StatusFlowSelector.qml
 StatusGroupBox 0.1 StatusGroupBox.qml
 StatusImage 0.1 StatusImage.qml
+StatusInlineLinkIcon 0.1 StatusInlineLinkIcon.qml
+StatusInlineLinkSupport 0.1 StatusInlineLinkSupport.qml
 StatusImageCropPanel 0.1 StatusImageCropPanel.qml
 StatusInfoBoxPanel 0.1 StatusInfoBoxPanel.qml
 StatusItemSelector 0.1 StatusItemSelector.qml
@@ -57,6 +59,7 @@ StatusNewBadge 0.1 StatusNewBadge.qml
 StatusNewTag 0.1 StatusNewTag.qml
 StatusOnlineBadge 0.1 StatusOnlineBadge.qml
 StatusPageIndicator 0.1 StatusPageIndicator.qml
+StatusPullToRefresh 0.1 StatusPullToRefresh.qml
 StatusQrCodeCapture 0.1 StatusQrCodeCapture.qml
 StatusQrCodeScanner 0.1 StatusQrCodeScanner.qml
 StatusRoundIcon 0.1 StatusRoundIcon.qml

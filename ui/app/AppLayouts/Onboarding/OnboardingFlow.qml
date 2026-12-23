@@ -50,6 +50,7 @@ OnboardingStackView {
 
     required property bool biometricsAvailable
     property bool stayLoggedInAvailable: false
+    property bool existingProfileUnavailable: false
     // stored "Save password" preference of the profile selected on the login screen
     property bool stayLoggedIn: false
     required property bool displayKeycardPromoBanner
@@ -87,7 +88,7 @@ OnboardingStackView {
     signal newProfileFlowStarted()
     signal linkActivated(string link)
 
-    signal finished(int flow)
+    signal finished(int flow, bool pairingFallback)
 
     signal onboardingKeycardFlowCompletedWithData(string flow, string dataJson)
 
@@ -149,12 +150,12 @@ OnboardingStackView {
         property var manageProfilesDialog: null
 
 
-        function finishCurrentFlow() : void {
+        function finishCurrentFlow(pairingFallback = false) : void {
             if (d.flow === Onboarding.OnboardingFlow.LoginWithSyncing
                     || d.flow === Onboarding.OnboardingFlow.LoginWithKeycard) {
                 root.skippedBiometricFlow()
             }
-            root.finished(d.flow)
+            root.finished(d.flow, pairingFallback)
         }
 
         function openPrivacyPolicyPopup() : void {
@@ -198,7 +199,8 @@ OnboardingStackView {
             availableLanguages: Qt.binding(() => root.availableLanguages),
             currentLanguage: Qt.binding(() => root.currentLanguage),
             privacyModeFeatureEnabled: Qt.binding(() => root.privacyModeFeatureEnabled),
-            thirdpartyServicesEnabled: Qt.binding(() => root.thirdpartyServicesEnabled)
+            thirdpartyServicesEnabled: Qt.binding(() => root.thirdpartyServicesEnabled),
+            existingProfileUnavailable: Qt.binding(() => root.existingProfileUnavailable)
         })
         onCreated: page => {
             page.changeLanguageRequested.connect(root.changeLanguageRequested)
@@ -455,7 +457,7 @@ OnboardingStackView {
             flow.stayLoggedInRequested.connect(root.stayLoggedInRequested)
             flow.enableBiometricsRequested.connect(root.enableBiometricsRequested)
             flow.importLocalBackupRequested.connect(root.importLocalBackupRequested)
-            flow.finished.connect(d.finishCurrentFlow)
+            flow.finished.connect(() => d.finishCurrentFlow(flow.pairingFallback))
         }
     }
 
@@ -475,7 +477,7 @@ OnboardingStackView {
                 d.flow = Onboarding.OnboardingFlow.LoginWithSeedphrase
 
                 d.pushDeferred(useRecoveryPhraseFlow,
-                               { type: RecoveryPhraseFlowType.Type.Login })
+                               { type: RecoveryPhraseFlowType.Type.Login, pairingFallback: true })
             })
             flow.finished.connect(() => {
                 d.flow = Onboarding.OnboardingFlow.LoginWithSyncing
@@ -546,7 +548,7 @@ OnboardingStackView {
                 d.flow = onboardingFlow
                 root.skippedBiometricFlow()
                 root.onboardingKeycardFlowCompletedWithData(flow, dataJson)
-                root.finished(onboardingFlow)
+                root.finished(onboardingFlow, false)
             })
 
             popup.keycardFlowCompleted.connect((flow, kUid, kcUid, success) => {
@@ -680,6 +682,7 @@ OnboardingStackView {
                         height: d.delegateHeight
                         label: profileDelegate.model.username
                         image: profileDelegate.model.thumbnailImage
+                        usesDefaultName: profileDelegate.model.usesDefaultName
                         colorId: profileDelegate.model.colorId
                         keycardCreatedAccount: profileDelegate.model.keycardCreatedAccount
                         keycardEnabled: true // We just care to show the icon here

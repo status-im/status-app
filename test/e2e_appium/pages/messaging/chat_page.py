@@ -5,7 +5,7 @@ import time
 
 from constants.support_bot import SUPPORT_BOT_DISPLAY_NAME
 from locators.messaging.chat_locators import ChatLocators
-
+from support.exceptions import ElementInteractionError
 from support.platform import is_ios
 
 from ..base_page import BasePage
@@ -17,22 +17,23 @@ class ChatPage(BasePage):
         self.locators = ChatLocators()
 
     def _is_chat_list_visible(self, timeout: int = 3) -> bool:
-        if is_ios(self.driver):
-            return self.is_on_screen(self.locators.START_CHAT_BUTTON, timeout=timeout)
-        return (
-            self.is_element_visible(self.locators.CHAT_SEARCH_BOX, timeout=timeout)
-            or self.is_element_visible(self.locators.START_CHAT_BUTTON, timeout=1)
-        )
+        # On screen, not just visible: in portrait the list stays in the tree
+        # after Qt slides it off to show the centre panel.
+        return self.is_on_screen(self.locators.START_CHAT_BUTTON, timeout=timeout)
 
     def _ensure_chat_list_visible(self, timeout: int = 5) -> bool:
-        if self._is_chat_list_visible(timeout=2):
-            return True
-        if self.is_portrait_mode():
-            # try_click: a failed back-tap must not raise out of this
-            # bool-contract helper — the visibility re-check answers either way.
-            self.try_click(self.locators.TOOLBAR_BACK_BUTTON, timeout=2)
-            return self._is_chat_list_visible(timeout=timeout)
-        return False
+        # Messages can open on its centre panel (portrait phones do), with
+        # the list behind the toolbar's back button. A tap can be lost while the panel
+        # slides in, so keep tapping until the list shows or time runs out.
+        deadline = time.monotonic() + (timeout if timeout is not None else 5)
+        while True:
+            if self._is_chat_list_visible(timeout=1):
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            if self.is_on_screen(self.locators.TOOLBAR_BACK_BUTTON, timeout=1):
+                self.logger.info("Chat list is behind the centre panel; tapping back")
+                self.try_click(self.locators.TOOLBAR_BACK_BUTTON, timeout=2, max_attempts=1)
 
     def is_loaded(self, timeout: int | None = 15) -> bool:
         return self._ensure_chat_list_visible(timeout=timeout)
@@ -82,15 +83,15 @@ class ChatPage(BasePage):
         return rows
 
     def _find_chat_row(
-        self, chat_identifier: str, display_name: str | None = None
+        self, chat_identifier: str, display_name: str | None = None,
+        *, allow_unique_row: bool = True,
     ) -> tuple | None:
         """Locator pinned to the peer's chat row, or None.
 
         A row named with ``chat_identifier`` or ``display_name`` wins. Rows
         are normally named with the peer's generated three-word name, which
-        the caller cannot know, so otherwise the peer is the one row that is
-        not the support bot's. Two or more such rows is no answer: the
-        caller fails instead of opening whichever comes first.
+        the caller may not know. If allowed, fall back to the sole row other
+        than the support bot's.
         """
         wanted = [value for value in (chat_identifier, display_name) if value]
         row_locator = (
@@ -103,7 +104,7 @@ class ChatPage(BasePage):
             if SUPPORT_BOT_DISPLAY_NAME in name or SUPPORT_BOT_DISPLAY_NAME in label:
                 continue
             peers.append(resource_id)
-        if len(peers) == 1:
+        if allow_unique_row and len(peers) == 1:
             return row_locator(peers[0])
         if peers:
             self.logger.debug(
@@ -111,6 +112,21 @@ class ChatPage(BasePage):
                 len(peers), wanted,
             )
         return None
+
+    def _row_named(self, name_part: str) -> tuple | None:
+        """The first listed row whose name includes ``name_part``. A followed
+        thread is listed like a chat, under its thread name."""
+        for resource_id, name, _ in self._chat_rows():
+            if name_part in name:
+                return self.locators.chat_row(resource_id)
+        return None
+
+    def wait_for_row_named(self, name_part: str, timeout: int = 30) -> bool:
+        return self.wait_for_condition(lambda: self._row_named(name_part) is not None, timeout=timeout, poll_interval=1.0)
+
+    def open_row_named(self, name_part: str) -> bool:
+        locator = self._row_named(name_part)
+        return locator is not None and self.try_click(locator, timeout=5)
 
     def listed_chat_names(self) -> list[str]:
         """Name and label of every listed chat row, for checks that must not infer."""
@@ -135,13 +151,14 @@ class ChatPage(BasePage):
         *,
         display_name: str | None = None,
         timeout: int | None = 15,
+        allow_unique_row: bool = True,
     ) -> bool:
         self._ensure_chat_list_visible()
         deadline = time.time() + (timeout or 15)
-        locator = self._find_chat_row(chat_identifier, display_name)
+        locator = self._find_chat_row(chat_identifier, display_name, allow_unique_row=allow_unique_row)
         while locator is None and time.time() < deadline:
             time.sleep(1.0)
-            locator = self._find_chat_row(chat_identifier, display_name)
+            locator = self._find_chat_row(chat_identifier, display_name, allow_unique_row=allow_unique_row)
         if locator is None:
             self.dump_page_source(f"open_chat_by_suffix_failure_{chat_identifier}")
             return False
@@ -517,28 +534,6 @@ class ChatPage(BasePage):
                 self.logger.debug(f"dismiss_push_notification_prompt click also failed: {e2}")
                 return False
 
-    def dismiss_drawer_intro_prompt(self, timeout: int | None = 2) -> bool:
-        """Close NavigationEducationDialog ("To open app menu") if it's up.
-
-        Status shows this dialog the first time the user reaches the main
-        app after onboarding/login. It has footer.visible: false so the
-        only dismiss is the X close button in the StatusDialog header.
-        Safe to call when no dialog is up — returns False without clicking.
-        """
-        element = self.find_element_safe(self.locators.DIALOG_HEADER_CLOSE_BUTTON, timeout=timeout)
-        if not element:
-            return False
-        try:
-            element.click()
-            return True
-        except Exception as e:
-            self.logger.debug(f"dismiss_drawer_intro_prompt direct click failed: {e}")
-            try:
-                return self.try_click(self.locators.DIALOG_HEADER_CLOSE_BUTTON, timeout=timeout)
-            except Exception as e2:
-                self.logger.debug(f"dismiss_drawer_intro_prompt click also failed: {e2}")
-                return False
-
     def wait_for_new_chat_to_arrive(
         self,
         chat_identifier: str,
@@ -710,12 +705,67 @@ class ChatPage(BasePage):
 
     def message_count(self) -> int:
         """Return the count of message content elements in the chat log."""
-        locator = (
-            "xpath",
-            "//*[contains(@resource-id,'StatusTextMessage_chatText')"
-            " or contains(@name,'StatusTextMessage_chatText')]",
+        return len(self.driver.find_elements(*self.locators.MESSAGE_BODY))
+
+    @staticmethod
+    def normalise_body(text: str | None) -> str:
+        """Message text as the tests compare it: U+FE0F removed, ends stripped.
+
+        The emoji picker sends the emoji with the presentation selector and a
+        trailing space.
+        """
+        return (text or "").replace("\ufe0f", "").strip()
+
+    def newest_message_body(self) -> str | None:
+        """Normalised text of the newest message in the open chat, or None.
+
+        The log runs bottom to top, so the newest message is the body with the
+        lowest bottom edge. A body far from the end of the log reports a zero
+        rect and cannot be ranked, so the answer is None while the log is
+        scrolled away from its end (the app then shows its recent-messages
+        button), while the lowest body is outside the chat's viewport (as in
+        ``on_screen_message``), or while the chat's bounds cannot be read.
+        """
+        bounds = self.chat_bounds()
+        if bounds is None:
+            return None
+        # XCUITest has no "content-desc"; the message text is the element's label.
+        text_attribute = "label" if is_ios(self.driver) else "content-desc"
+        width = self.driver.get_window_size()["width"] if is_ios(self.driver) else None
+        for button in self.driver.find_elements(*self.locators.RECENT_MESSAGES_BUTTON):
+            # XCUITest reports a pane slid off to the side as visible too.
+            if width is None or 0 <= button.rect["x"] < width:
+                return None
+        newest_bottom, newest = -1, None
+        for element in self.driver.find_elements(*self.locators.MESSAGE_BODY):
+            try:
+                rect = element.rect
+            except Exception:
+                continue
+            if rect.get("height", 0) <= 0:  # wholly off the display
+                continue
+            # XCUITest reports a pane slid off to the side as visible too.
+            if width is not None and not 0 <= rect["x"] < width:
+                continue
+            bottom = rect["y"] + rect["height"]
+            if bottom > newest_bottom:
+                newest_bottom, newest = bottom, (element, rect)
+        if newest is None or not self.rect_within_list(newest[1], *bounds):
+            return None
+        try:
+            return self.normalise_body(newest[0].get_attribute(text_attribute))
+        except Exception:
+            return None
+
+    def wait_for_newest_message_body(self, expected: str, timeout: int = 10) -> bool:
+        """Wait until the newest message reads ``expected`` (normalised).
+
+        Each poll reads the chat's bounds afresh, as the composer can move while
+        the keyboard or emoji picker closes.
+        """
+        return self.wait_for_condition(
+            lambda: self.newest_message_body() == expected, timeout=timeout, poll_interval=0.5
         )
-        return len(self.driver.find_elements(*locator))
 
     def wait_for_message_count(self, minimum: int, timeout: int = 10) -> bool:
         """Wait until the chat has at least `minimum` messages."""

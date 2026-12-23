@@ -1,11 +1,20 @@
 import AppLayouts.Chat.popups
 
 import shared.stores as SharedStores
+import utils
 
 PinnedMessagesPopup {
     id: root
 
     required property SharedStores.RootStore sharedRootStore
+
+    isPinActionAvailable: {
+        if (root.messageStore?.chatType === Constants.chatType.privateGroupChat)
+            return root.store?.isUserAllowedToSendMessage ?? false
+        if (root.messageStore?.chatType === Constants.chatType.communityChat)
+            return root.messageStore.amIChatAdmin || root.messageStore.isPinMessageAllowedForMembers
+        return root.store?.oneToOneChatContact?.isContact ?? true
+    }
 
     // Unfurling related data:
     gifUnfurlingEnabled: root.sharedRootStore.gifUnfurlingEnabled

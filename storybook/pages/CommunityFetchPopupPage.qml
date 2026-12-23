@@ -129,6 +129,7 @@ Item {
         id: popup
 
         state: root.popupState
+        communityName: "Status Community"
         timeoutSeconds: 60
 
         onCancelRequested: root.reset()

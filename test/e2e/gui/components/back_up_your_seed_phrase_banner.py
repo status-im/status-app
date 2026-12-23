@@ -1,5 +1,3 @@
-import allure
-
 from gui.elements.button import Button
 from gui.elements.object import QObject
 from gui.objects_map import names

@@ -27,7 +27,6 @@ from helpers.wallet_helper import (
     indirect=['user_data', 'user_account'],
 )
 @pytest.mark.timeout(600)
-@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_bridge_base_sepolia_eth_to_sepolia(main_screen, user_account):
     skip_post_login_popups_if_visible()
     wallet_account = open_wallet_account(main_screen)
@@ -46,7 +45,7 @@ def test_bridge_base_sepolia_eth_to_sepolia(main_screen, user_account):
         sent_at = time.time()
         swap_popup.sign('Sign Bridge')
         authenticate_with_password(user_account)
-        SwapPopup().wait_until_hidden()
+        SwapPopup().wait_until_hidden(configs.timeouts.WALLET_TRANSACTION_SYNC_TIMEOUT_MSEC)
 
     with step('Bridge appears in History on Base Sepolia'):
         wallet_account.wait_for_new_history_transaction(

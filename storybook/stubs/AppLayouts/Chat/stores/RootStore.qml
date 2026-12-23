@@ -35,6 +35,8 @@ QtObject {
     property bool isDebugEnabled: false
     property bool joined: true
     readonly property bool isUserAllowedToSendMessage: {
+        if (activeChatType === Constants.chatType.privateGroupChat)
+            return chatCommunitySectionModule?.amIMember ?? false
         if (activeChatType === Constants.chatType.communityChat)
             return !!(currentChatContentModule()?.chatDetails?.canPost ?? false)
         return true
@@ -55,7 +57,9 @@ QtObject {
 
     // The local user's name and every known contact, as the mention names read them
     property string name
+    property string ownPublicKey
     property var contactsModel: null
+    property var oneToOneChatContact: null
 
     property UsersStore usersStore: UsersStore {}
     property StickersStore stickersStore: StickersStore {}
@@ -73,6 +77,14 @@ QtObject {
         return currentChatContentModule()?.amIChatAdmin() ?? false
     }
 
+    function myPublicKey() {
+        return root.ownPublicKey
+    }
+
+    function isCurrentUser(publicKey) {
+        return !!root.ownPublicKey && publicKey === root.ownPublicKey
+    }
+
     function generateAlias(publicKey) {
         return ""
     }
@@ -88,7 +100,29 @@ QtObject {
         return sendMessageHandler ? sendMessageHandler(chatId, text, replyId, files, startNewThread, name) : false
     }
 
-    function sendSticker() {}
+    // Images are sent from their sources as they are; tests can set `rejectedImages`, and
+    // `deferImagePreparation` to finish preparations later with `completeImagePreparation`.
+    property var rejectedImages: []
+    property bool deferImagePreparation: false
+    property var pendingImagePreparations: []
+    function prepareImages(fileUrlsAndSources, callback) {
+        const finish = () => callback(fileUrlsAndSources.map(file => file.toString())
+                                                        .filter(file => !rejectedImages.includes(file)))
+        if (deferImagePreparation)
+            pendingImagePreparations = pendingImagePreparations.concat(finish)
+        else
+            finish()
+    }
+    function completeImagePreparation(index) {
+        const finish = pendingImagePreparations[index]
+        pendingImagePreparations = pendingImagePreparations.filter((_, i) => i !== index)
+        finish()
+    }
+
+    property var sentStickers: []
+    function sendSticker(chatId, hash, replyTo, pack, url, threadId = "") {
+        sentStickers = sentStickers.concat({chatId, hash, replyTo, pack, url, threadId})
+    }
     function removeMemberFromGroupChat() {}
 
     // Community mutators proxied to the section module, like the real store

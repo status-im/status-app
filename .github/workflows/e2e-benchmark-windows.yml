@@ -88,8 +88,6 @@ jobs:
       GIT_CONFIG_KEY_1: core.autocrlf
       GIT_CONFIG_VALUE_1: 'false'
       QSG_RHI_BACKEND: opengl
-      STATUS_RUNTIME_HTTP_API: 'False'
-      STATUS_RUNTIME_WS_API: 'False'
       STATUS_RUNTIME_TEST_MODE: '1'
       BENCHMARK_RESULTS_DIR: ${{ github.workspace }}/test/e2e/benchmark-results
     steps:

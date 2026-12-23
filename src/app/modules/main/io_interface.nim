@@ -162,12 +162,6 @@ method getActiveSectionId*(self: AccessInterface): string {.base.} =
 method communitiesModuleDidLoad*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method emitMailserverWorking*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
-method emitMailserverNotWorking*(self: AccessInterface) {.base.} =
-  raise newException(ValueError, "No implementation available")
-
 method emitMessagingNetworkConnected*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -312,7 +306,7 @@ method isConnected*(self: AccessInterface): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method onStatusUrlRequested*(self: AccessInterface, action: StatusUrlAction, communityId: string, chatId: string,
-  url: string, userId: string) {.base.} =
+  url: string, userId: string, communityName: string = "") {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method prepareAuthenticationModule*(self: AccessInterface) {.base.} =
@@ -358,6 +352,9 @@ method onMyRequestAdded*(self: AccessInterface) {.base.} =
 method activateStatusDeepLink*(self: AccessInterface, statusDeepLink: string, activatedInApp = false) {.base.} =
   raise newException(ValueError, "No implementation available")
 
+method activateMessageDeepLink*(self: AccessInterface, statusDeepLink: string) {.base.} =
+  raise newException(ValueError, "No implementation available")
+
 method onLinkHandlersReady*(self: AccessInterface) {.base.} =
   raise newException(ValueError, "No implementation available")
 
@@ -386,7 +383,7 @@ method onShareUrlsUnfurled*(self: AccessInterface, requestUuid: string, linkPrev
 method onShareUnfurlFailed*(self: AccessInterface, requestUuid: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method onShareImagesSendFinished*(self: AccessInterface, chatId: string, sendToken: string) {.base.} =
+method onShareImagesSendFinished*(self: AccessInterface, chatId, sendToken, threadId: string) {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method setCommunityIdToSpectate*(self: AccessInterface, commnityId: string, channelUuid: string = "") {.base.} =

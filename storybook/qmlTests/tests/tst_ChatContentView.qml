@@ -79,6 +79,7 @@ Item {
             id: harness
 
             property bool placed: true
+            property bool revisiting: false
             property bool placeInSecondChat: false
             property bool useSecondChatStore: false
             readonly property ChatContentView activeShell: placeInSecondChat ? secondShell : shell
@@ -98,6 +99,7 @@ Item {
                 rootStore: rootStoreMock
                 chatContentModule: contentModuleMock
                 messagesView: messagesView
+                revisiting: harness.revisiting
                 chatId: "chat-1"
                 chatType: Constants.chatType.oneToOne
             }
@@ -152,7 +154,23 @@ Item {
             contentModuleMock.messagesModule.loading = false
             contentModuleMock.markAllMessagesReadCalls = 0
             contentModuleMock.chatDetails.hasUnreadMessages = false
+            rootStoreMock.ownPublicKey = ""
+            rootStoreMock.oneToOneChatContact = null
             messagesModel.clear()
+        }
+
+        function test_selfChatDoesNotShowContactRequestAction() {
+            rootStoreMock.ownPublicKey = "chat-1"
+            rootStoreMock.oneToOneChatContact = {
+                contactRequestState: Constants.ContactRequestState.None
+            }
+
+            const harness = createTemporaryObject(harnessComp, root)
+            verify(!!harness)
+            verify(harness.messagesView.chatLogView.header === null)
+
+            rootStoreMock.ownPublicKey = "another-chat"
+            tryVerify(() => harness.messagesView.chatLogView.header !== null)
         }
 
         function fillMessages(count) {
@@ -211,6 +229,20 @@ Item {
 
             tryVerify(() => contentModuleMock.markAllMessagesReadCalls > 0, 10000,
                       "a cold-opened unread chat must still get marked read")
+        }
+
+        function test_revisitedChatShowsSkeleton_data() {
+            return [{ tag: "slow-view", loading: false },
+                    { tag: "loading-history", loading: true }]
+        }
+
+        function test_revisitedChatShowsSkeleton(data) {
+            contentModuleMock.messagesModule.loading = data.loading
+            const harness = createTemporaryObject(harnessComp, root, { placed: false, revisiting: true })
+            verify(!!harness)
+
+            compare(!!findChild(harness.shell, "chatMessagesSkeleton"), data.loading)
+            tryVerify(() => !!findChild(harness.shell, "chatMessagesSkeleton"))
         }
 
         // The skeleton covers the slot until the shared view is placed in it.

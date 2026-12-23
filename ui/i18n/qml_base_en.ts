@@ -360,7 +360,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sync your profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This device’s installation ID is %1. Check that it matches the pairing request on your other device.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -983,7 +991,15 @@
 <context>
     <name>AddressesInputList</name>
     <message>
+        <source>Enter another ETH address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Example: 0x39cf...fbd2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Correct or remove invalid ETH addresses.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1150,10 +1166,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Enable Copying Message Links</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The account will be logged out. When you login again, the selected mode will be enabled</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1171,6 +1183,14 @@
     </message>
     <message>
         <source>Relay mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Messaging backend</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The account will be logged out. When you login again, the selected messaging backend will be used</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1551,15 +1571,11 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Couldn&apos;t open this message. It may be unavailable or you may not have access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Couldn&apos;t open this thread. It may be unavailable or you may not have access.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Network fees changed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1946,10 +1962,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Can not connect to store node. Retrying automatically</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Pocket Network (POKT) &amp; Infura are currently both unavailable for %1. Balances for those chains are as of %2.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2214,6 +2226,10 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
     </message>
     <message>
         <source>Minted by</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2726,6 +2742,14 @@ Do you wish to override the security check and continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android opened %1 in Status just once</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add bookmark</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3086,11 +3110,19 @@ Do you wish to override the security check and continue?</source>
 <context>
     <name>ChannelIdentifierView</name>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;%2&lt;/span&gt; group!</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Welcome to the beginning of the &lt;span style=&apos;color: %1&apos;&gt;#%2&lt;/span&gt; channel!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is a private chat with yourself. Only you can read the messages you send here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3316,6 +3348,10 @@ Do you wish to override the security check and continue?</source>
         <source>More</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation type="unfinished">
@@ -3495,10 +3531,6 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Links</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Activity will appear here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3714,7 +3746,7 @@ file format</source>
         </translation>
     </message>
     <message>
-        <source>Invite contacts</source>
+        <source>Community menu</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3791,6 +3823,26 @@ file format</source>
 </context>
 <context>
     <name>CommunitiesPortalLayout</name>
+    <message>
+        <source>Some communities couldn&apos;t be loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load communities.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some communities couldn&apos;t be loaded. Pull to refresh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load communities. Pull to refresh.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Discover Communities</source>
         <translation type="unfinished"></translation>
@@ -3946,6 +3998,14 @@ file format</source>
 </context>
 <context>
     <name>CommunityFetchPopup</name>
+    <message>
+        <source>Community - %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Community</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Unable to fetch the community</source>
         <translation type="unfinished"></translation>
@@ -4544,6 +4604,46 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <source>Continuing will require a transaction to connect the username with your current chat key.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>This username is owned by another address. Continuing will connect it with your chat key, but its owner can remove that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username has no resolver. Set one in the ENS app first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username&apos;s resolver can&apos;t hold a Status chat key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t check this username. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username isn&apos;t registered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This isn&apos;t a valid ENS name. Check for spaces, punctuation or characters ENS doesn&apos;t allow.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can only use lowercase Latin letters and numbers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Status usernames can&apos;t look like an address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This username is owned by one of your accounts that can&apos;t sign on this device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A transaction for this username is still pending.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactPanel</name>
@@ -4576,6 +4676,10 @@ You will remain logged in, and your recovery phrase will be entirely in your han
     <name>ContactsColumnView</name>
     <message>
         <source>Search contacts and groups...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4757,6 +4861,17 @@ Log in with your new password.</source>
     </message>
     <message>
         <source>Back to login</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5085,6 +5200,10 @@ Log in with your new password.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>You can only send direct messages to your Contacts.
 
 Send a contact request to the person you would like to chat with, you will be able to chat with them once they have accepted your contact request.</source>
@@ -5195,29 +5314,81 @@ Send a contact request to the person you would like to chat with, you will be ab
     </message>
 </context>
 <context>
+    <name>CreateOrLoginConfirmationPopup</name>
+    <message>
+        <source>Create or log in to another profile?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your current profile and all its data will be deleted from this device once you successfully create a new profile or log in to an existing one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordForm</name>
+    <message>
+        <source>Can’t be recovered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your password is local to this device. Status doesn&apos;t know it and cannot recover or reset it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>≥%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CreatePasswordPage</name>
     <message>
         <source>Create profile password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This password can’t be recovered</source>
+        <source>Confirm</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopup</name>
+    <message>
+        <source>Create password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Confirm password</source>
+        <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Got it</source>
+        <source>Confirm</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>CreatePasswordPopupHandler</name>
+    <message>
+        <source>Create password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Your Status keys are the foundation of your self-sovereign identity in Web3. You have complete control over these keys, which you can use to sign transactions, access your data, and interact with Web3 services.
-
-Your keys are always securely stored on your device and protected by your Status profile password. Status doesn&apos;t know your password and can&apos;t reset it for you. If you forget your password, you may lose access to your Status profile and wallet funds.
-
-Remember your password and don&apos;t share it with anyone.</source>
+        <source>Failed to save the password for automatic login</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed to remove the saved password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed to enable biometric login and transaction authentication for this device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password could not be set. Please try again.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5672,24 +5843,32 @@ Remember your password and don&apos;t share it with anyone.</source>
     </message>
 </context>
 <context>
-    <name>DAppsWorkflow</name>
+    <name>DappsComboBox</name>
     <message>
-        <source>Connect a dApp</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>How would you like to connect?</source>
+        <source>dApp connections</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
-    <name>DappsComboBox</name>
+    <name>DeepLinkErrorDialog</name>
     <message>
-        <source>dApp connections</source>
+        <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You don&apos;t have permission to open this link. Get access to view it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The content couldn&apos;t be retrieved or may have been deleted.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5711,38 +5890,50 @@ Remember your password and don&apos;t share it with anyone.</source>
 <context>
     <name>DefaultViewerBanner</name>
     <message>
-        <source>Status opens your %1 now.</source>
+        <source>To open %1 in Status by default, Continue → select Status → tap Always</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open %1 in Status? Choose Status, then Always.</source>
+        <source>Never ask</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Not now</source>
+        <source>Later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Choose</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Got it</source>
+        <source>Continue</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>DefaultViewerSettings</name>
     <message>
-        <source>Suggest opening files in Status</source>
+        <source>Suggest Status as the default app for files opened from outside Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Opened in Status</source>
+        <source>Status is the default app for</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop</source>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -6041,188 +6232,6 @@ key pair. Keycard will be required for signing</source>
     </message>
     <message>
         <source>No free pairing slots</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>DidYouKnowMessages</name>
-    <message>
-        <source>Status messenger is the most secure fully decentralised messenger in the world</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is truly private - none of your personal details (or any other information) are sent to us</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Messages sent using Status are end to end encrypted and can only be opened by the recipient</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status removes intermediaries to keep your messages private and your assets secure</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status uses the latest encryption and security tools to secure your messages and transactions</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status enables pseudo-anonymous interaction with Web3, DeFi, and society in general</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The Status Network token (SNT) is a modular utility token that fuels the Status network</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your non-custodial wallet gives you full control over your funds without the use of a server</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is decentralized and serverless - chat, transact, and browse without surveillance and censorship</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Full metadata privacy means it&apos;s impossible to tell who you are talking to by surveilling your internet traffic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is home to crypto&apos;s leading multi-chain self-custodial wallet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your cryptographic key pairs encrypt all of your messages which can only be unlocked by the intended recipient</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status&apos; Web3 browser requires all DApps to ask permission before connecting to your wallet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is open source software that lets you interact with p2p networks. Status itself doesn&apos;t provide any services</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is a way to access p2p networks that are permissionlessly created and run by individuals around the world</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Our 10 core principles include liberty, security, transparency, censorship resistance and inclusivity</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status believes in freedom, and in maximizing the individual freedom of our users</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is designed and built to protect the sovereignty of individuals</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status aims to protect the right to private, secure conversations, and the freedom to associate and collaborate</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>One of our core aims is to maximize social, political, and economic freedoms</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status abides by the cryptoeconomic design principle of censorship resistance</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is a public good licensed under the MPL-2.0 open source license, for anyone to share, modify and benefit from</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The only continent that doesn&apos;t (yet!) have any Status core contributors is Antarctica</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>We are the 5th most active crypto project on GitHub</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Many other messengers with e2e encryption don&apos;t have metadata privacy!</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Help to translate Status into your native language. See https://status.app/translations for more info</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status has a multi-chain wallet which will allow quick and easy multi-chain txns.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status&apos; Nimbus team is collaborating with the Ethereum Foundation to create the Portal Network</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status&apos; Portal Network client (Fluffy) will let Status users interact with Ethereum in a fully decentralised way</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status supports free communication without the approval or oversight of big tech</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status uses the Logos Messaging p2p gossip messaging protocol — an evolution of the EF&apos;s original Whisper protocol</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status allows you to communicate freely without the threat of surveillance</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status supports free speech. Using p2p networks prevents us, or anyone else, from censoring you</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status is entirely open source and made by contributors all over the world</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Our team of core contributors work remotely from over 50+ countries spread across 6 continents</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>We are dedicated to transitioning our governance model to being decentralised and autonomous</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status core-contributors use Status as their primary communication tool</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status was co-founded by Jarrad Hope and Carl Bennetts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status was created to ease the transition to a more open mobile internet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Status aims to help anyone, anywhere, interact with Ethereum, requiring no more than a phone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your mobile company, and government are able to see the contents of all your private SMS messages</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>By using Keycard, you can ensure your funds are safe even if your phone is stolen</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You can enhance security by using Keycard + PIN entry as two-factor authentication</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>DidYouKnowSplashScreen</name>
-    <message>
-        <source>DID YOU KNOW?</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7026,6 +7035,18 @@ key pair. Keycard will be required for signing</source>
         <source>Chat with the Status Team peer-to-peer bot</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>By proceeding you accept Status %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EmptyPlaceholder</name>
@@ -7261,6 +7282,14 @@ key pair. Keycard will be required for signing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>(not connected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Chat settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7357,16 +7386,15 @@ key pair. Keycard will be required for signing</source>
 <context>
     <name>EnsSearchView</name>
     <message>
-        <source>At least 4 characters. Latin letters, numbers, and lowercase only.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Letters and numbers only.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Type the entire username including the custom domain like username.domain.eth</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>At least %n character(s).</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Custom domain</source>
@@ -7488,6 +7516,14 @@ key pair. Keycard will be required for signing</source>
     <message>
         <source>The account this username was bought with is no longer among active accounts.
 Please add it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7613,7 +7649,19 @@ Please add it and try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Hide password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Password incorrect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password saved for biometrics is out of date. Enter your current password.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8634,6 +8682,10 @@ Are you sure you want to do this?</source>
         <source>Push notifications enabled</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Password set</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Helpers</name>
@@ -9342,6 +9394,37 @@ app: %2</source>
     </message>
 </context>
 <context>
+    <name>InlineLinkResolver</name>
+    <message>
+        <source>Unknown channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown thread name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source># no access</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Content unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>InlineSelectorPanel</name>
     <message>
         <source>No results found</source>
@@ -9565,7 +9648,7 @@ app: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
+        <source>You don’t have permission to view this channel.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -11446,14 +11529,6 @@ to load</source>
 <context>
     <name>ManageTokensCommunityTag</name>
     <message>
-        <source>Community %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Unknown community</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11853,7 +11928,7 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Copy link to message</source>
+        <source>Copy message link</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11900,6 +11975,17 @@ to load</source>
 </context>
 <context>
     <name>MessageView</name>
+    <message numerus="yes">
+        <source>%n images</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>You sent a contact request to %1</source>
         <translation type="unfinished"></translation>
@@ -11964,15 +12050,27 @@ to load</source>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
+        <source>Messenger</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
+        <source>Add...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12507,13 +12605,6 @@ to load</source>
     </message>
     <message>
         <source>Receive</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>NavigationEducationDialog</name>
-    <message>
-        <source>To open app menu</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -13386,6 +13477,25 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>PairAndSyncDialog</name>
+    <message>
+        <source>Pair new device and sync profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only confirm this request if the installation ID on your other device matches %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair and sync this device. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pair and Sync</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>PairWCModal</name>
     <message>
         <source>Connect a dApp via WalletConnect</source>
@@ -13968,6 +14078,10 @@ to load</source>
 <context>
     <name>Popups</name>
     <message>
+        <source>Signing failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14167,6 +14281,10 @@ to load</source>
         <source>There are no enabled providers</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Open menu</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PrivacyAndSecurityView</name>
@@ -14229,6 +14347,40 @@ to load</source>
     <name>PrivilegedTokenArtworkPanel</name>
     <message>
         <source>Included</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileButton</name>
+    <message>
+        <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -15072,6 +15224,10 @@ to load</source>
         <source>QR code for wallet address</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RecipientInfoButtonWithMenu</name>
@@ -15404,6 +15560,29 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>ResyncFromDevicePopup</name>
+    <message>
+        <source>Sync with another device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scan or enter the sync code of another device with this profile to sync all its data to this device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Can&apos;t pair different Status profiles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t pair. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ReviewContactRequestPopup</name>
     <message>
         <source>Review contact request</source>
@@ -15434,6 +15613,10 @@ to load</source>
     </message>
     <message>
         <source>Checking collectibles ownership…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unknown community</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -16268,6 +16451,14 @@ to load</source>
 </context>
 <context>
     <name>ShareDestinationDelegate</name>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 › #%2</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>%n member(s)</source>
         <translation type="unfinished">
@@ -16769,13 +16960,9 @@ to load</source>
     </message>
 </context>
 <context>
-    <name>SplashScreen</name>
+    <name>StartupLoadingScreen</name>
     <message>
-        <source>Preparing Status for you</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Hang in there! Just a few more seconds!</source>
+        <source>End‑to‑end encrypted messaging on a censorship‑resistant network powered by its users</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -17016,6 +17203,13 @@ to load</source>
     </message>
 </context>
 <context>
+    <name>StatusChatList</name>
+    <message>
+        <source>%1 (You)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>StatusChatListCategoryItem</name>
     <message>
         <source>Add channel inside category</source>
@@ -17028,6 +17222,14 @@ to load</source>
 </context>
 <context>
     <name>StatusChatListItem</name>
+    <message>
+        <source>Expand threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Collapse threads</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Unmute</source>
         <translation type="unfinished"></translation>
@@ -17643,10 +17845,6 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Pair</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Unpair</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17950,6 +18148,10 @@ to load</source>
     </message>
     <message>
         <source>Add %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Higher network fees or an earlier pending transaction may be delaying approval. You can wait here or return once it&apos;s confirmed in History</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -18391,23 +18593,11 @@ to load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Scan or enter sync code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>How to get a sync code</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pair Device</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Are you sure you want to pair this device?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Pair</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Error pairing device: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -18538,6 +18728,25 @@ This action cannot be undone.</source>
     </message>
     <message>
         <source>Add at least 1 tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TermsOfUseBanner</name>
+    <message>
+        <source>By using Status you accept the %1 and %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terms of Use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Privacy Policy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ok</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -18774,8 +18983,7 @@ This action cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>in %1</source>
-        <extracomment>Thread header: %1 is the parent channel or chat name.</extracomment>
+        <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19231,23 +19439,11 @@ This action cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 from %2 to %3 on %4 and %5</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 to %2 on %3 and %4</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>%1 from %2 to %3 on %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 to %2 on %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 from %2 on %3 and %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19754,14 +19950,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19774,7 +19962,27 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Set password for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create new profile or Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Always online</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Online status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19783,10 +19991,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>Set status automatically</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -20524,6 +20728,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>~%1m</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20938,6 +21158,10 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Your existing profile couldn&apos;t be opened on this device. Restart the app to try again. Creating a new profile or logging in will delete it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create profile</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20970,6 +21194,28 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     </message>
     <message>
         <source>No trusted sites added yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingBanner</name>
+    <message>
+        <source>Set password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>or</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Create / Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ZeroOnboardingGate</name>
+    <message>
+        <source>Set password to copy address</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

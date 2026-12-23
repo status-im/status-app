@@ -58,6 +58,7 @@ StackLayout {
     readonly property bool headerReady: mainViewLoader.item?.headerReady ?? false
     readonly property bool leftPanelReady: mainViewLoader.item?.leftPanelReady ?? false
     readonly property bool centerPanelReady: mainViewLoader.item?.centerPanelReady ?? false
+    readonly property bool activeChatContentVisible: mainViewLoader.item?.activeChatContentVisible ?? false
     readonly property bool rightPanelReady: mainViewLoader.item?.rightPanelReady ?? false
 
     // Panel loaders can finish before the deferred first chat/channel build.

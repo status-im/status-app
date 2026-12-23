@@ -263,7 +263,7 @@ SQUtils.QObject {
             root.displayToastMessage("%1 %2 %3".arg(appDomain).arg(methodStr).arg(actionStr), Constants.ephemeralNotificationType.success)
         }
 
-        function onSiweCompleted(topic, id, userAccepted, error) {
+        function onSiweCompleted(topic, id, error) {
             if (error) {
                 root.displayToastMessage(error, Constants.ephemeralNotificationType.danger)
             }

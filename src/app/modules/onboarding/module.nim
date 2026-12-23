@@ -1,15 +1,17 @@
 import nimqml, chronicles, json, strutils, sequtils, sets, options, results
+import std/sysrand, stew/byteutils
 
 import io_interface, states
 import view, controller
 import app/modules/shared_modules/keycard_management/module as keycard_management_module
 
-import app/global/feature_flags
 import app/global/global_singleton
 import app/core/eventemitter
 import app_service/common/account_constants
 import app_service/service/general/service as general_service
 import app_service/service/accounts/service as accounts_service
+from app_service/service/accounts/login_error import loginCallError
+from app_service/service/accounts/utils as accounts_utils import nil
 import app_service/service/wallet_account/service as wallet_account_service
 import app_service/service/devices/service as devices_service
 import app_service/service/keycardV2/service as keycard_serviceV2
@@ -19,6 +21,7 @@ from app_service/service/keycardV2/dto import KeycardEventDto, KeycardExportedKe
 import app/modules/onboarding/post_onboarding/[keycard_replacement_task, keycard_convert_account, save_biometrics_task, save_stay_logged_in_task, local_backup_task]
 
 import models/login_account_item as login_acc_item
+import zero_onboarded_accounts
 
 export io_interface, states
 
@@ -34,6 +37,7 @@ type
     viewVariant: QVariant
     controller: Controller
     localPairingStatus: LocalPairingStatus
+    pendingPairingFallback: PairingFallbackTarget
     loginFlow: LoginMethod
     onboardingFlow: OnboardingFlow
     exportedKeys: KeycardExportedKeysDto
@@ -44,6 +48,12 @@ type
     resumeLogin: bool
     # Profiles on the login screen; any other one logging in is new on this device.
     listedKeyUids: Option[HashSet[string]]
+    zeroOnboardedKeyUid: string
+    zeroOnboardingAllowed: bool
+    # Seen at load: nothing is fetched once logged in, which would re-initialise status-go
+    zeroOnboardedAtLoad: seq[string]
+    # Runs at node login: the generated password is lost if the UI process stops before the messenger starts
+    zeroOnboardedCredentialTask: SaveStayLoggedInTask
     tmpKeyUid: string # TODO: remove this, once we switch fully to new keycard approach
     keycardModule: keycard_management_module.Module[Module[T]]
     events: EventEmitter
@@ -135,18 +145,30 @@ method cleanupAfterMainTransition*[T](self: Module[T]) =
 method onMainFailedToLoad*[T](self: Module[T]) =
   self.view.accountLoginError("Failed to load main module, please restart the app and try again.", wrongPassword = false)
 
-proc buildLoginAccountsModel[T](self: Module[T]): Result[void, string] =
-  var openedAccounts: seq[AccountDto]
+proc setZeroOnboardedKeyUid[T](self: Module[T], keyUid: string) =
+  self.zeroOnboardedKeyUid = keyUid
+  self.view.setZeroOnboardedKeyUid(keyUid)
+
+proc resetFlowTasks[T](self: Module[T]) =
+  self.postOnboardingTasks = newSeq[PostOnboardingTask]()
+  self.postLoginTasks = newSeq[PostOnboardingTask]()
+  self.zeroOnboardedCredentialTask = nil
+
+proc openedAccounts[T](self: Module[T]): Result[seq[AccountDto], string] =
   try:
-    openedAccounts = self.controller.getOpenedAccounts()
+    return ok(self.controller.getOpenedAccounts())
   except Exception as e:
     error "failed to load opened accounts", msg = e.msg
     return err(e.msg)
 
-  if openedAccounts.len > 0:
+proc buildLoginAccountsModel[T](self: Module[T]): Result[void, string] =
+  let openedAccounts = ?self.openedAccounts()
+
+  let listed = openedAccounts.listedOnLoginScreen()
+  if listed.len > 0:
     var items: seq[login_acc_item.Item]
-    for i in 0..<openedAccounts.len:
-      let acc = openedAccounts[i]
+    for i in 0..<listed.len:
+      let acc = listed[i]
       items.add(login_acc_item.initItem(
         order = i,
         acc.name,
@@ -155,14 +177,64 @@ proc buildLoginAccountsModel[T](self: Module[T]): Result[void, string] =
         acc.images.large,
         acc.keyUid,
         acc.colorId,
-        acc.keycardPairing
+        acc.keycardPairing,
+        usesDefaultName = accounts_utils.isAlias(acc.name)
       ))
 
     self.view.setLoginAccountsModelItems(items)
+  # The zero-onboarded profile counts too: it is not new on this device.
   self.listedKeyUids = some(openedAccounts.mapIt(it.keyUid).toHashSet())
+  self.setZeroOnboardedKeyUid(openedAccounts.zeroOnboardedKeyUid())
+  self.zeroOnboardedAtLoad = openedAccounts.zeroOnboardedKeyUids()
   ok()
 
-method load*[T](self: Module[T]): Result[void, string] =
+proc forgetDeletedAccount[T](self: Module[T], keyUid: string) =
+  if self.listedKeyUids.isSome:
+    self.listedKeyUids.get.excl(keyUid)
+  self.zeroOnboardedAtLoad.keepItIf(it != keyUid)
+  self.view.removeLoginAccountItem(keyUid)
+  if keyUid == self.zeroOnboardedKeyUid:
+    self.setZeroOnboardedKeyUid("")
+
+proc setCredentialsToRemove[T](self: Module[T], keyUids: seq[string]) =
+  singletonInstance.localAppSettings.setZeroOnboardedCredentialsToRemove(keyUids)
+  self.view.setZeroOnboardedCredentialsToRemove(keyUids)
+
+proc removeZeroOnboarded[T](self: Module[T], keyUids: seq[string]) =
+  if keyUids.len == 0:
+    return
+  var pending = singletonInstance.localAppSettings.getZeroOnboardedCredentialsToRemove()
+  for keyUid in keyUids:
+    let err = self.controller.deleteMultiaccount(keyUid)
+    if err.len > 0:
+      # The record may already be gone with files left behind; a surviving record is retried
+      # at the next start
+      error "failed to remove a zero-onboarded profile", keyUid, err
+      self.controller.removeLocalProfileData(keyUid)
+    else:
+      info "zero-onboarded profile removed", keyUid
+    self.forgetDeletedAccount(keyUid)
+    if keyUid notin pending:
+      pending.add(keyUid)
+  self.setCredentialsToRemove(pending)
+
+method confirmZeroOnboardedCredentialRemoved*[T](self: Module[T], keyUid: string) =
+  self.setCredentialsToRemove(
+    singletonInstance.localAppSettings.getZeroOnboardedCredentialsToRemove().filterIt(it != keyUid))
+
+proc setZeroOnboardingAllowed[T](self: Module[T], value: bool) =
+  self.zeroOnboardingAllowed = value
+  self.view.setZeroOnboardingAllowed(value)
+
+proc decideZeroOnboarding[T](self: Module[T], coldStart: bool) =
+  let blockedBy = zeroOnboardingBlockedBy(
+    coldStart,
+    profileCount = self.listedKeyUids.map(proc(keyUids: HashSet[string]): int = keyUids.len))
+  if blockedBy.len > 0:
+    info "zero-onboarding disabled", reason = blockedBy
+  self.setZeroOnboardingAllowed(blockedBy.len == 0)
+
+method load*[T](self: Module[T], coldStart: bool): Result[void, string] =
   singletonInstance.setSessionContextProperty("onboardingModule", self.viewVariant)
   self.controller.init()
 
@@ -173,7 +245,17 @@ method load*[T](self: Module[T]): Result[void, string] =
     self.finishAppLoading2()
     return ok()
 
+  # Credentials left from earlier runs are retried too
+  self.view.setZeroOnboardedCredentialsToRemove(
+    singletonInstance.localAppSettings.getZeroOnboardedCredentialsToRemove())
+  let dueForRemoval = zeroOnboardedToRemoveAtStart(self.openedAccounts().get(@[]),
+    singletonInstance.localAppSettings.getMainAppProfileKeyUid())
+  self.removeZeroOnboarded(dueForRemoval)
   let accountsLoaded = self.buildLoginAccountsModel()
+  # A failed removal must not reopen the profile: the login screen shows, the next start retries
+  if self.zeroOnboardedKeyUid in dueForRemoval:
+    self.setZeroOnboardedKeyUid("")
+  self.decideZeroOnboarding(coldStart)
 
   self.delegate.onboardingDidLoad()
   if accountsLoaded.isErr:
@@ -200,11 +282,14 @@ method validateLocalPairingConnectionString*[T](self: Module[T], connectionStrin
   self.controller.validateLocalPairingConnectionString(connectionString)
 
 method inputConnectionStringForBootstrapping*[T](self: Module[T], connectionString: string) =
+  self.pendingPairingFallback = default(PairingFallbackTarget)
+  self.localPairingStatus = nil
+  self.view.setSyncState(LocalPairingState.Idle)
   self.controller.inputConnectionStringForBootstrapping(connectionString)
 
 method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string): string =
-  self.postOnboardingTasks = newSeq[PostOnboardingTask]()
-  self.postLoginTasks = newSeq[PostOnboardingTask]()
+  self.resetFlowTasks()
+  self.pendingPairingFallback = default(PairingFallbackTarget)
 
   try:
     self.onboardingFlow = OnboardingFlow(flowInt)
@@ -239,6 +324,9 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
 
       # LOGIN FLOWS
       of OnboardingFlow.LoginWithSeedphrase:
+        if data{"pairingFallback"}.getBool and self.localPairingStatus != nil and
+            self.localPairingStatus.state == LocalPairingState.Error:
+          self.pendingPairingFallback = self.localPairingStatus.fallbackTarget
         err = self.controller.restoreAccountAndLogin(
           password,
           mnemonic,
@@ -336,15 +424,47 @@ method finishOnboardingFlow*[T](self: Module[T], flowInt: int, dataJson: string)
     if backupImportFileUrl != "":
       self.postLoginTasks.add(newLocalBackupTask(backupImportFileUrl))
 
+    if err.len > 0:
+      self.pendingPairingFallback = default(PairingFallbackTarget)
     return err
   except Exception as e:
+    self.pendingPairingFallback = default(PairingFallbackTarget)
     error "Error finishing Onboarding Flow", msg = e.msg
+    return loginCallError("finishOnboardingFlow", e)
+
+method startZeroOnboarding*[T](self: Module[T]): string =
+  if not self.zeroOnboardingAllowed:
+    return "zero-onboarding is not allowed"
+  self.setZeroOnboardingAllowed(false)
+  self.resetFlowTasks()
+  # Created here like any password profile, so it is marked fresh too
+  self.onboardingFlow = OnboardingFlow.CreateProfileWithPassword
+  self.controller.selectLoginAccount("")
+
+  # Never stored or shown: the stored DEK reopens the profile until the user sets a password.
+  var password: string
+  try:
+    password = urandom(32).toHex()
+  except OSError as e:
+    error "failed to generate the zero-onboarded profile password", msg = e.msg
     return e.msg
+
+  info "creating a zero-onboarded profile"
+  # Preference ON: with it OFF, the next DEK login would delete the credential.
+  self.zeroOnboardedCredentialTask = newSaveStayLoggedInPasswordTask(password, action = StayLoggedInAction.Enable)
+  # The silent user never sees the third-party services toggle
+  let err = self.controller.createAccountAndLogin(password, thirdpartyServicesEnabled = true,
+    zeroOnboarded = true)
+  if err.len > 0:
+    self.zeroOnboardedCredentialTask = nil
+    return err
+  ""
 
 method setSelectedLoginAccount*[T](self: Module[T], keyUid: string) =
   self.controller.selectLoginAccount(keyUid)
 
 method loginRequested*[T](self: Module[T], keyUid: string, loginFlow: int, dataJson: string) =
+  self.pendingPairingFallback = default(PairingFallbackTarget)
   try:
     self.tmpKeyUid = keyUid
     self.loginFlow = LoginMethod(loginFlow)
@@ -394,6 +514,7 @@ proc finishAppLoading2[T](self: Module[T]) =
   self.delegate.appReady()
 
 method onAccountLoginError*[T](self: Module[T], error: string) =
+  self.pendingPairingFallback = default(PairingFallbackTarget)
   # SQLITE_NOTADB: "file is not a database"
   var wrongPassword = false
   if error.contains("file is not a database") or
@@ -404,12 +525,16 @@ method onAccountLoginError*[T](self: Module[T], error: string) =
   self.view.accountLoginError(error, wrongPassword)
 
 method onNodeLogin*[T](self: Module[T], err: string, account: AccountDto, settings: SettingsDto) =
+  let zeroOnboardedCredentialTask = self.zeroOnboardedCredentialTask
+  self.zeroOnboardedCredentialTask = nil
   if err.len != 0:
     self.onAccountLoginError(err)
     return
   info "account logged in", keyUid = account.keyUid
   let newOnDevice = self.listedKeyUids.isSome and account.keyUid notin self.listedKeyUids.get
   self.controller.setLoggedInAccount(account, newOnDevice)
+  if zeroOnboardedCredentialTask != nil:
+    zeroOnboardedCredentialTask.run(self.accountsService, self)
   discard self.delegate.userLoggedIn()
 
 method onMessengerStarted*[T](self: Module[T], err: string) =
@@ -418,10 +543,11 @@ method onMessengerStarted*[T](self: Module[T], err: string) =
     self.onAccountLoginError(err)
     return
 
-  if self.localPairingStatus != nil and self.localPairingStatus.installation != nil and
-      self.localPairingStatus.installation.id != "" and self.localPairingStatus.state == LocalPairingState.Error:
-    # We tried to login by pairing, so finalize the process
-    self.controller.finishPairingThroughSeedPhraseProcess(self.localPairingStatus.installation.id)
+
+  let installationId = self.pendingPairingFallback.takePairingFallbackInstallation(
+    self.controller.getLoggedInAccountKeyUid())
+  if installationId.len > 0:
+    self.controller.finishPairingThroughSeedPhraseProcess(installationId)
 
   # Run any available post-login tasks
   self.runPostLoginTasks()
@@ -438,6 +564,9 @@ method onMessengerStarted*[T](self: Module[T], err: string) =
 
 method onLocalPairingStatusUpdate*[T](self: Module[T], status: LocalPairingStatus) =
   self.localPairingStatus = status
+  # Wait for the bootstrap response before offering recovery. It carries the target profile.
+  if status.bootstrappingInProgress and status.state == LocalPairingState.Error:
+    return
   self.view.setSyncState(status.state)
 
 method onKeycardStateUpdated*[T](self: Module[T], keycardEvent: KeycardEventDto) =
@@ -492,14 +621,17 @@ method requestSaveStayLoggedIn*[T](self: Module[T], account: string, credential:
 method requestDeleteStayLoggedIn*[T](self: Module[T], account: string) =
   self.view.stayLoggedInDeleteRequested(account)
 
+method removeZeroOnboardedAfterLogin*[T](self: Module[T]) =
+  self.removeZeroOnboarded(zeroOnboardedToRemoveOnLogin(self.zeroOnboardedAtLoad,
+    self.controller.getLoggedInAccountKeyUid()))
+  self.zeroOnboardedAtLoad = @[]
+
 method requestDeleteMultiaccount*[T](self: Module[T], keyUid: string): string =
   let err = self.controller.deleteMultiaccount(keyUid)
   if err.len > 0:
     return err
 
-  if self.listedKeyUids.isSome:
-    self.listedKeyUids.get.excl(keyUid)
-  self.view.removeLoginAccountItem(keyUid)
+  self.forgetDeletedAccount(keyUid)
   return ""
 
 proc runPostLoginTasks*[T](self: Module[T]) =

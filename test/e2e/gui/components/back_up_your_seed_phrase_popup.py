@@ -1,15 +1,8 @@
-import re
-import time
-import typing
-
 import allure
 
 from gui.components.confirm_recovery_phrase import ConfirmRecoveryPhrase
 from gui.elements.button import Button
-from gui.elements.check_box import CheckBox
 from gui.elements.object import QObject
-from gui.elements.scroll import Scroll
-from gui.elements.text_edit import TextEdit
 from gui.objects_map import names
 
 

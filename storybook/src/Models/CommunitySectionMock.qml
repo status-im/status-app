@@ -181,6 +181,7 @@ QtObject {
 
         signal openNoPermissionsToJoinPopup(string communityName, string chatName, string communityId, string chatId)
         signal permissionSavedSuccessfully()
+        signal threadsCollapseRequested(string chatId, bool collapsed)
 
         function isCommunity() { return true }
         function setActiveItem(id) { root.setActiveChat(id) }
@@ -225,6 +226,7 @@ QtObject {
             lastReorder = ({ categoryId: categoryId, chatId: chatId, to: position })
             d.applyChatReorder(categoryId, chatId, position)
         }
+        function toggleCollapsedThreads(chatId, collapsed) { threadsCollapseRequested(chatId, collapsed) }
         function toggleCollapsedCommunityCategory(categoryId, collapsed) { root.setCategoryOpened(categoryId, !collapsed) }
         function removeUserFromCommunity(pubKey) {}
         function banUserFromCommunity(pubKey, deleteAllMessages) {}
@@ -281,7 +283,7 @@ QtObject {
                 readonly property bool requiresPermissions: contentModule.info.requiresPermissions
                 readonly property bool active: contentModule.chatId === root.activeChatId
                 readonly property bool muted: false
-                readonly property bool hasUnreadMessages: false
+                property bool hasUnreadMessages: false
                 readonly property bool highlight: false
                 readonly property string emoji: ""
                 readonly property bool canView: contentModule.info.canView
@@ -301,6 +303,7 @@ QtObject {
             readonly property var messagesModule: QtObject {
                 readonly property var model: contentModule.messagesModel
                 readonly property bool loading: false
+                property bool keepUnread: false
                 // the last message jumped to
                 property string jumpedToMessageId
                 property string threadId: ""
@@ -359,7 +362,8 @@ QtObject {
                     scrollToMessage(messageId)
                 }
                 function loadMoreMessages() { moreMessagesLoaded() }
-                function updateKeepUnread(flag) {}
+                function updateKeepUnread(flag) { keepUnread = flag }
+                function addNewMessagesMarker() {}
                 function createThread(parentMessageId) {
                     threadCreationRequests = threadCreationRequests.concat(parentMessageId)
                     if (!deferThreadCreation)
@@ -415,11 +419,16 @@ QtObject {
                 property bool acceptMessages: true
                 property bool deferTextSends: false
                 signal textMessageSent(string requestId, string error)
-                function sendTextMessage(text, contentType, requestId) {
-                    sentMessages = sentMessages.concat({text, replyTo: "", contentType, startNewThread: false, requestId})
+                function sendDraftMessage(text, contentType, requestId, imagePathsJson, paymentRequestsJson) {
+                    sentMessages = sentMessages.concat({text, replyTo: "", contentType, startNewThread: false, requestId,
+                                                        imagePaths: JSON.parse(imagePathsJson),
+                                                        paymentRequests: JSON.parse(paymentRequestsJson)})
                     if (acceptMessages && !deferTextSends)
                         textMessageSent(requestId, "")
                     return acceptMessages
+                }
+                function sendTextMessage(text, contentType, requestId) {
+                    return sendDraftMessage(text, contentType, requestId, "[]", "[]")
                 }
                 function sendMessage(text, replyTo, contentType, startNewThread, name) {
                     sentMessages = sentMessages.concat({text, replyTo, contentType, startNewThread})
@@ -429,7 +438,7 @@ QtObject {
                 function setText(text) {}
             }
 
-            function markAllMessagesRead() {}
+            function markAllMessagesRead() { chatDetails.hasUnreadMessages = false }
             function markMessageRead(id) {}
             function getMyChatId() { return contentModule.chatId }
             function amIChatAdmin() {
@@ -478,6 +487,7 @@ QtObject {
                 highlight: false,
                 categoryOpened: true,
                 hidden: false,
+                hiddenByCollapsedThreads: false,
                 trustStatus: 0,
                 onlineStatus: 1,
                 isCategory: isCategory,
@@ -662,7 +672,7 @@ QtObject {
                     key: chatId,
                     channelName: d.chatInfo[chatId].name
                 })),
-                isPrivate: root.permissionsArePrivate,
+                isPrivate: root.permissionsArePrivate && permissionType !== Constants.permissionType.member,
                 tokenCriteriaMet: root.tokenCriteriaMet,
                 permissionState: 0
             })
@@ -682,7 +692,7 @@ QtObject {
                 appendPermission(index++, Constants.permissionType.viewAndPost, gated)
         }
 
-        // Valid mention-grammar pub key ("0x" + 130 hex) for member i, so mock
+        // Valid mention-grammar pub key ("0x04" + 128 hex) for member i, so mock
         // mentions parse and resolve exactly like production ones
         function memberKey(i) {
             return "0x04" + i.toString(16).padStart(128, "0")

@@ -145,6 +145,12 @@ StatusStackModal {
         property bool colorPickerOpened: false
         property var emojiPopup: null
 
+        function getTokenByKeyOrGroupKeyFromAllTokens(key) {
+            if (root.tokensStore && typeof root.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens === "function")
+                return root.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens(key)
+            return {}
+        }
+
         function isFormValid() {
             return nameInput.valid && descriptionTextArea.valid &&
                     Utils.validateAndReturnError(colorPanel.color.toString().toUpperCase(), communityColorValidator) === ""
@@ -320,6 +326,8 @@ StatusStackModal {
     property Item backButton: StatusBackButton {
         visible: d.currentPage !== CreateChannelPopup.CurrentPage.ChannelDetails
         onClicked: {
+            if (d.currentPage === CreateChannelPopup.CurrentPage.ChannelPermissions)
+                editPermissionView.goToPermissionsList()
             d.currentPage = (d.currentPage === CreateChannelPopup.CurrentPage.DiscordImportUploadStart) ?
                         CreateChannelPopup.CurrentPage.DiscordImportUploadFile : CreateChannelPopup.CurrentPage.ChannelDetails
         }
@@ -676,7 +684,7 @@ StatusStackModal {
 
             readonly property bool canGoNext: d.isFormValid() && (root.isDiscordImport ? true : d.dirty)
 
-            property ScrollBar vScrollBar: ScrollBar.vertical
+            property StatusScrollBar vScrollBar: StatusScrollBar.vertical
 
             contentWidth: availableWidth
             padding: 0
@@ -829,8 +837,7 @@ StatusStackModal {
                                 channelsToEditModel: channelToAddPermission,
                                 header: null,
                                 topPadding: -root.subHeaderPadding - 8,
-                                leftPadding: 0,
-                                viewWidth: scrollView.availableWidth - 32
+                                leftPadding: 0
                             };
                             editPermissionView.pushEditView(properties);
                             d.currentPage = CreateChannelPopup.CurrentPage.ChannelPermissions;
@@ -850,17 +857,17 @@ StatusStackModal {
                     assetsModel: root.assetsModel
                     collectiblesModel: root.collectiblesModel
 
-                    getTokenByKeyOrGroupKeyFromAllTokens: root.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens
+                    getTokenByKeyOrGroupKeyFromAllTokens: d.getTokenByKeyOrGroupKeyFromAllTokens
 
                     viewOnlyCanAddReaction: root.viewOnlyCanAddReaction
                     channelsModel: d.channelEditModel.liveChannelsModel
                     communityDetails: d.communityDetails
                     showChannelOptions: true
                     allowIntroPanel: false
-                    onRemovePermissionRequested: {
+                    onRemovePermissionRequested: (index) => {
                         console.assert(d.channelEditModel.removePermission(index))
                     }
-                    onDuplicatePermissionRequested: {
+                    onDuplicatePermissionRequested: (index) => {
                         const item = StatusQUtils.ModelUtils.get(d.channelEditModel.channelPermissionsModel, index);
                         const properties = {
                             holdingsToEditModel: item.holdingsListModel,
@@ -870,17 +877,15 @@ StatusStackModal {
                             header: null,
                             topPadding: -root.subHeaderPadding - 8,
                             leftPadding: 0,
-                            rightPadding: 16,
-                            viewWidth: scrollView.availableWidth - 32
+                            rightPadding: 16
                         }
                         editPermissionView.pushEditView(properties);
                         editPermissionView.currentItem.resetChanges()
                         d.currentPage = CreateChannelPopup.CurrentPage.ChannelPermissions;
                     }
 
-                    onEditPermissionRequested: {
+                    onEditPermissionRequested: (index) => {
                         const item = d.channelEditModel.channelPermissionsModel.get(index);
-                        const requireHoldings = (item.holdingsListModel.count ?? item.holdingsListModel.rowCount()) > 0;
                         const properties = {
                             permissionKeyToEdit: item.key,
                             holdingsToEditModel: item.holdingsListModel,
@@ -890,15 +895,14 @@ StatusStackModal {
                             header: null,
                             topPadding: -root.subHeaderPadding - 8,
                             leftPadding: 0,
-                            rightPadding: 16,
-                            viewWidth: scrollView.availableWidth - 32
+                            rightPadding: 16
                         }
                         editPermissionView.pushEditView(properties);
                         editPermissionView.currentItem.resetChanges()
 
                         d.currentPage = CreateChannelPopup.CurrentPage.ChannelPermissions;
                     }
-                    onUserRestrictionsToggled: {
+                    onUserRestrictionsToggled: (checked) => {
                         d.viewOnlyCanAddReaction = checked;
                     }
                 }
@@ -951,7 +955,7 @@ StatusStackModal {
             showChannelSelector: false
             ensCommunityPermissionsEnabled: root.ensCommunityPermissionsEnabled
 
-            getTokenByKeyOrGroupKeyFromAllTokens: root.tokensStore.getTokenByKeyOrGroupKeyFromAllTokens
+            getTokenByKeyOrGroupKeyFromAllTokens: d.getTokenByKeyOrGroupKeyFromAllTokens
 
             readonly property string nextButtonText: !!currentItem.permissionKeyToEdit ?
                                                          qsTr("Update permission") : qsTr("Create permission")
@@ -975,13 +979,15 @@ StatusStackModal {
                     currentItem.createPermission();
                 }
             }
-            onCreatePermissionRequested: {
+            onCreatePermissionRequested: (permissionType, holdings, channels, isPrivate) => {
                 d.channelEditModel.appendPermission(holdings, channels, permissionType, isPrivate)
+                editPermissionView.goToPermissionsList()
                 d.currentPage = CreateChannelPopup.CurrentPage.ChannelDetails;
             }
 
-            onUpdatePermissionRequested: {
+            onUpdatePermissionRequested: (key, permissionType, holdings, channels, isPrivate) => {
                 d.channelEditModel.editPermission(key, permissionType, holdings, channels, isPrivate)
+                editPermissionView.goToPermissionsList()
                 d.currentPage = CreateChannelPopup.CurrentPage.ChannelDetails;
             }
         }

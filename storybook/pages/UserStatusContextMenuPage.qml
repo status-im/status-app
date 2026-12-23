@@ -48,6 +48,9 @@ SplitView {
             closePolicy: Popup.NoAutoClose
             directParent: Overlay.overlay
             isMobile: ctrlIsMobile.checked
+            signOutAvailable: !ctrlPasswordSetup.checked
+            passwordSetupAvailable: ctrlPasswordSetup.checked
+            passwordSetupHighlighted: ctrlPasswordSetupHighlighted.checked
             compressedPubKey: "zxcvdeadbeef"
             emojiHash: ["👨🏻‍🍼", "🏃🏿‍♂️", "🌇", "🤶🏿", "🏮","🤷🏻‍♂️", "🤦🏻",
                 "📣", "🤎", "👷🏽", "😺", "🥞", "🔃", "🧝🏽‍♂️"]
@@ -57,8 +60,8 @@ SplitView {
             usesDefaultName: true//false
             bio: ModelsData.descriptions.mediumLoremIpsum
             currentUserStatus: d.currentUserStatus
+            linkToProfile: Constants.userLinkPrefix + compressedPubKey
             onViewProfileRequested: logs.logEvent("onViewProfileRequested")
-            onCopyLinkRequested: logs.logEvent("onCopyLinkRequested")
             onShareOwnProfileRequested: logs.logEvent("onShareOwnProfileRequested")
             onSettingsRequested: logs.logEvent("onSettingsRequested")
             onSetCurrentUserStatusRequested: function(status) {
@@ -66,6 +69,8 @@ SplitView {
                 d.currentUserStatus = status
             }
             onSignOutRequested: logs.logEvent("onSignOutRequested")
+            onSetPasswordRequested: logs.logEvent("onSetPasswordRequested")
+            onCreateOrLoginRequested: logs.logEvent("onCreateOrLoginRequested")
             onQuitRequested: logs.logEvent("onQuitRequested")
         }
     }
@@ -80,6 +85,15 @@ SplitView {
             Switch {
                 id: ctrlIsMobile
                 text: "Is mobile"
+            }
+            Switch {
+                id: ctrlPasswordSetup
+                text: "Password setup instead of Sign out"
+            }
+            Switch {
+                id: ctrlPasswordSetupHighlighted
+                text: "Password setup highlighted (banner closed)"
+                enabled: ctrlPasswordSetup.checked
             }
             Switch {
                 id: ctrlHasIcon

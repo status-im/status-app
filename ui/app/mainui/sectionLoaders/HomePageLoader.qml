@@ -31,7 +31,6 @@ StatusSectionLoader {
     required property Loader dappsServiceLoader
 
     required property bool browserEnabled
-    required property int syncingBadgeCount
 
     // Routes the navigation request that was previously dispatched via globalConns.
     signal appSectionRequested(int sectionType, var subsection, int subSubsection, var data)
@@ -55,12 +54,12 @@ StatusSectionLoader {
             browserEnabled: root.browserEnabled
             showDapps: false // SEE https://github.com/status-im/status-app/issues/19580
 
-            syncingBadgeCount: root.syncingBadgeCount
             messagingBadgeCount: root.contactsAdaptor.pendingReceivedRequestContacts.count
             showBackUpSeed: !root.privacyStore.mnemonicBackedUp
             backUpSeedBadgeCount: root.profileStore.userDeclinedBackupBanner ? 0 : showBackUpSeed
             keycardEnabled: root.featureFlagsStore.keycardEnabled
-            showPassword: !root.privacyStore.migratedToColdWallet
+            showPassword: root.privacyStore.passwordChangeAvailable
+            showSignOut: root.privacyStore.signOutAvailable
 
             searchPhrase: root.item ? root.item.searchPhrase : ""
 

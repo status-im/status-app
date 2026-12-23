@@ -27,7 +27,6 @@ import AppLayouts.Wallet.helpers
 import AppLayouts.Communities.stores
 import AppLayouts.Profile.helpers
 import AppLayouts.Wallet.services.dapps
-import mainui.popups
 
 import AppLayouts.Wallet.stores as WalletStores
 import AppLayouts.Chat.stores as ChatStores
@@ -61,7 +60,6 @@ QtObject {
     required property NetworksStore networksStore
 
     property AppLayoutStores.ContactsStore contactsStore
-    property AppLayoutStores.ActivityCenterStore activityCenterStore
     property ChatStores.RootStore chatStore
     property UtilsStore utilsStore
     property CommunitiesStore communitiesStore
@@ -82,6 +80,20 @@ QtObject {
     }
 
     readonly property SignStores.SigningStore signingStore: SignStores.SigningStore {
+    }
+
+    readonly property ZeroOnboardingAuthentication zeroOnboardingAuthentication: ZeroOnboardingAuthentication {
+        authenticationStore: root.authenticationStore
+        signingStore: root.signingStore
+        onPasswordRequired: (onSuccess, onCancel) => root.passwordRequired("", onSuccess, onCancel)
+        onAuthenticated: (reason, password, keyUid) => {
+            if (reason === Constants.keycard.flow.moveProfileKeyPair && !root.removeCredentialForKeycardMove())
+                return
+            Global.authenticationResult(reason, password, "", keyUid, "")
+        }
+        onSigned: (reason, signature, keyUid, path, address) => Global.signingResult(reason, signature, keyUid, path, address)
+        onSigningFailed: Global.displayToastMessage(qsTr("Signing failed"), "", "warning", false,
+                                                    Constants.ephemeralNotificationType.danger, "")
     }
 
     readonly property KeycardMgmtStores.KeycardManagementStore keycardManagementStore: KeycardMgmtStores.KeycardManagementStore {
@@ -124,11 +136,12 @@ QtObject {
     signal ownershipDeclined(string communityId, string communityName)
     signal transferOwnershipRequested(string tokenId, string senderAddress, string tokenName, string tokenImage)
     signal wcUriScanned(string uri)
-    signal navigationEducationDialogSeenRequested()
     signal restartRequested()
     signal emojiSkinColorSelected(string skinColor)
     signal buyStickerPackRequested(string packId, string price)
     signal enableThirdpartyServicesRequested()
+    // The profile has no password yet: set one first, then onSuccess(password); onCancel otherwise
+    signal passwordRequired(string title, var onSuccess, var onCancel)
 
     onOwnershipDeclined: (communityId, communityName) => {
         const finalisePopup = finaliseOwnershipPopup.instance
@@ -302,7 +315,7 @@ QtObject {
     }
 
     function openBackUpSeedPopup() {
-        openPopup(backupSeedModalComponent)
+        Global.passwordRequiredFor(() => openPopup(backupSeedModalComponent), null)
     }
 
     function openAuthenticationPopup(reason, keyUid, exportChatKey) {
@@ -310,6 +323,11 @@ QtObject {
         if (!finalKeyUid) {
             finalKeyUid = root.authenticationStore.userProfileKeyUid
         }
+        if (root.privacyStore?.zeroOnboarded && root.zeroOnboardingAuthentication.authenticate(reason, finalKeyUid))
+            return
+        // A retry after a failed removal in the zero-onboarded path comes here
+        if (reason === Constants.keycard.flow.moveProfileKeyPair && !root.removeCredentialForKeycardMove())
+            return
         openPopup(authenticationPopupComponent, { reason: reason, keyUid: finalKeyUid, exportChatKey: exportChatKey })
     }
 
@@ -318,7 +336,37 @@ QtObject {
         if (!finalKeyUid) {
             finalKeyUid = root.signingStore.userProfileKeyUid
         }
+        if (root.privacyStore?.zeroOnboarded && root.zeroOnboardingAuthentication.sign(reason, finalKeyUid, txHash, path, address))
+            return
         openPopup(signingPopupComponent, { reason: reason, keyUid: finalKeyUid, txHash: txHash, path: path, address: address })
+    }
+
+    function removeCredentialForKeycardMove() : bool {
+        // Converting the profile to Keycard must not leave a usable silent DEK
+        // behind (the rekey=false conversion rewraps the SAME DEK, so a stored
+        // credential would keep decrypting the databases without the card). Verified
+        // removal — or verified absence — is a prerequisite for the conversion,
+        // and it must be established by deleteCredential, never by a bare
+        // hasCredential probe: on Linux the delete is serialized against the
+        // pending-mutation registry, so a credential write that timed out but may
+        // still commit blocks the conversion, while a read would race past it and
+        // report a stale NotFound. Success and NotFound are verified outcomes; the
+        // stub-only NotSupported proves no build could ever have stored anything.
+        // Any UNVERIFIED outcome (Unavailable — locked keyring, unsigned dev build,
+        // pending mutation — GenericError, Indeterminate) refuses the conversion,
+        // because a surviving credential would remain a usable decryption key once
+        // the store is reachable again. Keycard logins additionally reconcile
+        // leftovers as defense-in-depth, but best-effort cleanup is not a
+        // substitute for the prerequisite.
+        const deleteStatus = root.secureStorage.deleteCredential(root.keycardManagementStore.userProfileKeyUid)
+        const verifiedAbsent = deleteStatus === SecureStorage.StatusSuccess
+                            || deleteStatus === SecureStorage.StatusNotFound
+                            || deleteStatus === SecureStorage.StatusNotSupported
+        if (!verifiedAbsent)
+            Global.displayToastMessage(
+                        qsTr("Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again"),
+                        "", "warning", false, Constants.ephemeralNotificationType.danger, "")
+        return verifiedAbsent
     }
 
     function openKeycardManagementPopup(flow, keyUid, keycardUid, cardMetadataName, cardMetadataWalletAccountsJson, keycardInitialized,
@@ -360,34 +408,11 @@ QtObject {
             console.info("wrong flow for the provided keyUid: ", keyUid, " flow changed from ", flow, " to ", finalFlow)
         }
 
-        if (finalFlow === Constants.keycard.flow.moveProfileKeyPair) {
-            // Converting the profile to Keycard must not leave a usable silent DEK
-            // behind (the rekey=false conversion rewraps the SAME DEK, so a stored
-            // credential would keep decrypting the databases without the card). Verified
-            // removal — or verified absence — is a prerequisite for starting the flow,
-            // and it must be established by deleteCredential, never by a bare
-            // hasCredential probe: on Linux the delete is serialized against the
-            // pending-mutation registry, so a credential write that timed out but may
-            // still commit blocks the conversion, while a read would race past it and
-            // report a stale NotFound. Success and NotFound are verified outcomes; the
-            // stub-only NotSupported proves no build could ever have stored anything.
-            // Any UNVERIFIED outcome (Unavailable — locked keyring, unsigned dev build,
-            // pending mutation — GenericError, Indeterminate) refuses the conversion,
-            // because a surviving credential would remain a usable decryption key once
-            // the store is reachable again. Keycard logins additionally reconcile
-            // leftovers as defense-in-depth, but best-effort cleanup is not a
-            // substitute for the prerequisite.
-            const deleteStatus = root.secureStorage.deleteCredential(root.keycardManagementStore.userProfileKeyUid)
-            const verifiedAbsent = deleteStatus === SecureStorage.StatusSuccess
-                                || deleteStatus === SecureStorage.StatusNotFound
-                                || deleteStatus === SecureStorage.StatusNotSupported
-            if (!verifiedAbsent) {
-                Global.displayToastMessage(
-                            qsTr("Cannot move the profile key pair to Keycard: failed to remove the saved password, please try again"),
-                            "", "warning", false, Constants.ephemeralNotificationType.danger, "")
-                return
-            }
-        }
+        // Without a password the saved credential is the profile's only key: it goes once the
+        // flow's authentication has set one
+        if (finalFlow === Constants.keycard.flow.moveProfileKeyPair && !root.privacyStore?.zeroOnboarded
+                && !root.removeCredentialForKeycardMove())
+            return
 
         console.info("openning keycard popup for flow: ", finalFlow, " keyUid: ", finalKeyUid, " keycardUid: ", keycardUid, " cardMetadataName: ", cardMetadataName, " cardMetadataWalletAccountsJson: ", cardMetadataWalletAccountsJson)
 
@@ -472,8 +497,7 @@ QtObject {
             messageStore: messageStore,
             pinnedMessagesModel: pinnedMessagesModel,
             messageToPin: messageToPin,
-            chatId: chatId,
-            isPinActionAvailable: store && store.oneToOneChatContact ? store.oneToOneChatContact.isContact : true
+            chatId: chatId
         })
     }
 
@@ -634,20 +658,20 @@ QtObject {
     }
 
     function openBuyCryptoModal(parameters) {
-        openPopup(buyCryptoModal, {
-            buyCryptoInputParamsForm: parameters
-        })
+        openPopup(buyCryptoModal, { buyCryptoInputParamsForm: parameters })
     }
 
     function openPaymentRequestModal(onPaymentRequested, callback) {
-        openPopup(paymentRequestModalComponent, {}, popup => {
-                    popup.paymentRequested.connect(onPaymentRequested)
-                    callback(popup)
-                  })
+        const open = () => openPopup(paymentRequestModalComponent, {}, popup => {
+            popup.paymentRequested.connect(onPaymentRequested)
+            callback(popup)
+        })
+        // No password, no popup: the caller resets its own state
+        Global.passwordRequiredFor(open, () => callback(null))
     }
 
-    function openNewsMessagePopup(notification, notificationId) {
-        openPopup(newsMessageComponent, {notification: notification, notificationId: notificationId})
+    function openNewsMessagePopup(notification) {
+        openPopup(newsMessageComponent, {notification: notification})
     }
 
     function openInfoPopup(title, message) {
@@ -663,10 +687,6 @@ QtObject {
         openPopup(shareProfileCmp, {isCurrentUser: contactDetails.isCurrentUser, publicKey, emojiHash, colorId: contactDetails.colorId,
                       linkToProfile, qrCode: root.profileStore.getQrCodeSource(linkToProfile), displayName: contactDetails.displayName, usesDefaultName: contactDetails.usesDefaultName, largeImage: contactDetails.largeImage})
         contactEntry.destroy()
-    }
-
-    function openNavigationEducationPopup() {
-        openPopup(openNavigationEducationComponent)
     }
 
     function openLimitReachedPopup(warningType) {
@@ -704,12 +724,22 @@ QtObject {
         openPopup(termsOfUsePopupComponent)
     }
 
+    function openCreateOrLoginPopup() {
+        openPopup(createOrLoginPopupComponent)
+    }
+
     function openSignOutConfirmPopup() {
-        openPopup(signOutConfirmPopupComponent, { keyUid: root.privacyStore.keyUid })
+        openPopup(signOutConfirmPopupComponent, { keyUid: root.privacyStore?.keyUid ?? "" })
     }
 
     function openQRScannerPopup() {
         openPopup(qrCodeScannerDialogComponent)
+    }
+
+    function openResyncFromScannedCode(code) {
+        const popup = resyncFromDevicePopupComponent.instance || openPopup(resyncFromDevicePopupComponent)
+        if (popup)
+            popup.startResync(code)
     }
 
     function openDprChangedConfirmationPopup() {
@@ -876,15 +906,6 @@ QtObject {
         },
 
         Component {
-            id: openNavigationEducationComponent
-            NavigationEducationDialog {
-
-                destroyOnClose: true
-                onClosed: root.navigationEducationDialogSeenRequested()
-            }
-        },
-
-        Component {
             id: limitReachedPopupComponent
 
             StatusDialog {
@@ -1015,6 +1036,16 @@ QtObject {
                 privacyStore: root.privacyStore
             })
             onCreated: popup => popup.signOutRequested.connect(Global.signOutConfirmed)
+        },
+
+        SQUtils.DeferredComponent {
+            id: createOrLoginPopupComponent
+
+            module: "mainui"
+            typeName: "CreateOrLoginConfirmationPopup"
+            destroyOnClose: true
+            // Signs out without removing the stored credential: the next start reopens the profile
+            onCreated: popup => popup.continueRequested.connect(Global.signOutConfirmed)
         },
 
         SQUtils.DeferredComponent {
@@ -1195,7 +1226,8 @@ QtObject {
                 utilsStore: root.utilsStore,
                 networksStore: root.networksStore,
                 networkConnectionStore: root.networkConnectionStore,
-                rootStore: root.rootStore
+                rootStore: root.rootStore,
+                addressRevealNeedsPassword: Qt.binding(() => root.privacyStore?.zeroOnboarded ?? false)
             })
         },
 
@@ -1256,8 +1288,23 @@ QtObject {
 
             source: Qt.resolvedUrl("QRCodeScannerDialogInstance.qml")
             destroyOnClose: true
-            properties: ({ rootStore: root.rootStore })
-            onCreated: popup => popup.wcUriScanned.connect(root.wcUriScanned)
+            properties: ({
+                rootStore: root.rootStore,
+                validatePairingCode: (code) => root.devicesStore.validateConnectionString(code) === ""
+            })
+            onCreated: popup => {
+                popup.wcUriScanned.connect(root.wcUriScanned)
+                popup.pairingCodeScanned.connect(root.openResyncFromScannedCode)
+            }
+        },
+
+        SQUtils.DeferredComponent {
+            id: resyncFromDevicePopupComponent
+
+            module: "AppLayouts.Profile.popups"
+            typeName: "ResyncFromDevicePopupInstance"
+            destroyOnClose: true
+            properties: ({ devicesStore: root.devicesStore, profileStore: root.profileStore })
         },
 
         SQUtils.DeferredComponent {
@@ -1315,7 +1362,6 @@ QtObject {
 
             source: Qt.resolvedUrl("NewsMessagePopupInstance.qml")
             destroyOnClose: true
-            properties: ({ activityCenterStore: root.activityCenterStore })
         },
 
         SQUtils.DeferredComponent {

@@ -87,7 +87,6 @@ const SIGNAL_REMOVED_TRUST_STATUS* = "removedTrustStatus"
 const SIGNAL_CONTACT_UNTRUSTWORTHY* = "contactUntrustworthy"
 const SIGNAL_CONTACT_TRUSTED* = "contactTrusted"
 const SIGNAL_CONTACT_INFO_REQUEST_FINISHED* = "contactInfoRequestFinished"
-const SIGNAL_LOCAL_CONTACT_REQUEST_COMPLETED* = "localContactRequestCompleted"
 const SIGNAL_APPEND_CHAT_MESSAGES* = "appendChatMessages"
 
 const SIGNAL_CONTACT_PROFILE_SHOWCASE_UPDATED* = "contactProfileShowcaseUpdated"
@@ -407,9 +406,6 @@ QtObject:
     if len(pubkey) == 0:
       return
 
-    if self.contacts.hasKey(pubkey):
-      return self.contacts[pubkey]
-
     if pubkey == singletonInstance.userProfile.getPubKey():
       # If we try to get the contact details of ourselves, just return our own info.
       let myPubKey = singletonInstance.userProfile.getPubKey()
@@ -433,6 +429,9 @@ QtObject:
         ),
         isCurrentUser = true,
       )
+
+    if self.contacts.hasKey(pubkey):
+      return self.contacts[pubkey]
 
     if not pubkey.startsWith("0x"):
       debug "id is not in a hex format"
@@ -602,7 +601,6 @@ QtObject:
         messages: response.result{"messages"}
       ))
       checkAndEmitACNotificationsFromResponse(self.events, response.result{"activityCenterNotifications"})
-      self.events.emit(SIGNAL_LOCAL_CONTACT_REQUEST_COMPLETED, Args())
 
     except Exception as e:
       error "an error occurred while sending the contact request", msg = e.msg
@@ -626,7 +624,6 @@ QtObject:
         messages: response.result{"messages"}
       ))
       checkAndEmitACNotificationsFromResponse(self.events, response.result{"activityCenterNotifications"})
-      self.events.emit(SIGNAL_LOCAL_CONTACT_REQUEST_COMPLETED, Args())
 
     except Exception as e:
       error "an error occurred while accepting the contact request", msg=e.msg

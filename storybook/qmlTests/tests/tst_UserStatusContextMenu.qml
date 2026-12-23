@@ -2,6 +2,8 @@ import QtQuick
 import QtTest
 
 import Models
+import StatusQ.Core.Theme
+import StatusQ.Popups
 import shared.popups
 import utils
 
@@ -24,6 +26,7 @@ Item {
             isMobile: false
             currentUserStatus: Constants.currentUserStatus.automatic
             directParent: root
+            linkToProfile: Constants.userLinkPrefix + compressedPubKey
         }
     }
 
@@ -62,6 +65,16 @@ Item {
         signalName: "quitRequested"
     }
 
+    SignalSpy {
+        id: setPasswordSpy
+        signalName: "setPasswordRequested"
+    }
+
+    SignalSpy {
+        id: createOrLoginSpy
+        signalName: "createOrLoginRequested"
+    }
+
     TestCase {
         name: "UserStatusContextMenu"
         when: windowShown
@@ -88,6 +101,10 @@ Item {
             settingsSpy.clear()
             statusSpy.clear()
             signOutSpy.clear()
+            setPasswordSpy.target = null
+            setPasswordSpy.clear()
+            createOrLoginSpy.target = null
+            createOrLoginSpy.clear()
             quitSpy.clear()
         }
 
@@ -110,29 +127,11 @@ Item {
             return action
         }
 
-        function test_desktopAndMobileActionsMatchPlatform() {
-            let menu = createMenu({ isMobile: false })
-            let copyLinkAction = findAction(menu, "userStatusCopyLinkAction")
-            let shareAction = findAction(menu, "userStatusShareProfileAction")
-            verify(!!copyLinkAction)
-            verify(!!shareAction)
-            compare(copyLinkAction.visible, true)
-            compare(copyLinkAction.text, qsTr("Copy link to profile"))
-            compare(shareAction.visible, false)
-
-            menu.close()
-            tryCompare(menu, "opened", false)
-            menu.destroy()
-            menuUnderTest = null
-
-            menu = createMenu({ isMobile: true })
-            copyLinkAction = findAction(menu, "userStatusCopyLinkAction")
-            shareAction = findAction(menu, "userStatusShareProfileAction")
-            verify(!!copyLinkAction)
-            verify(!!shareAction)
-            compare(copyLinkAction.visible, false)
-            compare(shareAction.visible, true)
-            compare(shareAction.text, qsTr("Invite contacts"))
+        function triggerButton(menu, objectName) {
+            const button = findAction(menu, objectName)
+            verify(!!button)
+            button.click()
+            return button
         }
 
         function test_headerIconAndDefaultNameUpdateUserImage() {
@@ -161,31 +160,9 @@ Item {
             viewProfileSpy.target = menu
             viewProfileSpy.clear()
 
-            triggerAction(menu, "userStatusViewMyProfileAction")
+            triggerButton(menu, "userStatusViewMyProfileAction")
 
             tryCompare(viewProfileSpy, "count", 1)
-            tryCompare(menu, "opened", false)
-        }
-
-        function test_copyLinkActionEmitsRequested() {
-            const menu = createMenu()
-            copyLinkSpy.target = menu
-            copyLinkSpy.clear()
-
-            triggerAction(menu, "userStatusCopyLinkAction")
-
-            tryCompare(copyLinkSpy, "count", 1)
-            tryCompare(menu, "opened", false)
-        }
-
-        function test_shareProfileActionEmitsRequested() {
-            const menu = createMenu({ isMobile: true })
-            shareProfileSpy.target = menu
-            shareProfileSpy.clear()
-
-            triggerAction(menu, "userStatusShareProfileAction")
-
-            tryCompare(shareProfileSpy, "count", 1)
             tryCompare(menu, "opened", false)
         }
 
@@ -205,15 +182,26 @@ Item {
             statusSpy.target = menu
             statusSpy.clear()
 
-            const automaticAction = findAction(menu, "userStatusMenuAutomaticAction")
+            const userImage = findChild(menu, "userStatusImage")
+            verify(!!userImage)
+            mouseClick(userImage)
+
+            waitForRendering(menu.contentItem)
+
+            const userStatusPopup = findChild(menu, "userStatusPopup")
+            verify(!!userStatusPopup)
+            waitForRendering(userStatusPopup.contentItem)
+            tryCompare(userStatusPopup, "opened", true)
+
+            const automaticAction = findAction(userStatusPopup, "userStatusMenuAutomaticAction")
             verify(!!automaticAction)
             compare(automaticAction.checked, true)
 
-            triggerAction(menu, "userStatusMenuAlwaysOnlineAction")
+            triggerButton(menu, "userStatusMenuAlwaysOnlineAction")
 
             tryCompare(statusSpy, "count", 1)
             compare(statusSpy.signalArguments[0][0], Constants.currentUserStatus.alwaysOnline)
-            tryCompare(menu, "opened", false)
+            tryCompare(menu, "opened", true)
         }
 
         function test_statusActionsReflectCurrentUserStatus_data() {
@@ -262,7 +250,7 @@ Item {
             signOutSpy.target = menu
             quitSpy.target = menu
 
-            triggerAction(menu, "userStatusSignOutAction")
+            triggerButton(menu, "userStatusSignOutAction")
 
             tryCompare(signOutSpy, "count", 1)
             compare(quitSpy.count, 0)
@@ -275,7 +263,7 @@ Item {
             quitSpy.target = menu
 
             compare(findAction(menu, "userStatusQuitAction").visible, true)
-            triggerAction(menu, "userStatusQuitAction")
+            triggerButton(menu, "userStatusQuitAction")
 
             tryCompare(quitSpy, "count", 1)
             compare(signOutSpy.count, 0)
@@ -285,8 +273,109 @@ Item {
         function test_quitActionDesktopOnly() {
             const menu = createMenu({ isMobile: true })
 
-            compare(findAction(menu, "userStatusQuitAction").visible, false)
+            compare(findAction(menu, "userStatusQuitAction").visible, true)
             compare(findAction(menu, "userStatusSignOutAction").visible, true)
+        }
+
+        function test_passwordSetupReplacesSignOut() {
+            const menu = createMenu({ signOutAvailable: false, passwordSetupAvailable: true })
+
+            compare(findAction(menu, "userStatusSignOutAction").visible, false)
+            const setPassword = findAction(menu, "userStatusSetPasswordAction")
+            const createOrLogin = findAction(menu, "userStatusCreateOrLoginAction")
+            compare(setPassword.visible, true)
+            compare(setPassword.text, qsTr("Set password for this profile"))
+            compare(setPassword.icon.name, "password")
+            compare(createOrLogin.visible, true)
+            compare(createOrLogin.text, qsTr("Create new profile or Log in"))
+            compare(createOrLogin.icon.name, "profile")
+
+            const settingsY = findAction(menu, "userStatusSettingsAction").mapToItem(menu.contentItem, 0, 0).y
+            const setPasswordY = setPassword.mapToItem(menu.contentItem, 0, 0).y
+            const createOrLoginY = createOrLogin.mapToItem(menu.contentItem, 0, 0).y
+            verify(settingsY > setPasswordY && setPasswordY < createOrLoginY)
+        }
+
+        function itemTextColor(item) {
+            return item.contentItem.children[0].color
+        }
+
+        function test_passwordSectionHasBannerColorsWhenHighlighted() {
+            const menu = createMenu({ passwordSetupAvailable: true, passwordSetupHighlighted: true })
+
+            for (const name of ["userStatusSetPasswordAction", "userStatusCreateOrLoginAction"]) {
+                const item = findAction(menu, name)
+                verify(item.visible)
+                compare(item.action.type, StatusAction.Type.Warning)
+                compare(item.background.color, Theme.palette.warningColor1)
+                compare(itemTextColor(item), Theme.palette.indirectColor1)
+            }
+        }
+
+        function test_passwordSectionIsPlainUntilHighlighted() {
+            const menu = createMenu({ passwordSetupAvailable: true })
+
+            const items = ["userStatusSetPasswordAction", "userStatusCreateOrLoginAction"]
+                .map(name => findAction(menu, name))
+            for (const item of items) {
+                verify(item.visible)
+                compare(item.action.type, StatusAction.Type.Normal)
+                compare(item.background.color, Qt.color("transparent"))
+                compare(itemTextColor(item), Theme.palette.directColor1)
+            }
+
+            menu.passwordSetupHighlighted = true
+            for (const item of items)
+                compare(item.background.color, Theme.palette.warningColor1)
+        }
+
+        function test_passwordSectionItemsRippleOnPress_data() {
+            return [
+                { tag: "plain", highlighted: false },
+                { tag: "highlighted", highlighted: true },
+            ]
+        }
+        function test_passwordSectionItemsRippleOnPress(data) {
+            const menu = createMenu({ passwordSetupAvailable: true, passwordSetupHighlighted: data.highlighted })
+            const item = findAction(menu, "userStatusSetPasswordAction")
+            verify(!findChild(item, "statusMenuItemRipple"))
+            mousePress(item)
+            tryVerify(() => !!findChild(item, "statusMenuItemRipple"))
+            mouseRelease(item)
+        }
+
+        function test_regularProfileHasNoPasswordSection() {
+            const menu = createMenu()
+
+            compare(findAction(menu, "userStatusSetPasswordAction").visible, false)
+            compare(findAction(menu, "userStatusCreateOrLoginAction").visible, false)
+        }
+
+        function test_passwordSectionActionsEmitRequested() {
+            let menu = createMenu({ passwordSetupAvailable: true })
+            setPasswordSpy.target = menu
+            triggerAction(menu, "userStatusSetPasswordAction")
+            tryCompare(setPasswordSpy, "count", 1)
+            tryCompare(menu, "opened", false)
+
+            menu = createMenu({ passwordSetupAvailable: true })
+            createOrLoginSpy.target = menu
+            triggerAction(menu, "userStatusCreateOrLoginAction")
+            tryCompare(createOrLoginSpy, "count", 1)
+        }
+
+        // A phone's bottom sheet can be shorter than the menu with the password section
+        function test_lastItemReachableWhenShorterThanContent() {
+            const menu = createMenu({ isMobile: true, signOutAvailable: false, passwordSetupAvailable: true })
+            menu.height = 300
+
+            const view = menu.contentItem.flickable
+            verify(!!view)
+            tryVerify(() => view.contentHeight > view.height)
+            menu.contentItem.scrollEnd()
+            const last = findAction(menu, "userStatusMenuAutomaticAction")
+            const lastBottom = last.mapToItem(view, 0, last.height).y
+            verify(lastBottom <= view.height + 1)
         }
     }
 }

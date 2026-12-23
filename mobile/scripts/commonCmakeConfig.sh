@@ -22,7 +22,7 @@ if [[ "$OS" == "ios" ]]; then
     COMMON_CMAKE_CONFIG+=(
         -DCMAKE_OSX_ARCHITECTURES:STRING="$ARCH"
         -DCMAKE_OSX_SYSROOT="$SDK"
-        -DCMAKE_XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET=17.0
+        -DCMAKE_XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET=18.0
     )
 elif [[ "$OS" == "android" ]]; then
     if [[ "$ARCH" == "arm64" ]]; then
@@ -52,7 +52,7 @@ COMMON_CMAKE_CONFIG+=(
 if [[ "$OS" == "android" ]]; then
     COMMON_CMAKE_CONFIG+=(
         -DANDROID_PLATFORM=android-35
-        # Packed relative relocations (Android tags: app minSdk 28 < 30)
+        # Packed relative relocations (Android tags: app minSdk 29 < 30)
         "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--pack-dyn-relocs=android+relr -Wl,--use-android-relr-tags"
     )
 fi

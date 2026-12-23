@@ -25,6 +25,7 @@ JAVA_SOURCES=(
   "$JAVA_ROOT/src/app/status/mobile/OpenedFileRules.java"
   "$JAVA_ROOT/src/app/status/mobile/PickedFileRules.java"
   "$JAVA_ROOT/src/app/status/mobile/ShareIntakeRules.java"
+  "$JAVA_ROOT/src/app/status/mobile/SplashHoldRules.java"
 )
 if [[ -z "${JUNIT_JAR:-}" ]]; then
   JUNIT_JAR="$(find "$HOME/.gradle/caches" -name 'junit-4.13.2.jar' 2>/dev/null | head -1)"

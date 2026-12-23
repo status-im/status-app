@@ -31,11 +31,7 @@ SplitView {
                 id: addressesModel
             }
 
-            onAddAddressesRequested: {
-                addressesModel.addAddressesFromString(addresses)
-                clearInput()
-                positionListAtEnd()
-            }
+            onAddAddressesRequested: (addresses) => addressesModel.addAddresses(addresses)
 
             onRemoveAddressRequested: addressesModel.remove(index)
         }

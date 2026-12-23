@@ -250,7 +250,7 @@
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/qtprovider_paths"/>
+                android:resource="@xml/status_provider_paths"/>
         </provider>
 
         <!-- Handles inline reply, mark as read, dismiss, and contact request Accept/Reject from notifications. Runs in statusgo process. -->

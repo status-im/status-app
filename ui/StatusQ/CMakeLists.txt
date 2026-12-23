@@ -30,7 +30,7 @@ if(MSVC)
   add_definitions(/MP)
 endif()
 
-find_package(QT 6.11 NAMES Qt6 REQUIRED COMPONENTS Core)
+find_package(QT 6.12.1 NAMES Qt6 REQUIRED COMPONENTS Core)
 
 find_package(Qt6 COMPONENTS
         Core CorePrivate Qml Gui GuiPrivate Quick QuickPrivate QuickLayoutsPrivate QuickControls2 ShaderTools WebChannel Svg Network Multimedia REQUIRED)
@@ -151,6 +151,7 @@ add_library(StatusQ ${LIB_TYPE}
         include/StatusQ/chatinputhighlighter.h
         include/StatusQ/clipboardutils.h
         include/StatusQ/incubationhints.h
+        include/StatusQ/syncedframenotifier.h
         include/StatusQ/constantrole.h
         include/StatusQ/contextmenueventfilter.h
         include/StatusQ/delegatepool.h
@@ -184,6 +185,7 @@ add_library(StatusQ ${LIB_TYPE}
         include/StatusQ/osnotification.h
         include/StatusQ/urlschemeevent.h
         include/StatusQ/NativeSwipeHandlerItem.h
+        include/StatusQ/backkey.h
         include/StatusQ/NativeIndicatorItem.h
         include/StatusQ/NativePasteButtonItem.h
         include/StatusQ/localnetworkpermission.h
@@ -222,11 +224,14 @@ add_library(StatusQ ${LIB_TYPE}
         src/spellchecker.cpp
         src/clipboardutils.cpp
         src/incubationhints.cpp
+        src/syncedframenotifier.cpp
         src/constantrole.cpp
         src/delegatepool.cpp
         src/chatsinglelinetextitem.cpp
         src/chattextaccessibility.cpp
         src/chattextaccessibility.h
+        src/roundedrectnode.cpp
+        src/roundedrectnode.h
         src/chattextappearance.cpp
         src/messageheaderappearance.cpp
         src/messageheaderitem.cpp
@@ -282,6 +287,7 @@ add_library(StatusQ ${LIB_TYPE}
         src/undefinedfilter.cpp
         src/urlutils.cpp
         src/statuslayoutstate.cpp
+        src/backkey.cpp
         src/ios_utils.h
         include/StatusQ/shareintake.h
         include/StatusQ/openedfileintake.h
@@ -361,6 +367,9 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
         src/StatusQ/Controls/NativePasteButtonItem_ios.mm
         src/localnetworkpermission_ios.mm
         src/scene_key_window_ios.mm
+        src/edge_swipe_back_ios.mm
+        src/launch_cover_ios.mm
+        src/launch_logo_animation_ios.mm
     )
     # Keep AudioUtils cross-platform while allowing native AVAudioSession setup on iOS.
     set_source_files_properties(src/audioutils.cpp PROPERTIES COMPILE_OPTIONS "-x;objective-c++")
@@ -499,7 +508,7 @@ if(IOS OR ANDROID OR CMAKE_SYSTEM_NAME MATCHES "Darwin")
       MobileWebView
 
       GIT_REPOSITORY https://github.com/status-im/mobilewebview.git
-      GIT_TAG 6c5599dbd50de05c823fed1b880d537ce61dc651
+      GIT_TAG f9c6b692c3b1e65e503703389f39af5d88dfabc5
       SOURCE_SUBDIR mobilewebview
     )
     FetchContent_MakeAvailable(MobileWebView)

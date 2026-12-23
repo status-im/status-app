@@ -19,7 +19,7 @@ StatusDialog {
     closePolicy: Popup.NoAutoClose
     
     footer: StatusDialogFooter {
-        bottomPadding: Theme.padding + root.parent.SafeArea.margins.bottom
+        bottomPadding: Theme.padding + root.footerSafeArea
         spacing: 16
         rightButtons: ObjectModel {
             StatusButton {

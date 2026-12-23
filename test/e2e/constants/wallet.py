@@ -2,7 +2,6 @@ import random
 from dataclasses import dataclass
 from enum import Enum, IntEnum
 
-from constants.networks import WalletNetworkNaming
 from scripts.utils.generators import (
     random_picker_emojis,
     random_wallet_acc_keypair_name,

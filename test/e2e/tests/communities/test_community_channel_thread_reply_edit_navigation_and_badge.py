@@ -96,7 +96,7 @@ def test_community_channel_thread_reply_edit_navigation_and_badge(multiple_insta
         with step(f'{user_one.name} posts the parent message in {CHANNEL_NAME}'):
             switch_to_aut(aut_one, main_screen)
             community_screen = main_screen.left_panel.open_community(community.name)
-            community_screen.left_panel.select_channel(CHANNEL_NAME)
+            community_screen.open_channel(CHANNEL_NAME)
             messages_screen = MessagesScreen()
             messages_screen.group_chat.send_message_to_group_chat(parent_message)
             main_screen.minimize()
@@ -104,7 +104,7 @@ def test_community_channel_thread_reply_edit_navigation_and_badge(multiple_insta
         with step(f'{user_two.name} starts a thread and replies to {user_one.name}'):
             switch_to_aut(aut_two, main_screen)
             community_screen = main_screen.left_panel.open_community(community.name)
-            community_screen.left_panel.select_channel(CHANNEL_NAME)
+            community_screen.open_channel(CHANNEL_NAME)
             messages_screen = MessagesScreen()
             parent = messages_screen.chat.find_message_by_text(parent_message, 0)
             parent.open_context_menu().create_thread()
@@ -114,7 +114,8 @@ def test_community_channel_thread_reply_edit_navigation_and_badge(multiple_insta
                 lambda: parent.has_thread_card(),
                 configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000,
             ), 'Thread card did not appear after the first thread reply'
-            thread_panel.find_message(reply_message)
+            sent_message = thread_panel.find_message(reply_message)
+            assert not sent_message.object.responseToMessageWithId, 'First thread message rendered as a reply'
             thread_panel.close()
             wait_until_reply_not_in_main_chat(messages_screen.chat, reply_message)
             main_screen.minimize()
@@ -122,7 +123,7 @@ def test_community_channel_thread_reply_edit_navigation_and_badge(multiple_insta
         with step(f'{user_two.name} edits the reply inside the thread panel'):
             switch_to_aut(aut_two, main_screen)
             community_screen = main_screen.left_panel.open_community(community.name)
-            community_screen.left_panel.select_channel(CHANNEL_NAME)
+            community_screen.open_channel(CHANNEL_NAME)
             messages_screen = MessagesScreen()
             parent = messages_screen.chat.find_message_by_text(parent_message, 0)
             parent.open_thread_from_card()
@@ -136,7 +137,7 @@ def test_community_channel_thread_reply_edit_navigation_and_badge(multiple_insta
         with step('Thread card, side panel, list row, and main-panel navigation'):
             switch_to_aut(aut_two, main_screen)
             community_screen = main_screen.left_panel.open_community(community.name)
-            community_screen.left_panel.select_channel(CHANNEL_NAME)
+            community_screen.open_channel(CHANNEL_NAME)
             messages_screen = MessagesScreen()
             parent = messages_screen.chat.find_message_by_text(parent_message, 0)
             assert parent.has_thread_card(), 'Thread card missing under parent message'
@@ -158,7 +159,7 @@ def test_community_channel_thread_reply_edit_navigation_and_badge(multiple_insta
         with step(f'{user_one.name} sees the thread badge without channel unread growth'):
             switch_to_aut(aut_one, main_screen)
             community_screen = main_screen.left_panel.open_community(community.name)
-            community_screen.left_panel.select_channel(CHANNEL_NAME)
+            community_screen.open_channel(CHANNEL_NAME)
             messages_screen = MessagesScreen()
             parent = messages_screen.chat.find_message_by_text(parent_message, 0)
             assert parent.has_thread_card()
@@ -179,7 +180,8 @@ def test_community_channel_thread_reply_edit_navigation_and_badge(multiple_insta
             activity_center.open_notification_card(reply_card)
             messages_screen = MessagesScreen()
             wait_for_chat_header(thread_title)
-            messages_screen.chat.find_message_by_text(edited_reply, 0)
+            received_message = messages_screen.chat.find_message_by_text(edited_reply, 0)
+            assert not received_message.object.responseToMessageWithId, 'Received thread message rendered as a reply'
             assert driver.wait_until(
                 lambda: community_screen.left_panel.notifications_count(thread_title) == 0,
                 configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000,

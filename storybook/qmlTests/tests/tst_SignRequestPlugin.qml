@@ -227,7 +227,7 @@ Item {
             init()
             executeRequest(signEvent)
             compare(componentUnderTest.store.signMessageCalls.length, 1, "Sign message should be called")
-            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, null)
+            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, "")
 
             const requestItem = componentUnderTest.requests.get(0).requestItem
             compare(requestItem.requestId, signEvent.id.toString(), "Request id should be set")
@@ -246,7 +246,7 @@ Item {
             executeRequest(signEvent)
 
             compare(componentUnderTest.store.signMessageUnsafeCalls.length, 1, "Sign message unsafe should be called")
-            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, null)
+            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, "")
 
             compare(componentUnderTest.signCompletedSpy.count, 1, "Sign completed signal should be emitted")
         }
@@ -257,7 +257,7 @@ Item {
             executeRequest(signEvent)
 
             compare(componentUnderTest.store.safeSignTypedDataCalls.length, 1, "Safe sign typed data should be called")
-            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, null)
+            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, "")
 
             compare(componentUnderTest.signCompletedSpy.count, 1, "Sign completed signal should be emitted")
         }
@@ -269,7 +269,7 @@ Item {
             executeRequest(signEvent)
 
             compare(componentUnderTest.store.sendTransactionCalls.length, 1, "Send transaction should be called")
-            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, null)
+            componentUnderTest.sdk.sessionRequestUserAnswerResult(signEvent.topic, signEvent.id, true, "")
 
             compare(componentUnderTest.signCompletedSpy.count, 1, "Sign completed signal should be emitted")
         }

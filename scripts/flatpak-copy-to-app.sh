@@ -15,7 +15,7 @@ PREFIX="/app"
 # Qt location, handed in via qt.env (QT_DIR=... make flatpak; see bundle-flatpak.sh).
 # Default kept in sync with ci/Dockerfile's QT_VERSION.
 [[ -f qt.env ]] && source qt.env
-QT_SRC="${QT_DIR:-/opt/qt/6.11.0/gcc_64}"
+QT_SRC="${QT_DIR:-/opt/qt/6.12.1/gcc_64}"
 # Host /usr reachable via --filesystem=host-os:ro (mounts under /run/host).
 HOST_USR_LIB="/run/host/usr/lib/x86_64-linux-gnu"
 
@@ -46,11 +46,13 @@ cp -r "$QT_SRC"/translations "$PREFIX/translations"
 # native-libs/ in this sandbox source dir.
 cp -P native-libs/*.so* "$PREFIX/lib/"
 
-# System libs the runtime doesn't ship: krb5 chain and NSS PKCS#11 modules.
+# System libs the runtime doesn't ship: krb5 chain, libsecret (Secret Service
+# storage) and NSS PKCS#11 modules.
 # Read straight from the host's /usr/lib via the host-os mount.
 cp -P "$HOST_USR_LIB"/libgssapi_krb5.so* "$HOST_USR_LIB"/libkrb5.so*       \
       "$HOST_USR_LIB"/libk5crypto.so*    "$HOST_USR_LIB"/libkrb5support.so* \
       "$HOST_USR_LIB"/libcom_err.so*     "$HOST_USR_LIB"/libkeyutils.so*    \
+      "$HOST_USR_LIB"/libsecret-1.so.*                                      \
       "$PREFIX/lib/"
 cp -r "$HOST_USR_LIB"/nss "$PREFIX/lib/"
 

@@ -80,6 +80,8 @@ Item {
             customGasAmount: "35000"
             customNonce: 22
 
+            routeError: ""
+
             selectedFeeMode: Constants.FeePriorityModeType.Normal
 
             fnGetPriceInCurrencyForFee: function(feeInWei) {
@@ -677,7 +679,7 @@ Item {
             verify(!!signButton)
             compare(signButton.interactive, !data.blocked)
 
-            const gasTooLowText = findChild(controlUnderTest.footer, "footerGasTooLowText")
+            const gasTooLowText = findChild(controlUnderTest.footer, "footerSignErrorText")
             verify(!!gasTooLowText)
             compare(gasTooLowText.visible, data.blocked)
             compare(findChild(controlUnderTest.footer, "footerEstTimeText").visible, !data.blocked)
@@ -685,6 +687,73 @@ Item {
             // no minimum known: never blocked
             controlUnderTest.minGasAmount = ""
             compare(signButton.interactive, true)
+        }
+
+        function test_signButtonBlockedByRouteError_data() {
+            return [
+                { tag: "desktop", width: 480 },
+                { tag: "phone", width: 360 },
+            ]
+        }
+
+        function test_signButtonBlockedByRouteError(data) {
+            controlUnderTest.width = data.width
+            controlUnderTest.open()
+            tryCompare(controlUnderTest, "opened", true)
+            const signButton = findChild(controlUnderTest.footer, "signButton")
+            const errorText = findChild(controlUnderTest.footer, "footerSignErrorText")
+            verify(!!errorText)
+            compare(signButton.interactive, true)
+            compare(errorText.visible, false)
+
+            controlUnderTest.routeError = "Not enough ETH to pay gas fees"
+            compare(signButton.interactive, false)
+            compare(errorText.visible, true)
+            compare(errorText.text, "Not enough ETH to pay gas fees")
+            waitForItemPolished(errorText.parent)
+            verify(errorText.width >= 80, "too narrow to read")
+            const footer = controlUnderTest.footer
+            for (const item of [errorText, signButton]) {
+                const topLeft = item.mapToItem(footer, 0, 0)
+                const bottomRight = item.mapToItem(footer, item.width, item.height)
+                verify(topLeft.x >= 0 && bottomRight.x <= footer.width && bottomRight.y <= footer.height,
+                       item.objectName + " is cut off")
+            }
+            compare(findChild(controlUnderTest.footer, "footerEstTimeText").visible, false)
+        }
+
+        function test_customFeesAreSentInWholeWei_data() {
+            return [
+                { tag: "whole wei", base: "0.000097605", priority: "0.00000108", maxFees: "98685", priorityFee: "1080" },
+                { tag: "fraction of a wei in the base fee", base: "0.0000097604", priority: "0.00000108", maxFees: "10840", priorityFee: "1080" },
+                { tag: "fraction of a wei in both", base: "0.0000097604", priority: "0.0000010804", maxFees: "10840", priorityFee: "1080" },
+                { tag: "decimal comma", base: "0,000097605", priority: "0,00000108", maxFees: "98685", priorityFee: "1080" },
+                { tag: "too long for plain toString", base: "1000000000000", priority: "0.00000108", maxFees: "1000000000000000001080", priorityFee: "1080" },
+            ]
+        }
+
+        function test_customFeesAreSentInWholeWei(data) {
+            let sent = null
+            controlUnderTest.updateTxSettings.connect((mode, nonce, gasAmount, gasPrice, maxFeesPerGas, priorityFee) => {
+                sent = { maxFeesPerGas, priorityFee }
+            })
+            controlUnderTest.open()
+            tryCompare(controlUnderTest, "opened", true)
+            controlUnderTest.internalPopupActive = true
+            tryVerify(() => !!findChild(controlUnderTest, "transactionSettings"))
+
+            const transactionSettings = findChild(controlUnderTest, "transactionSettings")
+            transactionSettings.selectedFeeMode = Constants.FeePriorityModeType.Custom
+            const baseFeeInput = findChild(transactionSettings, "customBaseFeeOrGasPriceInput")
+            baseFeeInput.text = data.base
+            findChild(transactionSettings, "customPriorityFeeInput").text = data.priority
+            const confirmButton = findChild(transactionSettings, "transactionSettingsConfirmButton")
+            tryCompare(confirmButton, "enabled", true)
+            tryVerify(() => !!baseFeeInput.bottomLabelMessageRightCmp.text, undefined, "price is calculated")
+            confirmButton.clicked()
+
+            compare(sent.maxFeesPerGas, data.maxFees)
+            compare(sent.priorityFee, data.priorityFee)
         }
 
         function test_rejectButton() {

@@ -71,8 +71,6 @@ Item {
     signal infoButtonClicked
     signal manageButtonClicked
     signal chatItemClicked(string id)
-    signal renameThreadRequested(string threadId, string threadName, string parentChatId)
-    signal shareOwnProfileRequested
 
     // Permissions Related requests:
     signal createPermissionRequested(var holdings, int permissionType, bool isPrivate, var channels)
@@ -96,7 +94,6 @@ Item {
         readonly property int scrollBarWidth: Math.max(root.Theme.halfPadding, 8)
         // 1px scrollbar inset and 1px gap before it
         readonly property int scrollBarSpacing: 2
-
     }
 
     ColumnLayout {
@@ -115,7 +112,7 @@ Item {
             color: communityData.color
             amISectionAdmin: root.isSectionAdmin
             onInfoButtonClicked: root.infoButtonClicked()
-            onShareOwnProfileRequested: root.shareOwnProfileRequested()
+            onCommunityMenuRequested: button => Global.communityMenuRequested(root.communityData, button)
         }
 
         Loader {
@@ -130,6 +127,7 @@ Item {
 
         SearchBox {
             id: searchField
+            readonly property bool isSearching: visible && !!text
             Layout.fillWidth: true
             Layout.leftMargin: Theme.halfPadding
             Layout.rightMargin: d.scrollBarWidth + d.scrollBarSpacing
@@ -209,6 +207,7 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: d.listContentLeftMargin
                 draggableItems: root.isSectionAdmin
+                ignoreCategoryCollapse: searchField.isSearching
 
                 // banners live below the channels and scroll with them
                 footer: root.isSectionAdmin ? bannerFooterComponent : null
@@ -239,10 +238,15 @@ Item {
                                 }
                             }
                         },
+                        ValueFilter {
+                            roleName: "hiddenByCollapsedThreads"
+                            value: false
+                            enabled: !searchField.isSearching
+                        },
                         SQUtils.SearchFilter {
                             roleName: "name"
                             searchPhrase: searchField.text
-                            enabled: searchField.visible && !!searchPhrase
+                            enabled: searchField.isSearching
                         }
                     ]
                 }
@@ -267,6 +271,7 @@ Item {
                 onCategoryAddButtonClicked: id => Global.openPopup(createChannelPopup, {categoryId: id})
 
                 onToggleCollapsedCommunityCategory: (categoryId, collapsed) => root.store.toggleCollapsedCommunityCategory(categoryId, collapsed)
+                onToggleCollapsedThreads: (chatId, collapsed) => root.communitySectionModule.toggleCollapsedThreads(chatId, collapsed)
 
                 popupMenu: adminPopupMenuComp
 

@@ -2,10 +2,13 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 
+import StatusQ.Core.Utils
+
 import AppLayouts.stores as AppStores
 import AppLayouts.Chat.stores as ChatStores
 
 import mainui.sectionLoaders
+import mainui
 
 import utils
 
@@ -29,6 +32,21 @@ Item {
     }
 
     Component {
+        id: threadProviderComponent
+
+        QtObject {
+            property var openChanges: []
+            readonly property ListModel switcherThreadModel: ListModel {
+                ListElement { chatId: "channel-pets"; threadId: "photos"; name: "Pet photos"; archived: false }
+            }
+
+            function setSharePickerOpen(open) {
+                openChanges = openChanges.concat([open])
+            }
+        }
+    }
+
+    Component {
         id: rootStoreComponent
 
         AppStores.RootStore {
@@ -36,6 +54,7 @@ Item {
             property var chatSearchModel: null
             property var releasedPaths: []
             property var activatedChats: []
+            property var activatedThreads: []
             property var navigation: []
 
             function releaseShareIntakeFiles(imagePaths) {
@@ -44,6 +63,10 @@ Item {
             function setActiveSectionChat(sectionId, chatId) {
                 activatedChats = activatedChats.concat([{ sectionId, chatId }])
                 navigation = navigation.concat(["activate"])
+            }
+            function setActiveSectionThread(sectionId, chatId, threadId) {
+                activatedThreads = activatedThreads.concat([{ sectionId, chatId, threadId }])
+                navigation = navigation.concat(["thread"])
             }
             function setNavToMsgDetailsFlag(navigate) {
                 navigation = navigation.concat([navigate ? "details" : "list"])
@@ -91,7 +114,8 @@ Item {
         id: loaderComponent
 
         ShareFlowLoader {
-            excludedChatId: "0x04me"
+            excludedChatId: ""
+            selfChatId: "0x04me"
         }
     }
 
@@ -137,9 +161,50 @@ Item {
             launchAndOpen("https://status.app", ["/cache/a.png"])
             compare(picker().text, "https://status.app")
             compare(picker().imagePaths, ["/cache/a.png"])
-            // own chat and the channel without post rights are never offered
-            compare(picker().model.rowCount(), 2)
+            // The self-chat is offered when it is present in the chat model;
+            // the channel without post rights is not.
+            compare(picker().model.rowCount(), 3)
+            compare(ModelUtils.indexOf(picker().model, "chatId", "0x04me"), 0)
             compare(rootStore.releasedPaths, [])
+        }
+
+        function test_composerShowsInlineLinks() {
+            launchAndOpen("hello", [])
+            verify(picker().input.textInput.inlineLinksEnabled)
+        }
+
+        function test_selfChatTitleAcrossTabsAndSend() {
+            launchAndOpen("hi", [])
+            const tabs = findChild(picker(), "shareDestinationPickerTabs")
+            const tabBar = findChild(picker(), "shareDestinationPickerTabBar")
+            let selfRow
+            for (const tab of [ShareDestinationTabBar.Tab.All, ShareDestinationTabBar.Tab.Contacts]) {
+                tabBar.currentIndex = tab
+                tryCompare(tabs, "currentIndex", tab)
+                tryVerify(() => !tabs.contentItem.moving && Math.abs(tabBar.position - tab) < 0.01)
+                const page = tabs.itemAt(tab)
+                tryVerify(() => !!page.item)
+                selfRow = tryVerifyRow(page.item, "0x04me", "Me (You)")
+                const checkbox = findChild(selfRow, "shareDestinationCheckBox")
+                verify(!!checkbox)
+                compare(checkbox.Accessible.name, "Me (You)")
+                tryVerifyRow(page.item, "0x04alice", "Alice")
+            }
+            mouseClick(selfRow)
+            tryCompare(picker(), "selectedCount", 1)
+            mouseClick(findChild(picker(), "statusChatInputSendButton"))
+            const destinations = [{ sectionId: "personal", chatId: "0x04me" }]
+            compare(rootChatStore.sends.length, 1)
+            compare(rootChatStore.sends[0].destinations, destinations)
+            compare(rootStore.activatedChats, destinations)
+            waitForUnload()
+        }
+
+        function tryVerifyRow(page, chatId, title) {
+            let row
+            tryVerify(() => !!(row = findChild(page, "shareDestinationDelegate_" + chatId)))
+            compare(row.title, title)
+            return row
         }
 
         function openPopup() {
@@ -182,6 +247,34 @@ Item {
                                     { sectionId: "personal", chatId: "0x04alice" }], "hi", [])
             compare(rootStore.navigation, ["details", "activate"])
             compare(rootStore.activatedChats, [{ sectionId: "community-1", chatId: "channel-pets" }])
+            waitForUnload()
+        }
+
+        function test_shareLoadsThreadsWhileThePickerIsOpen() {
+            const provider = createTemporaryObject(threadProviderComponent, root)
+            loader.appSearchModule = provider
+            loader.threadsEnabled = true
+
+            launchAndOpen("hi", [])
+            compare(provider.openChanges, [true])
+            tryCompare(picker().model, "count", 4)
+            compare(picker().model.get(2).chatId, "channel-pets")
+            compare(picker().model.get(3).threadId, "photos")
+            compare(picker().model.get(3).parentChatName, "pets")
+
+            picker().cancelRequested()
+            waitForUnload()
+            compare(provider.openChanges, [true, false])
+        }
+
+        function test_sendOpensTheFirstDestinationThread() {
+            launchAndOpen("hi", ["/cache/a.png"])
+            const destinations = [{ sectionId: "community-1", chatId: "channel-pets", threadId: "photos" },
+                                  { sectionId: "community-1", chatId: "channel-pets" }]
+            picker().sendRequested(destinations, "hi", ["/cache/a.png"])
+            compare(rootStore.navigation, ["details", "thread"])
+            compare(rootStore.activatedThreads, [destinations[0]])
+            compare(rootChatStore.sends[0].destinations, destinations)
             waitForUnload()
         }
 

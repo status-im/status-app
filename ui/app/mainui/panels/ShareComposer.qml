@@ -31,6 +31,8 @@ Control {
     property bool paymentRequestFeatureEnabled: false
     property bool areTestNetworksEnabled: false
 
+    readonly property alias input: chatInput
+
     signal sendRequested(string text, var imagePaths)
     signal paymentRequestModalRequested(var callback)
     signal paymentRequestRemoveRequested(int index)
@@ -154,7 +156,7 @@ Control {
         areTestNetworksEnabled: root.areTestNetworksEnabled
         paymentRequestModel: root.paymentRequestModel
         formatBalance: root.formatBalance
-        usersModel: ListModel {}
+        mentionsEnabled: false
 
         onOpenPaymentRequestModal: callback => root.paymentRequestModalRequested(callback)
         onRemovePaymentRequestPreview: index => root.paymentRequestRemoveRequested(index)

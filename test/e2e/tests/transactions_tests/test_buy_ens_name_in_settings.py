@@ -12,12 +12,12 @@ from helpers.wallet_helper import (
     wallet_send_returning_user,
 )
 from scripts.utils.generators import random_ens_string
-from constants.wallet import WalletHistoryTitles, WalletNetworkNaming
+from constants.networks import WalletNetworkNaming
+from constants.wallet import WalletHistoryTitles
 from gui.screens.settings_ens_usernames import ENSRegisteredView
 
 @pytest.mark.transaction
 @pytest.mark.parametrize('ens_name', [pytest.param(random_ens_string())])
-@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_ens_name_purchase(main_window, user_account, ens_name):
     user_account = wallet_send_returning_user()
     wallet_send_import_user(main_window, user_account)

@@ -8,6 +8,7 @@ import ../../../backend/ens as status_ens
 import ../../common/account_constants
 import ../../common/utils
 import ../../service/transaction/dto
+import ./connection
 
 logScope:
   topics = "ens-utils"
@@ -49,6 +50,24 @@ proc publicKeyOf*(chainId: int, username: string): string =
     return res.result.getStr
   except:
     return ""
+
+proc nonZeroAddress(value: string): string =
+  if value == ZERO_ADDRESS: "" else: value
+
+proc linkStatusLookup*(chainId: int, username, chatKey: string, accounts: seq[string]): EnsLinkStatus {.gcsafe.} =
+  try:
+    let res = status_ens.linkStatus(chainId, username, chatKey, accounts)
+    if not res.error.isNil:
+      return EnsLinkStatus(ok: false, error: res.error.message)
+    return EnsLinkStatus(ok: true,
+      name: res.result{"name"}.getStr,
+      reason: res.result{"reason"}.getStr,
+      minLength: res.result{"minLength"}.getInt,
+      state: res.result{"state"}.getStr,
+      owner: nonZeroAddress(res.result{"ownerAddress"}.getStr),
+      writer: nonZeroAddress(res.result{"writerAddress"}.getStr))
+  except CatchableError as e:
+    return EnsLinkStatus(ok: false, error: e.msg)
 
 proc addressOf*(chainId: int, username: string): string =
   try:

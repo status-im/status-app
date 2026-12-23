@@ -1,6 +1,7 @@
 import chronicles, stint, json, tables
 import app/global/global_singleton
 import app/global/app_signals
+import app/global/app_sections_config
 import app/core/signals/types as signal_types
 import app/core/eventemitter
 import app/core/notifications/notifications_manager
@@ -125,6 +126,9 @@ proc init*(self: Controller) =
     self.events.on(event) do(e: Args):
       self.chatService.requestSectionUnreadCounts()
 
+  self.events.on(SIGNAL_CURATED_COMMUNITIES_NEW_DOT) do(e: Args):
+    self.delegate.onNotificationsUpdated(COMMUNITIESPORTAL_SECTION_ID, CuratedCommunitiesNewDotArgs(e).shown, 0)
+
   self.events.on(SignalType.MediaServerStarted.event) do(e: Args):
     let args = MediaServerStartedSignal(e)
     self.delegate.onMediaServerStarted(args.port)
@@ -180,8 +184,6 @@ proc init*(self: Controller) =
       self.networksService,
     )
 
-  self.events.on(SIGNAL_MAILSERVER_NOT_WORKING) do(e: Args):
-    self.delegate.emitMailserverNotWorking()
   self.events.on(node_service.SIGNAL_MESSAGING_NETWORK_CONNECTED) do(e: Args):
     self.delegate.emitMessagingNetworkConnected()
 
@@ -278,14 +280,18 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_COMMUNITY_DATA_IMPORTED) do(e:Args):
     let args = CommunityArgs(e)
-    self.delegate.communityDataImported(args.community)
+    if args.fetchRequestId == 0:
+      self.delegate.communityDataImported(args.community)
 
   self.events.on(SIGNAL_COMMUNITY_LOAD_DATA_FAILED) do(e: Args):
     let args = CommunityArgs(e)
-    self.delegate.communityInfoRequestFailed(args.communityId, args.error)
+    if args.fetchRequestId == 0:
+      self.delegate.communityInfoRequestFailed(args.communityId, args.error)
 
   self.events.on(SIGNAL_COMMUNITY_LEFT) do(e:Args):
     let args = CommunityIdArgs(e)
+    for chat in self.chatService.getChatsForCommunity(args.communityId):
+      self.chatService.forgetThreadsCollapsed(chat.id)
     self.delegate.communityLeft(args.communityId)
 
   self.events.on(SIGNAL_COMMUNITY_EDITED) do(e:Args):
@@ -353,7 +359,7 @@ proc init*(self: Controller) =
 
   self.events.on(SIGNAL_SENDING_FINISHED) do(e: Args):
     let args = SendingFinishedArgs(e)
-    self.delegate.onShareImagesSendFinished(args.chatId, args.sendToken)
+    self.delegate.onShareImagesSendFinished(args.chatId, args.sendToken, args.threadId)
 
   self.events.on(SIGNAL_OS_NOTIFICATION_CLICKED) do(e: Args):
     var args = ClickedNotificationArgs(e)
@@ -392,7 +398,14 @@ proc init*(self: Controller) =
 
   self.events.on(chat_service.SIGNAL_CHAT_LEFT) do(e: Args):
     let args = chat_service.ChatArgs(e)
+    self.chatService.forgetThreadsCollapsed(args.chatId)
     self.delegate.onChatLeft(args.chatId)
+
+  self.events.on(SIGNAL_COMMUNITY_CHANNEL_DELETED) do(e: Args):
+    self.chatService.forgetThreadsCollapsed(CommunityChatIdArgs(e).chatId)
+
+  self.events.on(SIGNAL_CONTACT_BLOCKED) do(e: Args):
+    self.chatService.forgetThreadsCollapsed(contacts_service.ContactArgs(e).contactId)
 
   self.events.on(SIGNAL_COMMUNITY_MY_REQUEST_ADDED) do(e: Args):
     self.delegate.onMyRequestAdded();
@@ -630,12 +643,13 @@ proc requestUnfurlUrls*(self: Controller, urls: seq[string]): string =
   self.messageService.asyncUnfurlUrls(urls)
 
 proc sendSharedText*(self: Controller, chatId, text: string, contentType: int, linkPreviews: seq[LinkPreview],
-    paymentRequests: seq[PaymentRequest]) =
+    paymentRequests: seq[PaymentRequest], threadId: string) =
   self.chatService.asyncSendChatMessage(chatId, text, "", contentType, singletonInstance.userProfile.getPreferredName(),
-    linkPreviews, paymentRequests)
+    linkPreviews, paymentRequests, threadId = threadId)
 
 proc sendSharedImages*(self: Controller, chatId: string, imagePaths: seq[string], text: string,
     linkPreviews: seq[LinkPreview], paymentRequests: seq[PaymentRequest], releaseCachedFiles: bool, sendToken: string,
-    releasePaths: seq[string]) =
+    releasePaths: seq[string], threadId: string) =
   self.chatService.asyncSendImages(chatId, $(%imagePaths), text, "", singletonInstance.userProfile.getPreferredName(),
-    linkPreviews, paymentRequests, releaseCachedFiles = releaseCachedFiles, sendToken = sendToken, releasePaths = releasePaths)
+    linkPreviews, paymentRequests, threadId = threadId, releaseCachedFiles = releaseCachedFiles,
+    sendToken = sendToken, releasePaths = releasePaths)

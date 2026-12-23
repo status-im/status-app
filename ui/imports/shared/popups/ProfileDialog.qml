@@ -24,6 +24,7 @@ StatusDialog {
     required property SharedStores.NetworksStore networksStore
 
     required property bool sendToAccountEnabled
+    property alias addressRevealNeedsPassword: profileView.addressRevealNeedsPassword
 
     property alias showcaseCommunitiesModel: profileView.showcaseCommunitiesModel
     property alias showcaseAccountsModel: profileView.showcaseAccountsModel

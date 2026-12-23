@@ -1,4 +1,5 @@
 import allure
+import pyperclip
 
 import configs
 import driver
@@ -12,6 +13,7 @@ class ThreadHeaderMenu:
     def __init__(self):
         self._menu_button = Button(messaging_names.threadHeaderMenuButton)
         self._follow_item = Button(messaging_names.threadContextMenuFollow)
+        self._copy_link_item = Button(messaging_names.threadContextMenuCopyLink)
         self._edit_name_item = Button(messaging_names.threadContextMenuEditName)
         self._mute_item = Button(messaging_names.threadContextMenuMute)
         self._mute_duration_anchor = Button(messaging_names.muteChatMenuFor15Mins)
@@ -24,6 +26,16 @@ class ThreadHeaderMenu:
         self._menu_button.wait_until_appears().click()
         self._follow_item.wait_until_appears()
         return self
+
+    @allure.step('Copy link to the open thread')
+    def copy_link(self) -> str:
+        self.open()
+        self._copy_link_item.wait_until_appears().click()
+        assert driver.wait_until(
+            lambda: not self._copy_link_item.is_visible,
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        ), 'Thread link menu stayed open after copying'
+        return str(pyperclip.paste())
 
     @allure.step('Select {label!r} on thread header menu')
     def select_follow(self, label: str):

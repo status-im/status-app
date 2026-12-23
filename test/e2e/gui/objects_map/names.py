@@ -17,10 +17,8 @@ basePopupHelper = {"container": statusDesktop_mainWindow_overlay, "objectName": 
                    "visible": True}
 scrollView_StatusScrollView = {"container": statusDesktop_mainWindow_overlay, "id": "scrollView",
                                "type": "StatusScrollView", "unnamed": 1, "visible": True}
-splashScreen = {"container": statusDesktop_mainWindow, "objectName": "splashScreenV2", "type": "DidYouKnowSplashScreen",
+splashScreen = {"container": statusDesktop_mainWindow, "objectName": "splashScreenV2", "type": "StartupLoadingScreen",
                 "visible": True}
-mainWindow_LoadingAnimation = {"container": statusDesktop_mainWindow, "objectName": "loadingAnimation",
-                               "type": "LoadingAnimation", "visible": True}
 primaryNavSidebar = {"container": statusDesktop_mainWindow, "objectName": "primaryNavSideBarControl", "type": "Control", "visible": True}
 
 # Common names
@@ -162,25 +160,49 @@ contactRequest_Send_Button = {"container": statusDesktop_mainWindow_overlay,
 onlineIdentifier = {"container": statusDesktop_mainWindow_overlay, "objectName": "UserStatusContextMenu",
                     "type": "PopupItem", "visible": True}
 userContextmenu_AlwaysActiveButton = {"container": statusDesktop_mainWindow_overlay,
-                                      "objectName": "userStatusMenuAlwaysOnlineAction", "type": "StatusMenuItem",
+                                      "objectName": "userStatusMenuAlwaysOnlineAction", "type": "StatusFlatButton",
                                       "visible": True}
 userContextmenu_InActiveButton = {"container": statusDesktop_mainWindow_overlay,
-                                  "objectName": "userStatusMenuInactiveAction", "type": "StatusMenuItem",
+                                  "objectName": "userStatusMenuInactiveAction", "type": "StatusFlatButton",
                                   "visible": True}
 userContextmenu_AutomaticButton = {"container": statusDesktop_mainWindow_overlay,
-                                   "objectName": "userStatusMenuAutomaticAction", "type": "StatusMenuItem",
+                                   "objectName": "userStatusMenuAutomaticAction", "type": "StatusFlatButton",
                                    "visible": True}
 userContextMenu_ViewMyProfileAction = {"container": statusDesktop_mainWindow_overlay,
-                                       "objectName": "userStatusViewMyProfileAction", "type": "StatusMenuItem",
+                                       "objectName": "userStatusViewMyProfileAction", "type": "StatusButton",
                                        "visible": True}
 userContextMenu_CopyLinkToProfile = {"container": statusDesktop_mainWindow_overlay,
-                                     "objectName": "userStatusCopyLinkAction", "type": "StatusMenuItem",
+                                     "objectName": "userStatusCopyLinkAction", "type": "CopyButton",
                                      "visible": True}
 userContextMenu_SettingsAction = {"container": statusDesktop_mainWindow_overlay,
                                   "objectName": "userStatusSettingsAction", "type": "StatusMenuItem",
                                   "visible": True}
+userContextMenu_SetPasswordAction = {"container": statusDesktop_mainWindow_overlay,
+                                     "objectName": "userStatusSetPasswordAction", "type": "StatusMenuItem",
+                                     "visible": True}
+userContextMenu_CreateOrLoginAction = {"container": statusDesktop_mainWindow_overlay,
+                                       "objectName": "userStatusCreateOrLoginAction", "type": "StatusMenuItem",
+                                       "visible": True}
+userContextMenu_SignOutAction = {"container": statusDesktop_mainWindow_overlay,
+                                 "objectName": "userStatusSignOutAction", "type": "StatusButton",
+                                 "visible": True}
 userStatusDisplayName = {"container": onlineIdentifier, "objectName": "userStatusDisplayName",
                          "type": "StatusBaseText", "visible": True}
+zeroOnboardingCreatePasswordPopup = {"container": statusDesktop_mainWindow_overlay,
+                                     "objectName": "createPasswordPopup", "type": "StatusDialog", "visible": True}
+zeroOnboardingCreatePasswordConfirmButton = {"container": statusDesktop_mainWindow_overlay,
+                                             "objectName": "createPasswordConfirmButton",
+                                             "type": "StatusButton", "visible": True}
+zeroOnboardingNewPasswordInput = {"container": zeroOnboardingCreatePasswordPopup,
+                                  "objectName": "passwordViewNewPassword", "type": "StatusPasswordInput",
+                                  "visible": True}
+zeroOnboardingNewPasswordConfirmInput = {"container": zeroOnboardingCreatePasswordPopup,
+                                         "objectName": "passwordViewNewPasswordConfirm",
+                                         "type": "StatusPasswordInput", "visible": True}
+zeroOnboardingBiometricsSwitch = {"container": zeroOnboardingCreatePasswordPopup,
+                                  "objectName": "biometricsSwitch", "type": "StatusSwitch", "visible": True}
+createOrLoginContinueButton = {"container": statusDesktop_mainWindow_overlay,
+                               "objectName": "createOrLoginContinueButton", "type": "StatusButton", "visible": True}
 
 # My Profile Popup (online identifier)
 ProfileDialogView = {"container": statusDesktop_mainWindow_overlay, "id": "profileView", "type": "ProfileDialogView",
@@ -601,15 +623,14 @@ confirm_delete_message_StatusButton = {"checkable": False, "container": statusDe
                                        "objectName": "chatButtonsPanelConfirmDeleteMessageButton", "text": "Confirm",
                                        "type": "StatusButton", "visible": True}
 confirmationDialog = {"container": statusDesktop_mainWindow_overlay, "objectName": "ConfirmationDialog", "visible": True}
+pairAndSyncConfirmButton = {"container": confirmationDialog, "objectName": "pairAndSyncConfirmButton",
+                            "type": "StatusButton", "visible": True}
+confirmationDialogText = {"container": confirmationDialog, "type": "StatusBaseText", "unnamed": 1, "visible": True}
 confirmationDeleteMessagePopup = {"container": statusDesktop_mainWindow_overlay,
                                   "objectName": "DeleteMessageConfirmationPopup", "type": "PopupItem", "visible": True}
 unpairButton = {"container": statusDesktop_mainWindow_overlay,
                 "objectName": "unpairDeviceConfirmationDialogUnpairButton", "type": "StatusButton",
                 "visible": True}
-
-# Education popup
-educationPopup = {"container": statusDesktop_mainWindow_overlay, "objectName": "NavigationEducationDialog", "type": "PopupItem", "visible": True}
-educationPopupCloseButton = {"container": educationPopup, "objectName": "headerActionsCloseButton", "type": "StatusFlatRoundButton", "visible": True}
 
 # Authenticate Popup — AuthenticationPopup (PopupBase / StatusDialog)
 authenticatePopup = {"container": statusDesktop_mainWindow_overlay, "type": "AuthenticationPopup", "visible": True}

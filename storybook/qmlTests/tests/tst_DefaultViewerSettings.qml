@@ -62,29 +62,96 @@ Item {
             compare(toggled.signalArguments[0][0], true)
         }
 
-        function test_noTypesRowWhileStatusOpensNoType() {
-            const settings = makeSettings()
-            verify(!findChild(settings, "defaultViewerTypesItem").visible)
+        function typeItems(settings) {
+            const items = []
+            const walk = item => {
+                if (item.objectName === "defaultViewerTypeItem")
+                    items.push(item)
+                for (const child of item.children)
+                    walk(child)
+            }
+            walk(settings)
+            return items
         }
 
-        function test_namesEachTypeStatusOpensOnce() {
+        function test_theSwitchSaysWhatItSuggests() {
+            const settings = makeSettings()
+            const toggle = findChild(settings, "suggestDefaultViewerSwitch")
+            verify(toggle.checked)
+            let item = toggle.parent
+            while (item && item.title === undefined)
+                item = item.parent
+            compare(item.title, "Suggest Status as the default app for files opened from outside Status")
+        }
+
+        function test_noSectionWhileStatusOpensNoType() {
+            const settings = makeSettings()
+            verify(!findChild(settings, "defaultViewerTypesHeader").visible)
+            compare(typeItems(settings).length, 0)
+        }
+
+        function test_listsEachFormatStatusOpensOnceUnderTheSection() {
             const settings = makeSettings({ platform: ["application/pdf", "audio/mpeg", "audio/mp3"] })
-            const item = findChild(settings, "defaultViewerTypesItem")
-            verify(item.visible)
-            compare(item.subTitle, "PDFs, MP3 audio")
+            const header = findChild(settings, "defaultViewerTypesHeader")
+            verify(header.visible)
+            compare(header.text, "Status is the default app for")
+            compare(typeItems(settings).map(item => item.title), ["PDFs", "MP3 audio"])
         }
 
         function test_namesBitmapsAndJsonLikeTheirSiblings() {
-            compare(DefaultViewerTypes.names(["application/json", "image/x-ms-bmp", "image/bmp"]),
-                    "JSON files, BMP images")
+            const settings = makeSettings({ platform: ["application/json", "image/x-ms-bmp", "image/bmp"] })
+            compare(typeItems(settings).map(item => item.title), ["JSON files", "BMP images"])
         }
 
-        function test_stoppingResetsAndHidesTheTypes() {
-            const settings = makeSettings({ platform: ["image/png"] })
-            mouseClick(findChild(settings, "resetDefaultViewerButton"))
+        function test_oneButtonUnderTheListClearsEveryFormat() {
+            const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
+            for (const item of typeItems(settings))
+                compare(findChild(item, "clearDefaultViewerButton"), null)
+            const button = findChild(settings, "clearDefaultViewerButton")
+            verify(button.visible)
+            compare(button.Accessible.name, "Stop opening all these files with Status")
+            compare(button.parent, findChild(settings, "defaultViewerTypesHeader").parent)
+            verify(findChild(settings, "defaultViewerResetNote").visible)
+            mouseClick(button)
+            compare(settings.resets, 0)
+            confirmReset(settings)
             compare(settings.resets, 1)
             compare(settings.types, [])
-            verify(!findChild(settings, "defaultViewerTypesItem").visible)
+            verify(!findChild(settings, "defaultViewerTypesHeader").visible)
+            verify(!button.visible)
+            verify(!findChild(settings, "defaultViewerResetNote").visible)
+        }
+
+        function test_theButtonWorksWithoutAPointer() {
+            const settings = makeSettings({ platform: ["application/pdf"] })
+            findChild(settings, "clearDefaultViewerButton").Accessible.pressAction()
+            confirmReset(settings)
+            compare(settings.resets, 1)
+        }
+
+        function confirmReset(settings) {
+            const dialog = findChild(settings, "confirmDefaultViewerResetDialog")
+            tryVerify(() => dialog.opened)
+            mouseClick(findChild(dialog, "confirmDefaultViewerResetButton"))
+            tryVerify(() => !dialog.visible)
+        }
+
+        function test_theResetAsksFirst() {
+            const settings = makeSettings({ platform: ["application/pdf", "image/png"] })
+            mouseClick(findChild(settings, "clearDefaultViewerButton"))
+            const dialog = findChild(settings, "confirmDefaultViewerResetDialog")
+            tryVerify(() => dialog.opened)
+            compare(dialog.title, "Clear Status as the default app?")
+            compare(findChild(dialog, "confirmDefaultViewerResetButton").text, "Clear")
+            mouseClick(findChild(dialog, "confirmationDialogCancelButton"))
+            tryVerify(() => !dialog.visible)
+            compare(settings.resets, 0)
+            compare(settings.types, ["application/pdf", "image/png"])
+        }
+
+        function test_noResetButtonWhileStatusOpensNoType() {
+            const settings = makeSettings()
+            verify(!findChild(settings, "clearDefaultViewerButton").visible)
         }
 
         function test_comingBackToTheAppDoesNotAskThePlatformAgain() {
@@ -96,7 +163,8 @@ Item {
 
         function test_comingBackFromStopReadsTheTypesAgain() {
             const settings = makeSettings({ platform: ["image/png"] })
-            mouseClick(findChild(settings, "resetDefaultViewerButton"))
+            mouseClick(findChild(settings, "clearDefaultViewerButton"))
+            confirmReset(settings)
             settings.platform = ["text/plain"]
             settings.applicationActivated()
             compare(settings.types, ["text/plain"])
@@ -117,7 +185,7 @@ Item {
             const settings = makeSettings()
             settings.platform = ["text/plain"]
             settings.refresh()
-            compare(DefaultViewerTypes.names(settings.types), "text files")
+            compare(typeItems(settings).map(item => item.title), ["text files"])
         }
     }
 }

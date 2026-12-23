@@ -65,18 +65,20 @@ bool isVectorFileName(const QString& fileName)
 class RenderSizedImagePrivate : public QQuickImagePrivate
 {
 public:
-    // Private Qt hook, verified against Qt 6.11.0 (tested), 6.11.1 and 6.12.0 (source);
+    // Private Qt hook, verified against Qt 6.12.1 (tested);
     // tst_StatusImage::test_privateDprHookActive fails if it stops being called.
     // Called by QQuickImageBase::load() when sourceSize is valid or the source is scalable,
     // and again by QQuickImageBase::itemChange() after a DPR change reload.
-    bool updateDevicePixelRatio(qreal targetDevicePixelRatio) override
+    // RenderSizedImage::itemChange() also relies on the private
+    // devicePixelRatioForLoading() (Qt 6.12), see there.
+    bool updateDevicePixelRatio(qreal targetDevicePixelRatio, bool scalable) override
     {
         providerOptions.setPreserveAspectRatioFit(fillMode == QQuickImage::PreserveAspectFit);
         providerOptions.setPreserveAspectRatioCrop(fillMode == QQuickImage::PreserveAspectCrop);
 
         if (!inLoad)
-            return QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio);
-        if (QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio))
+            return QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio, scalable);
+        if (QQuickImagePrivate::updateDevicePixelRatio(targetDevicePixelRatio, scalable))
             return true;
 
         if (!sourcesize.isValid() || !isRenderSizedFillMode(fillMode))
@@ -96,7 +98,7 @@ public:
         providerOptions.setPreserveAspectRatioFit(false);
         providerOptions.setPreserveAspectRatioCrop(cover);
 
-        decodeBox = decodeBoxFor(sourcesize, targetDevicePixelRatio);
+        decodeBox = decodeBoxFor(sourcesize, decodeRatioFor(targetDevicePixelRatio));
         devicePixelRatio = requestRatio();
         renderSized = true;
         return true;
@@ -111,6 +113,12 @@ public:
         while (boundary < devicePx && boundary < RenderSizedImage::maxDecodeSide)
             boundary += qMax(16, qCeil(boundary / 8.0));
         return qMin(boundary, int(RenderSizedImage::maxDecodeSide));
+    }
+
+    qreal decodeRatioFor(qreal targetDevicePixelRatio) const
+    {
+        return maxDecodeRatio > 0 ? qMin(targetDevicePixelRatio, maxDecodeRatio)
+                                  : targetDevicePixelRatio;
     }
 
     static QSize decodeBoxFor(const QSize& logical, qreal targetDevicePixelRatio)
@@ -231,6 +239,7 @@ public:
     bool nativeKnown = false;
     bool explicitlySized = false;
     bool vector = false;
+    qreal maxDecodeRatio = RenderSizedImage::defaultMaxDecodeDevicePixelRatio;
     QSize decodeBox;
 };
 
@@ -252,7 +261,8 @@ void RenderSizedImage::setSourceSize(const QSize& size)
     Q_D(RenderSizedImage);
     const bool sameDecode = d->renderSized && isComponentComplete() && d->status == Ready
             && size.isValid() && size != d->sourcesize
-            && RenderSizedImagePrivate::decodeBoxFor(size, d->effectiveDevicePixelRatio())
+            && RenderSizedImagePrivate::decodeBoxFor(
+                       size, d->decodeRatioFor(d->effectiveDevicePixelRatio()))
                == d->decodeBox;
     if (!sameDecode) {
         QQuickImage::setSourceSize(size);
@@ -284,6 +294,30 @@ bool RenderSizedImage::isVector() const
 {
     Q_D(const RenderSizedImage);
     return d->vector;
+}
+
+qreal RenderSizedImage::maxDecodeDevicePixelRatio() const
+{
+    Q_D(const RenderSizedImage);
+    return d->maxDecodeRatio;
+}
+
+void RenderSizedImage::setMaxDecodeDevicePixelRatio(qreal ratio)
+{
+    Q_D(RenderSizedImage);
+    if (!(ratio > 0))
+        ratio = 0;
+    if (ratio == d->maxDecodeRatio)
+        return;
+    d->maxDecodeRatio = ratio;
+    emit maxDecodeDevicePixelRatioChanged();
+
+    const bool decodeChanges = d->renderSized
+            && RenderSizedImagePrivate::decodeBoxFor(
+                       d->sourcesize, d->decodeRatioFor(d->effectiveDevicePixelRatio()))
+               != d->decodeBox;
+    if (decodeChanges && isComponentComplete())
+        load();
 }
 
 void RenderSizedImage::load()
@@ -337,7 +371,7 @@ void RenderSizedImage::load()
 }
 
 // Replaces the private slot QQuickImageBase::requestFinished(), which can't be called from
-// here; a copy of it as of Qt 6.11.0 (source), re-check on a Qt upgrade. The only change: a
+// here; a copy of it as of Qt 6.11.0 (source, unchanged in 6.12.1), re-check on a Qt upgrade. The only change: a
 // remote failure already reported is not warned about again.
 void RenderSizedImage::requestFinished()
 {
@@ -444,4 +478,21 @@ void RenderSizedImage::geometryChange(const QRectF& newGeometry, const QRectF& o
         d->explicitlySized = sized;
         emit explicitlySizedChanged();
     }
+}
+
+void RenderSizedImage::itemChange(ItemChange change, const ItemChangeData& value)
+{
+    Q_D(RenderSizedImage);
+    // QQuickImageBase reloads on any DPR change; skip it when the capped decode is the same
+    const bool sameDecode = change == ItemDevicePixelRatioHasChanged && d->renderSized
+            && d->status == Ready
+            && RenderSizedImagePrivate::decodeBoxFor(d->sourcesize,
+                                                     d->decodeRatioFor(value.realValue))
+               == d->decodeBox;
+    if (sameDecode) {
+        // Qt 6.12's updatePolish() reloads when the ratio loaded for differs from the window's
+        d->devicePixelRatioForLoading();
+        QQuickItem::itemChange(change, value);
+    } else
+        QQuickImage::itemChange(change, value);
 }

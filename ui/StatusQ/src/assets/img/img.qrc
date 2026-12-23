@@ -73,6 +73,7 @@
         <file>icons/windows_titlebar/minimise.svg</file>
         <file>icons/windows_titlebar/status.png</file>
         <file>icons/thread.svg</file>
+        <file>icons/message-link.svg</file>
         <file>icons/activity.svg</file>
         <file>icons/add-circle.svg</file>
         <file>icons/add-contact.svg</file>
@@ -160,6 +161,7 @@
         <file>icons/gavel.svg</file>
         <file>icons/gif.svg</file>
         <file>icons/github.svg</file>
+        <file>icons/grid.svg</file>
         <file>icons/group-chat.svg</file>
         <file>icons/group.svg</file>
         <file>icons/active-members.svg</file>
@@ -361,6 +363,7 @@
         <file>icons/status-logo-dark.svg</file>
         <file>icons/status-logo-dev.svg</file>
         <file>icons/status-logo-light.svg</file>
+        <file>icons/status-logo-mark.svg</file>
         <file>icons/status-logo-no-bg.svg</file>
         <file>icons/status-logo-white.svg</file>
         <file>icons/status-logo-white-windows.svg</file>
@@ -503,8 +506,7 @@
         <file>icons/open-tabs.svg</file>
         <file>icons/bookmark-added.svg</file>
         <file>icons/webhomepage.svg</file>
-        <file>open-menu-education-dark.svg</file>
-        <file>open-menu-education-light.svg</file>
+        <file>icons/quit.svg</file>
         <file>icons/chat/bold.svg</file>
         <file>icons/chat/camera.svg</file>
         <file>icons/chat/code.svg</file>

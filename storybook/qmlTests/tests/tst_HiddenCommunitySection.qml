@@ -49,6 +49,10 @@ Item {
             const loader = harness.loader.item
             verify(!!loader)
             tryVerify(() => loader.status === Loader.Ready, 120000)
+            tryVerify(() => {
+                const view = harness.findChildByTypePrefix(loader, "ChatView")
+                return !!view && !!view.centerPanel?.item
+            }, 60000, "the community chat column must finish loading")
             return loader
         }
 
@@ -76,10 +80,13 @@ Item {
             const view = harness.findChildByTypePrefix(loader, "ChatView")
             verify(!!view)
             view.showUsersList = false
-            const column = harness.findChildByTypePrefix(loader, "ChatColumnView")
+            const column = view.centerPanel.item
             verify(!!column)
-            const input = harness.findChildByTypePrefix(column, "StatusChatInput")
-            verify(!!input)
+            let input = null
+            tryVerify(() => {
+                input = harness.findChildByTypePrefix(column, "StatusChatInput")
+                return !!input
+            }, 5000, "the message input must be ready")
             input.textInput.forceActiveFocus()
             tryVerify(() => rosterHolds() === 1, 5000,
                       "the focused input must hold the roster")

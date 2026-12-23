@@ -40,6 +40,7 @@ type
     communitiesLoaded: bool
     threadLocationChatId: string
     switcherOpen: bool
+    sharePickerOpen: bool
     switcherParents: Table[string, ChatSearchItem]
 
 proc newModule*(delegate: delegate_interface.AccessInterface, events: EventEmitter, contactsService: contact_service.Service,
@@ -193,7 +194,7 @@ method prepareThreadLocationMenuModel*(self: Module, chatId: string) =
 proc rebuildSwitcherThreads(self: Module)
 
 method onThreadLocationsLoaded*(self: Module, threads: seq[ThreadDto], completedChatIds: seq[string]) =
-  if self.switcherOpen and (completedChatIds.anyIt(self.switcherParents.hasKey(it)) or
+  if (self.switcherOpen or self.sharePickerOpen) and (completedChatIds.anyIt(self.switcherParents.hasKey(it)) or
       threads.anyIt(self.switcherParents.hasKey(it.chatId))):
     self.rebuildSwitcherThreads()
 
@@ -311,6 +312,7 @@ proc getResultItemFromChats(self: Module, sectionId: string, chats: seq[ChatDto]
         result.add(item)
 
 method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
+  self.controller.clearResultItemDetails()
   var items: seq[result_item.Item]
   var resultThreads = initTable[(string, string), ThreadDto]()
 
@@ -362,6 +364,11 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
       continue
 
     let chatDto = self.controller.getChatDetails("", m.chatId)
+    if chatDto.id.len == 0:
+      continue
+    let community {.cursor.} = self.controller.getCommunityById(chatDto.communityId)
+    if chatDto.chatType == ChatType.CommunityChat and not community.getCommunityChat(chatDto.id).canView:
+      continue
     let resultThreadId = if THREADS_ENABLED:
       (if self.controller.searchThreadId().len > 0: self.controller.searchThreadId() else: m.threadId)
       else: ""
@@ -373,7 +380,6 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto]) =
     if(m.`from` == singletonInstance.userProfile.getPubKey()):
       senderName = "You"
 
-    let community {.cursor.} = self.controller.getCommunityById(chatDto.communityId)
     let messageText = m.unparsedText
     let colorId = self.controller.getColorId(m.`from`)
 
@@ -411,6 +417,21 @@ method updateSearchLocationIfPointToChatWithId*(self: Module, chatId: string) =
   if self.controller.activeChatId() == chatId:
     self.controller.setSearchLocation(self.controller.activeSectionId(), "")
 
+proc canShowChatPreview(self: Module, chat: ChatDto): bool =
+  if chat.chatType == ChatType.CommunityChat:
+    return self.controller.getCommunityById(chat.communityId).getCommunityChat(chat.id).canView
+  return chat.id.len > 0
+
+proc refreshCommunityChatPreview(self: Module, chat: ChatDto) =
+  let canRead = self.canShowChatPreview(chat)
+  if not canRead:
+    self.view.searchResultModel().removeItems(self.controller.forgetChannelMessageResults(chat.id))
+  let preview = if canRead:
+    self.controller.getChatDetails("", chat.id).lastMessage.lastMessageUnparsedText
+  else:
+    ""
+  self.view.chatSearchModel().updateLastMessageUnparsedTextOnChatItem(chat.id, preview)
+
 proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, personalChatSectionName: string): ChatSearchItem =
   let isCommunity = chat.chatType == ChatType.CommunityChat and chat.communityId != ""
 
@@ -443,7 +464,7 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
   if chat.chatType == ChatType.OneToOne:
     onlineStatus = toOnlineStatus(self.controller.getStatusForContactWithId(chat.id).statusType).int
 
-  return chat_search_item.initItem(
+  result = chat_search_item.initItem(
     chat.id,
     chatName,
     chat.color,
@@ -453,7 +474,7 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
     sectionName,
     chat.emoji,
     chat.chatType.int,
-    lastMessageUnparsedText = chat.lastMessage.lastMessageUnparsedText,
+    lastMessageUnparsedText = (if self.canShowChatPreview(chat): chat.lastMessage.lastMessageUnparsedText else: ""),
     lastMessageTimestamp = chat.timestamp.int,
     # Fallback for chats that predate the lastOwnMessageTimestamp column
     lastOwnMessageTimestamp = max(chat.lastOwnMessageTimestamp.int,
@@ -467,6 +488,8 @@ proc createChatSearchItem(self: Module, chat: ChatDto, personalChatSectionId, pe
     membersCount = chat.members.len,
     onlineStatus = onlineStatus,
   )
+  if isCommunity:
+    result.communityThumbnail = self.controller.getCommunityById(chat.communityId).images.thumbnail
 
 proc rebuildSwitcherThreads(self: Module) =
   var items: seq[ChatSearchItem]
@@ -477,7 +500,7 @@ proc rebuildSwitcherThreads(self: Module) =
   self.view.switcherThreadModel().setItems(items)
 
 proc refreshSwitcherParents(self: Module) =
-  if not self.switcherOpen:
+  if not (self.switcherOpen or self.sharePickerOpen):
     return
 
   let sectionId = self.delegate.getSectionId(SectionType.Chat)
@@ -503,16 +526,20 @@ proc refreshSwitcherParents(self: Module) =
   self.rebuildSwitcherThreads()
   self.controller.loadThreadLocationsForChats(newParentIds)
 
-method setSwitcherOpen*(self: Module, open: bool) =
-  let enabled = open and THREADS_ENABLED
-  if self.switcherOpen == enabled:
-    return
-  self.switcherOpen = enabled
-  if enabled:
+proc updateThreadPickerState(self: Module) =
+  if self.switcherOpen or self.sharePickerOpen:
     self.refreshSwitcherParents()
   else:
     self.switcherParents.clear()
     self.view.switcherThreadModel().setItems(@[])
+
+method setSwitcherOpen*(self: Module, open: bool) =
+  self.switcherOpen = open and THREADS_ENABLED
+  self.updateThreadPickerState()
+
+method setSharePickerOpen*(self: Module, open: bool) =
+  self.sharePickerOpen = open and THREADS_ENABLED
+  self.updateThreadPickerState()
 
 method onSwitcherThreadsInvalidated*(self: Module, chatId: string) =
   if self.switcherParents.hasKey(chatId):
@@ -539,6 +566,8 @@ method onEverythingLoaded*(self: Module) =
 method updateChatItems*(self: Module, updatedChats: seq[ChatDto]) =
   self.refreshSwitcherParents()
   for chat in updatedChats:
+    if chat.chatType == ChatType.CommunityChat:
+      self.refreshCommunityChatPreview(chat)
     let index = self.view.chatSearchModel().getItemIndexById(chat.id)
 
     if not chat.active and index == -1:
@@ -578,11 +607,11 @@ method contactUpdated*(self: Module, contactId: string) =
   self.view.chatSearchModel().updateChatItem(contactId, contactDetails.defaultDisplayName, color = "",
     contactDetails.icon, emoji = "")
   self.view.chatSearchModel().updateCanPostOnChatItem(contactId,
-    canPostInOneToOne(contactDetails.dto.contactRequestState))
+    canPostInOneToOne(contactDetails.dto.contactRequestState, contactId, singletonInstance.userProfile.getPubKey()))
 
 method communityEdited*(self: Module, community: CommunityDto) =
   self.refreshSwitcherParents()
-  self.view.chatSearchModel().updateSectionNameOnChats(community.id, community.name)
+  self.view.chatSearchModel().updateCommunityOnChats(community.id, community.name, community.images.thumbnail)
 
 method chatAdded*(self: Module, chat: ChatDto) =
   self.refreshSwitcherParents()
@@ -607,7 +636,7 @@ method updateLastOwnMessageTimestamp*(self: Module, chatId: string, lastOwnMessa
 method updateLastMessage*(self: Module, chatId: string, lastMessage: MessageDto, lastMessageTimestamp: int) =
   self.view.chatSearchModel().updateLastMessageUnparsedTextOnChatItem(
     chatId,
-    lastMessage.lastMessageUnparsedText,
+    (if self.canShowChatPreview(self.controller.getChatDetails("", chatId)): lastMessage.lastMessageUnparsedText else: ""),
   )
   if lastMessageTimestamp > 0:
     self.view.chatSearchModel().updateLastMessageTimestampOnChatItem(chatId, lastMessageTimestamp)

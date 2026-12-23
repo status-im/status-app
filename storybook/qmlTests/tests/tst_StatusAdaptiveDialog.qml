@@ -398,6 +398,7 @@ Item {
             verify(!!toolbar);
             compare(toolbar.objectName, "statusAdaptiveDialogHeader");
             compare(controlUnderTest.title, "Default dialog");
+            compare(toolbar.headline.titleElide, Text.ElideMiddle);
             const edgePadding = Math.max(Theme.padding, 8);
             compare(toolbar.x, edgePadding);
             compare(toolbar.y, edgePadding);

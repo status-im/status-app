@@ -289,6 +289,13 @@ def _qml_int(obj, name: str) -> int:
         return 0
 
 
+def _qml_float(obj, name: str) -> float:
+    try:
+        return float(getattr(obj, name, 0) or 0)
+    except (RuntimeError, AttributeError, TypeError, ValueError):
+        return 0.0
+
+
 def compact_address(addr: str, chars: int = 4) -> str:
     if len(addr) <= 5 + chars * 2:
         return addr
@@ -314,6 +321,8 @@ class TransactionRecord:
         self.title = _qml_str(obj, 'title')
         self.toAddress = _qml_str(obj, 'toAddress')
         self.transactionValue = _qml_str(obj, 'transactionValue')
+        self.inTransactionValue = _qml_str(obj, 'inTransactionValue')
+        self.inCryptoValue = _qml_float(obj, 'inCryptoValue')
         self.timestamp = _qml_int(obj, 'timestamp')
 
     def __repr__(self):
@@ -435,8 +444,13 @@ class WalletAccountView(QObject):
         self._collectibles_view.wait_until_appears(timeout_msec)
 
         def collectibles_loaded():
-            items = driver.find_all(self._collectible_item.real_name)
-            if any(getattr(item, 'isLoading', False) for item in items):
+            try:
+                items = driver.find_all(self._collectible_item.real_name)
+                if any(getattr(item, 'isLoading', False) for item in items):
+                    return False
+            except driver.InspectorError as err:
+                if 'Object not found' not in str(err):
+                    raise
                 return False
             if items:
                 return True

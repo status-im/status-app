@@ -45,6 +45,10 @@ const LSS_KEY_SHOW_DELETE_MESSAGE_WARNING* = "showDeleteMessageWarning"
 const DEFAULT_SHOW_DELETE_MESSAGE_WARNING = true
 const LSS_KEY_SHOW_DELETE_THREAD_WARNING* = "showDeleteThreadWarning"
 const DEFAULT_SHOW_DELETE_THREAD_WARNING = true
+const LSS_KEY_TERMS_BANNER_DISMISSED* = "termsBannerDismissed"
+const DEFAULT_TERMS_BANNER_DISMISSED = false
+const LSS_KEY_CHAT_LANDING_PAGE = "chatLandingPage"
+const LSS_KEY_CHAT_LIST_EMPTY = "chatListEmpty" # Startup cache from earlier versions
 const LSS_KEY_ACTIVE_SECTION* = "activeSection"
 const DEFAULT_ACTIVE_SECTION = ""
 const LAST_SECTION_CHAT = "LastSectionChat"
@@ -89,8 +93,6 @@ const LSS_KEY_USER_DECLINED_BACKUP_BANNER* = "userDeclinedBackupBanner"
 const DEFAULT_USER_DECLINED_BACKUP_BANNER = false
 const LSS_KEY_GIF_UNFURLING_ENABLED* = "gifUnfurlingEnabled"
 const DEFAULT_GIF_UNFURLING_ENABLED* = false
-const LSS_KEY_COPY_MESSAGE_LINKS_ENABLED* = "copyMessageLinksEnabled"
-const DEFAULT_COPY_MESSAGE_LINKS_ENABLED* = false
 const LS_KEY_LOCAL_BACKUP_CHOSEN_PATH* = "localBackupChosenPath"
 
 logScope:
@@ -569,6 +571,32 @@ QtObject:
     write = setShowDeleteMessageWarning
     notify = showDeleteMessageWarningChanged
 
+  proc termsBannerDismissedChanged*(self: LocalAccountSettings) {.signal.}
+  proc getTermsBannerDismissed*(self: LocalAccountSettings): bool {.slot.} =
+    getSettingsProp[bool](self, LSS_KEY_TERMS_BANNER_DISMISSED, newQVariant(DEFAULT_TERMS_BANNER_DISMISSED))
+  proc setTermsBannerDismissed*(self: LocalAccountSettings, value: bool) {.slot.} =
+    setSettingsProp(self, LSS_KEY_TERMS_BANNER_DISMISSED, newQVariant(value)):
+      self.termsBannerDismissedChanged()
+
+  QtProperty[bool] termsBannerDismissed:
+    read = getTermsBannerDismissed
+    write = setTermsBannerDismissed
+    notify = termsBannerDismissedChanged
+
+  # As the messenger last saw it: known at a start before the chats are loaded
+  proc chatLandingPageChanged*(self: LocalAccountSettings) {.signal.}
+  proc getChatLandingPage*(self: LocalAccountSettings): bool {.slot.} =
+    let previous = self.getSettingsPropBool(LSS_KEY_CHAT_LIST_EMPTY, newQVariant(true))
+    getSettingsProp[bool](self, LSS_KEY_CHAT_LANDING_PAGE, newQVariant(previous))
+  proc setChatLandingPage*(self: LocalAccountSettings, value: bool) {.slot.} =
+    setSettingsProp(self, LSS_KEY_CHAT_LANDING_PAGE, newQVariant(value)):
+      self.chatLandingPageChanged()
+
+  QtProperty[bool] chatLandingPage:
+    read = getChatLandingPage
+    write = setChatLandingPage
+    notify = chatLandingPageChanged
+
   proc showDeleteThreadWarningChanged*(self: LocalAccountSettings) {.signal.}
   proc getShowDeleteThreadWarning*(self: LocalAccountSettings): bool {.slot.} =
     getSettingsProp[bool](self, LSS_KEY_SHOW_DELETE_THREAD_WARNING, newQVariant(DEFAULT_SHOW_DELETE_THREAD_WARNING))
@@ -823,18 +851,6 @@ QtObject:
     write = setGifUnfurlingEnabled
     notify = gifUnfurlingEnabledChanged
 
-  proc copyMessageLinksEnabledChanged*(self: LocalAccountSettings) {.signal.}
-  proc getCopyMessageLinksEnabled*(self: LocalAccountSettings): bool {.slot.} =
-    getSettingsProp[bool](self, LSS_KEY_COPY_MESSAGE_LINKS_ENABLED, newQVariant(DEFAULT_COPY_MESSAGE_LINKS_ENABLED))
-  proc setCopyMessageLinksEnabled*(self: LocalAccountSettings, value: bool) {.slot.} =
-    setSettingsProp(self, LSS_KEY_COPY_MESSAGE_LINKS_ENABLED, newQVariant(value)):
-      self.copyMessageLinksEnabledChanged()
-
-  QtProperty[bool] copyMessageLinksEnabled:
-    read = getCopyMessageLinksEnabled
-    write = setCopyMessageLinksEnabled
-    notify = copyMessageLinksEnabledChanged
-
   proc localBackupChosenPathChanged*(self: LocalAccountSettings) {.signal.}
 
   proc getLocalBackupChosenPathSetting*(self: LocalAccountSettings): string =
@@ -887,6 +903,8 @@ QtObject:
       of LSS_KEY_QUITE_ON_CLOSE: self.quitOnCloseChanged()
       of LSS_KEY_SHOW_DELETE_MESSAGE_WARNING: self.showDeleteMessageWarningChanged()
       of LSS_KEY_SHOW_DELETE_THREAD_WARNING: self.showDeleteThreadWarningChanged()
+      of LSS_KEY_TERMS_BANNER_DISMISSED: self.termsBannerDismissedChanged()
+      of LSS_KEY_CHAT_LANDING_PAGE, LSS_KEY_CHAT_LIST_EMPTY: self.chatLandingPageChanged()
       of LSS_KEY_ACTIVE_SECTION: self.activeSectionChanged()
       of LSS_KEY_OPEN_LINKS_IN_STATUS: self.openLinksInStatusChanged()
       of LSS_KEY_SHOULD_SHOW_FAVORITES_BAR: self.shouldShowFavoritesBarChanged()
@@ -906,7 +924,6 @@ QtObject:
       of LSS_KEY_STICKERS_ENS_ROPSTEN: self.stickersEnsRopstenChanged()
       of LSS_KEY_USER_DECLINED_BACKUP_BANNER: self.userDeclinedBackupBannerChanged()
       of LSS_KEY_GIF_UNFURLING_ENABLED: self.gifUnfurlingEnabledChanged()
-      of LSS_KEY_COPY_MESSAGE_LINKS_ENABLED: self.copyMessageLinksEnabledChanged()
 
   proc notifyAll(self: LocalAccountSettings) =
     self.storeToKeychainValueChanged()
@@ -923,6 +940,8 @@ QtObject:
     self.quitOnCloseChanged()
     self.showDeleteMessageWarningChanged()
     self.showDeleteThreadWarningChanged()
+    self.chatLandingPageChanged()
+    self.termsBannerDismissedChanged()
     self.activeSectionChanged()
     self.openLinksInStatusChanged()
     self.shouldShowFavoritesBarChanged()
@@ -942,7 +961,6 @@ QtObject:
     self.stickersEnsRopstenChanged()
     self.userDeclinedBackupBannerChanged()
     self.gifUnfurlingEnabledChanged()
-    self.copyMessageLinksEnabledChanged()
     self.localBackupChosenPathChanged()
 
   proc setup(self: LocalAccountSettings, settingsFileDir: string) =

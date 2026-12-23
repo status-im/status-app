@@ -14,7 +14,7 @@ Item {
     signal removeAllClicked
     signal addClicked
 
-    function getNewUser(seed: int) {
+    function getNewUser(seed: int): Object {
          const pubKey = "0x%1".arg(seed)
          return {
              pubKey: pubKey,
@@ -31,7 +31,9 @@ Item {
              onlineStatus: seed%2,
              isAdmin: seed%2 ? true : false,
              ensName: "",
-             colorId: 7
+             colorId: 7,
+             usesDefaultName: false,
+             isBlocked: false
          }
      }
 

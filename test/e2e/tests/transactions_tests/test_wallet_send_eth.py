@@ -3,10 +3,10 @@ import time
 import pytest
 from allure_commons._allure import step
 
+from constants.networks import WalletNetworkNaming
 from constants.wallet import (
     WalletAddress,
     WalletHistoryTitles,
-    WalletNetworkNaming,
     WalletNetworkSettings,
 )
 from gui.components.wallet.send_popup import SendPopup
@@ -28,7 +28,6 @@ from helpers.wallet_helper import (
         WalletNetworkNaming.LAYER1_ETHEREUM_TESTNET.value,
     ),
 ])
-@pytest.mark.skip(reason='Till Relay updates the API key for v3 endpoints')
 def test_wallet_send_0_eth(main_window, user_account, receiver_account_address, amount, network_name):
     user_account = wallet_send_returning_user()
 

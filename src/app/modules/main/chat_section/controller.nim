@@ -162,6 +162,10 @@ proc init*(self: Controller) =
     let args = message_service.ThreadFollowFinishedArgs(e)
     self.delegate.onThreadFollowFinished(args.chatId, args.threadId, args.followed, args.error)
 
+  self.events.on(chat_service.SIGNAL_THREADS_COLLAPSE_SAVED) do(e: Args):
+    let args = chat_service.ThreadsCollapseSavedArgs(e)
+    self.delegate.onThreadsCollapseSaved(args.chatId, args.collapsed)
+
   self.events.on(message_service.SIGNAL_CHAT_THREADS_LOADING_FAILED) do(e: Args):
     let args = message_service.ChatThreadsLoadingFailedArgs(e)
     self.delegate.onChatThreadsLoadingFailed(args.chatId, args.summariesRequested)
@@ -441,6 +445,12 @@ proc init*(self: Controller) =
           continue
         self.delegate.onCommunityMemberMessagesDeleted(messagesIds)
 
+  self.events.on(SIGNAL_LOGGEDIN_USER_NAME_CHANGED) do(e: Args):
+    self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
+
+  self.events.on(SIGNAL_LOGGEDIN_USER_IMAGE_CHANGED) do(e: Args):
+    self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
+
   if self.isCommunitySection:
     self.events.on(SIGNAL_COMMUNITY_ROSTER_LOADED) do(e: Args):
       let args = CommunityRosterLoadedArgs(e)
@@ -459,12 +469,6 @@ proc init*(self: Controller) =
 
     self.events.on(SignalType.MediaServerStarted.event) do(e: Args):
       self.delegate.onRosterMediaServerStarted()
-
-    self.events.on(SIGNAL_LOGGEDIN_USER_NAME_CHANGED) do(e: Args):
-      self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
-
-    self.events.on(SIGNAL_LOGGEDIN_USER_IMAGE_CHANGED) do(e: Args):
-      self.delegate.onContactDetailsUpdated(singletonInstance.userProfile.getPubKey())
 
     when constants.IS_MOBILE:
       self.events.on(SIGNAL_APP_BACKGROUNDED) do(e: Args):

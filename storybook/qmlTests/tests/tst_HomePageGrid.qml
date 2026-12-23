@@ -34,12 +34,12 @@ Item {
         chatsSearchBaseModel: ChatsSearchModel {}
         walletsBaseModel: WalletAccountsModel {}
         dappsBaseModel: DappsModel {}
-        syncingBadgeCount: 2
         messagingBadgeCount: 4
         showBackUpSeed: true
         backUpSeedBadgeCount: 1
         keycardEnabled: true
         showPassword: true
+        showSignOut: true
         showAllChats: true
         searchPhrase: ""
         profileId: "tst_HomePageGrid_" + Date.now()

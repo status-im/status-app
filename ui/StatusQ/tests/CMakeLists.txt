@@ -176,6 +176,10 @@ add_executable(TestKeyboardState src/tst_keyboardstate.cpp)
 target_link_libraries(TestKeyboardState PRIVATE Qt::Test Qt::Gui Qt::Quick StatusQ)
 add_test(NAME TestKeyboardState COMMAND TestKeyboardState)
 
+add_executable(TestSyncedFrameNotifier src/tst_syncedframenotifier.cpp)
+target_link_libraries(TestSyncedFrameNotifier PRIVATE Qt::Test Qt::Gui Qt::Quick StatusQ)
+add_test(NAME TestSyncedFrameNotifier COMMAND TestSyncedFrameNotifier)
+
 qt_add_executable(TestAudioUtils src/tst_audioutils.cpp)
 target_link_libraries(TestAudioUtils PRIVATE Qt::Test Qt::Gui Qt::Multimedia StatusQ)
 add_test(NAME TestAudioUtils COMMAND TestAudioUtils)
