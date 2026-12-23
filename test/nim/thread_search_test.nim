@@ -196,6 +196,22 @@ suite "thread content search":
       texts.incl(result_item.content(item))
     check texts == ["plain hello", "please add me", "from discord", "from the bridge", "photo caption"].toHashSet
 
+  test "failed message search keeps matching local chats":
+    let events = createEventEmitter()
+    let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)
+    let chats = chat_service.newService(events, nil, nil)
+    let communities = community_service.newService(events, nil, chats, nil, service)
+    chats.chats["group"] = ChatDto(id: "group", name: "Planning", chatType: ChatType.PrivateGroupChat, active: true)
+    let module = search_module.newModule(nil, events, nil, chats, communities, service)
+    defer: module.delete()
+    module.controller.searchTerm = "planning"
+
+    module.onSearchMessagesDone(@[], failed = true)
+
+    let rows = module.view.searchResultModel().resultList
+    require rows.len == 1
+    check rows[0].title() == "Planning"
+
   test "a received message uses the local one-to-one chat for its label":
     let events = createEventEmitter()
     let service = message_service.newService(events, nil, nil, nil, nil, nil, nil)

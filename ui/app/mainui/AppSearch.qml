@@ -116,7 +116,7 @@ Item {
         id: searchPopup
         objectName: "appSearchPopup"
         fillHeightOnBottomSheet: true
-        noResultsLabel: root.searchFailed ? qsTr("Message search failed. Try again.") : qsTr("No results")
+        searchErrorLabel: root.searchFailed ? qsTr("Message search failed. Try again.") : ""
         emptySearchLabel: d.selectedThreadId ? qsTr("Search messages in this thread") : ""
         defaultSearchLocationText: qsTr("Anywhere")
         searchOptionsPopupMenu: searchPopupMenu
