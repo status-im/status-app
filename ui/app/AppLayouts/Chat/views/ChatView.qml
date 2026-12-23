@@ -465,6 +465,12 @@ Item {
                 return
 
             composerFocusChatId = ""
+            // A rename can start while the selected conversation is still loading.
+            if (headerContentLoader.item?.threadNameEditing
+                    || rightPanelLoader.item?.threadNameEditing
+                    || threadToolbarHeaderLoader.item?.threadNameEditing)
+                return
+
             if (centerPanelLoader.item instanceof ChatColumnView)
                 centerPanelLoader.item.focusComposer()
         }
@@ -624,8 +630,12 @@ Item {
                                                    rightPanelLoader.item?.headerContent ?? null
 
     readonly property Item threadToolbarHeader: Loader {
+        id: threadToolbarHeaderLoader
         active: d.threadHeaderInToolbar
         sourceComponent: RowLayout {
+            id: threadToolbar
+            readonly property bool threadNameEditing: threadHeaderInToolbarLoader.item?.editing ?? false
+
             Loader {
                 id: threadHeaderInToolbarLoader
                 Layout.fillWidth: true
@@ -633,7 +643,7 @@ Item {
             }
             StatusToolBarButton {
                 objectName: "searchThreadToolbarButton"
-                visible: !d.newThreadParentMessageId && !(threadHeaderInToolbarLoader?.item?.editing ?? false)
+                visible: !d.newThreadParentMessageId && !threadToolbar.threadNameEditing
                 icon.name: "search"
                 tooltip.text: qsTr("Search")
                 onClicked: root.openAppSearch(d.openThreadParentChatId, d.openThreadId)
@@ -1043,6 +1053,7 @@ Item {
         ColumnLayout {
             id: threadPanel
             readonly property alias newThreadPanel: newThreadLoader.item
+            readonly property bool threadNameEditing: threadHeaderLoader.item?.editing ?? false
             spacing: 0
 
             RowLayout {
@@ -1070,7 +1081,7 @@ Item {
 
                 RowLayout {
                     spacing: 0
-                    visible: !(threadHeaderLoader?.item?.editing ?? false)
+                    visible: !threadPanel.threadNameEditing
 
                     StatusToolBarButton {
                         objectName: "searchThreadButton"

@@ -567,6 +567,13 @@ Item {
             input.text = "Updated thread"
             keyClick(Qt.Key_Return)
             compare(messages.requestedName, "Updated thread")
+            if (!data.portrait) {
+                // The composer can become ready while the rename request is pending.
+                const state = findChild(view, "chatViewInternal")
+                state.composerFocusChatId = view.activeItemId
+                tryCompare(state, "composerFocusChatId", "")
+                verify(input.activeFocus)
+            }
             messages.threadEditFinished("Request failed")
             compare(panelHeader.editing, true)
             compare(input.text, "Updated thread")
