@@ -20,6 +20,7 @@ Item {
         property string initialChatId
         property string initialThreadId
         property string selectedThreadId
+        property string pendingResultItemId
     }
 
     required property var locationMenuModel
@@ -138,8 +139,12 @@ Item {
         }
         onClosed: {
             searchPopupMenu.dismiss();
-            root.clearSearchResults();
-            root.closed();
+            const itemId = d.pendingResultItemId
+            d.pendingResultItemId = ""
+            if (itemId !== "")
+                root.resultItemClicked(itemId)
+            root.clearSearchResults()
+            root.closed()
         }
         onResetSearchLocationClicked: {
             d.selectedThreadId = ""
@@ -183,7 +188,7 @@ Item {
                                            thread?.value ? (thread.text || qsTr("Thread")) : "")
         }
         onResultItemClicked: (itemId) => {
-            root.resultItemClicked(itemId)
+            d.pendingResultItemId = itemId
             searchPopup.close()
         }
         acceptsTitleClick: function (titleId) {
