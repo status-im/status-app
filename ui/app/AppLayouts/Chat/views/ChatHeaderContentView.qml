@@ -35,6 +35,7 @@ RowLayout {
     property bool showMembersButtonHighlighted
     property bool threadMuted: false
     property bool canOpenThreadParentChat: false
+    readonly property bool threadNameEditing: loader.item instanceof ThreadHeader && loader.item.editing
 
     signal muteThreadRequested(int interval)
     signal unmuteThreadRequested()

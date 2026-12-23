@@ -60,19 +60,22 @@ Item {
             return harness.communitiesStore.rosterHolds[mock.communityId] ?? 0
         }
 
-        function test_hiddenMembersPanelReleasesTheRoster() {
+        function test_hiddenMembersPanelAndFocusedComposerReleaseTheRoster() {
             const loader = loadSection()
             const view = harness.findChildByTypePrefix(loader, "ChatView")
             verify(!!view)
             view.showUsersList = true
-            tryVerify(() => rosterHolds() === 1, 20000,
-                      "the shown members panel must hold the roster")
+            const column = view.centerPanel.item
+            tryCompare(column, "chatInputFocused", true)
+            tryVerify(() => rosterHolds() === 2, 20000,
+                      "the members panel and focused composer must each hold the roster")
 
             harness.visible = false
-            compare(rosterHolds(), 0, "a hidden section must release the roster")
+            compare(rosterHolds(), 0, "a hidden section must release both roster holds")
 
             harness.visible = true
-            compare(rosterHolds(), 1, "showing the section again must take it back")
+            tryVerify(() => rosterHolds() === 2, 20000,
+                      "showing the section again must restore both roster holds")
         }
 
         function test_hiddenFocusedInputReleasesTheRoster() {
