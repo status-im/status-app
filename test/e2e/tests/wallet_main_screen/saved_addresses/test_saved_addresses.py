@@ -21,7 +21,7 @@ def test_manage_saved_address(main_screen: MainWindow, address: str):
 
     with step('Verify that saved address is in the list of saved addresses'):
         assert driver.wait_until(
-            lambda: name in wallet.left_panel.open_saved_addresses().address_names,
+            lambda: wallet.left_panel.open_saved_addresses().has_saved_address(name),
             configs.timeouts.LOADING_LIST_TIMEOUT_MSEC), f'Address: {name} not found'
 
 
@@ -30,7 +30,7 @@ def test_manage_saved_address(main_screen: MainWindow, address: str):
 
     with step('Verify that saved address is in the list of saved addresses'):
         assert driver.wait_until(
-            lambda: new_name in wallet.left_panel.open_saved_addresses().address_names,
+            lambda: wallet.left_panel.open_saved_addresses().has_saved_address(new_name),
             10000), f'Address: {new_name} is not present when it should be'
 
 
@@ -40,5 +40,5 @@ def test_manage_saved_address(main_screen: MainWindow, address: str):
 
     with step('Verify that saved address with new name is not in the list of saved addresses'):
         assert driver.wait_until(
-            lambda: new_name not in wallet.left_panel.open_saved_addresses().get_saved_addresses_list(),
+            lambda: not wallet.left_panel.open_saved_addresses().has_saved_address(new_name),
             10000), f'Address: {new_name} is still present'
