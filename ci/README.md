@@ -25,7 +25,7 @@ Each file gets an [attestation](https://docs.github.com/en/actions/security-for-
 
 ### 2. Sign, on Jenkins
 
-[`Jenkinsfile.finalize`](./Jenkinsfile.finalize) takes a `PLATFORM` and the `RUN_ID` of a run of that platform's workflow, so each platform is signed, and signed again, on its own. It:
+[`Jenkinsfile.sign`](./Jenkinsfile.sign) takes a `PLATFORM` and the `RUN_ID` of a run of that platform's workflow, so each platform is signed, and signed again, on its own. It:
 
 1. downloads the artifact and verifies its attestation ([`fetch-bundle.sh`](./fetch-bundle.sh)): it must come from a `release/*` branch or a tag;
 2. writes the build config file into the app from the `STATUS_BUILD_*` credentials;
@@ -33,7 +33,7 @@ Each file gets an [attestation](https://docs.github.com/en/actions/security-for-
 4. notarizes the macOS package, then uploads and archives every package with its SHA-256;
 5. with `PUBLISH`, adds the package to the draft of the GitHub release of its tag ([`publish-release.sh`](./publish-release.sh)) and sends the iOS package to TestFlight. Publishing the draft is left to a person.
 
-The job is `status-app/release/finalize` in [infra-jenkins-casc](https://github.com/status-im/infra-jenkins-casc). Its path must contain `/release/`: `status-jenkins-lib` picks the release credentials by it.
+The job is `status-app/release/sign` in [infra-jenkins-casc](https://github.com/status-im/infra-jenkins-casc). Its path must contain `/release/`: `status-jenkins-lib` picks the release credentials by it.
 
 Nothing is compiled, and the scripts need neither Qt nor the git submodules. The Linux and Android stages run in a small container and take their tools from `nix develop .#sign` ([`nix/signshell.nix`](../nix/signshell.nix)). `make pkg-linux`, `make pkg-macos` and `make pkg-windows` still run both steps on one machine.
 

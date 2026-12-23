@@ -1,4 +1,4 @@
-# Tools for the Linux and Android stages of ci/Jenkinsfile.finalize.
+# Tools for the Linux and Android stages of ci/Jenkinsfile.sign.
 {
   fetchurl,
   mkShellNoCC,

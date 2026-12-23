@@ -154,10 +154,6 @@ pipeline {
         expression { params.PLATFORM == 'ios' }
       }
       agent { label 'macos && aarch64' }
-      environment {
-        /* FIXME: drop once this branch is the master of status-app-ios-certs. */
-        MATCH_GIT_BRANCH = 'new-certs'
-      }
       steps { script {
         fetchBundle()
         def ipa = pkgName('ipa', 'arm64')
