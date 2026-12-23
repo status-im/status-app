@@ -15,6 +15,10 @@ class ChatLocators(BaseLocators):
     CHAT_HEADER = BaseLocators.tid("ContactsColumnView_MessagesHeadline")
     TOOLBAR_BACK_BUTTON = BaseLocators.tid("toolBarBackButton")
     MESSAGE_INPUT = BaseLocators.resource_id_contains("messageInputField")
+    MESSAGE_BODY = BaseLocators.xpath(
+        "//*[contains(@resource-id,'StatusTextMessage_chatText')"
+        " or contains(@name,'StatusTextMessage_chatText')]"
+    )
     # Tablet's BaseProxyPanel-based input sets objectName on QML buttons
     # (matching `.NAME`); phone's StatusChatInputToolBar doesn't, so the
     # same buttons surface as auto-named class identifiers
@@ -67,6 +71,8 @@ class ChatLocators(BaseLocators):
     # band between the toolbar's bottom edge and the composer panel's top edge.
     CHAT_TOOLBAR = BaseLocators.tid("statusToolBar")
     CHAT_INPUT_PANEL = BaseLocators.tid("statusChatInput")
+    # Shown while the chat log is scrolled away from its newest message.
+    RECENT_MESSAGES_BUTTON = BaseLocators.tid("recentMessagesButton")
     BACKUP_SKIP_BUTTON = BaseLocators.tid("backupMessageSkipStatusFlatButton")
     # QML: EnablePushNotificationsPopup.qml — "Maybe later" left footer button
     PUSH_NOTIF_LATER_BUTTON = BaseLocators.tid("btnPushNotificationsLater")
