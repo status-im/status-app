@@ -36,6 +36,8 @@ class CreateChatPage(BasePage):
         except Exception as exc:
             self.logger.debug("Backup prompt dismiss check failed: %s", exc)
 
+        if not self.try_click(self.locators.ADD_MENU_BUTTON, timeout=timeout):
+            return False
         if not self.try_click(self.locators.START_CHAT_BUTTON, timeout=timeout):
             return False
 

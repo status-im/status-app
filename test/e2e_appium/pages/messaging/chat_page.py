@@ -19,7 +19,7 @@ class ChatPage(BasePage):
     def _is_chat_list_visible(self, timeout: int = 3) -> bool:
         # On screen, not just visible: in portrait the list stays in the tree
         # after Qt slides it off to show the centre panel.
-        return self.is_on_screen(self.locators.START_CHAT_BUTTON, timeout=timeout)
+        return self.is_on_screen(self.locators.ADD_MENU_BUTTON, timeout=timeout)
 
     def _ensure_chat_list_visible(self, timeout: int = 5) -> bool:
         # Messages can open on its centre panel (portrait phones do), with
@@ -220,7 +220,16 @@ class ChatPage(BasePage):
 
     def tap_start_chat(self, timeout: int | None = 5) -> bool:
         self.dismiss_backup_prompt(timeout=2)
-        return self.try_click(self.locators.START_CHAT_BUTTON, timeout=timeout)
+        # The loading skeleton shows the same header, and its menu goes when the
+        # real list replaces it, so open the menu again if New chat is not there.
+        for _ in range(2):
+            if not self.try_click(self.locators.ADD_MENU_BUTTON, timeout=timeout):
+                return False
+            if self.is_element_visible(self.locators.START_CHAT_BUTTON, timeout=3) and self.try_click(
+                self.locators.START_CHAT_BUTTON, timeout=timeout
+            ):
+                return True
+        return False
 
     def send_message(self, message: str, timeout: int | None = None) -> bool:
         """Type, tap SEND_BUTTON, fall back to newline if the button
