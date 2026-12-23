@@ -1909,6 +1909,7 @@ method onMyRequestAdded*[T](self: Module[T]) =
 proc switchToContactOrDisplayUserProfile[T](self: Module[T], publicKey: string) =
   let contact = self.controller.getContact(publicKey)
   if contact.isContact:
+    self.view.emitNavigateToMessageDetailsSignal()
     self.getChatSectionModule().switchToOrCreateOneToOneChat(publicKey)
   else:
     self.view.emitDisplayUserProfileSignal(publicKey)

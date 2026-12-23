@@ -623,6 +623,56 @@ Item {
             tryCompare(loader, "messengerChatVisible", true, 60000)
         }
 
+        function test_portraitOpensChatRequestedBeforeSectionLoads() {
+            d.buildChats(2)
+            d.buildMessages(3)
+            d.setActiveChat("chat-1")
+            sectionModuleMock.chatsLoaded = false
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+
+            const layout = makePortraitChrome()
+            const loader = harness.item
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            sectionModuleMock.chatsLoaded = true
+
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            compare(appRootStoreMock.navToMsgDetails, false)
+            layout.goToPreviousPanel()
+            tryCompare(loader, "messengerChatVisible", false)
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            layout.goToPreviousPanel()
+            tryCompare(loader, "messengerChatVisible", false)
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+
+            tryCompare(loader, "messengerChatVisible", true, 5000)
+            tryCompare(appRootStoreMock, "navToMsgDetails", false)
+            tryCompare(loader.item, "navToMsgDetails", false)
+            compare(sectionModuleMock.activeItem.id, "chat-1")
+        }
+
+        function test_newRequestSurvivesEarlierAcknowledgment() {
+            d.buildChats(2)
+            d.buildMessages(3)
+            const layout = makePortraitChrome()
+            const loader = harness.item
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            root.sectionActive = false
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            wait(50)
+            verify(appRootStoreMock.navToMsgDetails)
+
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            tryCompare(appRootStoreMock, "navToMsgDetails", false)
+            tryCompare(layout, "canGoBack", true)
+        }
+
         // The stand-ins are up before the session's stores
         function test_standInsAskToShareTheProfileWithoutTheContactsStore() {
             root.sessionStores = false
