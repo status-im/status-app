@@ -1044,28 +1044,28 @@ Item {
             }, 10000)
 
             const message = lv.itemAtRow(lv.rowForKey("a-150")).content
-            wait(400)
-            const highlighted = grabImage(lv)
-            const scale = highlighted.width / lv.width
+            const animation = findChild(message, "messageFoundAnimation")
+            verify(!!animation)
+            const highlight = findChild(message, "highlightRect")
+            verify(!!highlight)
+            const restartSpy = createTemporaryObject(signalSpyComp, root, {
+                target: animation, signalName: "runningChanged"
+            })
+            verify(!!restartSpy)
             const point = message.mapToItem(lv, 0, message.navigationCenter())
             verify(message.navigationCenter() > message.height / 2 + 5)
             fuzzyCompare(point.y, lv.height / 2, 1)
-            const y = Math.floor(point.y * scale)
-            const left = Math.floor((point.x + 1) * scale)
-            const inside = Math.floor((point.x + 6) * scale)
-            verify(highlighted.pixel(left, y).r < highlighted.pixel(inside, y).r - 0.05)
+            compare(animation.running, true)
 
-            wait(1600)
             moduleA.messagesModule.scrollToMessage(150)
             tryCompare(positionedSpy, "count", 2, 10000)
-            wait(2200)
-            const restarted = grabImage(lv)
-            verify(restarted.pixel(left, y).r < restarted.pixel(inside, y).r - 0.05)
+            compare(animation.running, true)
+            compare(restartSpy.count, 2)
 
+            highlight.opacity = 0.8
             message.messageId = "retargeted"
-            waitForRendering(lv)
-            const retargeted = grabImage(lv)
-            fuzzyCompare(retargeted.pixel(left, y).r, retargeted.pixel(inside, y).r, 0.03)
+            compare(animation.running, false)
+            compare(highlight.opacity, 0)
         }
 
         function receiveMention(i) {
