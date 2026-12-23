@@ -21,9 +21,7 @@ from scripts.utils.generators import random_text_message
 
 def _open_general_channel(main_window, community_name: str):
     community_screen = main_window.left_panel.open_community(community_name)
-    community_screen.wait_for_content_loaded()
-    community_screen.left_panel.select_channel(Channel.DEFAULT_CHANNEL_NAME.value)
-    community_screen.wait_for_content_loaded()
+    community_screen.open_channel(Channel.DEFAULT_CHANNEL_NAME.value)
     return community_screen
 
 

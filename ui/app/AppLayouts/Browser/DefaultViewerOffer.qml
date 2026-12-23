@@ -31,7 +31,9 @@ QtObject {
     /// they said "Later" in.
     property BrowserPreferencesStoreBase preferences: BrowserPreferencesStoreBase {}
 
-    /// What the platform last said about fileType: "self", "none", "other:<app name>" or "".
+    /// What the platform last said about fileType: "self", "none", "once",
+    /// "other:<app name>" or "". "once": the user picked Status in the
+    /// system's dialog, but Android did not keep it as the default.
     property string defaultViewer: ""
     property bool suggested: true
     /// The user said "Never ask" for fileType.
@@ -55,6 +57,8 @@ QtObject {
 
     /// Status opens the type now, after the user went through the offer.
     signal confirmed(string typeName)
+    /// Android opened the type in Status just once; the offer is not made for it again.
+    signal openedOnce(string typeName)
 
     // Reads fileType, not typeName: it runs on fileTypeChanged, maybe before typeName follows.
     function refresh() {
@@ -69,6 +73,11 @@ QtObject {
             // One confirmation for an accepted offer, however often its type shows again.
             askedType = ""
             confirmed(DefaultViewerTypes.name(fileType))
+        } else if (askedType && askedType === fileType && defaultViewer === "once") {
+            // Android keeps "Always" only for the app at the top of its dialog; asking again would not help.
+            askedType = ""
+            neverAsk()
+            openedOnce(DefaultViewerTypes.name(fileType))
         }
     }
 

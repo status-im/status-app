@@ -7,7 +7,7 @@ from gui.screens.messages import ChatView
 from gui.screens.onboarding import OnboardingWelcomeToStatusView, SyncResultView
 from helpers.chat_helper import get_visible_message_texts, skip_message_backup_popup_if_visible
 from helpers.multiple_instances_helper import switch_to_aut
-from helpers.onboarding_helper import import_seed_and_log_in, open_create_profile_view, skip_post_login_popups_if_visible
+from helpers.onboarding_helper import import_profile_from_seed
 from helpers.settings_helper import open_profile_settings
 from scripts.utils.generators import random_mnemonic, random_text_message
 
@@ -16,12 +16,6 @@ from . import marks
 pytestmark = marks
 
 MESSAGE_SYNC_TIMEOUT_MSEC = 120_000
-
-
-def _import_profile(main_window, seed_phrase, user_account):
-    main_window.prepare()
-    import_seed_and_log_in(open_create_profile_view(), seed_phrase, user_account)
-    skip_post_login_popups_if_visible()
 
 
 def _set_display_name(main_window, name: str):
@@ -43,7 +37,7 @@ def test_resync_logged_in_device_of_the_same_profile(multiple_instances, user_ac
     with multiple_instances() as aut_primary:
         with step('Import the profile on the device that will show the sync code'):
             aut_primary.attach()
-            _import_profile(main_window, seed_phrase, user_account)
+            import_profile_from_seed(main_window, seed_phrase, user_account)
             _set_display_name(main_window, display_name)
 
         with step('Generate a sync code with message sync enabled'):
@@ -56,7 +50,7 @@ def test_resync_logged_in_device_of_the_same_profile(multiple_instances, user_ac
         with multiple_instances() as aut_paired:
             with step('Import the same profile on a device that is already logged in'):
                 aut_paired.attach()
-                _import_profile(main_window, seed_phrase, user_account)
+                import_profile_from_seed(main_window, seed_phrase, user_account)
                 _set_display_name(main_window, paired_name)
 
             with step('Resync from Settings without leaving the profile'):

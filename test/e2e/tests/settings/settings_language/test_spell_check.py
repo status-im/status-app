@@ -16,7 +16,7 @@ from gui.screens.messages import MessagesScreen
 
 def _open_group_chat_in_general_channel(main_screen: MainWindow, community_name: str):
     community_screen = main_screen.left_panel.open_community(community_name)
-    community_screen.left_panel.select_channel('general')
+    community_screen.open_channel('general')
     return MessagesScreen().group_chat.wait_until_appears()
 
 

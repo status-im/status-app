@@ -1591,22 +1591,6 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Toto vlákno nelze otevřít. Možná je nedostupné nebo nepřístupné.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Síťové poplatky se změnily</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Nic nebylo odesláno. Zkontrolujte transakci znovu.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Směna %1 za %2 v %3</translation>
     </message>
@@ -2773,6 +2757,10 @@ Přejete si obejít bezpečnostní kontrolu a pokračovat?</translation>
     </message>
     <message>
         <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android opened %1 in Status just once</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4714,6 +4702,10 @@ Zůstanete přihlášeni a vaše obnovovací fráze bude zcela ve vašich rukou.
         <source>Search contacts and groups...</source>
         <translation>Hledat kontakty a skupiny...</translation>
     </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactsListPanel</name>
@@ -4895,6 +4887,17 @@ Přihlaste se pomocí nového hesla.</translation>
     <message>
         <source>Back to login</source>
         <translation>Zpět na přihlášení</translation>
+    </message>
+</context>
+<context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished">Zkopírováno</translation>
     </message>
 </context>
 <context>
@@ -5944,7 +5947,23 @@ Pošlete žádost o kontakt osobě, se kterou chcete chatovat, a budete s ní mo
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop opening files with Status by default, for every format</source>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">Vyčistit</translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9688,8 +9707,8 @@ aplikace: %2</translation>
         <translation>Pro zobrazení a přispívání do kanálu &lt;b&gt;#%1&lt;/b&gt; musíte vlastnit</translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation>Pro moderování v kanálu &lt;b&gt;#%1&lt;/b&gt; musíte vlastnit</translation>
+        <source>You don’t have permission to view this channel.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -12108,16 +12127,28 @@ selhalo</translation>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>Zprávy</translation>
+        <source>Messenger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Pozvat kontakty</translation>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>Zahájit konverzaci</translation>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>
@@ -14411,6 +14442,33 @@ selhalo</translation>
     <name>ProfileButton</name>
     <message>
         <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation type="unfinished">Odkaz na profil</translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -20008,14 +20066,6 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Kopírovat klíč chatu</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Kopírovat odkaz na profil</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
@@ -20032,6 +20082,14 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20040,16 +20098,16 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
         <translation>Vždy online</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Neaktivní</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Nastavit stav automaticky</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Pozvat kontakty</translation>
     </message>
 </context>
 <context>
@@ -20790,6 +20848,22 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Síťové poplatky se změnily</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Nic nebylo odesláno. Zkontrolujte transakci znovu.</translation>
     </message>
     <message>
         <source>~%1m</source>

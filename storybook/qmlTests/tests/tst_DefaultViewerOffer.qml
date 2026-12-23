@@ -29,6 +29,7 @@ Item {
             property string platformAll: "none"
             property var offers: []
             property var confirmations: []
+            property var openedOnceTypes: []
 
             appVersion: "2.40.1"
 
@@ -37,6 +38,7 @@ Item {
             defaultViewerFn: type => platform[type] ?? platformAll
             offerFn: type => { offers = offers.concat([type]); return true }
             onConfirmed: typeName => { confirmations = confirmations.concat([typeName]) }
+            onOpenedOnce: typeName => { openedOnceTypes = openedOnceTypes.concat([typeName]) }
         }
     }
 
@@ -274,6 +276,30 @@ Item {
             offer.openedFile = "content://media/doc/report.pdf"
             compare(offer.confirmations, ["PDFs"])
             verify(!offer.shown)
+        }
+
+        function test_openedOnceSaysSoAndStopsOfferingThatType() {
+            const offer = makeOffer({ openedFile: "content://media/doc/report.pdf" })
+            offer.accept()
+            offer.platformAll = "once"
+            offer.refresh()
+            compare(offer.openedOnceTypes, ["PDFs"])
+            compare(offer.confirmations, [])
+            verify(offer.neverAsked)
+            compare(offer.preferences.getDefaultViewerNeverAsked(), ["application/pdf"])
+            offer.platformAll = "none"
+            offer.refresh()
+            verify(!offer.shown)
+            compare(offer.openedOnceTypes, ["PDFs"])
+            offer.openedFile = "content://media/doc/photo.png"
+            verify(offer.shown)
+        }
+
+        function test_openedOnceForATypeItDidNotAskAboutChangesNothing() {
+            const offer = makeOffer({ platformAll: "once", openedFile: "content://media/doc/report.pdf" })
+            offer.refresh()
+            compare(offer.openedOnceTypes, [])
+            verify(!offer.neverAsked)
         }
 
         function test_noConfirmationWhenTheUserPickedNoApp() {

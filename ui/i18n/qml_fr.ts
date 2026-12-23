@@ -1580,22 +1580,6 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Les frais de réseau ont changé</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Rien n&apos;a été envoyé. Vérifiez à nouveau la transaction.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Échange de %1 contre %2 dans %3</translation>
     </message>
@@ -2760,6 +2744,10 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android opened %1 in Status just once</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4693,6 +4681,10 @@ Vous resterez connecté et votre phrase de récupération sera entièrement entr
         <source>Search contacts and groups...</source>
         <translation>Rechercher des contacts et des groupes...</translation>
     </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactsListPanel</name>
@@ -4874,6 +4866,17 @@ Connectez-vous avec votre nouveau mot de passe.</translation>
     <message>
         <source>Back to login</source>
         <translation>Retour à la page de connexion</translation>
+    </message>
+</context>
+<context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished">Copié</translation>
     </message>
 </context>
 <context>
@@ -5920,7 +5923,23 @@ Veuillez envoyer une demande de contact à la personne avec qui vous souhaitez d
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop opening files with Status by default, for every format</source>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">Effacer</translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9636,8 +9655,8 @@ app&#xa0;: %2</translation>
         <translation>Pour consulter et publier dans le canal &lt;b&gt;#%1&lt;/b&gt;, vous devez posséder</translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation>Pour modérer dans le canal &lt;b&gt;#%1&lt;/b&gt;, vous devez posséder</translation>
+        <source>You don’t have permission to view this channel.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -12039,16 +12058,28 @@ chargement</translation>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>Messages</translation>
+        <source>Messenger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>Inviter des contacts</translation>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>Démarrer une conversation</translation>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>
@@ -14335,6 +14366,33 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
     <name>ProfileButton</name>
     <message>
         <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation type="unfinished">Lien du profil</translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -19917,14 +19975,6 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>Copier la clé de chat</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>Copier le lien vers le profil</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
@@ -19941,6 +19991,14 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19949,16 +20007,16 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
         <translation>Toujours en ligne</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>Inactif</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>Définir automatiquement le statut</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>Inviter des contacts</translation>
     </message>
 </context>
 <context>
@@ -20693,6 +20751,22 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
     <message>
         <source>~%1s</source>
         <translation>~ %1 s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Les frais de réseau ont changé</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Rien n&apos;a été envoyé. Vérifiez à nouveau la transaction.</translation>
     </message>
     <message>
         <source>~%1m</source>

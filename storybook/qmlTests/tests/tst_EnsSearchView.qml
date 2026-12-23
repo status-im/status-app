@@ -38,12 +38,12 @@ Item {
         name: "EnsSearchView"
         when: windowShown
 
-        function show(status, text, statusName) {
+        function show(status, text, statusName, minLength) {
             search.isStatus = statusName
             const field = findChild(search, "ensUsernameInput")
             verify(!!field)
             field.text = text
-            ensModule.usernameAvailabilityChecked(text, "", status, "", 0)
+            ensModule.usernameAvailabilityChecked(text, "", status, "", minLength || 0)
         }
 
         function test_searchState_data() {
@@ -68,14 +68,22 @@ Item {
                     statusName: true,
                     next: false
                 },
-                { tag: "taken", status: Constants.ens_taken, text: "alice", statusName: true, next: false }
+                { tag: "taken", status: Constants.ens_taken, text: "alice", statusName: true, next: false },
+                { tag: "invalid name", status: "invalid-name", text: "Alice.eth", statusName: false, next: false },
+                { tag: "too short", status: "too-short", text: "ab", statusName: true, next: false, minLength: 4 },
+                { tag: "invalid characters", status: "invalid-characters", text: "a-bcd", statusName: true, next: false },
+                { tag: "address like", status: "address-like", text: "0xabcdef123456", statusName: true, next: false },
+                { tag: "no resolver", status: "no-resolver", text: "alice.eth", statusName: false, next: false }
             ]
         }
 
         function test_searchState(data) {
-            show(data.status, data.text, data.statusName)
+            show(data.status, data.text, data.statusName, data.minLength)
 
-            compare(search.validationMessage, Constants.ensState[data.status])
+            if (data.status === "too-short")
+                compare(search.validationMessage, "At least " + data.minLength + " character(s).")
+            else
+                compare(search.validationMessage, Constants.ensState[data.status])
             compare(search.valid, data.next)
             const button = findChild(search, "ensNextButton")
             verify(!!button)

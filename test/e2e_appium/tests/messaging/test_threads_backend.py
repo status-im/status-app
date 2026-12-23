@@ -5,6 +5,7 @@ import uuid
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from selenium.common.exceptions import StaleElementReferenceException
 
 from pages.messaging.message_context_menu_page import MessageContextMenuPage
 from pages.messaging.thread_page import ThreadPage
@@ -16,6 +17,10 @@ THREAD_NAME_LENGTH = 50
 
 def _unique_message(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
+
+
+class NewMessageNotInView(AssertionError):
+    """The message was delivered but stayed outside the chat viewport."""
 
 
 def _step(done: bool, what: str) -> None:
@@ -48,11 +53,23 @@ class TestThreadsBackendPeer(PeerChatBase):
 
     def parent_chat_page(self):
         """The 1:1 chat itself. A thread left open by an earlier test has a
-        composer too, which the plain chat lookup would take for the chat."""
+        composer too, which the plain chat lookup would take for the chat.
+        Back from a thread opened in the chat list lands on the list, so the
+        chat is reopened from wherever Back leads."""
         if self.thread_page.is_thread_open(timeout=2) or self.thread_page.is_new_thread_draft_open(timeout=1):
             _step(self.thread_page.tap_back(), "Could not leave the thread left open")
-            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
-        return self.chat_page()
+            # The closing thread's composer would pass for the chat's, so wait for the thread to go.
+            _step(
+                self.thread_page.wait_for_condition(
+                    lambda: not self.thread_page.shown(self.thread_page.locators.HEADER_MENU_BUTTON, 0.5)
+                    and not self.thread_page.is_new_thread_draft_open(timeout=0.5),
+                    timeout=10,
+                ),
+                "The thread left open did not close",
+            )
+        chat_page = self.chat_page()
+        _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+        return chat_page
 
     async def peer_sends_parent(self, chat_page, parent_text: str) -> str:
         parent_id = self.send_from_peer(parent_text)
@@ -134,6 +151,65 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(self.thread_page.tap_open_thread(), "The message menu offers no thread action")
             assert self.thread_page.is_thread_open(), "The existing thread did not open"
             assert self.thread_page.shows_message(reply_text), f"The open thread does not hold {reply_text!r}"
+
+    @pytest.mark.spec("SC-THRD-08")  # scope: mobile, full screen; the desktop sidebar is not checked here
+    async def test_thread_card_opens_the_thread(self) -> None:
+        """A tap on the card under a message opens that message's thread, with
+        both users' replies in it."""
+        chat_page = self.parent_chat_page()
+        parent_text = _unique_message("card_parent")
+
+        async with self.step("Start a thread; the peer replies in it"):
+            parent_id = await self.peer_sends_parent(chat_page, parent_text)
+            reply_text, _ = await self.start_thread_on(chat_page, parent_text, parent_id)
+            peer_text = _unique_message("card_peer_reply")
+            self.peer.send_thread_reply(self.phone_key, parent_id, peer_text)
+            _step(
+                self.thread_page.shows_message(peer_text, timeout=self.CROSS_DEVICE_TIMEOUT),
+                f"The peer's reply {peer_text!r} is not shown in the thread",
+            )
+            _step(self.thread_page.tap_back(), "Could not leave the thread")
+            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+
+        async with self.step("A tap on the card opens the thread"):
+            assert self.thread_page.thread_card_of(parent_text, timeout=self.UI_TIMEOUT) is not None, (
+                f"No thread card under {parent_text!r}"
+            )
+            _step(self.thread_page.open_thread_card(parent_text), f"The card under {parent_text!r} did not take the tap")
+            assert self.thread_page.is_thread_open(), "A tap on the card did not open a thread full screen"
+            assert self.thread_page.shows_message(reply_text), f"The opened thread does not hold {reply_text!r}"
+            assert self.thread_page.shows_message(peer_text), f"The opened thread does not hold {peer_text!r}"
+
+    @pytest.mark.spec("SC-THRD-12")  # scope: the row and its tap; its place under the chat and unread badges are not checked here
+    @pytest.mark.xfail_ios("status-app#22805: chat list rows are not in the iOS accessibility tree")
+    async def test_followed_thread_opens_from_the_chat_list(self) -> None:
+        """A thread the phone replied in is listed in the chat list, and a tap
+        on its row opens the thread."""
+        chat_page = self.parent_chat_page()
+        parent_text = _unique_message("listed_parent")
+        thread_name = _thread_name_for(parent_text)
+
+        async with self.step("Start a thread and reply in it, so the phone follows it"):
+            parent_id = await self.peer_sends_parent(chat_page, parent_text)
+            reply_text, _ = await self.start_thread_on(chat_page, parent_text, parent_id)
+            _step(self.thread_page.tap_back(), "Could not leave the thread")
+            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+
+        async with self.step("The chat list shows the thread"):
+            chat_list = self.open_chat_list()
+            _step(chat_list.is_loaded(), "The chat list is not on screen")
+            assert chat_list.wait_for_row_named(thread_name, timeout=self.UI_TIMEOUT), (
+                f"No chat list row for the thread {thread_name!r}; rows: {chat_list.listed_chat_names()!r}"
+            )
+
+        async with self.step("A tap on the row opens the thread"):
+            _step(chat_list.open_row_named(thread_name), f"The row for {thread_name!r} did not take the tap")
+            assert self.thread_page.is_thread_open(), "A tap on the row did not open a thread full screen"
+            assert self.thread_page.shows_message(reply_text), f"The opened thread does not hold {reply_text!r}"
+
+        async with self.step("Leave the thread for the 1:1 chat"):
+            # Back from a thread opened in the list returns to the list, not the parent chat.
+            self.parent_chat_page()
 
     @pytest.mark.spec("SC-THRD-09")  # scope: the name status-go stores; not the name the app proposes, nor the header
     async def test_thread_is_named_after_its_parent(self) -> None:
@@ -218,14 +294,61 @@ class TestThreadsBackendPeer(PeerChatBase):
             peer_chat = self.peer.chat_message_texts(self.phone_key, limit=30)
             _step(phone_marker in peer_chat, f"The peer's chat read lacks the phone's message: {peer_chat}")
             assert not {reply_text, edited_text, peer_text} & set(peer_chat), f"Thread replies in the peer's chat: {peer_chat}"
-            # The peer's later message showing is the positive control for the absence check
+            # The peer's later message confirms delivery for the absence check. Swipe to the
+            # newest messages, where a leaked reply would sit just above the phone's marker.
             peer_marker = _unique_message("chat_marker_peer")
             self.send_from_peer(peer_marker)
-            _step(self.thread_page.shows_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's later chat message never showed")
+            _step(self.thread_page.reach_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT), "The peer's later chat message never reached the chat")
             leaked = [t for t in (reply_text, peer_text) if self.thread_page.has_message_containing(t)]
             assert leaked == [], (
                 f"Thread replies shown in the chat: {leaked}"
             )
+
+    @pytest.mark.spec("SC-THRD-32")  # scope: a new message from the other user after leaving a thread; not the list's own scrolling
+    async def test_chat_shows_new_message_after_leaving_a_thread(self) -> None:
+        """After the phone leaves a thread and sends a chat message, a new chat
+        message from the other user comes into the list's view without
+        scrolling. Only the row's centre is checked."""
+        chat_page = self.parent_chat_page()
+        parent_text = _unique_message("scroll_parent")
+
+        async with self.step("Start a thread, reply in it and leave it"):
+            parent_id = await self.peer_sends_parent(chat_page, parent_text)
+            await self.start_thread_on(chat_page, parent_text, parent_id)
+            _step(self.thread_page.tap_back(), "Could not leave the thread")
+            _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
+
+        async with self.step("The other user's new message shows without scrolling"):
+            # The phone's own send is step 3 of status-app#23748.
+            phone_marker = _unique_message("scroll_marker_phone")
+            _step(chat_page.send_message(phone_marker), f"Failed to send {phone_marker!r}")
+            _step(chat_page.message_exists(phone_marker, timeout=self.UI_TIMEOUT), f"{phone_marker!r} not shown as sent")
+            await self.await_on_peer(phone_marker)
+            peer_marker = _unique_message("scroll_marker_peer")
+            self.send_from_peer(peer_marker)
+            # A row far below the view may not be built yet, so a delivered message can be missing from the tree.
+            in_tree = self.thread_page.has_message_containing(peer_marker, timeout=self.CROSS_DEVICE_TIMEOUT)
+            if in_tree and self.thread_page.shows_message_containing(peer_marker, timeout=self.UI_TIMEOUT):
+                return
+            # Check delivery separately so a timeout identifies the failing behavior.
+            _step(self.thread_page.is_on_screen(self.thread_page.locators.CHAT_INFO_BUTTON, timeout=2), "The parent chat is not on screen")
+            if in_tree:
+                bounds = chat_page.chat_bounds()
+                _step(bounds is not None, "The chat's toolbar and input could not be found")
+                rects = []
+                for row in self.driver.find_elements(*self.thread_page.locators.message_text_containing(peer_marker)):
+                    try:
+                        rects.append(row.rect)
+                    except StaleElementReferenceException:
+                        continue
+                _step(bool(rects), "The peer's message left the chat")
+                _step(not any(chat_page.rect_within_list(r, *bounds) for r in rects), "The peer's message is in view on a second look")
+            else:
+                # A message that arrives only after the wait is not this bug, so it fails here.
+                _step(not self.thread_page.has_message_containing(peer_marker, timeout=2), "The peer's message arrived only after the wait")
+                # The chat did not scroll to it. Swiping to the newest messages shows it was delivered.
+                _step(self.thread_page.reach_message_containing(peer_marker, timeout=60), "The peer's message never reached the chat")
+            raise NewMessageNotInView(f"The peer's message {peer_marker!r} is in the chat but not in view")
 
     @pytest.mark.spec("SC-THRD-04")  # scope: the menus only; a nested thread through the API is not checked here
     @pytest.mark.spec("SC-THRD-25")  # scope: the menus only; a pin through the API is not checked here

@@ -20,10 +20,10 @@ Loader {
     // Badge shown when isBridgedAccount. Defaults to a bridge-agnostic glyph:
     // the message may come from any bridge, not only Discord.
     property url bridgeBadgeImage: Assets.svg("bridge")
-    // TODO replace this with booleans since we do not have access to Constants
+    // TODO replace with and move the enum(s) from Constants to StatusQ
     property int onlineStatus: -1
-
     property color userColor
+    property string statusBadgeIcon
 
     signal clicked(var mouse)
 
@@ -58,13 +58,14 @@ Loader {
         badge.visible: root.onlineStatus !== -1 && !root.isBridgedAccount
         badge.width: root.imageWidth/3
         badge.height: root.imageWidth/3
-        badge.border.width: 0.05 * root.imageWidth
+        badge.border.width: Math.floor(0.05 * root.imageWidth)
         badge.border.color: Theme.palette.statusBadge.foregroundColor
         badge.color: {
-            if (root.onlineStatus === 1)
+            if (root.onlineStatus === 1 || root.onlineStatus === 3) // combining Constants.currentUserStatus.xxx and Constants.onlineStatus.xxx :(
                 return Theme.palette.successColor1
             return Theme.palette.baseColor1
         }
+        badgeIcon.icon: root.statusBadgeIcon
 
         bridgeBadge.visible: root.isBridgedAccount
         bridgeBadge.image.source: root.bridgeBadgeImage

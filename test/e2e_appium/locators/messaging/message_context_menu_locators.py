@@ -153,8 +153,11 @@ class EmojiPickerLocators(BaseLocators):
 
     @staticmethod
     def emoji_by_shortname(shortname: str) -> tuple:
-        """Locator for an emoji in the picker by shortname (e.g., 'thumbsup')."""
-        return BaseLocators.resource_id_contains(f"statusEmoji_{shortname}")
+        """Locator for an emoji in the picker by shortname (e.g., 'thumbsup').
+
+        End-anchored, so 'heart' does not also match 'heart_eyes' and the like.
+        """
+        return BaseLocators.tid(f"statusEmoji_{shortname}")
     
     @staticmethod
     def emoji_by_grid_position(index: int) -> tuple:

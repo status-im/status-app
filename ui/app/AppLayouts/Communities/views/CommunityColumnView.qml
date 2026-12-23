@@ -71,7 +71,6 @@ Item {
     signal infoButtonClicked
     signal manageButtonClicked
     signal chatItemClicked(string id)
-    signal renameThreadRequested(string threadId, string threadName, string parentChatId)
 
     // Permissions Related requests:
     signal createPermissionRequested(var holdings, int permissionType, bool isPrivate, var channels)
@@ -95,7 +94,6 @@ Item {
         readonly property int scrollBarWidth: Math.max(root.Theme.halfPadding, 8)
         // 1px scrollbar inset and 1px gap before it
         readonly property int scrollBarSpacing: 2
-
     }
 
     ColumnLayout {

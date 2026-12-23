@@ -43,7 +43,7 @@ class NewChannelPopup(ChannelPopup):
             return self._hide_channel_checkbox.set(value)
         except AssertionError as err:
             if attempt:
-                self.hide_permission(True, attempt - 1)
+                self.hide_permission(value, attempt - 1)
             else:
                 raise err
 

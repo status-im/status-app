@@ -1568,22 +1568,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>네트워크 수수료가 변경되었습니다</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>아무것도 전송되지 않았습니다. 거래를 다시 확인하세요.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>%3에서 %1을(를) %2로 스왑하는 중</translation>
     </message>
@@ -2748,6 +2732,10 @@ Do you wish to override the security check and continue?</source>
     </message>
     <message>
         <source>Status is now the default app to open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android opened %1 in Status just once</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4675,6 +4663,10 @@ You will remain logged in, and your recovery phrase will be entirely in your han
         <source>Search contacts and groups...</source>
         <translation>연락처 및 그룹 검색...</translation>
     </message>
+    <message>
+        <source>Get started &gt;&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ContactsListPanel</name>
@@ -4856,6 +4848,17 @@ Log in with your new password.</source>
     <message>
         <source>Back to login</source>
         <translation>로그인으로 돌아가기</translation>
+    </message>
+</context>
+<context>
+    <name>CopyButton</name>
+    <message>
+        <source>Copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation type="unfinished">복사됨</translation>
     </message>
 </context>
 <context>
@@ -5899,7 +5902,23 @@ Send a contact request to the person you would like to chat with, you will be ab
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stop opening files with Status by default, for every format</source>
+        <source>Stop opening all these files with Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear Status as the default app?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android only allows clearing all defaults at once. This will clear Status as the default app for all file types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished">지우기</translation>
+    </message>
+    <message>
+        <source>Android stops Status opening all of them at once.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9595,8 +9614,8 @@ app: %2</source>
         <translation>&lt;b&gt;#%1&lt;/b&gt; 채널을 보고 글을 올리려면 보유해야 합니다</translation>
     </message>
     <message>
-        <source>To moderate in the &lt;b&gt;#%1&lt;/b&gt; channel you need to hold</source>
-        <translation>&lt;b&gt;#%1&lt;/b&gt; 채널을 관리하려면 보유해야 합니다</translation>
+        <source>You don’t have permission to view this channel.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11982,16 +12001,28 @@ to load</source>
 <context>
     <name>MessagesListHeader</name>
     <message>
-        <source>Messages</source>
-        <translation>메시지</translation>
+        <source>Messenger</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Invite contacts</source>
-        <translation>연락처 초대</translation>
+        <source>Add...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Start chat</source>
-        <translation>채팅 시작</translation>
+        <source>New chat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect or find user</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invite to Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chat to Status bot</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Search</source>
@@ -14267,6 +14298,33 @@ to load</source>
     <name>ProfileButton</name>
     <message>
         <source>No password set for this profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProfileChatKeyLinkInfoPanel</name>
+    <message>
+        <source>Profile ID / Chat key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique public address on Status that you can share to connect and communicate privately. It is a public key derived cryptographically, without using or containing any personal data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share your chat key so others can find and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Profile link</source>
+        <translation type="unfinished">프로필 링크</translation>
+    </message>
+    <message>
+        <source>Share your profile link or let others scan your QR code to download Status and contact you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Display my QR code</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -19832,14 +19890,6 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
 <context>
     <name>UserStatusContextMenu</name>
     <message>
-        <source>Copy Chat Key</source>
-        <translation>채팅 키 복사</translation>
-    </message>
-    <message>
-        <source>Copy link to profile</source>
-        <translation>프로필 링크 복사</translation>
-    </message>
-    <message>
         <source>Settings</source>
         <translation>설정</translation>
     </message>
@@ -19856,6 +19906,14 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Details &gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A unique sequence of emojis derived from your chat key, helping others recognise and verify your Status profile</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Create new profile or Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19864,16 +19922,16 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
         <translation>항상 온라인</translation>
     </message>
     <message>
+        <source>Online status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inactive</source>
         <translation>비활성</translation>
     </message>
     <message>
         <source>Set status automatically</source>
         <translation>자동으로 상태 설정</translation>
-    </message>
-    <message>
-        <source>Invite contacts</source>
-        <translation>연락처 초대</translation>
     </message>
 </context>
 <context>
@@ -20602,6 +20660,22 @@ If a transaction with a lower nonce is pending, higher nonce transactions will r
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>네트워크 수수료가 변경되었습니다</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>아무것도 전송되지 않았습니다. 거래를 다시 확인하세요.</translation>
     </message>
     <message>
         <source>~%1m</source>

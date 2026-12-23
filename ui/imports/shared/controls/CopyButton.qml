@@ -8,40 +8,40 @@ import StatusQ.Core.Theme
 
 import utils
 
-StatusIcon {
+StatusIconWithTooltip {
     id: root
 
     required property string textToCopy
     // The copy waits until the profile has a password
     property bool revealNeedsPassword: false
 
-    readonly property bool hovered: mouseArea.containsMouse
+    tooltipText: qsTr("Copy to clipboard")
 
     icon: "copy"
-    color: mouseArea.containsMouse? Theme.palette.primaryColor1 : Theme.palette.baseColor1
+    color: hovered ? Theme.palette.primaryColor1 : Theme.palette.baseColor1
 
-    function reset() {
-        root.icon = "copy"
-        root.color = Qt.binding(function(){ return mouseArea.containsMouse? Theme.palette.primaryColor1 : Theme.palette.baseColor1 })
+    Binding {
+        root.icon: "tiny/checkmark"
+        root.color: root.Theme.palette.successColor1
+        when: debounceTimer.running
     }
 
-    StatusMouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: {
-            if (root.revealNeedsPassword) {
-                Global.copyOwnAddressRequested(root.textToCopy)
-                return
-            }
-            ClipboardUtils.setText(root.textToCopy)
-            root.icon = "tiny/checkmark"
-            root.color = Theme.palette.successColor1
+    Binding on tooltipText {
+        value: qsTr("Copied")
+        when: debounceTimer.running
+    }
 
-            Backpressure.debounce(root, 1500, function () {
-                root.reset()
-            })()
+    onClicked: {
+        if (root.revealNeedsPassword) {
+            Global.copyOwnAddressRequested(root.textToCopy)
+            return
         }
+        ClipboardUtils.setText(root.textToCopy)
+        debounceTimer.restart()
+    }
+
+    Timer {
+        id: debounceTimer
+        interval: 1500
     }
 }

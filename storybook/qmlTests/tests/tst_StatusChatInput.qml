@@ -1067,6 +1067,39 @@ Item {
             keyClick(Qt.Key_Down)
             compare(list.currentIndex, 1)
             compare(input.cursorPosition, mentionEnd)
+
+            keyClick(Qt.Key_Up, Qt.ShiftModifier)
+            compare(list.currentIndex, 1)
+            keyClick(Qt.Key_Down, Qt.ShiftModifier)
+            compare(list.currentIndex, 1)
+        }
+
+        function test_emojiSuggestions_arrowKeysAfterClickingInput() {
+            controlUnderTest.y = 200
+            const input = controlUnderTest.textInput
+            input.text = ":grin"
+            input.cursorPosition = input.text.length
+            input.forceActiveFocus()
+            waitForRendering(controlUnderTest)
+
+            const popup = findChild(controlUnderTest, "emojiSuggestionsPopup")
+            verify(!!popup)
+            tryCompare(popup, "visible", true)
+            tryVerify(() => popup.listView.count > 1)
+            compare(popup.listView.currentIndex, 0)
+
+            const caret = input.positionToRectangle(input.cursorPosition)
+            mouseClick(input, caret.x + 2, caret.y + caret.height / 2)
+            verify(input.activeFocus)
+            verify(popup.visible, "the click must keep the emoji list open")
+            const caretAfterClick = input.cursorPosition
+
+            keyClick(Qt.Key_Down)
+            compare(popup.listView.currentIndex, 1)
+            compare(input.cursorPosition, caretAfterClick)
+            keyClick(Qt.Key_Up)
+            compare(popup.listView.currentIndex, 0)
+            compare(input.cursorPosition, caretAfterClick)
         }
 
         // Typing "@" + a name that matches no user (nor "everyone") must not open a

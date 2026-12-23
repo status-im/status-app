@@ -61,10 +61,17 @@ class CommunityScreen(QObject):
             raise LookupError("The open community has no id")
         return community_id
 
+    def is_community_loaded(self) -> bool:
+        """True when the community channel list is ready."""
+        try:
+            return self.left_panel._general_channel_item.is_visible
+        except Exception:
+            return False
+
     def is_content_loaded(self) -> bool:
         """True when the channel list and active channel UI are ready."""
         try:
-            if not self.left_panel._general_channel_item.is_visible:
+            if not self.is_community_loaded():
                 return False
             if not self.tool_bar._channel_name.is_visible:
                 return False
@@ -74,26 +81,54 @@ class CommunityScreen(QObject):
         except Exception:
             return False
 
+    def _wait_until(self, predicate, timeout_msec: int, check_interval: float, timeout_message: str):
+        timeout_sec = timeout_msec / 1000
+        start_time = time.time()
+
+        while time.time() - start_time < timeout_sec:
+            if predicate():
+                return self
+            time.sleep(check_interval)
+
+        raise TimeoutError(timeout_message)
+
+    @allure.step('Wait until community channel list is loaded')
+    def wait_for_community_loaded(
+        self,
+        timeout_msec: int = configs.timeouts.COMMUNITY_LOAD_TIMEOUT_MSEC,
+        check_interval: float = 0.1,
+    ):
+        self._wait_until(
+            self.is_community_loaded,
+            timeout_msec,
+            check_interval,
+            f'Community channel list is not loaded within {timeout_msec} ms',
+        )
+        LOG.info('%s: community channel list is loaded', self)
+        return self
+
     @allure.step('Wait until community content is loaded')
     def wait_for_content_loaded(
         self,
         timeout_msec: int = configs.timeouts.COMMUNITY_LOAD_TIMEOUT_MSEC,
         check_interval: float = 0.1,
     ):
-        timeout_sec = timeout_msec / 1000
-        start_time = time.time()
-
-        while time.time() - start_time < timeout_sec:
-            if self.is_content_loaded():
-                LOG.info('%s: community content is loaded', self)
-                return self
-            time.sleep(check_interval)
-
-        raise TimeoutError(f'Community content is not loaded within {timeout_msec} ms')
+        self._wait_until(
+            self.is_content_loaded,
+            timeout_msec,
+            check_interval,
+            f'Community content is not loaded within {timeout_msec} ms',
+        )
+        LOG.info('%s: community content is loaded', self)
+        return self
 
     @allure.step('Create channel')
     def create_channel(self, name: str, description: str, emoji: str = None):
         self.left_panel.open_create_channel_popup().create(name, description, emoji).save_create_button.click()
+        assert driver.wait_until(
+            lambda: name in [channel.name for channel in self.left_panel.channels],
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        ), f'Channel {name!r} did not appear after create'
 
     @allure.step('Wait until the open channel is {name!r}')
     def wait_for_channel(self, name: str):
@@ -106,6 +141,7 @@ class CommunityScreen(QObject):
     def open_channel(self, name: str):
         self.left_panel.select_channel(name)
         self.wait_for_channel(name)
+        self.wait_for_content_loaded()
 
     @allure.step('Edit channel')
     def edit_channel(self, channel, name: str, description: str, emoji: str = None):
@@ -164,7 +200,7 @@ class BannedCommunityScreen(QObject):
     def __init__(self):
         super().__init__(communities_names.mainWindow_CommunityBannedMemberPanel)
         self.community_header_button = Button(communities_names.mainWindow_communityHeaderButton_StatusChatInfoButton)
-        self.community_start_chat_button = Button(messaging_names.mainWindow_startChatButton_StatusIconTabButton)
+        self.community_start_chat_button = Button(messaging_names.messagesList_startChatMenuItem)
         self.community_banned_member_panel = QObject(communities_names.mainWindow_CommunityBannedMemberPanel)
         self.community_banned_member_panel_user_info = QObject(
             communities_names.mainWindow_CommunityBannedMemberPanel_UserInfo)

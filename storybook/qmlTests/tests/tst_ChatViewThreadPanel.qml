@@ -12,6 +12,7 @@ import utils
 import "helpers"
 
 Item {
+    id: root
     width: 1000
     height: 700
 
@@ -277,14 +278,15 @@ Item {
             return top + item.height > 0 && top < viewport.height
         }
 
-        function loadPortraitChat() {
+        function loadPortraitChat(forceLayout = true) {
             harness.loader.active = true
             const loader = harness.loader.item
             tryVerify(() => loader.status === Loader.Ready, 120000)
             const view = harness.findChildByTypePrefix(loader, "ChatView")
             view.threadsFeatureEnabled = true
             const layout = view.sectionLayout
-            layout.criteria = [true, true]
+            if (forceLayout)
+                layout.criteria = [true, true]
             tryCompare(layout, "isPortrait", true)
             layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
             tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
@@ -790,6 +792,100 @@ Item {
                 transcript.positionViewAtBeginning()
             }
             tryCompare(contentModule.chatDetails, "hasUnreadMessages", false)
+        }
+
+        function test_portraitFollowsNewMessagesAfterLeavingThread_data() {
+            return [
+                { tag: "send-during-batch", batchDuringSend: true, readHistory: false },
+                { tag: "receive-during-batch", batchDuringSend: false, readHistory: false },
+                { tag: "receive-while-reading-history", batchDuringSend: false, readHistory: true }
+            ]
+        }
+
+        function test_portraitFollowsNewMessagesAfterLeavingThread(data) {
+            const window = root.Window.window
+            const originalWidth = window.width
+            const originalViewWidth = root.width
+            window.width = 420
+            root.width = 420
+            try {
+                const {view, layout, messages, threadId} = loadPortraitChat(false)
+                const column = harness.findChildByTypePrefix(view.centerPanel, "ChatColumnView")
+                const messagesView = harness.findChildByTypePrefix(column, "ChatMessagesView")
+                const input = findChild(column, "statusChatInput")
+                let transcript
+                tryVerify(() => {
+                    transcript = findChild(view.centerPanel, "chatLogView")
+                    return transcript && !transcript.busy && transcript.rowCount > 0 && transcript.atBottom
+                })
+
+                messagesView.openThread(threadId, "Thread", threadId)
+                tryCompare(view.rootStore, "openThreadId", threadId)
+                tryCompare(layout, "currentIndex", StatusSectionLayout.RightPanel)
+                tryCompare(layout, "panelSwitchOngoing", false)
+
+                let toolbar = view.threadToolbarHeader
+                while (toolbar && toolbar.objectName !== "statusToolBar")
+                    toolbar = toolbar.parent
+                const backButton = findChild(toolbar, "toolBarBackButton")
+                verify(!!backButton)
+                backButton.click()
+                tryCompare(view.rootStore, "openThreadId", "")
+                tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+                tryCompare(layout, "panelSwitchOngoing", false)
+
+                function insertMessage(id, own) {
+                    const row = Object.assign({}, messages.get(0))
+                    delete row.linkPreviewModel
+                    delete row.paymentRequestModel
+                    delete row.reactions
+                    delete row.transactionParameters
+                    messages.insert(0, Object.assign(row, {
+                        id, amISender: own, unparsedText: id, timestamp: Date.now(), hasThread: false
+                    }))
+                }
+
+                function newestMessageIsVisible(id) {
+                    const delegate = delegateFor(transcript, id)
+                    return !transcript.busy && transcript.atBottom
+                            && delegate && inViewport(delegate, transcript)
+                            && delegate.mapToItem(input, 0, delegate.height).y <= 0
+                }
+
+                if (data.batchDuringSend) {
+                    transcript.positionViewAtEnd()
+                    verify(!transcript.atBottom)
+                    transcript.beginBatch()
+                }
+                insertMessage("sent-after-thread", true)
+                view.chatContentModule.messagesModule.messageSuccessfullySent()
+                if (data.batchDuringSend)
+                    transcript.endBatch()
+                tryVerify(() => newestMessageIsVisible("sent-after-thread"), 5000,
+                          "the outgoing message is visible above the composer")
+
+                if (data.readHistory) {
+                    transcript.positionViewAtEnd()
+                    verify(!transcript.atBottom)
+                }
+                const historyPosition = transcript.contentY
+                if (!data.batchDuringSend)
+                    transcript.beginBatch()
+                insertMessage("received-after-thread", false)
+                if (!data.batchDuringSend)
+                    transcript.endBatch()
+                if (data.readHistory) {
+                    tryCompare(transcript, "busy", false)
+                    verify(!transcript.atBottom)
+                    fuzzyCompare(transcript.contentY, historyPosition, 1)
+                } else {
+                    tryVerify(() => newestMessageIsVisible("received-after-thread"), 5000,
+                              "the peer's message is visible above the composer without scrolling")
+                }
+            } finally {
+                window.width = originalWidth
+                root.width = originalViewWidth
+            }
         }
 
         function test_closeThreadTeardown_data() {

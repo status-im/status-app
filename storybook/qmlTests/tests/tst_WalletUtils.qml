@@ -45,4 +45,51 @@ TestCase {
     function test_revealNeedsPassword(data) {
         compare(WalletUtils.revealNeedsPassword(data.account, data.needs), data.expected)
     }
+
+    ListModel {
+        id: tokenGroups
+        ListElement { key: "eth-native"; symbol: "ETH"; decimals: 18 }
+        ListElement { key: "1-0xcustom"; symbol: "CST"; decimals: 6 }
+    }
+
+    // Swap and bridge events name the token on its chain, not its group.
+    function test_tokenForTransactionToast_data() {
+        return [
+            { tag: "group key", key: "eth-native", symbol: "ETH" },
+            { tag: "ungrouped token key", key: "1-0xcustom", symbol: "CST" },
+            { tag: "grouped token key", key: "1-0x0000000000000000000000000000000000000000", symbol: "ETH" },
+            { tag: "unknown key", key: "1-0xunknown", symbol: undefined },
+            { tag: "no key", key: "", symbol: undefined }
+        ]
+    }
+
+    function test_tokenForTransactionToast(data) {
+        const lookups = []
+        const getTokenByKey = key => {
+            lookups.push(key)
+            return key === "1-0x0000000000000000000000000000000000000000"
+                    ? { key: key, groupKey: "eth-native", symbol: "ETH", decimals: 18,
+                        lookupState: Constants.TokenLookupState.Resolved }
+                    : { key: "", symbol: "", decimals: 0, lookupState: Constants.TokenLookupState.Missing }
+        }
+        const token = WalletUtils.tokenForTransactionToast(tokenGroups, data.key, getTokenByKey)
+        compare(token?.symbol, data.symbol)
+        verify(!lookups.includes(""), "an empty key is not looked up")
+        if (data.symbol)
+            compare(token.decimals, data.symbol === "CST" ? 6 : 18)
+    }
+
+    function test_nonceTakenToastAsksToReviewThePendingTransaction() {
+        const toast = WalletUtils.routeReviewToast(Constants.walletSection.nonceTaken)
+        verify(!!toast)
+        compare(toast.title, "Transaction not sent")
+        compare(toast.subtitle, "An earlier transaction is still pending. Review this one again.")
+    }
+
+    function test_routeNeedsReviewToastKeepsTheFeeCopy() {
+        const toast = WalletUtils.routeReviewToast(Constants.walletSection.routeNeedsReview)
+        verify(!!toast)
+        compare(toast.title, "Network fees changed")
+        compare(toast.subtitle, "Nothing was sent. Review the transaction again.")
+    }
 }

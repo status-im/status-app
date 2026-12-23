@@ -624,12 +624,21 @@ Item {
             if (messageWindow.growing || chatLogView.rowForKey(key) < 0)
                 d.moveWindowAsBatch(() => messageWindow.moveToKey(key))
 
-            d.applyJumpWhenIdle()
+            d.applyPositionWhenIdle()
         }
 
-        function applyJumpWhenIdle() {
-            if (!chatLogView.busy)
-                d.applyJump()
+        function applyPositionWhenIdle() {
+            if (chatLogView.busy)
+                return
+
+            if (d.toNewest && messageWindow.moreAvailableStart) {
+                d.moveWindowAsBatch(() => messageWindow.moveTo(0))
+                if (chatLogView.busy)
+                    return
+            }
+
+            d.applyNewest()
+            d.applyJump()
         }
 
         function cancelMentionJump() {
@@ -652,21 +661,28 @@ Item {
         }
 
         function scrollToBottom() {
+            chatLogView.stopWheelScroll()
+            chatLogView.cancelFlick()
+
             d.jumpKey = ""
             d.mentionJumpKey = ""
             d.pendingRestore = null
 
-            if (messageWindow.moreAvailableStart) {
-                d.toNewest = true
+            // Even with the newest row in the window, an in-flight reveal can
+            // still be holding the old position.
+            d.toNewest = true
+            if (messageWindow.moreAvailableStart || messageWindow.growing)
                 d.moveWindowAsBatch(() => messageWindow.moveTo(0))
-            }
-
-            if (!chatLogView.busy) {
-                d.toNewest = false
-                chatLogView.positionViewAtBeginning()
-            }
-
+            d.applyPositionWhenIdle()
             d.markAllMessagesReadIfMostRecentMessageIsInViewport()
+        }
+
+        function applyNewest() {
+            if (!d.toNewest || messageWindow.moreAvailableStart)
+                return
+
+            d.toNewest = false
+            chatLogView.positionViewAtBeginning()
         }
 
         function onRevealed() {
@@ -685,11 +701,11 @@ Item {
                     chatLogView.positionViewAtRowOffset(row, restore.offset)
             }
 
-            if (d.toNewest) {
-                d.toNewest = false
-                chatLogView.positionViewAtBeginning()
-            }
-
+            d.applyNewest()
+            // Trimming may have removed the newest rows. Move the window
+            // after this reveal so the next batch can stage its own rows.
+            if (d.toNewest)
+                pendingPositionTimer.restart()
             d.applyJump()
         }
 
@@ -1174,18 +1190,21 @@ Item {
 
         onMoreRequested: edge => d.fetchMore(edge)
         onBatchRevealed: d.onRevealed()
-        onUserScrolled: d.cancelMentionJump()
+        onUserScrolled: {
+            d.toNewest = false
+            d.cancelMentionJump()
+        }
 
         // A history request that adds no rows can finish without a reveal.
         onBusyChanged: {
-            if (!busy && d.jumpKey)
-                pendingJumpTimer.restart()
+            if (!busy && (d.jumpKey || d.toNewest))
+                pendingPositionTimer.restart()
         }
 
         Timer {
-            id: pendingJumpTimer
+            id: pendingPositionTimer
             interval: 0
-            onTriggered: d.applyJumpWhenIdle()
+            onTriggered: d.applyPositionWhenIdle()
         }
 
         onRowPositioned: row => {

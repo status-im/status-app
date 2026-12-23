@@ -22,6 +22,7 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 - **Stay logged in.** With “save password” on, restart opens the app without asking. With it off, restart asks for the password. Signing out always asks again. *Skipped on macOS* (those builds cannot use the system keychain).
 - **Sync a second device during setup** with a code. A messaging setting stays in sync while paired, and stops syncing after unpair. *Critical and smoke.*
 - **Pair a second device later** and turn on message sync. The new device gets the same chat and the same messages. *Smoke.*
+- **Recover a profile after QR pairing fails.** The restoring device logs in with the recovery phrase, the original device verifies the installation ID and chooses Pair and Sync, and both devices show as paired. The request is not sent when recovery restores a different profile, or when login did not follow a failed pairing attempt.
 
 ## Messaging
 
@@ -51,7 +52,7 @@ Not covered by desktop e2e (lower layers instead): new thread from the main chat
 - **Create, edit, invite, and join.** Name, intro, and media update for the other member. Pin and unpin a message so the other person sees it. A sticker is delivered. *Critical and smoke.*
 - **Categories.** Add, edit, and delete. Channels move in and out of the category. Deleting the category keeps the channels.
 - **Permissions.** Add, edit, delete, and duplicate. A duplicate is warned. *Critical.* (The final list check after the duplicate path is not asserted.)
-- **Channels.** Create, edit, and delete, including the general channel. An open channel can be used by a member. A hidden channel that requires a token is visible to the owner and hidden from the member.
+- **Channels.** Create, edit, and delete, including the general channel. An open channel can be used by a member. A hidden channel that requires a token is visible to the owner and hidden from the member after the member opens the community.
 - **Join requests.** Decline one invite and accept another. Only the accepted person becomes a member. *Smoke.*
 - **Kick and ban.** A banned member cannot rejoin until unbanned. A kicked member can rejoin.
 - **Pins survive leave and rejoin.**
@@ -73,7 +74,8 @@ Not covered by desktop e2e (lower layers instead): new thread from the main chat
 - **Send 1 STT** (a test token) on Sepolia. History shows it.
 - **Send an NFT** on Arbitrum Sepolia or Optimism Sepolia. History shows it.
 - **Buy an ENS name** in Settings. The name registers and History shows the purchase on Sepolia.
-- **Swap ETH to WETH** on Base Sepolia, a tiny amount. History shows the swap.
+- **ENS search rejects bad names.** A Status username with a hyphen, a too-short Status username, and an address-like name show the matching error, and Next stays hidden.
+- **Swap ETH to WETH** on Base Sepolia, a tiny amount. History shows the swap and the received WETH amount.
 - **Bridge ETH** from Base Sepolia to Sepolia, a tiny amount. History shows the bridge on Base Sepolia.
 
 ## Browser, links, and settings

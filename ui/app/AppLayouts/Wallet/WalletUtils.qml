@@ -16,6 +16,17 @@ QtObject {
         return !!communityId && (!communityName || communityName === communityId)
     }
 
+    function routeReviewToast(error) {
+        const nonceTaken = error === Constants.walletSection.nonceTaken
+        if (!nonceTaken && error !== Constants.walletSection.routeNeedsReview)
+            return null
+        return {
+            title: nonceTaken ? qsTr("Transaction not sent") : qsTr("Network fees changed"),
+            subtitle: nonceTaken ? qsTr("An earlier transaction is still pending. Review this one again.")
+                                 : qsTr("Nothing was sent. Review the transaction again.")
+        }
+    }
+
     function calculateConfirmationTimestamp(chainLayer, timestamp) {
         if (chainLayer === 1) {
             return timestamp + 12 * 4 // A block on layer1 is every 12s
@@ -413,5 +424,16 @@ QtObject {
         if (changePct24hour === 0)
             return ""
         return changePct24hour < 0 ? "▼" : "▲"
+    }
+
+    // Token named by a transaction event: a group key, or the key of the token on one chain.
+    function tokenForTransactionToast(tokenGroupsModel, key, getTokenByKey) {
+        if (!key)
+            return null
+        const group = StatusQUtils.ModelUtils.getByKey(tokenGroupsModel, "key", key)
+        if (!!group)
+            return group
+        const token = getTokenByKey(key)
+        return token?.lookupState === Constants.TokenLookupState.Resolved ? token : null
     }
 }

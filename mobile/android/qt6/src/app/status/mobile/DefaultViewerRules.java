@@ -30,16 +30,17 @@ final class DefaultViewerRules {
 
     /**
      * "self" when Android opens the type with Status, "none" when it asks each time,
+     * "once" when it still asks after the user picked Status for this run's offer,
      * "other:<app name>" when another app is the default, "" when no app opens it.
      * chosenIsCandidate is false for the system's own "Open with" dialog.
      */
     static String state(String ownPackage, String chosenPackage, boolean chosenIsCandidate,
-                        String chosenLabel) {
+                        String chosenLabel, boolean openedOnce) {
         if (chosenPackage == null) {
             return "";
         }
         if (!chosenIsCandidate) {
-            return "none";
+            return openedOnce ? "once" : "none";
         }
         if (chosenPackage.equals(ownPackage)) {
             return "self";

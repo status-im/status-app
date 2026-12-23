@@ -309,6 +309,8 @@ public class StatusQtActivity extends QtActivity {
                 // The file the system was asked about when Status offered to open its type.
                 if (!DefaultViewer.isProbe(this, data))
                     handleFileIntake(data, intent.getType());
+                else
+                    DefaultViewer.offeredFileReturned(intent.getType());
                 return;
             }
             synchronized (intakeLock) {

@@ -58,7 +58,8 @@ def test_community_pins_panel_after_leave_rejoin(multiple_instances):
 
         with step(f'{owner.name} pins a message in #general'):
             switch_to_aut(aut_owner, main_screen)
-            main_screen.left_panel.open_community(community.name)
+            community_screen = main_screen.left_panel.open_community(community.name)
+            community_screen.open_channel('general')
             messages_screen = MessagesScreen()
             pinned_text = random_text_message()
             messages_screen.group_chat.send_message_to_group_chat(pinned_text)
@@ -67,7 +68,8 @@ def test_community_pins_panel_after_leave_rejoin(multiple_instances):
 
         with step(f'{member.name} sees {pinned_text} in the pins panel'):
             switch_to_aut(aut_member, main_screen)
-            main_screen.left_panel.open_community(community.name)
+            community_screen = main_screen.left_panel.open_community(community.name)
+            community_screen.open_channel('general')
             MessagesScreen().tool_bar.open_pinned_messages_panel().wait_for_message(pinned_text).close()
 
         with step(f'{member.name} leaves {community.name}'):
@@ -82,5 +84,6 @@ def test_community_pins_panel_after_leave_rejoin(multiple_instances):
             join_community_from_invite(main_screen, owner.name, member.password, community.name)
 
         with step(f'{member.name} still sees {pinned_text} in the pins panel after rejoin'):
-            main_screen.left_panel.open_community(community.name)
+            community_screen = main_screen.left_panel.open_community(community.name)
+            community_screen.open_channel('general')
             MessagesScreen().tool_bar.open_pinned_messages_panel().wait_for_message(pinned_text).close()

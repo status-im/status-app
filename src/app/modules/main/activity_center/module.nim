@@ -167,6 +167,8 @@ method convertToItems*(
       )
 
       let chatDetails = self.controller.getChatDetails(notification.chatId)
+      let hideChatContent = chatDetails.chatType == ChatType.CommunityChat and
+        not self.controller.getCommunityById(chatDetails.communityId).getCommunityChat(chatDetails.id).canView
       return notification_item.initItem(
         notification.id,
         notification.chatId,
@@ -193,6 +195,7 @@ method convertToItems*(
         notification.installationId,
         threadId = if THREADS_ENABLED: notification.threadId else: "",
         threadName = if THREADS_ENABLED: notification.threadName else: "",
+        hideChatContent = hideChatContent,
       )
     )
 
@@ -238,6 +241,9 @@ method addActivityCenterNotifications*(self: Module, activityCenterNotifications
 
 method resetActivityCenterNotifications*(self: Module, activityCenterNotifications: seq[ActivityCenterNotificationDto]) =
   self.view.resetActivityCenterNotifications(self.convertToItems(activityCenterNotifications))
+
+method updateChannelReadAccess*(self: Module, chatId: string, canView: bool) =
+  self.view.updateChannelReadAccess(chatId, canView)
 
 method markActivityCenterNotificationUnread*(self: Module, notificationId: string) =
   self.controller.markActivityCenterNotificationUnread(notificationId)

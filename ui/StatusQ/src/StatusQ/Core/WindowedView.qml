@@ -1473,7 +1473,7 @@ Flickable {
                 return
             }
 
-            if (d.requestedAtEdge && d.requestedAtTop && root.stickToBottom
+            if ((!d.requestedAtEdge || d.requestedAtTop) && root.stickToBottom
                     && d.atBottomOfContent()) {
                 d.releaseAnchor()
                 return
@@ -1581,10 +1581,11 @@ Flickable {
                 d.noProgressIntervals = 0
                 d.requestedAtEdge = false
 
-                // No edge to grow from, so hold the reading position: the row
-                // at the viewport top stays put while rows come and go.
+                // Keep following the bottom through owner batches too. A row
+                // anchor would hold the old viewport when new messages arrive.
                 d.releaseAnchor()
-                d.armAnchor(true)
+                if (!(root.stickToBottom && d.atBottomOfContent()))
+                    d.armAnchor(true)
             }
 
             // A staged wave may be settling; it must not reveal while the batch
@@ -1668,6 +1669,11 @@ Flickable {
         function completeWave() {
             settleTimer.stop()
             d.finishing = true
+
+            // The bottom pin yields to movement. Hold an existing row across
+            // the reveal if the batch started without a reading anchor.
+            if (root.moving && !d.anchorItem && d.pendingRow < 0)
+                d.armAnchor(!d.requestedAtEdge || d.requestedAtTop)
 
             const edge = d.edgeAlignment()
             const arrived = d.waveArrived()
