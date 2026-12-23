@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import "../../ui/app/mainui" as MainUI
+import mainui
 
 Item {
     id: root
@@ -25,7 +25,7 @@ Item {
     ListModel { id: locations }
     ListModel { id: results }
 
-    MainUI.AppSearch {
+    AppSearch {
         id: search
         anchors.fill: parent
 
@@ -34,6 +34,7 @@ Item {
         locationMenuModel: locations
         resultModel: results
         searchInProgress: false
+        searchFailed: false
 
         prepareLocationMenuModelFn: () => {}
         setSearchLocationFn: () => {}

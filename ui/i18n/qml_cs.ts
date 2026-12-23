@@ -2098,10 +2098,6 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
 <context>
     <name>AppSearch</name>
     <message>
-        <source>No results</source>
-        <translation>Žádné výsledky</translation>
-    </message>
-    <message>
         <source>Message search failed. Try again.</source>
         <translation type="unfinished"></translation>
     </message>

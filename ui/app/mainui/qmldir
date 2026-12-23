@@ -1,4 +1,5 @@
 AppMain 1.0 AppMain.qml
+AppSearch 1.0 AppSearch.qml
 BalancesOnScreenTracker 1.0 BalancesOnScreenTracker.qml
 CreateOrLoginConfirmationPopup 1.0 CreateOrLoginConfirmationPopup.qml
 DeferredActionQueue 1.0 DeferredActionQueue.qml
