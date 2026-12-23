@@ -34,7 +34,6 @@ Item {
         id: phoneWindowComponent
 
         Window {
-            width: 360
             height: 640
             visible: true
         }
@@ -107,7 +106,7 @@ Item {
         }
 
         function verifyNoHorizontalOverflow(menu) {
-            verify(menu.contentItem.contentWidth <= menu.contentItem.availableWidth)
+            tryVerify(() => menu.contentItem.contentWidth <= menu.contentItem.availableWidth)
         }
 
         function test_collapsedUsesSingleRow() {
@@ -183,23 +182,65 @@ Item {
             menu.close()
         }
 
-        function test_fixedWidthFitsAtWindowEdge() {
-            const window = createTemporaryObject(phoneWindowComponent, root)
+        function test_menuFitsAtWindowEdge_data() {
+            return [
+                { tag: "360px", windowWidth: 360, menuWidth: 328, compactReactions: 3,
+                  expandedReactions: 6, menuProperties: {} },
+                { tag: "320px-received-channel-message", windowWidth: 320, menuWidth: 288,
+                  compactReactions: 2, expandedReactions: 5,
+                  menuProperties: { chatType: Constants.chatType.communityChat, messageSenderId: "someone-else" } },
+                { tag: "320px-full-action-set", windowWidth: 320, menuWidth: 288,
+                  compactReactions: 0, expandedReactions: 5, menuProperties: { threadsFeatureEnabled: true } },
+                { tag: "280px-full-action-set", windowWidth: 280, menuWidth: 248,
+                  compactReactions: 0, expandedReactions: 4, menuProperties: { threadsFeatureEnabled: true } },
+                { tag: "320px-direct-expanded", windowWidth: 320, menuWidth: 288,
+                  expandedReactions: 5, menuProperties: { openExpanded: true } }
+            ]
+        }
+
+        function test_menuFitsAtWindowEdge(data) {
+            const window = createTemporaryObject(phoneWindowComponent, root, { width: data.windowWidth })
             verify(!!window)
-            const menu = createTemporaryObject(menuComponent, window.contentItem)
+            const menu = createTemporaryObject(menuComponent, window.contentItem, data.menuProperties)
             verify(!!menu)
+
+            for (const unicode of ["1f44d", "1f44f", "1f600", "1f602", "1f60d", "1f62e", "1f389"])
+                emojiModel.append({ unicode })
+
+            compare(menu.width, data.menuWidth)
             menu.popup(Qt.point(window.width - 1, 120))
 
             tryCompare(menu, "opened", true)
-            compare(menu.width, 328)
+            compare(menu.width, data.menuWidth)
             verify(menu.x >= 0 && menu.x + menu.width <= window.width)
 
-            mouseClick(singleRowAction(menu, "messageContextMenu_expand"))
+            const reactions = findChild(menu, "messageContextMenu_reactionsRow")
+            verify(!!reactions)
+            const recentReactionCount = () => reactions.children.filter(item => item.emojiId !== undefined).length
+
+            if (!menu.openExpanded) {
+                tryVerify(() => recentReactionCount() === data.compactReactions)
+                const more = singleRowAction(menu, "messageContextMenu_expand")
+                verify(!!more)
+                tryVerify(() => {
+                    const left = more.mapToItem(window.contentItem, 0, 0).x
+                    return left >= menu.x && left + more.width <= menu.x + menu.width
+                })
+                verifyNoHorizontalOverflow(menu)
+
+                mouseClick(more)
+            }
 
             compare(menu.expanded, true)
-            compare(menu.width, 328)
+            compare(menu.width, data.menuWidth)
             verify(menu.x >= 0 && menu.x + menu.width <= window.width)
+            tryVerify(() => recentReactionCount() === data.expandedReactions)
+            verifyNoHorizontalOverflow(menu)
             menu.close()
+        }
+
+        function cleanup() {
+            emojiModel.clear()
         }
 
         function test_longActionLabelWrapsAtFixedWidth() {

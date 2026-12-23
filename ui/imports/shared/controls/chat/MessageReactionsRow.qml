@@ -59,7 +59,8 @@ RowLayout {
     Repeater {
         id: recentEmojisRepeater
         model: SortFilterProxyModel {
-            sourceModel: root.emojiModel
+            // IndexFilter treats -1 as the last row.
+            sourceModel: d.effectiveCountLimit > 0 ? root.emojiModel : null
             filters: IndexFilter {
                 maximumIndex: d.effectiveCountLimit - 1
             }

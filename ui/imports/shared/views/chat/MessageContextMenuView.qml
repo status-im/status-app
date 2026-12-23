@@ -64,20 +64,36 @@ StatusMenu {
         id: d
         property bool closeOnPressOutside: true
 
+        readonly property var window: root.parent?.Window.window
         readonly property int iconSize: 20
         readonly property int menuPadding: root.Theme.defaultHalfPadding
         readonly property int compactPadding: menuPadding / 2
-        readonly property int rowWidth: Math.max(0, root.maxImplicitWidth - 2 * menuPadding)
+        readonly property real rowWidth: Math.max(0, root.availableWidth - 2 * menuPadding)
         readonly property int defaultItemSpacing: root.Theme.defaultPadding
         readonly property int defaultActionSize: iconSize + 2 * compactPadding
-        readonly property int singleRowActionSize: iconSize + 3 * compactPadding
         readonly property bool editActionVisible: root.isMyMessage && !root.editRestricted && !root.disabledForChat
         readonly property bool threadActionVisible: root.threadsFeatureEnabled && !root.isThreadView && !root.disabledForChat &&
                                                   Utils.isThreadSupportedChatType(root.chatType)
         readonly property bool compactPinActionVisible: !root.isThreadView && !editActionVisible && d.canPinMessage
         readonly property bool reactionsVisible: !root.emojiReactionLimitReached && (!root.disabledForChat || root.forceEnableEmojiReactions)
-        // Keep the compact menu within its existing mobile width when adding the thread action.
-        readonly property int singleRowReactionsCountLimit: threadActionVisible ? 2 : 3
+        readonly property bool compactCopyActionVisible: !!root.selectedText || canCopyMessage
+        readonly property int singleRowActionCount: 1 + (!root.disabledForChat ? 2 : 0) +
+                                                    (editActionVisible ? 1 : 0) +
+                                                    (threadActionVisible ? 1 : 0) +
+                                                    (compactCopyActionVisible ? 1 : 0) +
+                                                    (compactPinActionVisible ? 1 : 0)
+        readonly property int singleRowActionSize: {
+            const requiredSlots = singleRowActionCount + (reactionsVisible ? 1 : 0)
+            const slotWidth = Math.floor((root.availableWidth - compactPadding) / requiredSlots)
+            return Math.max(1, Math.min(iconSize + 3 * compactPadding, slotWidth - compactPadding))
+        }
+        readonly property int singleRowSlotCount: Math.floor((root.availableWidth - compactPadding) /
+                                                              (singleRowActionSize + compactPadding))
+        // Leave a slot for Add reaction after reserving space for the message actions.
+        readonly property int singleRowReactionsCountLimit: {
+            const availableSlots = singleRowSlotCount - singleRowActionCount - 1
+            return Math.max(0, Math.min(threadActionVisible ? 2 : 3, availableSlots))
+        }
         readonly property int singleRowReactionsWidth: (singleRowReactionsCountLimit + 1) * singleRowActionSize +
                                                        singleRowReactionsCountLimit * compactPadding
         readonly property int expandIconRotation: 90
@@ -112,7 +128,8 @@ StatusMenu {
     }
 
     maxImplicitWidth: 328
-    width: maxImplicitWidth
+    width: d.window ? Math.max(0, Math.min(maxImplicitWidth, d.window.width - leftMargin - rightMargin))
+                    : maxImplicitWidth
     verticalPadding: 0
     closePolicy: (d.closeOnPressOutside ? Popup.CloseOnPressOutside : Popup.NoAutoClose) | Popup.CloseOnEscape
     topPadding: d.menuPadding
@@ -127,7 +144,7 @@ StatusMenu {
         backgroundRadius: Math.max(d.menuPadding, Theme.radius)
         visualizeShortcuts: root.visualizeShortcuts
         rippleOrigin: root.rippleOrigin
-        implicitWidth: root.maxImplicitWidth
+        implicitWidth: root.availableWidth
         leftInset: d.menuPadding
         rightInset: d.menuPadding
     }
@@ -151,8 +168,8 @@ StatusMenu {
     Item {
         objectName: "messageContextMenu_singleRowActions"
         visible: d.reactionsVisible || !root.expanded
-        Layout.preferredWidth: root.maxImplicitWidth
-        Layout.maximumWidth: root.maxImplicitWidth
+        Layout.preferredWidth: root.availableWidth
+        Layout.maximumWidth: root.availableWidth
         Layout.preferredHeight: root.expanded ? d.defaultActionSize : d.singleRowActionSize
         Layout.bottomMargin: root.expanded ? d.menuPadding : 0
         implicitWidth: Layout.preferredWidth
@@ -234,7 +251,7 @@ StatusMenu {
 
             MsgActionButton {
                 objectName: "messageContextMenu_copy"
-                visible: !root.expanded && (!!root.selectedText || d.canCopyMessage)
+                visible: !root.expanded && d.compactCopyActionVisible
                 icon.name: "copy"
                 onClicked: {
                     root.copyToClipboard(!!root.selectedText ? root.selectedText : root.unparsedText)
@@ -270,7 +287,7 @@ StatusMenu {
         horizontalPadding: d.menuPadding
         topPadding: 0
         bottomPadding: 0
-        implicitWidth: root.maxImplicitWidth
+        implicitWidth: root.availableWidth
     }
 
     Item {
