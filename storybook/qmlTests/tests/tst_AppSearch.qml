@@ -396,14 +396,26 @@ Item {
             compare(popup().searchSelectionButton.threadText, "Thread")
         }
 
-        function test_failedSearchUsesAnErrorLabel() {
-            search.openSearchPopup("parent", "thread")
+        function test_failedSearchShowsErrorWithAndWithoutResults() {
+            search.openSearchPopup()
             tryCompare(search, "opened", true)
-            compare(popup().noResultsLabel, "No results")
+            findChild(search, "searchPopupSearchInput").text = "general"
+            const error = findChild(popup(), "searchPopupError")
+            const list = findChild(popup(), "searchResultListView")
             search.searchFailed = true
-            compare(popup().noResultsLabel, "Message search failed. Try again.")
+            verify(error.visible)
+            compare(error.text, "Message search failed. Try again.")
+
+            results.append({itemId: "channel", titleId: "channel", title: "general", content: "",
+                            time: "0", sectionName: "Channels", image: "", isUserIcon: false,
+                            color: "#4360DF", colorId: 0, badgePrimaryText: "", badgeSecondaryText: "",
+                            badgeImage: "", badgeIsLetterIdenticon: false, badgeIconColor: "#4360DF"})
+            compare(list.count, 1)
+            tryCompare(list, "visible", true)
+            verify(error.visible)
             search.searchFailed = false
-            compare(popup().noResultsLabel, "No results")
+            verify(!error.visible)
+            results.clear()
         }
 
         function test_selectingThreadFromMenuAndClickingResult() {

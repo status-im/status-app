@@ -313,11 +313,6 @@ proc getResultItemFromChats(self: Module, sectionId: string, chats: seq[ChatDto]
 
 method onSearchMessagesDone*(self: Module, messages: seq[MessageDto], failed = false) =
   self.controller.clearResultItemDetails()
-  if failed:
-    self.view.searchResultModel().clear()
-    self.view.emitAppSearchCompletedSignal(failed = true)
-    return
-
   var items: seq[result_item.Item]
   var resultThreads = initTable[(string, string), ThreadDto]()
 
@@ -358,7 +353,7 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto], failed = f
   items.add(channels)
 
   # Add messages
-  for m in messages:
+  for m in (if failed: @[] else: messages):
     if m.contentType notin [
         ContentType.Message,
         ContentType.ContactRequest,
@@ -414,7 +409,7 @@ method onSearchMessagesDone*(self: Module, messages: seq[MessageDto], failed = f
       items.add(item)
 
   self.view.searchResultModel().set(items)
-  self.view.emitAppSearchCompletedSignal()
+  self.view.emitAppSearchCompletedSignal(failed)
 
 method resultItemClicked*(self: Module, itemId: string) =
   self.controller.resultItemClicked(itemId)

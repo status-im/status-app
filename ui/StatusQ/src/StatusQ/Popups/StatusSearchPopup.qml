@@ -20,6 +20,7 @@ StatusModal {
 
     property string searchText: contentItem.searchText
     property string emptySearchLabel: ""
+    property string searchErrorLabel: ""
     property string noResultsLabel: qsTr("No results")
     property string defaultSearchLocationText: qsTr("Anywhere")
     property bool loading: false
@@ -314,6 +315,17 @@ StatusModal {
                 Layout.fillWidth: true;
                 visible: root.height > 142
             }
+            StatusBaseText {
+                id: searchError
+                objectName: "searchPopupError"
+                Layout.fillWidth: true
+                Layout.margins: 16
+                visible: !root.loading && inputText.text !== "" && text !== ""
+                text: root.searchErrorLabel
+                wrapMode: Text.WordWrap
+                color: Theme.palette.baseColor1
+                font.pixelSize: Theme.additionalTextSize
+            }
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -417,7 +429,8 @@ StatusModal {
                     text: inputText.text === "" ? root.emptySearchLabel : root.noResultsLabel
                     color: Theme.palette.baseColor1
                     font.pixelSize: Theme.additionalTextSize
-                    visible: !root.loading && (inputText.text === "" ? root.emptySearchLabel !== "" : view.count === 0)
+                    visible: !root.loading && !searchError.visible &&
+                             (inputText.text === "" ? root.emptySearchLabel !== "" : view.count === 0)
                 }
             }
         }
