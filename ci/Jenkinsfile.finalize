@@ -88,7 +88,10 @@ pipeline {
         fetchBundle()
         def dmg = pkgName('dmg', 'aarch64')
         status.buildSecrets('macos') {
-          sh "scripts/finalize-macos.sh bundle/Status.app ${dmg}"
+          /* finalize-macos.sh makes the disk image with `nix run`, and the agent has Nix outside its PATH. */
+          withEnv(['PATH+NIX=/nix/var/nix/profiles/default/bin']) {
+            sh "scripts/finalize-macos.sh bundle/Status.app ${dmg}"
+          }
         }
         status.notarize(dmg)
         publish(Dmg: dmg)
