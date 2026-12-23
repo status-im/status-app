@@ -17,7 +17,7 @@ import pages.messaging.chat_page as chat_page_module
 from locators.messaging.chat_locators import ChatLocators
 from pages.messaging.chat_page import ChatPage
 
-START_CHAT = ChatLocators.START_CHAT_BUTTON
+ADD_MENU = ChatLocators.ADD_MENU_BUTTON
 BACK = ChatLocators.TOOLBAR_BACK_BUTTON
 
 
@@ -107,9 +107,9 @@ class _Screen(ChatPage):
         return True
 
 
-MESSAGES = {"list": {START_CHAT}, "centre": {BACK}}
+MESSAGES = {"list": {ADD_MENU}, "centre": {BACK}}
 # Qt slides the list off screen to show the centre panel; it stays in the tree.
-MESSAGES_TREE = {"list": {START_CHAT}, "centre": {BACK, START_CHAT}}
+MESSAGES_TREE = {"list": {ADD_MENU}, "centre": {BACK, ADD_MENU}}
 
 
 @pytest.mark.gate
@@ -123,7 +123,7 @@ def test_list_already_showing_needs_no_tap(clock):
 @pytest.mark.gate
 @pytest.mark.component
 def test_list_and_back_button_together_needs_no_tap(clock):
-    page = _Screen(clock, "list", {"list": {START_CHAT, BACK}}, {"list": "list"})
+    page = _Screen(clock, "list", {"list": {ADD_MENU, BACK}}, {"list": "list"})
     assert page.is_loaded(timeout=2)
     assert page.taps == 0
 
@@ -192,7 +192,7 @@ def test_is_loaded_without_a_timeout_waits_fifteen_seconds(clock):
 @pytest.mark.component
 def test_another_section_is_not_messages(clock):
     # The wallet's centre panel also has a back button; behind it is the
-    # wallet's own list, which has no start-chat button.
+    # wallet's own list, which has no Add menu button.
     wallet = {"centre": {BACK}, "list": set()}
     page = _Screen(clock, "centre", wallet, {"centre": "list"})
     assert not page.is_loaded(timeout=3)
@@ -211,7 +211,7 @@ def test_a_text_input_elsewhere_is_not_the_list(clock):
     assert page.taps == 0
 
 
-def _real_page_with_start_chat_at(x, monkeypatch):
+def _real_page_with_add_menu_at(x, monkeypatch):
     clock = _Clock()
     monkeypatch.setattr(
         base_page_module,
@@ -223,7 +223,7 @@ def _real_page_with_start_chat_at(x, monkeypatch):
     element = MagicMock()
     element.is_displayed.return_value = True
     element.rect = {"x": x, "y": 200, "width": 1080, "height": 120}
-    driver.find_elements.side_effect = lambda *locator: [element] if locator == START_CHAT else []
+    driver.find_elements.side_effect = lambda *locator: [element] if locator == ADD_MENU else []
     return ChatPage(driver), element
 
 
@@ -232,15 +232,15 @@ def _real_page_with_start_chat_at(x, monkeypatch):
 def test_a_list_slid_off_screen_does_not_count(monkeypatch):
     # The page's own list check over the real on-screen test, not the script
     # above: Qt keeps the slid-off list in the tree, displayed, left of the window.
-    page, element = _real_page_with_start_chat_at(-1080, monkeypatch)
+    page, element = _real_page_with_add_menu_at(-1080, monkeypatch)
     assert not page._is_chat_list_visible(timeout=1)
-    # It said no after looking at the start-chat button, not for want of one.
-    page.driver.find_elements.assert_any_call(*START_CHAT)
+    # It said no after looking at the Add menu button, not for want of one.
+    page.driver.find_elements.assert_any_call(*ADD_MENU)
     assert element.is_displayed.called
 
 
 @pytest.mark.gate
 @pytest.mark.component
 def test_a_list_inside_the_window_counts(monkeypatch):
-    page, _ = _real_page_with_start_chat_at(0, monkeypatch)
+    page, _ = _real_page_with_add_menu_at(0, monkeypatch)
     assert page._is_chat_list_visible(timeout=1)

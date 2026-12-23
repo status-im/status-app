@@ -1,6 +1,6 @@
 """iOS onboarding integration test.
 
-Runs the full onboarding fixture on iOS and verifies that the wallet
+Runs the full onboarding fixture on iOS and verifies that the Messages
 landing screen appears.  This exercises cross-platform locators, text
 input, gestures, and page navigation end-to-end.
 
@@ -41,7 +41,7 @@ class TestIOSOnboarding(StepMixin):
     3. Password screen → enter + confirm password
     4. Biometrics → dismiss
     5. Loading / splash screen → wait for completion
-    6. Messages landing → verify START_CHAT_BUTTON visible
+    6. Messages landing → verify ADD_MENU_BUTTON visible
     """
 
     async def test_ios_onboarding_flow(self):
@@ -67,9 +67,9 @@ class TestIOSOnboarding(StepMixin):
         async with self.step(self.device, "Verify Messages landing screen"):
             from locators.messaging.chat_locators import ChatLocators
             visible = base.is_element_visible(
-                ChatLocators.START_CHAT_BUTTON, timeout=15
+                ChatLocators.ADD_MENU_BUTTON, timeout=15
             )
             assert visible, (
-                "Messages landing (start-chat button) should be "
+                "Messages landing (Add menu button) should be "
                 "visible after onboarding"
             )
