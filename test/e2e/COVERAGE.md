@@ -52,7 +52,7 @@ Not covered by desktop e2e (lower layers instead): new thread from the main chat
 - **Create, edit, invite, and join.** Name, intro, and media update for the other member. Pin and unpin a message so the other person sees it. A sticker is delivered. *Critical and smoke.*
 - **Categories.** Add, edit, and delete. Channels move in and out of the category. Deleting the category keeps the channels.
 - **Permissions.** Add, edit, delete, and duplicate. A duplicate is warned. *Critical.* (The final list check after the duplicate path is not asserted.)
-- **Channels.** Create, edit, and delete, including the general channel. An open channel can be used by a member. A hidden channel that requires a token is visible to the owner and hidden from the member.
+- **Channels.** Create, edit, and delete, including the general channel. An open channel can be used by a member. A hidden channel that requires a token is visible to the owner and hidden from the member after the member opens the community.
 - **Join requests.** Decline one invite and accept another. Only the accepted person becomes a member. *Smoke.*
 - **Kick and ban.** A banned member cannot rejoin until unbanned. A kicked member can rejoin.
 - **Pins survive leave and rejoin.**

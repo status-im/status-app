@@ -8,6 +8,7 @@ import configs
 import constants
 import driver
 from constants import UserAccount, RandomCommunity
+from constants.community import Channel
 from gui.main_window import MainWindow
 from gui.screens.messages import MessagesScreen
 from helpers.multiple_instances_helper import authorize_user_in_aut, switch_to_aut
@@ -27,11 +28,12 @@ def test_create_edit_remove_community_channel(main_screen, channel_name, channel
         community = RandomCommunity()
         main_screen.left_panel.create_community(community_data=community)
         community_screen = main_screen.left_panel.open_community(community.name)
+        community_screen.open_channel(Channel.DEFAULT_CHANNEL_NAME.value)
 
     with step('Verify General channel is present for recently created community'):
         community_screen.verify_channel(
-            'general',
-            'General channel for the community',
+            Channel.DEFAULT_CHANNEL_NAME.value,
+            Channel.DEFAULT_CHANNEL_DESC.value,
             None
         )
 
@@ -101,18 +103,26 @@ def test_member_cannot_see_hidden_channel(multiple_instances, user_data_one, use
             permission_popup = create_channel_popup.add_permission()
             permission_popup.set_who_holds_asset_and_amount(asset, amount)
             permission_popup.set_is_allowed_to('viewOnly')
-            permission_popup.switch_hide_permission_checkbox(True)
             permission_popup.create_permission()
+            create_channel_popup.hide_permission(True)
             create_channel_popup.save_create_button.click()
-            channel = community_screen.left_panel.get_channel_parameters(channel_name)
-            assert driver.wait_until(lambda: channel in community_screen.left_panel.channels,
-                                  configs.timeouts.UI_LOAD_TIMEOUT_MSEC)
+            assert driver.wait_until(
+                lambda: channel_name in [c.name for c in community_screen.left_panel.channels],
+                configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+            ), f'Hidden channel {channel_name!r} did not appear for {user_one.name}'
 
         with step(f'User {user_two.name}, cannot see hidden channel in the list'):
-            aut_two.attach()
-            main_screen.prepare()
-            assert driver.wait_until(lambda: channel not in community_screen.left_panel.channels,
-                                  configs.timeouts.UI_LOAD_TIMEOUT_MSEC)
+            switch_to_aut(aut_two, main_screen)
+            community_screen = main_screen.left_panel.open_community('My awesome community')
+            assert driver.wait_until(
+                lambda: channel_name not in [c.name for c in community_screen.left_panel.channels],
+                configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000,
+            ), f'Hidden channel {channel_name!r} is still visible for {user_two.name}'
+
+        with step(f'User {user_one.name}, delete hidden channel'):
+            switch_to_aut(aut_one, main_screen)
+            community_screen = main_screen.left_panel.open_community('My awesome community')
+            community_screen.delete_channel(channel_name)
 
 
 @pytest.mark.parametrize('user_data_one, user_data_two, channel_name, channel_description', [
@@ -150,13 +160,13 @@ def test_view_and_post_in_non_restricted_channel(multiple_instances, user_data_o
                 configs.timeouts.MESSAGING_TIMEOUT_SEC * 1000), (
                 f'Channel {channel_name!r} did not appear for {user_two.name}'
             )
-            community_screen.left_panel.select_channel(channel_name)
+            community_screen.open_channel(channel_name)
             main_screen.minimize()
 
         with step(f'User {user_one.name}, send message to non-restricted channel'):
             switch_to_aut(aut_one, main_screen)
             community_screen = main_screen.left_panel.open_community('My awesome community')
-            community_screen.left_panel.select_channel(channel_name)
+            community_screen.open_channel(channel_name)
             messages_screen = MessagesScreen()
             messages_screen.group_chat.send_message_to_group_chat(owner_message)
             main_screen.minimize()
@@ -166,7 +176,7 @@ def test_view_and_post_in_non_restricted_channel(multiple_instances, user_data_o
                 f'can send message'):
             switch_to_aut(aut_two, main_screen)
             community_screen = main_screen.left_panel.open_community('My awesome community')
-            community_screen.left_panel.select_channel(channel_name)
+            community_screen.open_channel(channel_name)
             messages_screen = MessagesScreen()
             messages_screen.chat.find_message_by_text(owner_message, 0)
             messages_screen.group_chat.send_message_to_group_chat(member_message)
@@ -183,7 +193,7 @@ def test_view_and_post_in_non_restricted_channel(multiple_instances, user_data_o
         with step(f'User {user_one.name}, verify that can see sent by member message'):
             switch_to_aut(aut_one, main_screen)
             community_screen = main_screen.left_panel.open_community('My awesome community')
-            community_screen.left_panel.select_channel(channel_name)
+            community_screen.open_channel(channel_name)
             messages_screen = MessagesScreen()
             assert driver.wait_until(
                 lambda: any(

@@ -223,7 +223,7 @@ class MainLeftPanel(QObject):
         self.community_template_button.click()
         skip_message_backup_popup_if_visible()
         community = CommunityScreen()
-        community.wait_for_content_loaded()
+        community.wait_for_community_loaded()
         return community
 
     @allure.step('Click community and record load time until community content is loaded')
