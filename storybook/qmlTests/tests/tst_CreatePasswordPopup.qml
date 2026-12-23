@@ -56,7 +56,7 @@ Item {
 
         function test_defaultTitle() {
             const popup = createPopup()
-            compare(popup.title, qsTr("Create password"))
+            compare(popup.title, qsTr("Create password for this profile"))
         }
 
         function test_customTitle() {
