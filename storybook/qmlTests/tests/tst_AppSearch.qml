@@ -20,6 +20,8 @@ Item {
     property bool noActiveChat: false
     property bool searchWasOpenOnResultClick: false
 
+    TextField { id: destinationComposer }
+
     ListModel { id: locations }
     ListModel { id: results }
     ListModel { id: threads }
@@ -47,7 +49,10 @@ Item {
         }
         isChatKeyFn: () => false
         openProfilePopupFn: () => {}
-        onResultItemClicked: root.searchWasOpenOnResultClick = opened
+        onResultItemClicked: {
+            root.searchWasOpenOnResultClick = opened
+            destinationComposer.forceActiveFocus()
+        }
     }
 
     ListModel {
@@ -427,10 +432,10 @@ Item {
             compare(root.lastScope, ["section", "parent", "selected"])
             compare(popup().searchSelectionButton.threadText, "Selected thread")
             popup().resultItemClicked("message")
-            compare(resultSpy.count, 1)
+            tryCompare(resultSpy, "count", 1)
             compare(resultSpy.signalArguments[0][0], "message")
-            verify(root.searchWasOpenOnResultClick)
-            tryCompare(search, "opened", false)
+            verify(!root.searchWasOpenOnResultClick)
+            tryCompare(destinationComposer, "activeFocus", true)
         }
     }
 }
