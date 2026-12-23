@@ -200,9 +200,13 @@ Item {
     onActiveItemIdChanged: {
         if (d.listOpenedChatId !== root.activeItemId)
             d.listOpenedChatId = ""
+        if (d.composerFocusChatId !== root.activeItemId)
+            d.composerFocusChatId = ""
         if (d.threadPanelOpen && root.activeItemId !== (d.newThreadParentMessageId ? d.newThreadParentChatId : d.openThreadParentChatId))
             d.closeThreadPanel()
     }
+
+    onVisibleChanged: if (!visible) d.composerFocusChatId = ""
 
     onContentLockedChanged: {
         if (contentLocked && d.threadPanelOpen)
@@ -415,6 +419,53 @@ Item {
                                                       (root.sectionLayout?.currentIndex ?? StatusSectionLayout.LeftPanel) !== StatusSectionLayout.LeftPanel
         property bool centerPanelRequested: false
         property string listOpenedChatId
+        property string composerFocusChatId
+
+        // A newly shown section may still be loading its saved conversation.
+        readonly property bool sectionReadyForComposerFocus: !SQUtils.Utils.isMobile
+                                                             && root.visible
+                                                             && !!root.sectionLayout
+                                                             && (root.rootStore.chatCommunitySectionModule?.chatsLoaded ?? true)
+
+        readonly property Timer sectionEntryFocusTimer: Timer {
+            interval: 0
+            running: d.sectionReadyForComposerFocus
+            onTriggered: d.focusComposerOnSectionEntry()
+        }
+
+        function focusComposerOnSectionEntry() {
+            if (!sectionReadyForComposerFocus || root.rootStore.openCreateChat
+                    || (root.sectionLayout.isPortrait
+                        && root.sectionLayout.currentIndex !== StatusSectionLayout.CentralPanel))
+                return
+
+            composerFocusChatId = root.activeItemId
+        }
+
+        // The layout can still be showing a skeleton after the loader finishes.
+        readonly property bool composerFocusReady: !!composerFocusChatId
+                                                   && composerFocusChatId === root.activeItemId
+                                                   && root.visible
+                                                   && centerPanelLoader.visible
+                                                   && root.sectionLayout?.centerPanel === centerPanelLoader
+                                                   && panelInView(StatusSectionLayout.CentralPanel)
+                                                   && (root.contentLocked || root.allChannelsAreHiddenBecauseNotPermitted
+                                                       || centerPanelLoader.item?.readyComposerChatId === composerFocusChatId)
+
+        readonly property Timer composerFocusTimer: Timer {
+            interval: 0
+            running: d.composerFocusReady
+            onTriggered: d.focusRequestedComposer()
+        }
+
+        function focusRequestedComposer() {
+            if (!composerFocusReady)
+                return
+
+            composerFocusChatId = ""
+            if (centerPanelLoader.item instanceof ChatColumnView)
+                centerPanelLoader.item.focusComposer()
+        }
 
         function requestCenterPanel() {
             centerPanelRequested = true
@@ -431,6 +482,8 @@ Item {
 
         function openChatFromList(chatId: string) {
             listOpenedChatId = chatId
+            if (!SQUtils.Utils.isMobile)
+                composerFocusChatId = chatId
             requestCenterPanel()
 
             if (!root.sectionLayout?.isPortrait)
