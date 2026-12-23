@@ -74,7 +74,8 @@ Not covered by desktop e2e (lower layers instead): new thread from the main chat
 - **Send 1 STT** (a test token) on Sepolia. History shows it.
 - **Send an NFT** on Arbitrum Sepolia or Optimism Sepolia. History shows it.
 - **Buy an ENS name** in Settings. The name registers and History shows the purchase on Sepolia.
-- **Swap ETH to WETH** on Base Sepolia, a tiny amount. History shows the swap.
+- **ENS search rejects bad names.** A Status username with a hyphen, a too-short Status username, and an address-like name show the matching error, and Next stays hidden.
+- **Swap ETH to WETH** on Base Sepolia, a tiny amount. History shows the swap and the received WETH amount.
 - **Bridge ETH** from Base Sepolia to Sepolia, a tiny amount. History shows the bridge on Base Sepolia.
 
 ## Browser, links, and settings

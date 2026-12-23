@@ -1591,22 +1591,6 @@ z &quot;%1&quot; na &quot;%2&quot;</translation>
         <translation>Toto vlákno nelze otevřít. Možná je nedostupné nebo nepřístupné.</translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Síťové poplatky se změnily</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Nic nebylo odesláno. Zkontrolujte transakci znovu.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Směna %1 za %2 v %3</translation>
     </message>
@@ -20864,6 +20848,22 @@ Pokud je ve frontě transakce s nižším nonce, transakce s vyšším nonce zů
     <message>
         <source>~%1s</source>
         <translation>~%1s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Síťové poplatky se změnily</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Nic nebylo odesláno. Zkontrolujte transakci znovu.</translation>
     </message>
     <message>
         <source>~%1m</source>

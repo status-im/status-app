@@ -34,6 +34,15 @@ class ENSSearchView(QObject):
         self._username_text_field.text = name
         return self._next_button.wait_until_appears()
 
+    @allure.step('Type user name without waiting for Next')
+    def type_user_name(self, name: str):
+        self._username_text_field.text = name
+        return self
+
+    @allure.step('See whether Next is visible')
+    def next_button_visible(self) -> bool:
+        return self._next_button.is_visible
+
     @allure.step('Click next button')
     def click_next_button(self):
         self._next_button.click()

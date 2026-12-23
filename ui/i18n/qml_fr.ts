@@ -1580,22 +1580,6 @@ de &quot;%1&quot; à &quot;%2&quot;</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Network fees changed</source>
-        <translation>Les frais de réseau ont changé</translation>
-    </message>
-    <message>
-        <source>Transaction not sent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>An earlier transaction is still pending. Review this one again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing was sent. Review the transaction again.</source>
-        <translation>Rien n&apos;a été envoyé. Vérifiez à nouveau la transaction.</translation>
-    </message>
-    <message>
         <source>Swapping %1 to %2 in %3</source>
         <translation>Échange de %1 contre %2 dans %3</translation>
     </message>
@@ -20767,6 +20751,22 @@ Si une transaction avec un nonce inférieur est en attente, les transactions ave
     <message>
         <source>~%1s</source>
         <translation>~ %1 s</translation>
+    </message>
+    <message>
+        <source>Transaction not sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Network fees changed</source>
+        <translation>Les frais de réseau ont changé</translation>
+    </message>
+    <message>
+        <source>An earlier transaction is still pending. Review this one again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing was sent. Review the transaction again.</source>
+        <translation>Rien n&apos;a été envoyé. Vérifiez à nouveau la transaction.</translation>
     </message>
     <message>
         <source>~%1m</source>

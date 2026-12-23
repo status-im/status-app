@@ -534,12 +534,10 @@ Item {
                                         status: string,
                                         error: string) {
 
-            const nonceTaken = error === Constants.walletSection.nonceTaken
-            if (nonceTaken || error === Constants.walletSection.routeNeedsReview) {
+            const reviewToast = WalletUtils.routeReviewToast(error)
+            if (reviewToast) {
                 // nothing was sent; the flow asks the user to review the route
-                Global.displayToastMessage(nonceTaken ? qsTr("Transaction not sent") : qsTr("Network fees changed"),
-                                           nonceTaken ? qsTr("An earlier transaction is still pending. Review this one again.")
-                                                      : qsTr("Nothing was sent. Review the transaction again."),
+                Global.displayToastMessage(reviewToast.title, reviewToast.subtitle,
                                            "warning", false, Constants.ephemeralNotificationType.normal, "")
                 return
             }

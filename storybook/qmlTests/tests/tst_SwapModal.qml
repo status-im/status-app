@@ -1799,7 +1799,7 @@ Item {
             closeAndVerfyModal()
         }
 
-        function sendSwapRefusedForReview() {
+        function sendSwapRefusedForReview(error) {
             const signButton = findChild(controlUnderTest, "signButton")
             root.swapAdaptor.sendSwapTx()
             verify(root.swapAdaptor.swapTxPending)
@@ -1807,7 +1807,7 @@ Item {
 
             fetchSuggestedRoutesCalled.clear()
             root.swapStore.transactionSent(root.swapAdaptor.uuid, root.swapFormData.selectedNetworkChainId, false, "",
-                                           Constants.walletSection.routeNeedsReview)
+                                           error || Constants.walletSection.routeNeedsReview)
             // nothing was sent: the route is fetched again in the still open modal
             fetchSuggestedRoutesCalled.wait()
             verify(controlUnderTest.opened)
@@ -1829,6 +1829,19 @@ Item {
             root.swapStore.transactionSendingComplete(txHash, "Success")
             verify(root.swapAdaptor.approvalSuccessful)
             sendSwapRefusedForReview()
+        }
+
+        function test_approvalRefusedForReviewFetchesTheRouteAgain() {
+            openWithRoute(root.dummySwapTransactionRoutes.txHasRoutesApprovalNeeded)
+            root.swapAdaptor.sendApproveTx()
+            verify(root.swapAdaptor.approvalPending)
+            fetchSuggestedRoutesCalled.clear()
+            root.swapStore.transactionSent(
+                        root.swapAdaptor.uuid, root.swapFormData.selectedNetworkChainId, true, "",
+                        Constants.walletSection.routeNeedsReview)
+            fetchSuggestedRoutesCalled.wait()
+            verify(!root.swapAdaptor.approvalPending)
+            verify(controlUnderTest.opened)
         }
 
         function test_swapModalStaysOpenUntilTheSwapIsSent() {

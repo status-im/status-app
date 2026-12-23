@@ -16,6 +16,17 @@ QtObject {
         return !!communityId && (!communityName || communityName === communityId)
     }
 
+    function routeReviewToast(error) {
+        const nonceTaken = error === Constants.walletSection.nonceTaken
+        if (!nonceTaken && error !== Constants.walletSection.routeNeedsReview)
+            return null
+        return {
+            title: nonceTaken ? qsTr("Transaction not sent") : qsTr("Network fees changed"),
+            subtitle: nonceTaken ? qsTr("An earlier transaction is still pending. Review this one again.")
+                                 : qsTr("Nothing was sent. Review the transaction again.")
+        }
+    }
+
     function calculateConfirmationTimestamp(chainLayer, timestamp) {
         if (chainLayer === 1) {
             return timestamp + 12 * 4 // A block on layer1 is every 12s

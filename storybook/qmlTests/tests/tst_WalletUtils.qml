@@ -78,4 +78,18 @@ TestCase {
         if (data.symbol)
             compare(token.decimals, data.symbol === "CST" ? 6 : 18)
     }
+
+    function test_nonceTakenToastAsksToReviewThePendingTransaction() {
+        const toast = WalletUtils.routeReviewToast(Constants.walletSection.nonceTaken)
+        verify(!!toast)
+        compare(toast.title, "Transaction not sent")
+        compare(toast.subtitle, "An earlier transaction is still pending. Review this one again.")
+    }
+
+    function test_routeNeedsReviewToastKeepsTheFeeCopy() {
+        const toast = WalletUtils.routeReviewToast(Constants.walletSection.routeNeedsReview)
+        verify(!!toast)
+        compare(toast.title, "Network fees changed")
+        compare(toast.subtitle, "Nothing was sent. Review the transaction again.")
+    }
 }
