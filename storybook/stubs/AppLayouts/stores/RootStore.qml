@@ -11,6 +11,8 @@ QtObject {
     signal communityMembershipRequestsRequested(string communityId)
 
     function setNavToMsgDetailsFlag(navigate) {
+        if (navigate)
+            navToMsgDetails = false
         navToMsgDetails = navigate
     }
 

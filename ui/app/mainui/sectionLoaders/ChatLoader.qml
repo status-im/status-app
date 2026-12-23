@@ -243,18 +243,11 @@ StatusSectionLoader {
     }
 
     onNavToMsgDetailsChanged: {
-        if (root.navToMsgDetails && !d.openingSettled)
-            d.requestedChatOnOpening = true
-        if (root.item && root.item.navToMsgDetails !== root.navToMsgDetails) {
-            root.item.navToMsgDetails = root.navToMsgDetails
+        if (root.navToMsgDetails) {
+            ++d.navigationRequestSerial
+            if (!d.openingSettled)
+                d.requestedChatOnOpening = true
         }
-    }
-
-    // TODO: refactor this into a single shot function that navigates the view
-    // The bindings are getting messy
-    Binding {
-        when: !!root.item
-        root.navToMsgDetails: root.item.navToMsgDetails || root.rootStore.navToMsgDetails
     }
 
     Component {
@@ -289,6 +282,7 @@ StatusSectionLoader {
         property bool openedOnLandingPage: false
         // ChatView can consume the navigation request before the chats are ready.
         property bool requestedChatOnOpening: false
+        property int navigationRequestSerial: 0
         // Decide once the chat section has applied its initial selection.
         property bool openingSettled: false
         // A window still without a size counts as portrait, whatever the device
@@ -396,6 +390,11 @@ StatusSectionLoader {
 
     onLoaded: {
         item.visible = true
+        // ChatView can emit its acknowledgment before this loader connects to it.
+        if (root.navToMsgDetails) {
+            sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
+            root.rootStore.setNavToMsgDetailsFlag(false)
+        }
     }
 
     onActiveChanged: {
@@ -451,7 +450,16 @@ StatusSectionLoader {
         function onNavToMsgDetailsRequested(navigate) {
             if (!navigate && !d.openingSettled)
                 d.requestedChatOnOpening = true
-            root.rootStore.setNavToMsgDetailsFlag(navigate)
+            if (navigate) {
+                root.rootStore.setNavToMsgDetailsFlag(true)
+                return
+            }
+            const serial = d.navigationRequestSerial
+            // Reset after the bound ChatView property finishes updating.
+            Backpressure.setTimeout(root, 0, () => {
+                if (serial === d.navigationRequestSerial && root.navToMsgDetails)
+                    root.rootStore.setNavToMsgDetailsFlag(false)
+            })
         }
         function onNavToMsgListRequested(navigate) {
             root.rootStore.setNavToMsgListFlag(navigate)
