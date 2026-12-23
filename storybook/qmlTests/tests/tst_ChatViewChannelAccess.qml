@@ -6,6 +6,8 @@ import StatusQ.Layout
 import "helpers"
 
 Item {
+    id: root
+
     width: 1000
     height: 700
 
@@ -17,6 +19,85 @@ Item {
     TestCase {
         name: "ChatViewChannelAccess"
         when: windowShown
+
+        function test_listClickFocusesWritableChannelAndRestoresDraft() {
+            const mock = harness.mock
+            mock.categoriesCount = 1
+            mock.channelsPerCategory = 1
+            mock.uncategorizedChannelsCount = 2
+            mock.messagesPerChannel = 0
+            mock.canPostInPrivateChannels = false
+            mock.install()
+
+            harness.loader.active = true
+            const loader = harness.loader.item
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [false, true]
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            const view = harness.findChildByTypePrefix(loader, "ChatView")
+            tryCompare(view.leftPanel, "status", Loader.Ready)
+            tryCompare(view.centerPanel, "status", Loader.Ready)
+            const editor = findChild(view.centerPanel, "messageInputField")
+            const first = findChild(view.leftPanel, "channel-0")
+            const second = findChild(view.leftPanel, "channel-1")
+            const readOnly = findChild(view.leftPanel, "private-channel-0-0")
+            verify(!!first && !!second && !!readOnly)
+            tryVerify(() => view.activeChatContentVisible && readOnly.width > 0)
+            verify(waitForPolish(layout))
+
+            layout.forceActiveFocus()
+            verify(!editor.activeFocus)
+            mouseClick(second)
+            tryCompare(view, "activeItemId", "channel-u-1")
+            tryCompare(editor, "activeFocus", true)
+            keyClick(Qt.Key_X)
+            compare(editor.text, "x")
+
+            mouseClick(readOnly)
+            tryCompare(view, "activeItemId", "channel-0-0")
+            tryCompare(editor, "enabled", false)
+            verify(!editor.activeFocus)
+
+            // Switch twice without waiting for either composer to receive focus.
+            mouseClick(first)
+            mouseClick(second)
+            tryCompare(view, "activeItemId", "channel-u-1")
+            tryCompare(editor, "activeFocus", true)
+            compare(editor.text, "x")
+            keyClick(Qt.Key_End)
+            keyClick(Qt.Key_Y)
+            compare(editor.text, "xy")
+
+            mouseClick(first)
+            tryCompare(view, "activeItemId", "channel-u-0")
+            tryCompare(editor, "activeFocus", true)
+            compare(editor.text, "")
+        }
+
+        function test_returningToCommunityFocusesSelectedChannel() {
+            const mock = harness.mock
+            mock.uncategorizedChannelsCount = 1
+            mock.messagesPerChannel = 0
+            mock.install()
+
+            harness.loader.active = true
+            const loader = harness.loader.item
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [false, true]
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            const view = harness.findChildByTypePrefix(loader, "ChatView")
+            tryVerify(() => view.activeChatContentVisible && layout.centerPanel === view.centerPanel)
+            const editor = findChild(view.centerPanel, "messageInputField")
+
+            harness.visible = false
+            root.forceActiveFocus()
+            verify(!editor.activeFocus)
+            harness.visible = true
+            tryCompare(editor, "activeFocus", true)
+            keyClick(Qt.Key_X)
+            compare(editor.text, "x")
+            compare(view.activeItemId, mock.firstChannelId())
+        }
 
         function test_cachedMessagesStayHiddenWhenPermissionBecomesPrivate() {
             const mock = harness.mock
@@ -83,7 +164,9 @@ Item {
 
         function cleanup() {
             harness.loader.active = false
+            harness.visible = true
             harness.mock.uninstall()
+            harness.mock.canPostInPrivateChannels = true
         }
     }
 }

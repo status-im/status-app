@@ -176,8 +176,9 @@ Item {
                 chatsModel.setProperty(i, "active", isActive)
             }
             d.activeChatId = id
-            sectionModuleMock.activeItem = ({ id: id })
-            ChatStores.ChatStoresConfig.currentChatContentModule = contentModuleFor(id)
+            const content = contentModuleFor(id)
+            sectionModuleMock.activeItem = ({ id: id, type: content?.chatType ?? -1 })
+            ChatStores.ChatStoresConfig.currentChatContentModule = content
         }
     }
 
@@ -271,8 +272,12 @@ Item {
             readonly property var inputAreaModule: QtObject {
                 readonly property var preservedProperties: ({ text: "" })
                 function clearLinkPreviewCache() {}
+                function setText(text) {}
             }
 
+            readonly property QtObject usersModule: QtObject {
+                readonly property ListModel model: ListModel {}
+            }
             readonly property ListModel pinnedMessagesModel: ListModel {}
 
             function markAllMessagesRead() {}
@@ -359,6 +364,7 @@ Item {
 
         function cleanup() {
             harness.active = false
+            harness.visible = true
             ChatStores.ChatStoresConfig.chatSectionModule = null
             ChatStores.ChatStoresConfig.currentChatContentModule = null
             d.contentModules = ({})
@@ -747,6 +753,94 @@ Item {
             tryCompare(loader, "messengerChatVisible", false)
             layout.setCurrentIndex(StatusSectionLayout.CentralPanel)
             tryCompare(loader, "messengerChatVisible", true, 60000)
+        }
+
+        function test_listClickFocusesComposer_data() {
+            return [
+                { tag: "one-to-one", chatType: Constants.chatType.oneToOne, thread: false },
+                { tag: "group", chatType: Constants.chatType.privateGroupChat, thread: false },
+                { tag: "followed-thread", chatType: Constants.chatType.oneToOne, thread: true },
+                { tag: "portrait", chatType: Constants.chatType.oneToOne, thread: false, portrait: true }
+            ]
+        }
+
+        function test_listClickFocusesComposer(data) {
+            d.buildChats(2)
+            d.buildMessages(0)
+            d.setActiveChat("chat-0")
+            chatsModel.setProperty(1, "type", data.chatType)
+            const target = d.contentModuleFor("chat-1")
+            target.chatType = data.chatType
+            if (data.thread) {
+                target.parentChatId = "chat-0"
+                chatsModel.setProperty(1, "isThread", true)
+                chatsModel.setProperty(1, "followed", true)
+                chatsModel.setProperty(1, "parentChatId", target.parentChatId)
+            }
+
+            root.portraitMode = !!data.portrait
+            harness.active = true
+            const loader = harness.item
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [root.portraitMode, true]
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            tryCompare(layout, "isPortrait", root.portraitMode)
+            if (root.portraitMode)
+                compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+            const list = loader.item.leftPanel
+            tryCompare(list, "status", Loader.Ready)
+            let row
+            tryVerify(() => {
+                row = findChild(list.item, "Contact 1")
+                return row?.visible && row.width > 0 && row.height > 0
+            })
+            layout.forceActiveFocus()
+            verify(!findChild(loader.item.centerPanel, "messageInputField")?.activeFocus)
+            waitForNextFrame(layout)
+
+            mouseClick(row)
+            tryCompare(d, "activeChatId", "chat-1")
+            tryCompare(loader, "messengerChatVisible", true)
+            const editor = findChild(loader.item.centerPanel, "messageInputField")
+            tryCompare(editor, "activeFocus", true)
+            keyClick(Qt.Key_X)
+            compare(editor.text, "x")
+            compare(target.inputAreaModule.preservedProperties.text, "x")
+            compare(d.contentModuleFor("chat-0").inputAreaModule.preservedProperties.text, "")
+        }
+
+        function test_sectionEntryFocusesSelectedChat() {
+            d.buildChats(1)
+            d.buildMessages(0)
+            d.setActiveChat("")
+            sectionModuleMock.chatsLoaded = false
+            harness.visible = false
+
+            // AppMain shows the section before the loader and its chat data are ready.
+            harness.active = true
+            const loader = harness.item
+            const layout = findChild(loader, "sectionChrome")
+            layout.criteria = [false, true]
+            root.forceActiveFocus()
+            harness.visible = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            d.setActiveChat("chat-0")
+            sectionModuleMock.chatsLoaded = true
+
+            tryCompare(loader, "messengerChatVisible", true)
+            const editor = findChild(loader.item.centerPanel, "messageInputField")
+            tryCompare(editor, "activeFocus", true)
+            keyClick(Qt.Key_X)
+            compare(editor.text, "x")
+
+            // AppMain keeps the loader alive while a different section is shown.
+            harness.visible = false
+            root.forceActiveFocus()
+            verify(!editor.activeFocus)
+            harness.visible = true
+            tryCompare(editor, "activeFocus", true)
+            keyClick(Qt.Key_Y)
+            compare(editor.text, "xy")
         }
 
         function findAllIn(item, name, out) {

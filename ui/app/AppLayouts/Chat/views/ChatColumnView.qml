@@ -95,6 +95,18 @@ Item {
     // the message input has focus, so "@" mentions may suggest members
     readonly property bool chatInputFocused: chatInput.textInput.activeFocus
 
+    // A writable composer can still be waiting for its delayed enabled binding.
+    readonly property string readyComposerChatId: activeChatContentVisible
+                                                   && d.inputShowsActiveChat()
+                                                   && chatInput.visible
+                                                   && (chatInput.enabled || !d.composerEnabled)
+                                                   ? d.effectiveChatId : ""
+
+    function focusComposer() {
+        if (root.canPost && d.composerEnabled && chatInput.enabled && !chatInput.textInput.readOnly)
+            chatInput.forceInputActiveFocus()
+    }
+
     // Contacts related data:
     property string myPublicKey
 
@@ -157,6 +169,11 @@ Item {
         // Chat rendered by this view: the thread when provided, otherwise the selected chat.
         readonly property string effectiveChatId: root.threadId || d.activeChatId
         readonly property var activeChatContentModule: d.getChatContentModule(d.effectiveChatId)
+        readonly property bool composerEnabled: !!d.activeChatContentModule
+                                                && !d.activeChatContentModule.chatDetails.blocked
+                                                && root.rootStore.sectionDetails.joined
+                                                && !root.rootStore.sectionDetails.amIBanned
+                                                && root.rootStore.isUserAllowedToSendMessage
 
         // The active chat's shell, which hosts the shared messages view.
         property Item activeContentItem: null
@@ -771,11 +788,7 @@ Item {
                     // sectionDetails is filtered by this section's own ID, so it stays stable when other sections become active.
                     Binding on enabled {
                         delayed: true
-                        value: !!d.activeChatContentModule
-                                 && !d.activeChatContentModule.chatDetails.blocked
-                                 && root.rootStore.sectionDetails.joined
-                                 && !root.rootStore.sectionDetails.amIBanned
-                                 && root.rootStore.isUserAllowedToSendMessage
+                        value: d.composerEnabled
                     }
 
                     usersModel: root.usersModel
