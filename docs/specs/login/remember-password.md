@@ -40,12 +40,13 @@ MUST is required. SHOULD is expected unless there is a good reason. MAY is allow
 ### SC-RPWD-01: The password screen in onboarding and in Settings MUST show the toggle "Save password on t
 altitudes: [component, manual]
 
-- **Requirement**: The password screen in onboarding and in Settings MUST show the toggle "Save password on this device for automatic login", with an info icon that opens "Your password is stored using your system's default secure credential storage".
+- **Requirement**: The password screen in onboarding and in Settings MUST show the toggle "Save password on this device for automatic login", with an info icon that opens "Your password is stored using your system's default secure credential storage". When the device's secure storage is unavailable, onboarding MUST NOT offer the toggle, and Settings MUST show it off and disabled with the notice "Secure storage is unavailable on this device."
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: #22009 1.1
 - **Rulings**:
   - 2026-12-03, QA, answered by someone else, not confirmed (@saledjenic), https://github.com/status-im/status-app/blob/cbd459133a/docs/FURPS/dek-encryption-and-biometrics.md: question 5. Not the default, which was no toggle on Windows and Linux in 2.40. The encryption document says "Platforms (stay logged in): all five": macOS, iOS, Android, Windows and Linux. It says the toggle is hidden "when secure storage is unavailable". S1 applies on all five platforms. Effect: none.
+  - 2026-12-23, QA, answered by someone else, not confirmed (@saledjenic), https://github.com/status-im/status-app/blob/52a9098ef46cfe1a23b7fc2bb0ccf91946375cae/ui/imports/shared/views/StayLoggedInSectionView.qml#L66-L81: question 5. The row said the toggle always shows. Without secure storage the onboarding password form hides it (`CreatePasswordForm.qml`, `visible: root.stayLoggedInAvailable`), and Settings shows it off and disabled with "Secure storage is unavailable on this device." Effect: text changed.
 
 ### SC-RPWD-02: The toggle MUST be on by default for a new profile and off for an existing profile
 altitudes: [component, manual]
@@ -190,3 +191,4 @@ altitudes: [manual]
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 14 live rows of #22525 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
 | 2   | 2026-12-03 | Answers of 2 and 3 December on the test plan (#22525) are now recorded as Rulings: questions 1, 2, 3 and 7 from product; questions 4, 5, 6 and 8 from the encryption document. No existing requirement text changes. New row S15, from the encryption document: a move to a Keycard and a failed automatic login remove the stored key, and the toggle stays on after logout. Answers that were read only in the code are not recorded here. |
+| 3   | 2026-12-23 | Review of status-im/status-app#23798: SC-RPWD-01 says what happens when the device's secure storage is unavailable: onboarding does not offer the toggle, and Settings shows it off and disabled with a notice, as the app does. |

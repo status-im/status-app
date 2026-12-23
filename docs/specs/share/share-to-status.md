@@ -909,6 +909,7 @@ altitudes: [manual]
 - **Action**: Send
 - **Expected**:
   - The other chats receive the message
+  - The user sees that sending to the failed chat did not work
   - The text that failed is removed from the failed chat
 
 ### EC-SHARE-43: A large iOS share times out
@@ -985,3 +986,4 @@ The extension code was not read, so the iOS platform row is unverified.
 | 6   | 2026-12-01 | Trimmed to what only the spec holds: the short Requirements list, Regression Notes, the Sources table's Verified column and the `automation` and `last_verified` keys are gone. Bugs and test results per requirement are on the test plan. Two notes moved into blocks: chats from before 2.40 (SC-SHARE-15) and counting the images that arrive (EC-SHARE-43). |
 | 7   | 2026-12-03 | Answers of 2 December on the test plan (#22522) are now recorded as Rulings: question 19 on SC-SHARE-40, question 10 on SC-SHARE-13 and SC-SHARE-31, and question 8 on SC-SHARE-20 and SC-SHARE-21, where the meaning is open. No existing requirement text changes. Answers that were read only in the code are not recorded here. |
 | 8   | 2026-12-23 | Review of status-im/status-app#23798: SC-SHARE-16 has no mentions, as product decided on 3 December (#23370), and its steps now check the input's controls. SC-SHARE-36 to 39 are out of 2.40 and owe no tests. |
+| 9   | 2026-12-23 | Review of status-im/status-app#23798: EC-SHARE-42, and through it EC-SHARE-44, expects the user to see that sending to the failed chat did not work, so a message lost silently fails the check, as the ruling on question 17 says. |

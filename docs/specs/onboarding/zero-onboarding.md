@@ -102,10 +102,12 @@ altitudes: [manual]
 ### SC-ZOB-12: The generated password MUST NOT be shown or reachable anywhere in the UI
 altitudes: [backend, manual]
 
-- **Requirement**: The generated password MUST NOT be shown or reachable anywhere in the UI. It MUST be stored on the device the way #22009 stores the key.
+- **Requirement**: The generated password MUST NOT be shown or reachable anywhere in the UI, and MUST NOT be stored. The device MUST store the profile's encryption key instead, the way #22009 does (SC-RPWD-05).
 - **Group**: Requirements
 - **Release**: in 2.40
 - **Sources**: 1.1.1, 1.1.2
+- **Rulings**:
+  - 2026-12-23, QA, answered by someone else, not confirmed (@sunleos), https://github.com/status-im/status-app/blob/52a9098ef46cfe1a23b7fc2bb0ccf91946375cae/src/app_service/common/keychain_credential.nim#L39-L50: the app stores the encryption key for a zero-onboarded profile (`dekCredentialForZeroOnboardedSession`), never the password, as SC-RPWD-05 requires. The row said the password was stored. Effect: text changed.
 
 ### SC-ZOB-13: While the profile has a generated password, an action that needs authentication MUST open
 altitudes: [manual]
@@ -473,3 +475,4 @@ altitudes: []
 | 1   | 2026-12-01 | Spec first: drafted from the 48 live rows of #22810 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
 | 2   | 2026-12-03 | Answers of 2 and 3 December on the test plan (#22810) are now recorded as Rulings: questions 1, 2, 3, 4, 7, 10, 11, 12 and 13 from product. No existing requirement text changes. No row is added for hiding "View on blockchain explorer": product will create a ticket for it. Answers that were read only in open pull requests are not recorded here. |
 | 3   | 2026-12-23 | Review of status-im/status-app#23798: the Summary says the view address popup shortens the address and blurs the QR code, and Copy address opens "Set password to copy address", as Z23, Z26 and Z48 say. |
+| 4   | 2026-12-23 | Review of status-im/status-app#23798: SC-ZOB-12 says the device stores the profile's encryption key, never the generated password, as the app does and as SC-RPWD-05 says. |

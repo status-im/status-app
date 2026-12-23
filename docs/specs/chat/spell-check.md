@@ -196,13 +196,15 @@ altitudes: [component, manual]
 - **Release**: in 2.40
 - **Sources**: #22866
 
-### SC-SPEL-19: When no dictionary exists for the app language and no other dictionary is enabled, checkin
-altitudes: [component, manual]
+### SC-SPEL-19: When a dictionary cannot be loaded, checking MUST be silently off for that language: no fa
+altitudes: [component]
 
-- **Requirement**: When no dictionary exists for the app language and no other dictionary is enabled, checking MUST be silently off: no false positives, no error.
+- **Requirement**: When a dictionary cannot be loaded, checking MUST be silently off for that language: no false positives, no error.
 - **Group**: Chat input
 - **Release**: in 2.40
 - **Sources**: #20333 5; #22866
+- **Rulings**:
+  - 2026-12-23, QA, answered by someone else, not confirmed (@caybro), https://github.com/status-im/status-app/issues/22967: question 2. Every language the app can be set to has a dictionary (SC-SPEL-08) and English is always enabled (SC-SPEL-05), so "no dictionary for the app language" cannot happen. The row now covers the case that can: a dictionary whose files are missing or cannot be loaded, which the spell checker skips. That case cannot be set up from the app, so the row owes a component test only. Effect: text changed.
 
 ### SC-SPEL-20: Checking MUST NOT block the UI: a 2000-word message is checked without perceptible slowdow
 altitudes: [component, manual]
@@ -240,3 +242,4 @@ altitudes: [component, manual]
 |-----|------------|--------|
 | 1   | 2026-12-01 | Spec first: drafted from the 22 live rows of #22967 (read 1 December 2026), word for word. Answered questions are Rulings on the rows they affect; answers no row depends on, and comments not yet recorded on the plan, stay on the plan. Scenario numbers are the plan's requirement numbers. |
 | 2   | 2026-12-02 | Question 2: product's answer (all supported languages ship a dictionary) taken as final. S6 drops "when one exists"; S8 becomes a MUST for every app language. S5 points to the new question 4. |
+| 3   | 2026-12-23 | Review of status-im/status-app#23798: SC-SPEL-19 covered a state the other rows rule out (no dictionary for the app language). It now covers a dictionary that cannot be loaded, and owes a component test only. |
