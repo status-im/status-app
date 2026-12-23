@@ -61,6 +61,7 @@ def test_create_edit_join_community_pin_unpin_message(multiple_instances):
                 assert '1' in community_screen.left_panel.members
 
             with step('Verify General channel is present for recently created community'):
+                community_screen.open_channel(Channel.DEFAULT_CHANNEL_NAME.value)
                 community_screen.verify_channel(
                     Channel.DEFAULT_CHANNEL_NAME.value,
                     Channel.DEFAULT_CHANNEL_DESC.value,
@@ -155,12 +156,14 @@ def test_create_edit_join_community_pin_unpin_message(multiple_instances):
             profile.set_name(owner_display_name)
             ChangesDetectedToastMessage().save_changes()
             community_screen = main_screen.left_panel.open_community(new_name)
+            community_screen.open_channel(Channel.DEFAULT_CHANNEL_NAME.value)
             messages_screen.group_chat.send_message_to_group_chat(random_text_message())
             main_screen.minimize()
 
         with step(f'User {user_one.name}, see {owner_display_name} in the community members list'):
             switch_to_aut(aut_one, main_screen)
             community_screen = main_screen.left_panel.open_community(new_name)
+            community_screen.open_channel(Channel.DEFAULT_CHANNEL_NAME.value)
 
             def owner_display_name_live() -> bool:
                 members = community_screen.right_panel.members
