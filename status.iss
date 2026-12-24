@@ -47,6 +47,8 @@ Name: "bg"; MessagesFile: "compiler:Languages\Bulgarian.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 ; not shipped with Inno Setup: from its unofficial translations, copied next to this file by the Makefile
 Name: "ro"; MessagesFile: "languages\Romanian.isl"
+Name: "sr"; MessagesFile: "languages\SerbianCyrillic.isl"
+Name: "sr_Latn"; MessagesFile: "languages\SerbianLatin.isl"
 
 [Files]
 

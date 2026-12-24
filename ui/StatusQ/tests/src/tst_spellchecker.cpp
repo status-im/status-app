@@ -431,6 +431,7 @@ private slots:
         QTest::newRow("ukrainian") << QStringList{"en_US"_L1, "uk_UA"_L1};
         QTest::newRow("bulgarian") << QStringList{"en_US"_L1, "bg_BG"_L1};
         QTest::newRow("russian") << QStringList{"en_US"_L1, "ru_RU"_L1};
+        QTest::newRow("serbian") << QStringList{"en_US"_L1, "sr_RS"_L1};
         QTest::newRow("both") << QStringList{"en_US"_L1, "ko_KR"_L1, "uk_UA"_L1};
     }
 
@@ -475,6 +476,12 @@ private slots:
         QTest::newRow("russian")
             << "ru_RU"_L1 << QString::fromUtf8("привет")
             << QString::fromUtf8("превет");
+        QTest::newRow("serbian")
+            << "sr_RS"_L1 << QString::fromUtf8("пријатељ")
+            << QString::fromUtf8("пријатељј");
+        QTest::newRow("serbian latin")
+            << "sr_Latn_RS"_L1 << QString::fromUtf8("želeći")
+            << QString::fromUtf8("želećći");
         QTest::newRow("romanian")
             << "ro_RO"_L1 << QString::fromUtf8("mulțumesc")
             << QString::fromUtf8("mulțumsec");
@@ -491,7 +498,7 @@ private slots:
         SpellChecker checker;
         checker.setSpellCheckDictsDir(":/StatusQ/dictionaries"_L1);
         checker.setLanguages({"ko_KR"_L1, "uk_UA"_L1, "cs_CZ"_L1, "bg_BG"_L1, "ru_RU"_L1,
-                              "ro_RO"_L1});
+                              "sr_RS"_L1, "sr_Latn_RS"_L1, "ro_RO"_L1});
         QSignalSpy finished(&checker, &SpellChecker::checkFinished);
         QSignalSpy errors(&checker, &SpellChecker::errorOccurred);
         checker.setText(correctWord + ' '_L1 + incorrectWord + ' '_L1);
