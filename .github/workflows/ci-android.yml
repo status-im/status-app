@@ -137,7 +137,7 @@ jobs:
       - name: Build
         env:
           STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
-          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
+          STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY_E2E }}
           STATUS_BUILD_KLIPY_API_KEY: ${{ secrets.STATUS_BUILD_KLIPY_API_KEY }}
           STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
           STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
