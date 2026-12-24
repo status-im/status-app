@@ -66,7 +66,7 @@ Item {
             networkChecksEnabled: false
             keycardPinInfoPageDelay: 0
 
-            availableLanguages: ["de", "cs", "en", "en_CA", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "be", "kk"]
+            availableLanguages: ["de", "cs", "en", "en_CA", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "be", "kk", "it"]
             currentLanguage: "en"
 
             keychain: Keychain {

@@ -11,6 +11,9 @@ pl_PL: https://github.com/LibreOffice/dictionaries/tree/c78220a23be17268eb08040f
 Polish dictionary from https://sjp.pl, converted from ISO 8859-2 to UTF-8.
 License: GPL, LGPL, MPL, Apache 2.0 or Creative Commons ShareAlike 1.0 (upstream README_en.txt).
 
+it_IT: https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/it_IT
+License: GPL-3.0 (upstream README_it_IT.txt).
+
 Hunspell is fetched at build time from:
 https://github.com/hunspell/hunspell/tree/5497ebc625955d64a8ecc23c25c81405a1f8a309
 License: MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later;
