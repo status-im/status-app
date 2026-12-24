@@ -62,7 +62,6 @@ StatusSectionLoader {
 
     required property bool createChatViewOpened
     required property bool isPortraitMode
-    property bool navToMsgDetails: root.rootStore.navToMsgDetails
 
     /// The community section is the current one.
     property bool sectionCurrent: false
@@ -283,19 +282,6 @@ StatusSectionLoader {
         sourceComponent: MembersListSkeleton {}
     }
 
-    onNavToMsgDetailsChanged: {
-        if (root.item && root.item.navToMsgDetails !== root.navToMsgDetails) {
-            root.item.navToMsgDetails = root.navToMsgDetails
-        }
-    }
-
-    // TODO: refactor this into a single shot function that navigates the view
-    // The bindings are getting messy
-    Binding {
-        when: !!root.item
-        root.navToMsgDetails: root.item.navToMsgDetails || root.rootStore.navToMsgDetails
-    }
-
     // The active channel's members, from the community roster
     ChannelMembersAdaptor {
         id: channelMembers
@@ -320,6 +306,17 @@ StatusSectionLoader {
 
     QtObject {
         id: d
+
+        // Read after the switch that raised the request, once the target section is current.
+        readonly property bool navToMsgDetailsRequested: root.sectionCurrent && root.rootStore.navToMsgDetails
+        property bool navToMsgDetails: false
+        onNavToMsgDetailsRequestedChanged: Qt.callLater(d.updateNavToMsgDetails)
+
+        function updateNavToMsgDetails() : void {
+            // Off first, so a request raised before the last one was cleared still shows as a change
+            d.navToMsgDetails = false
+            d.navToMsgDetails = d.navToMsgDetailsRequested
+        }
 
         readonly property url url: QmlCompiler.chatUrl
         property ChatStores.RootStore chatRootStore: null
@@ -443,7 +440,7 @@ StatusSectionLoader {
             neverAskAboutUnfurlingAgain:    Qt.binding(() => root.sharedRootStore.neverAskAboutUnfurlingAgain),
             usersModel:                     Qt.binding(() => channelMembers.model),
             myPublicKey:                    Qt.binding(() => root.contactsStore.myPublicKey),
-            navToMsgDetails:                Qt.binding(() => root.rootStore.navToMsgDetails),
+            navToMsgDetails:                Qt.binding(() => d.navToMsgDetails),
             leftPanelWidthOverride:         Qt.binding(() => root.leftPanelWidthOverride),
             rowPool:                        Qt.binding(() => root.rowPool),
             textAppearance:                 Qt.binding(() => root.textAppearance),
@@ -474,6 +471,7 @@ StatusSectionLoader {
     }
 
     Component.onCompleted: {
+        d.updateNavToMsgDetails()
         Qt.callLater(() => QmlCompiler.precompile(QmlCompiler.chatUrl))
         loadSection()
     }

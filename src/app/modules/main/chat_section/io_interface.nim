@@ -261,7 +261,8 @@ method isCommunity*(self: AccessInterface): bool {.base.} =
 method getMySectionId*(self: AccessInterface): string {.base.} =
   raise newException(ValueError, "No implementation available")
 
-method switchToOrCreateOneToOneChat*(self: AccessInterface, chatId: string) {.base.} =
+## True when the chat is active, or will be once the section's chats have loaded.
+method switchToOrCreateOneToOneChat*(self: AccessInterface, chatId: string): bool {.base.} =
   raise newException(ValueError, "No implementation available")
 
 method createOneToOneChat*(self: AccessInterface, communityID: string, chatId: string, ensName: string) {.base.} =

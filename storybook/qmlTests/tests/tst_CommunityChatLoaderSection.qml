@@ -148,6 +148,7 @@ Item {
             root.mainReady = true
             mock.uninstall()
             contactsStoreMock.myPublicKey = "0xdeadbeef"
+            appRootStoreMock.navToMsgDetails = false
             root.height = 700
         }
 
@@ -405,6 +406,18 @@ Item {
 
             tryVerify(() => loader.status === Loader.Ready, 10000)
             compare(loader.item.currentIndex, 0)
+        }
+
+        function test_navigationRequestWaitsUntilTheSectionIsCurrent() {
+            const loader = loadSection()
+
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            wait(50)
+            verify(appRootStoreMock.navToMsgDetails)
+            verify(!loader.item.navToMsgDetails)
+
+            loader.sectionCurrent = true
+            tryCompare(appRootStoreMock, "navToMsgDetails", false)
         }
 
         function test_clickSelectsChannelAsAdmin() {
