@@ -47,6 +47,25 @@ Item {
         }
     }
 
+    // Takes a gesture over once it is long enough
+    Component {
+        id: takeOverComponent
+
+        Item {
+            readonly property alias active: takeOverHandler.active
+
+            anchors.fill: parent
+            z: 1
+
+            DragHandler {
+                id: takeOverHandler
+                target: null
+                dragThreshold: 200
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
+            }
+        }
+    }
+
     Component {
         id: tapAreaComponent
 
@@ -258,6 +277,30 @@ Item {
             const caret = input.textInput.cursorRectangle
             const top = scrollView.flickable.contentY
             return caret.y >= top && caret.y + caret.height <= top + scrollView.height
+        }
+
+        function test_dragTakenOverRestoresTheHeight() {
+            const other = createTemporaryObject(takeOverComponent, root)
+            input.maximumExpandedHeight = 700
+            const before = input.height
+            const start = handle.mapToItem(root, handle.width / 2, handle.height / 2)
+            const touch = touchEvent(root)
+            touch.press(0, root, start.x, start.y).commit()
+            let highest = before
+            let y = start.y
+            while (!other.active && y > start.y - 400) {
+                wait(10)
+                y -= 25
+                touch.move(0, root, start.x, y).commit()
+                highest = Math.max(highest, input.height)
+            }
+            verify(highest > before + 50, "dragged first")
+            verify(other.active, "then taken over")
+            settle()
+            compare(input.height, before)
+            touch.release(0, root, start.x, y).commit()
+            settle()
+            compare(input.height, before)
         }
 
         function test_anyTextCanBeMinimized_data() {

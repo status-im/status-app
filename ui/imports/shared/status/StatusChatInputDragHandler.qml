@@ -19,9 +19,21 @@ DragHandler {
         id: d
 
         property bool canceled: false
+        property bool finishing: false
+        property real finalVelocity: 0
         property real startY: 0
         // Recent pointer positions, {time, y}, to tell the speed on release
         property var samples: []
+
+        function finish() {
+            if (!d.finishing)
+                return
+            d.finishing = false
+            if (d.canceled)
+                root.dragCanceled()
+            else
+                root.dragFinished(d.finalVelocity)
+        }
 
         // Only the last moment of the gesture counts for its speed
         readonly property int velocityWindow: 100
@@ -52,6 +64,7 @@ DragHandler {
     onCanceled: d.canceled = true
     onActiveChanged: {
         if (root.active) {
+            d.finish()
             d.canceled = false
             // Scene coordinates: the input itself moves during the drag. Taken
             // on activation, so the drag threshold causes no jump.
@@ -59,10 +72,12 @@ DragHandler {
             d.samples = []
             d.addSample(d.startY)
             root.dragStarted()
-        } else if (d.canceled || !root.enabled || !root.parent?.enabled) {
-            root.dragCanceled()
         } else {
-            root.dragFinished(d.releaseVelocity())
+            // canceled() comes only after this change
+            d.canceled = !root.enabled || !root.parent?.enabled
+            d.finalVelocity = d.releaseVelocity()
+            d.finishing = true
+            Qt.callLater(d.finish)
         }
     }
     onCentroidChanged: {
