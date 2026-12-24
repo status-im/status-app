@@ -238,6 +238,7 @@ createProfileButton = {"container": statusDesktop_mainWindow_overlay, "objectNam
 returningLoginButton = {"container": statusDesktop_mainWindow_overlay, "objectName": "logInDelegate", "type": "LoginUserSelectorDelegate", "visible": True}
 manageProfilesDelegate = {"container": statusDesktop_mainWindow_overlay, "objectName": "manageProfilesDelegate", "type": "LoginUserSelectorDelegate", "visible": True}
 statusDropdown = {"container": statusDesktop_mainWindow_overlay, "objectName": "StatusDropdown", "type": "PopupItem", "visible": True}
+languageSelector_search_TextEdit = {"container": statusDesktop_mainWindow_overlay, "id": "edit", "type": "TextEdit", "unnamed": 1, "visible": True}
 startupLanguageSelector_item = {"container": statusDesktop_mainWindow_overlay, "objectName": re.compile("itemDelegate_*"), "type": "ItemDelegate", "visible": True}
 
 # Manage profiles / remove profile
