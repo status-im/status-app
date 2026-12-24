@@ -64,14 +64,83 @@ class ChatView(QObject):
         super().__init__(messaging_names.mainWindow_ChatColumnView)
         self._message_list_item = QObject(messaging_names.chatLogView_chatMessageViewDelegate_MessageView)
         self._deleted_message = QObject(messaging_names.chatMessageViewDelegate_deletedMessage_RowLayout)
-        self._recent_messages_button = QObject(messaging_names.layout_recentMessagesButton_AnchorButton)
+        self._recent_messages_button_overlay = QObject(messaging_names.layout_recentMessagesButton_overlay)
+        self._recent_messages_button_in_log = QObject(messaging_names.layout_recentMessagesButton_inLog)
+        self._chat_input = QObject(messaging_names.mainWindow_statusChatInput_StatusChatInput)
+        self._chat_log = QObject(messaging_names.chatView_log)
         self._payment_request_card = QObject(dict(messaging_names.paymentRequestCard))
+
+    def _recent_messages_button(self) -> typing.Optional[QObject]:
+        for button in (self._recent_messages_button_overlay, self._recent_messages_button_in_log):
+            if button.is_visible:
+                return button
+        return None
 
     @allure.step('Scroll chat to recent messages')
     def _scroll_to_recent_messages(self) -> None:
-        if self._recent_messages_button.is_visible:
-            self._recent_messages_button.object.click()
-            self._recent_messages_button.wait_until_hidden()
+        button = self._recent_messages_button()
+        if button is not None:
+            button.object.click()
+            button.wait_until_hidden()
+
+    @property
+    @allure.step('Recent messages button is visible')
+    def recent_messages_button_visible(self) -> bool:
+        return self._recent_messages_button() is not None
+
+    @allure.step('Wait until new note {1} is reachable')
+    def wait_until_new_messages_reachable(self, message_text: str, timeout_msec: int = None) -> None:
+        timeout_msec = timeout_msec or configs.timeouts.MESSAGING_TIMEOUT_MSEC
+
+        def reachable() -> bool:
+            return self.message_is_above_chat_input(message_text) or self.recent_messages_button_visible
+
+        assert driver.wait_until(reachable, timeout_msec), (
+            f'New note {message_text!r} stayed covered and the recent-messages button did not appear'
+        )
+
+    @allure.step('Open recent messages')
+    def open_recent_messages(self):
+        self._scroll_to_recent_messages()
+        return self
+
+    @allure.step('Scroll the chat log')
+    def scroll_chat_log(self, dy: int = -120, steps: int = 6):
+        log = self._chat_log.wait_until_appears()
+        driver.mouse.scroll(
+            log.object,
+            max(1, log.width // 2),
+            max(1, log.height // 2),
+            0,
+            dy,
+            steps=steps,
+            sleep=0.05,
+        )
+        return self
+
+    @allure.step('Message {1} sits above the chat input')
+    def message_is_above_chat_input(self, message_text: str) -> bool:
+        message = self._find_message_by_text_once(message_text, None, scroll_to_recent=False)
+        if message is None:
+            return False
+        message_bounds = driver.bounds(message.object)
+        input_bounds = self._chat_input.wait_until_appears().bounds
+        return message_bounds.y + message_bounds.height <= input_bounds.y + 2
+
+    @allure.step('Scroll until message {1} sits above the chat input')
+    def scroll_until_message_above_chat_input(self, message_text: str, attempts: int = 8) -> bool:
+        if self.message_is_above_chat_input(message_text):
+            return True
+        if self.recent_messages_button_visible:
+            self.open_recent_messages()
+            if self.message_is_above_chat_input(message_text):
+                return True
+        for dy in (-120, 120):
+            for _ in range(attempts):
+                self.scroll_chat_log(dy=dy)
+                if self.message_is_above_chat_input(message_text):
+                    return True
+        return self.message_is_above_chat_input(message_text)
 
     def _iter_message_objects(self, index: typing.Optional[int], scroll_to_recent: bool = True):
         if scroll_to_recent:
@@ -393,10 +462,21 @@ class CreateChatView(QObject):
     def __init__(self):
         super().__init__(messaging_names.mainWindow_CreateChatView)
         self._confirm_button = Button(messaging_names.createChatView_confirmBtn)
-        self._cancel_button = Button(messaging_names.mainWindow_Cancel_StatusButton)
+        self._cancel_button = Button(messaging_names.createChatView_cancel_StatusButton)
         self._create_chat_contacts_list = List(messaging_names.createChatView_contactsList)
         self._self_contact = QObject(messaging_names.createChatView_selfContact)
+        self._chat_input_handle = QObject(messaging_names.createChatInputHandle)
         self.recipient_input = QObject(messaging_names.createChatViewRecipientInput)
+
+    @property
+    @allure.step('Start chat input handle is visible')
+    def chat_input_handle_visible(self) -> bool:
+        return self._chat_input_handle.is_visible
+
+    @allure.step('Cancel Start chat')
+    def cancel(self):
+        self._cancel_button.wait_until_appears().click()
+        return self
 
     @property
     @allure.step('Get contacts')
@@ -466,6 +546,8 @@ class ChatMessagesView(QObject):
         self._clear_group_chhat_history_item = QObject(messaging_names.clear_group_chat_history_item)
         self._close_chat_item = QObject(messaging_names.close_Chat_StatusMenuItem)
         self._chat_input = QObject(messaging_names.mainWindow_statusChatInput_StatusChatInput)
+        self._chat_input_handle = QObject(messaging_names.mainWindow_statusChatInputHandle)
+        self._chat_column = QObject(messaging_names.mainWindow_ChatColumnView)
         self._message_input_area = QObject(messaging_names.inputScrollView_messageInputField_TextArea)
         self._message_field = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
         self._emoji_button = Button(messaging_names.mainWindow_statusChatInputEmojiButton_StatusFlatRoundButton)
@@ -487,6 +569,130 @@ class ChatMessagesView(QObject):
         super().wait_until_appears(timeout_msec, check_interval)
         self._chat_input.wait_until_appears(timeout_msec)
         self._message_field.wait_until_appears(timeout_msec)
+        return self
+
+    @property
+    @allure.step('Get chat input height')
+    def chat_input_height(self) -> int:
+        return self._chat_input.wait_until_appears().height
+
+    @property
+    @allure.step('Chat input handle is visible')
+    def chat_input_handle_visible(self) -> bool:
+        return self._chat_input_handle.is_visible
+
+    @property
+    @allure.step('Get chat input text')
+    def chat_input_text(self) -> str:
+        return self._message_field.wait_until_appears().text
+
+    @allure.step('Wait until chat input height changes from {1}')
+    def wait_for_chat_input_height_change(self, previous_height: int, timeout_msec: int = None) -> int:
+        timeout_msec = timeout_msec or configs.timeouts.UI_LOAD_TIMEOUT_MSEC
+        assert driver.wait_until(
+            lambda: abs(self.chat_input_height - previous_height) >= 20,
+            timeout_msec,
+        ), f'Chat input height stayed at {self.chat_input_height} (was {previous_height})'
+        return self.wait_until_chat_input_height_settles(timeout_msec)
+
+    @allure.step('Wait until the chat input height stops changing')
+    def wait_until_chat_input_height_settles(self, timeout_msec: int = None) -> int:
+        timeout_msec = timeout_msec or configs.timeouts.UI_LOAD_TIMEOUT_MSEC
+        samples = []
+
+        def settled() -> bool:
+            samples.append(self.chat_input_height)
+            if len(samples) < 4:
+                return False
+            recent = samples[-4:]
+            return max(recent) - min(recent) < 3
+
+        assert driver.wait_until(settled, timeout_msec), (
+            f'Chat input height kept changing around {self.chat_input_height}'
+        )
+        return self.chat_input_height
+
+    @allure.step('Tap the chat input handle')
+    def tap_chat_input_handle(self):
+        before = self.chat_input_height
+        self._chat_input_handle.wait_until_appears().click()
+        self.wait_for_chat_input_height_change(before)
+        return self
+
+    @allure.step('Wait until the chat input is about {1} px tall')
+    def wait_until_chat_input_near_height(self, height: int, timeout_msec: int = None) -> int:
+        timeout_msec = timeout_msec or configs.timeouts.UI_LOAD_TIMEOUT_MSEC
+        assert driver.wait_until(
+            lambda: abs(self.chat_input_height - height) < 20,
+            timeout_msec,
+        ), f'Chat input height stayed at {self.chat_input_height}, expected about {height}'
+        return self.chat_input_height
+
+    @allure.step('Collapse the chat input')
+    def collapse_chat_input(self, collapsed_height: int):
+        # A tap from a height below the maximum expands first, then a second tap collapses.
+        if abs(self.chat_input_height - collapsed_height) < 20:
+            return self
+        self.tap_chat_input_handle()
+        if abs(self.chat_input_height - collapsed_height) >= 20:
+            self.tap_chat_input_handle()
+        self.wait_until_chat_input_near_height(collapsed_height)
+        return self
+
+    @allure.step('Drag the chat input handle up')
+    def drag_chat_input_handle_up(self, distance: int = 160):
+        handle = self._chat_input_handle.wait_until_appears()
+        column = self._chat_column.wait_until_appears()
+        before = self.chat_input_height
+        # Mouse events need a QML item, not the window, and use that item's
+        # coordinates. The chat column stays put while the handle moves up.
+        handle_bounds = handle.bounds
+        column_bounds = column.bounds
+        start_x = int(handle_bounds.x - column_bounds.x + handle_bounds.width / 2)
+        start_y = int(handle_bounds.y - column_bounds.y + handle_bounds.height / 2)
+        driver.mouse.press_and_move(
+            column.object,
+            start_x,
+            start_y,
+            start_x,
+            max(1, start_y - distance),
+            step=4,
+            sleep=0.01,
+        )
+        self.wait_for_chat_input_height_change(before)
+        return self
+
+    @allure.step('Drag across the chat input text')
+    def drag_across_chat_input_text(self):
+        field = self._message_input_area.wait_until_appears()
+        y = max(1, field.height // 2)
+        driver.mouse.press_and_move(field.object, 12, y, max(24, field.width // 3), y, step=4, sleep=0.01)
+        return self
+
+    @allure.step('Type a long message in the chat input')
+    def type_long_message(self, message: str, lines: int = 8):
+        before = self.chat_input_height
+        self._message_field.wait_until_appears()
+        # Newlines in type_text do not become line breaks, so set the text itself.
+        self._message_field.set_text_property(('line\n' * lines) + message)
+        self.wait_for_chat_input_height_change(before)
+        return self
+
+    @property
+    @allure.step('Mention suggestions are visible')
+    def mention_suggestions_visible(self) -> bool:
+        return self._mention_suggestions.is_visible
+
+    @allure.step('Choose mention of {1} in the chat input')
+    def choose_mention(self, display_name: str):
+        self._message_field.wait_until_appears()
+        self._message_field.click()
+        self._message_field.clear(verify=False)
+        driver.type_text(self._message_field.object, '@')
+        self._mention_suggestions.wait_until_appears()
+        filter_text = MentionSuggestionsPopup.mention_filter_text(display_name)
+        driver.type_text(self._message_field.object, filter_text)
+        self._mention_suggestions.select(display_name)
         return self
 
     @property

@@ -7,6 +7,7 @@ class ThreadLocators(BaseLocators):
 
     OPEN_THREAD_ACTION = BaseLocators.resource_id_contains("messageContextMenu_openThread")
     NEW_THREAD_INPUT = BaseLocators.resource_id_contains("newThreadChatInput")
+    CHAT_INPUT_HANDLE = BaseLocators.tid("statusChatInputHandle")
     HEADER_MENU_BUTTON = BaseLocators.resource_id_contains("threadHeaderMenuButton")
     MESSAGE_INPUT = BaseLocators.resource_id_contains("messageInputField")
     BACK_BUTTON = BaseLocators.resource_id_contains("toolBarBackButton")

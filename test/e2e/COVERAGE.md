@@ -29,6 +29,8 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 - **1:1 chat.** Contact request from Settings, accept, then text, emoji, image, edit, reply, reaction, delete own message, clear history (only on this device), close the chat. A wallet address in chat opens Send. *Critical and smoke.*
 - **Group chat** (three people). Create, rename, mentions show real names, send text, image, and GIF, remove a member, link preview on and off, clear history, leave. The removed person no longer sees the chat as a member. *Critical and smoke.*
 - **Chat with yourself.** The note stays in the chat after reopening it. *Critical.*
+- **Expandable chat input.** In the chat with yourself the handle grows the input by tap and by mouse drag, a drag across the text does not resize it, a long note sends and the input shrinks again, a draft survives leaving Messages, and the newest note can be scrolled above the expanded input. *Nightly.*
+- **New notes under an expanded chat input.** After the other person sends while the input covers the bottom, the new notes stay reachable: they sit above the input or the recent-messages button appears, then the notes are visible. A draft survives switching to another chat, a mention still inserts while the input is expanded, and Start chat and New thread show the handle. *Nightly.*
 - **Mention someone the other person does not know.** Both sides see the real display name, not a raw address.
 - **Payment request in chat.** The other person sees the same amount and can open Send already filled in. The test stops before signing. *Critical.*
 - **Block and unblock** from contacts. The blocked person disappears from the contact list and comes back after unblock. *Smoke.*
