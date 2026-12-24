@@ -9532,20 +9532,12 @@ app: %2</translation>
 <context>
     <name>InlineSelectorPanel</name>
     <message>
+        <source>Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No results found</source>
         <translation>No se encontraron resultados</translation>
-    </message>
-    <message>
-        <source>Group Members</source>
-        <translation>Miembros del Grupo</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Save Changes</source>
-        <translation>Guardar cambios</translation>
     </message>
 </context>
 <context>

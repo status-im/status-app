@@ -9527,20 +9527,12 @@ app&#xa0;: %2</translation>
 <context>
     <name>InlineSelectorPanel</name>
     <message>
+        <source>Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No results found</source>
         <translation>Aucun résultat trouvé</translation>
-    </message>
-    <message>
-        <source>Group Members</source>
-        <translation>Membres du groupe</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
-        <source>Save Changes</source>
-        <translation>Enregistrer les modifications</translation>
     </message>
 </context>
 <context>

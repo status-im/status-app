@@ -9575,20 +9575,12 @@ app: %2</translation>
 <context>
     <name>InlineSelectorPanel</name>
     <message>
+        <source>Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No results found</source>
         <translation>Ничего не найдено</translation>
-    </message>
-    <message>
-        <source>Group Members</source>
-        <translation>Участники группы</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
-        <source>Save Changes</source>
-        <translation>Сохранить изменения</translation>
     </message>
 </context>
 <context>

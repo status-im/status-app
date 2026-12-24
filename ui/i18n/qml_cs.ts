@@ -9574,20 +9574,12 @@ aplikace: %2</translation>
 <context>
     <name>InlineSelectorPanel</name>
     <message>
+        <source>Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No results found</source>
         <translation>Žádné výsledky nenalezeny</translation>
-    </message>
-    <message>
-        <source>Group Members</source>
-        <translation>Členové skupiny</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Zrušit</translation>
-    </message>
-    <message>
-        <source>Save Changes</source>
-        <translation>Uložit změny</translation>
     </message>
 </context>
 <context>
