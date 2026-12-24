@@ -207,6 +207,7 @@ Control {
     property bool isThread       // is this chat an existing thread inside a different `chatName`?
     property string threadName   // (an existing) thread name
     property alias startNewThread: toolBar.threadButton.checked
+    readonly property alias toolBarHeight: toolBar.height
     // Every message starts a new thread: the thread toggle is hidden and stays on.
     property bool threadOnly: false
     // A new thread needs a name or message text to be sent.

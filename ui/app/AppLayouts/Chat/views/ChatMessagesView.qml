@@ -83,6 +83,16 @@ Item {
                                           && !d.attaching
                                           && !!renamedMessages.sourceModel
                                           && !chatLogView.initialLoading
+
+    // There are new messages, but the input leaves no room above it for the
+    // button that leads to them: the owner has to show one.
+    readonly property bool newMessagesOutOfReach: !anchorButtons.fits && !d.isMostRecentMessageInViewport
+                                                  && !!d.chatDetails?.hasUnreadMessages
+
+    function scrollToNewestMessage() {
+        d.scrollToBottom()
+    }
+
     property bool isContactBlocked: false
     property bool isChatBlocked: false
     property bool isOneToOne: false
@@ -1296,10 +1306,15 @@ Item {
     }
 
     ChatAnchorButtonsPanel {
+        id: anchorButtons
+
+        // above the input
+        readonly property bool fits: root.coveredHeight <= 0
+                                     || chatLogView.height - root.coveredHeight >= height + 2 * Theme.padding
+
+        visible: anchorButtons.fits
         anchors.bottom: chatLogView.bottom
-        // above the input, as long as there is room for it
-        anchors.bottomMargin: Theme.padding + Math.max(0, Math.min(
-                root.coveredHeight, chatLogView.height - height - 2 * Theme.padding))
+        anchors.bottomMargin: Theme.padding + Math.max(0, root.coveredHeight)
         anchors.right: chatLogView.right
         anchors.rightMargin: Theme.padding
 

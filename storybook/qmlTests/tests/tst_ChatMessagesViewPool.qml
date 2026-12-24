@@ -1547,7 +1547,9 @@ Item {
             moduleA.chatDetails.hasUnreadMessages = true
             wait(root.quietMs)
             compare(moduleA.markAllMessagesReadCalls, marked, "covered, not read")
-            verify(button.visible)
+            // without room for the button here the owner shows one
+            compare(button.visible, !data.covered)
+            compare(view.newMessagesOutOfReach, !!data.covered)
 
             if (data.scroll)
                 lv.contentY += view.coveredHeight
@@ -1558,6 +1560,7 @@ Item {
             tryVerify(() => moduleA.markAllMessagesReadCalls > marked, 3000, "read once visible")
             moduleA.chatDetails.hasUnreadMessages = false
             tryVerify(() => !button.visible)
+            verify(!view.newMessagesOutOfReach)
         }
 
         // With the end of the chat scrolled above the input, what arrives is seen

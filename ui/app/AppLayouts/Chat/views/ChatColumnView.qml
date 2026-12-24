@@ -967,6 +967,23 @@ Item {
                     onLinkClicked: link => Global.requestOpenLink(link)
                 }
 
+                // The input takes the whole chat: the way to the new messages
+                // is over it
+                ChatAnchorButtonsPanel {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.padding
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: chatInput.toolBarHeight + Theme.padding
+
+                    visible: chatInput.visible && sharedMessagesView.newMessagesOutOfReach
+                    recentMessagesCount: sharedMessagesView.messageStore?.newMessagesCount ?? 0
+
+                    onRecentMessagesButtonClicked: {
+                        chatInput.collapse()
+                        sharedMessagesView.scrollToNewestMessage()
+                    }
+                }
+
                 ChatPermissionQualificationPanel {
                     id: channelPostRestrictions
 

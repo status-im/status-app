@@ -509,6 +509,64 @@ Item {
                 fuzzyCompare(messagesEnd(), inputTop(log), 1)
         }
 
+        function visibleRecentMessagesButtons() {
+            const found = []
+            const collect = item => {
+                if (item.objectName === "recentMessagesButton" && item.visible)
+                    found.push(item)
+                for (let i = 0; i < item.children.length; ++i)
+                    collect(item.children[i])
+            }
+            collect(column)
+            return found
+        }
+
+        // The input leaves no room above it for the button: it shows over the
+        // input, and gives way to the messages.
+        function test_newMessagesUnderAFullyExpandedInputAreReachable() {
+            waitForLayout()
+            const collapsed = expandInput()
+            tryCompare(input, "height", column.height)
+            compare(visibleRecentMessagesButtons().length, 0, "nothing new")
+
+            moduleOf(chatA).chatDetails.hasUnreadMessages = true
+            tryVerify(() => visibleRecentMessagesButtons().length === 1)
+            const button = visibleRecentMessagesButtons()[0]
+            const toolBar = findChild(input, "statusChatInputToolBar")
+            waitForRendering(column)
+            verify(button.mapToItem(input, 0, 0).y > 0, "over the input")
+            verify(button.mapToItem(input, 0, button.height).y <= toolBar.mapToItem(input, 0, 0).y,
+                   "above the toolbar")
+
+            mouseClick(button)
+            tryCompare(input, "height", collapsed)
+            verify(!input.expanded)
+            compare(inputText(), "loaded", "the draft is kept")
+            const log = findChild(messagesView, "chatLogView")
+            tryVerify(() => log.atBottom)
+            tryVerify(() => visibleRecentMessagesButtons().length === 0)
+        }
+
+        // With room above the input the button is there, not over the text
+        function test_newMessagesUnderAPartlyExpandedInput() {
+            waitForLayout()
+            const handle = findChild(input, "statusChatInputHandle")
+            const start = handle.mapToItem(column, handle.width / 2, handle.height / 2)
+            mousePress(column, start.x, start.y)
+            for (let i = 1; i <= 10; i++)
+                mouseMove(column, start.x, start.y - 25 * i, 10)
+            wait(200)
+            mouseRelease(column, start.x, start.y - 250)
+            wait(300)
+            verify(input.height < column.height - 150)
+
+            moduleOf(chatA).chatDetails.hasUnreadMessages = true
+            tryVerify(() => visibleRecentMessagesButtons().length === 1)
+            const button = visibleRecentMessagesButtons()[0]
+            waitForRendering(column)
+            verify(button.mapToItem(input, 0, button.height).y <= 0, "above the input")
+        }
+
         function test_expandedInputCollapsesOnAChatSwitch() {
             expandInput()
             switchTo(chatB)
