@@ -1021,9 +1021,12 @@ Control {
                                                       emojiSuggestions.fullHeight)
 
         y: emojiSuggestions.geometry.y
-        width: root.width
+        // Without room it stays open, to show up once there is some. The overlay
+        // takes the taps within its bounds, also when it is disabled.
+        width: emojiSuggestions.fits ? root.width : 0
         maximumHeight: emojiSuggestions.geometry.height
         opacity: emojiSuggestions.fits ? 1 : 0
+        enabled: emojiSuggestions.fits
 
         onClicked: index => {
             InputMethod.commit()
