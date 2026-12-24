@@ -1327,6 +1327,30 @@ Item {
             verify(textInput.activeFocus)
         }
 
+        function test_threadNameSpacing() {
+            controlUnderTest.threadsEnabled = true
+            mouseClick(getToolBar().threadButton)
+            const threadNameLoader = findChild(controlUnderTest, "threadNameInput")
+            tryVerify(() => threadNameLoader && threadNameLoader.item && threadNameLoader.visible)
+            waitForRendering(controlUnderTest)
+
+            const nameField = threadNameLoader.item
+            const divider = findChild(nameField, "threadNameDivider")
+            verify(!!divider)
+            const icon = findChild(nameField, "threadNameIcon")
+            verify(!!icon)
+
+            const dividerTop = divider.mapToItem(controlUnderTest, 0, 0).y
+            const nameBottom = nameField.mapToItem(controlUnderTest, 0, nameField.height - nameField.bottomPadding).y
+            const messageTop = controlUnderTest.textInput.mapToItem(controlUnderTest, 0, 0).y
+            compare(dividerTop - nameBottom, 13)
+            compare(messageTop - (dividerTop + divider.height), 13)
+
+            compare(nameField.leftPadding - (icon.x + icon.width), 5)
+            const nameCenter = nameField.topPadding + (nameField.height - nameField.topPadding - nameField.bottomPadding) / 2
+            fuzzyCompare(icon.y + icon.height / 2, nameCenter, 0.5)
+        }
+
         function test_returnInThreadNameSendsTheMessage() {
             controlUnderTest.threadsEnabled = true
             controlUnderTest.isThread = false

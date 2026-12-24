@@ -931,13 +931,16 @@ Control {
                     id: threadNameInput
                     Layout.fillWidth: true
                     objectName: "threadNameInput"
+                    // Between the divider and the texts above and below it
+                    readonly property int dividerMargin: 13
                     active: (toolBar.threadButton.visible || root.threadOnly) && toolBar.threadButton.checked
                     visible: active
 
                     sourceComponent: StatusQ.StatusTextField {
                         readonly property int spacing: Theme.smallPadding
-                        leftPadding: messageInputField.leftPadding + threadNameIcon.width + spacing
+                        leftPadding: messageInputField.leftPadding + threadNameIcon.width + 5
                         rightPadding: messageInputField.rightPadding + threadNameClearButton.width + spacing
+                        bottomPadding: threadNameInput.dividerMargin + threadNameDivider.height
 
                         background: null
                         font.pixelSize: Theme.secondaryTextFontSize
@@ -953,6 +956,7 @@ Control {
 
                         StatusIcon {
                             id: threadNameIcon
+                            objectName: "threadNameIcon"
                             icon: "thread"
                             width: 16
                             height: 16
@@ -960,6 +964,7 @@ Control {
                             anchors.left: parent.left
                             anchors.leftMargin: messageInputField.leftPadding
                             anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: (parent.topPadding - parent.bottomPadding) / 2
                         }
 
                         StatusQ.StatusClearButton {
@@ -971,10 +976,13 @@ Control {
                             anchors.right: parent.right
                             anchors.rightMargin: messageInputField.rightPadding
                             anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: (parent.topPadding - parent.bottomPadding) / 2
                             onClicked: parent.clear()
                         }
 
                         Rectangle {
+                            id: threadNameDivider
+                            objectName: "threadNameDivider"
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             anchors.leftMargin: messageInputField.leftPadding
@@ -1013,7 +1021,8 @@ Control {
                     padding: 0
                     contentWidth: availableWidth
 
-                    flickable.topMargin: threadNameInput.visible ? 0 : messageInputField.effectiveTextMargin
+                    flickable.topMargin: threadNameInput.visible ? threadNameInput.dividerMargin - inputLayout.spacing
+                                                                 : messageInputField.effectiveTextMargin
                     flickable.bottomMargin: messageInputField.effectiveTextMargin - Theme.padding
 
                     ChatTextArea {
