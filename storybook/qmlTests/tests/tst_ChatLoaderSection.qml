@@ -33,6 +33,7 @@ Item {
     height: 700
 
     property bool sectionActive: true
+    property bool sectionCurrent: true
     property bool portraitMode: false
     property bool chromeSized: true
     property bool sessionStores: true
@@ -316,6 +317,7 @@ Item {
             previewAppearance: root.previewAppearance
             messageHeaderServices: root.messageHeaderServices
             active: root.sectionActive
+            sectionCurrent: root.sectionCurrent
 
             userUID: "0xdeadbeef"
             sectionName: "Chat"
@@ -368,6 +370,7 @@ Item {
             supportBotChatSpy.target = null
             supportBotChatSpy.clear()
             root.sectionActive = true
+            root.sectionCurrent = true
             root.portraitMode = false
             root.chromeSized = true
             root.sessionStores = true
@@ -671,6 +674,46 @@ Item {
             tryCompare(loader, "status", Loader.Ready, 60000)
             tryCompare(appRootStoreMock, "navToMsgDetails", false)
             tryCompare(layout, "canGoBack", true)
+        }
+
+        function test_requestWaitsUntilTheSectionIsCurrent() {
+            d.buildChats(2)
+            d.buildMessages(3)
+            d.setActiveChat("chat-1")
+            sectionModuleMock.chatsLoaded = false
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            const layout = makePortraitChrome()
+            const loader = harness.item
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            sectionModuleMock.chatsLoaded = true
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            layout.goToPreviousPanel()
+            tryCompare(loader, "messengerChatVisible", false)
+
+            root.sectionCurrent = false
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            wait(50)
+            verify(appRootStoreMock.navToMsgDetails)
+            compare(loader.messengerChatVisible, false)
+
+            root.sectionCurrent = true
+            tryCompare(loader, "messengerChatVisible", true, 5000)
+            tryCompare(appRootStoreMock, "navToMsgDetails", false)
+        }
+
+        function test_loadingLeavesTheRequestOfAnotherSection() {
+            d.buildChats(2)
+            d.buildMessages(3)
+            root.sectionCurrent = false
+            appRootStoreMock.setNavToMsgDetailsFlag(true)
+            makePortraitChrome()
+            const loader = harness.item
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            wait(50)
+
+            verify(appRootStoreMock.navToMsgDetails)
         }
 
         // The stand-ins are up before the session's stores

@@ -427,6 +427,7 @@ SplitView {
                 active: false
 
                 sourceComponent: ChatLoader {
+                    sectionCurrent: true
                     active: true
 
                     userUID: "0xdeadbeef"

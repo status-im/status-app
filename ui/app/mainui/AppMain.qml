@@ -2468,6 +2468,7 @@ Item {
                             restoreMode: Binding.RestoreNone
                         }
 
+                        sectionCurrent: appMain.rootStore.activeSectionId === d.myPublicKey
                         userUID: d.myPublicKey
                         sectionName: "chat"
                         rootStore: appMain.rootStore

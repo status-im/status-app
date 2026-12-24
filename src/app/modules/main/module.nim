@@ -1906,11 +1906,15 @@ method onMyRequestAdded*[T](self: Module[T]) =
     url = "",
   )
 
+proc activateOneToOneChatDeepLink[T](self: Module[T], chatId: string) =
+  # A failed switch leaves another chat active, which must not be opened instead.
+  if self.getChatSectionModule().switchToOrCreateOneToOneChat(chatId):
+    self.view.emitNavigateToMessageDetailsSignal()
+
 proc switchToContactOrDisplayUserProfile[T](self: Module[T], publicKey: string) =
   let contact = self.controller.getContact(publicKey)
   if contact.isContact:
-    self.view.emitNavigateToMessageDetailsSignal()
-    self.getChatSectionModule().switchToOrCreateOneToOneChat(publicKey)
+    self.activateOneToOneChatDeepLink(publicKey)
   else:
     self.view.emitDisplayUserProfileSignal(publicKey)
 
@@ -1941,10 +1945,6 @@ proc activateThreadNotificationDeepLink[T](self: Module[T], statusDeepLink: stri
 
   if not self.openSectionChatAndMessage(sectionId, chatId, messageId, threadId):
     warn "Unable to resolve thread notification deep link", sectionId, chatId, threadId, messageId
-
-proc activateOneToOneChatDeepLink[T](self: Module[T], chatId: string) =
-  self.view.emitNavigateToMessageDetailsSignal()
-  self.getChatSectionModule().switchToOrCreateOneToOneChat(chatId)
 
 proc activateGroupChatDeepLink[T](self: Module[T], chatId: string) =
   let personalSectionId = singletonInstance.userProfile.getPubKey()

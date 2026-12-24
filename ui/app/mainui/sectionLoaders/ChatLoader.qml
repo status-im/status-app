@@ -56,7 +56,8 @@ StatusSectionLoader {
     required property bool isPortraitMode
     property bool activityCenterOpen: false
 
-    property bool navToMsgDetails: root.rootStore.navToMsgDetails
+    /// The personal chat section is the current one.
+    property bool sectionCurrent: false
 
     // Bridges the chat profile button to the global app-section navigation.
     signal openAppSearchRequested(string chatId, string threadId)
@@ -242,14 +243,6 @@ StatusSectionLoader {
             Qt.callLater(d.requestSupportBotChat)
     }
 
-    onNavToMsgDetailsChanged: {
-        if (root.navToMsgDetails) {
-            ++d.navigationRequestSerial
-            if (!d.openingSettled)
-                d.requestedChatOnOpening = true
-        }
-    }
-
     Component {
         id: chatRootStoreComp
 
@@ -282,7 +275,22 @@ StatusSectionLoader {
         property bool openedOnLandingPage: false
         // ChatView can consume the navigation request before the chats are ready.
         property bool requestedChatOnOpening: false
-        property int navigationRequestSerial: 0
+
+        // Read after the switch that raised the request, once the target section is current.
+        readonly property bool navToMsgDetailsRequested: root.sectionCurrent && root.rootStore.navToMsgDetails
+        property bool navToMsgDetails: false
+        onNavToMsgDetailsRequestedChanged: Qt.callLater(d.updateNavToMsgDetails)
+        onNavToMsgDetailsChanged: {
+            if (d.navToMsgDetails && !d.openingSettled)
+                d.requestedChatOnOpening = true
+        }
+
+        function updateNavToMsgDetails() : void {
+            // Off first, so a request raised before the last one was cleared still shows as a change
+            d.navToMsgDetails = false
+            d.navToMsgDetails = d.navToMsgDetailsRequested
+        }
+
         // Decide once the chat section has applied its initial selection.
         property bool openingSettled: false
         // A window still without a size counts as portrait, whatever the device
@@ -331,8 +339,7 @@ StatusSectionLoader {
     }
 
     Component.onCompleted: {
-        if (root.navToMsgDetails)
-            d.requestedChatOnOpening = true
+        d.updateNavToMsgDetails()
         Qt.callLater(() => QmlCompiler.precompile(QmlCompiler.chatUrl))
         // A later start shows the section before its chats are loaded
         d.updateLandingPage()
@@ -378,7 +385,7 @@ StatusSectionLoader {
             usersModel:                     Qt.binding(() => d.chatRootStore.activeChatType === Constants.chatType.oneToOne ? root.contactsAdaptor.mutualContacts
                                                                                                                             : d.chatRootStore.usersStore.usersModel),
             myPublicKey:                    Qt.binding(() => root.contactsStore.myPublicKey),
-            navToMsgDetails:                Qt.binding(() => root.rootStore.navToMsgDetails),
+            navToMsgDetails:                Qt.binding(() => d.navToMsgDetails),
             navToMsgList:                   Qt.binding(() => root.rootStore.navToMsgList),
             leftPanelWidthOverride:         Qt.binding(() => root.leftPanelWidthOverride),
             rowPool:                        Qt.binding(() => root.rowPool),
@@ -391,7 +398,7 @@ StatusSectionLoader {
     onLoaded: {
         item.visible = true
         // ChatView can emit its acknowledgment before this loader connects to it.
-        if (root.navToMsgDetails) {
+        if (d.navToMsgDetails) {
             sectionLayout.setCurrentIndex(StatusSectionLayout.CentralPanel)
             root.rootStore.setNavToMsgDetailsFlag(false)
         }
@@ -448,18 +455,7 @@ StatusSectionLoader {
             root.contactsStore.acceptContactRequest(chatId, contactRequestId)
         }
         function onNavToMsgDetailsRequested(navigate) {
-            if (!navigate && !d.openingSettled)
-                d.requestedChatOnOpening = true
-            if (navigate) {
-                root.rootStore.setNavToMsgDetailsFlag(true)
-                return
-            }
-            const serial = d.navigationRequestSerial
-            // Reset after the bound ChatView property finishes updating.
-            Backpressure.setTimeout(root, 0, () => {
-                if (serial === d.navigationRequestSerial && root.navToMsgDetails)
-                    root.rootStore.setNavToMsgDetailsFlag(false)
-            })
+            root.rootStore.setNavToMsgDetailsFlag(navigate)
         }
         function onNavToMsgListRequested(navigate) {
             root.rootStore.setNavToMsgListFlag(navigate)

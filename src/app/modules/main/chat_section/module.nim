@@ -59,6 +59,7 @@ type
     moduleLoaded: bool
     chatsLoaded: bool
     pendingNavigation: ChatNavigation
+    pendingOneToOneChatId: string
     # defers the first-activation model build off the tap handler (seaqt
     # QTimer, auto-destroyed via =destroy)
     initialBuildTimer: QTimer
@@ -555,6 +556,14 @@ method onChatsLoaded*(
 
   self.buildChatSectionUI(communityId, chats, events, settingsService, nodeConfigurationService,
     contactService, chatService, communityService, messageService, mailserversService, sharedUrlsService)
+
+  if self.pendingOneToOneChatId.len > 0:
+    let chatId = self.pendingOneToOneChatId
+    self.pendingOneToOneChatId = ""
+    if self.chatContentModules.hasKey(chatId):
+      self.setActiveItem(chatId)
+    else:
+      self.controller.createOneToOneChat("", chatId, "")
 
   if not self.controller.isCommunity():
     # we do this only in case of chat section (not in case of communities)
@@ -1478,19 +1487,24 @@ method onCommunityChannelEdited*(self: Module, chat: ChatDto) =
   discard self.view.chatsModel().updateCommunityItemDetailsById(chat.id, chat.name, chat.description, chat.emoji, chat.color, chat.hideIfPermissionsNotMet)
   self.refreshHiddenBecauseNotPermittedState()
 
-method switchToOrCreateOneToOneChat*(self: Module, chatId: string) =
+method switchToOrCreateOneToOneChat*(self: Module, chatId: string): bool =
   # One To One chat is available only in the `Chat` section
   if (self.controller.getMySectionId() != singletonInstance.userProfile.getPubKey()):
-    return
+    return false
 
   if (self.delegate.getActiveSectionId() != self.controller.getMySectionId()):
     self.delegate.setActiveSectionById(self.controller.getMySectionId())
 
+  if not self.chatsLoaded:
+    self.pendingNavigation.clear()
+    self.pendingOneToOneChatId = chatId
+    return true
+
   if(self.chatContentModules.hasKey(chatId)):
     self.setActiveItem(chatId)
-    return
-
-  self.controller.createOneToOneChat("", chatId, "")
+  else:
+    self.controller.createOneToOneChat("", chatId, "")
+  return self.controller.getActiveChatId() == chatId
 
 method createOneToOneChat*(self: Module, communityID: string, chatId: string, ensName: string) =
   if self.controller.isCommunity():
@@ -1500,7 +1514,7 @@ method createOneToOneChat*(self: Module, communityID: string, chatId: string, en
 
   # Adding this call here we have the same as we had before (didn't inspect what are all cases when this
   # `createOneToOneChat` is called), but I am sure that after checking all cases and inspecting them, this can be improved.
-  self.switchToOrCreateOneToOneChat(chatId)
+  discard self.switchToOrCreateOneToOneChat(chatId)
 
 method leaveChat*(self: Module, chatId: string) =
   self.controller.leaveChat(chatId)
@@ -1762,7 +1776,7 @@ method onContactAdded*(self: Module, publicKey: string, frombackup: bool = false
 
   let contact = self.controller.getContactById(publicKey)
   if contact.isContact and not frombackup:
-    self.switchToOrCreateOneToOneChat(publicKey)
+    discard self.switchToOrCreateOneToOneChat(publicKey)
 
 method acceptAllContactRequests*(self: Module) =
   let pubKeys = self.view.contactRequestsModel().getItemIds()
@@ -2308,6 +2322,7 @@ method openCommunityChatAndScrollToMessage*(self: Module, chatId: string, messag
     self.clearPendingThreadRestore(clearSettings = false)
 
   if not self.chatsLoaded:
+    self.pendingOneToOneChatId = ""
     self.pendingNavigation = ChatNavigation(chatId: chatId, messageId: messageId, threadId: threadId,
       fromMessageLink: fromMessageLink)
     return true
