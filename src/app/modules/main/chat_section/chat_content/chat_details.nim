@@ -175,7 +175,7 @@ QtObject:
     return self.hasUnreadMessages
   QtProperty[bool] hasUnreadMessages:
     read = getHasUnreadMessages
-    notify = hasUnreadMessages
+    notify = hasUnreadMessagesChanged
 
   proc setHasUnreadMessages*(self: ChatDetails, value: bool) = # this is not a slot
     if self.hasUnreadMessages == value:
