@@ -461,6 +461,8 @@ qt_add_resources(StatusQ "statusq_dictionaries"
         src/assets/dictionaries/es_ES.dic
         src/assets/dictionaries/fr_FR.aff
         src/assets/dictionaries/fr_FR.dic
+        src/assets/dictionaries/it_IT.aff
+        src/assets/dictionaries/it_IT.dic
         src/assets/dictionaries/ko_KR.aff
         src/assets/dictionaries/ko_KR.dic
         src/assets/dictionaries/pl_PL.aff

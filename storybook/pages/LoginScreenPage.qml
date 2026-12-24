@@ -43,7 +43,7 @@ SplitView {
 
         loginAccountsModel: accModel
 
-        availableLanguages: ["de", "cs", "en", "en_CA", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "be", "bg", "kk", "ro", "ru", "sr", "sr_Latn", "pl"]
+        availableLanguages: ["de", "cs", "en", "en_CA", "ko", "ar", "fr", "fr_CA", "pt_BR", "pt", "uk", "ja", "el", "be", "bg", "kk", "ro", "ru", "sr", "sr_Latn", "pl", "it"]
         currentLanguage: "en"
 
         onChangeLanguageRequested: function(newLanguageCode) {
