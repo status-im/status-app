@@ -1,5 +1,5 @@
 import unittest
-import std/[json, tables]
+import std/[json, tables, monotimes, times]
 import nimqml
 from seaqt/QtCore/gen_qabstractitemmodel import nil
 from seaqt/QtCore/gen_qabstractitemmodel_types import nil
@@ -114,6 +114,32 @@ suite "updating chat items":
     check model.prepareChannelPermissionCheck(channel) == (channel, false)
     check channel.permissionsCheckOngoing
     check not thread.permissionsCheckOngoing
+
+  test "a permission check that never answers is started again once stale":
+    let channel = createTestChatItem("channel")
+    channel.canPost = false
+    model.appendItem(channel)
+
+    let start = getMonoTime()
+    check model.prepareChannelPermissionCheck(channel, start) == (channel, true)
+    check model.prepareChannelPermissionCheck(channel,
+      start + PermissionCheckStaleAfter - initDuration(seconds = 1)) == (channel, false)
+    check model.prepareChannelPermissionCheck(channel, start + PermissionCheckStaleAfter) == (channel, true)
+    check channel.permissionsCheckOngoing
+
+  test "a permission check started elsewhere is reused until stale":
+    let channel = createTestChatItem("channel")
+    channel.canPost = false
+    model.appendItem(channel)
+
+    let earlier = getMonoTime()
+    discard model.prepareChannelPermissionCheck(channel, earlier)
+    model.updatePermissionsCheckOngoing(channel.id, false)
+    let start = earlier + PermissionCheckStaleAfter * 2
+    model.updatePermissionsCheckOngoing(channel.id, true, start)
+
+    check model.prepareChannelPermissionCheck(channel, start + initDuration(seconds = 1)) == (channel, false)
+    check model.prepareChannelPermissionCheck(channel, start + PermissionCheckStaleAfter) == (channel, true)
 
   test "update can post values":
     # Call with the same values, so nothing should change

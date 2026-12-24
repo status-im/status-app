@@ -60,15 +60,19 @@ Item {
             return harness.communitiesStore.rosterHolds[mock.communityId] ?? 0
         }
 
-        function test_hiddenMembersPanelAndFocusedComposerReleaseTheRoster() {
+        function test_hiddenMembersPanelAndComposerInUseReleaseTheRoster() {
             const loader = loadSection()
             const view = harness.findChildByTypePrefix(loader, "ChatView")
             verify(!!view)
             view.showUsersList = true
             const column = view.centerPanel.item
             tryCompare(column, "chatInputFocused", true)
-            tryVerify(() => rosterHolds() === 2, 20000,
-                      "the members panel and focused composer must each hold the roster")
+            tryVerify(() => rosterHolds() === 1, 20000,
+                      "the members panel must hold the roster, the empty focused composer not")
+
+            harness.findChildByTypePrefix(column, "StatusChatInput").textInput.insert(0, "@")
+            tryVerify(() => rosterHolds() === 2, 5000,
+                      "the members panel and composer in use must each hold the roster")
 
             harness.visible = false
             compare(rosterHolds(), 0, "a hidden section must release both roster holds")
@@ -78,7 +82,7 @@ Item {
                       "showing the section again must restore both roster holds")
         }
 
-        function test_hiddenFocusedInputReleasesTheRoster() {
+        function test_hiddenUserFocusedInputReleasesTheRoster() {
             const loader = loadSection()
             const view = harness.findChildByTypePrefix(loader, "ChatView")
             verify(!!view)
@@ -90,9 +94,12 @@ Item {
                 input = harness.findChildByTypePrefix(column, "StatusChatInput")
                 return !!input
             }, 5000, "the message input must be ready")
+            // the section focuses the composer on entry; leave it, then focus it as the user
+            root.forceActiveFocus()
+            tryVerify(() => rosterHolds() === 0, 5000)
             input.textInput.forceActiveFocus()
             tryVerify(() => rosterHolds() === 1, 5000,
-                      "the focused input must hold the roster")
+                      "the input the user focused must hold the roster")
 
             harness.visible = false
             compare(rosterHolds(), 0, "a hidden section must release the roster")

@@ -18,6 +18,18 @@ Item {
     }
 
     Component {
+        id: otherInputComponent
+
+        TextInput { width: 100; height: 20 }
+    }
+
+    Component {
+        id: readOnlyTextComponent
+
+        TextEdit { width: 100; height: 20; readOnly: true; text: "read-only" }
+    }
+
+    Component {
         id: communityRootStoreComponent
 
         CommunityStores.CommunityRootStore {
@@ -103,6 +115,7 @@ Item {
                 { tag: "writable", outcome: "writable" },
                 { tag: "read-only", outcome: "read-only" },
                 { tag: "switched-away", outcome: "switched-away" },
+                { tag: "typed-elsewhere", outcome: "typed-elsewhere" },
                 { tag: "followed-thread-writable", followedThread: true, outcome: "writable" },
                 { tag: "followed-thread-read-only", followedThread: true, outcome: "read-only" },
                 { tag: "followed-thread-switched-away", followedThread: true, outcome: "switched-away" }
@@ -162,9 +175,21 @@ Item {
             compare(state.composerFocusChatId, targetId)
             verify(!editor.activeFocus)
 
+            const readOnlyText = createTemporaryObject(readOnlyTextComponent, root)
+            readOnlyText.forceActiveFocus()
+            verify(readOnlyText.activeFocus)
+            compare(state.composerFocusChatId, targetId)
+
             const switchedAway = data.outcome === "switched-away"
             if (switchedAway) {
                 mock.setActiveChat(mock.firstChannelId())
+                tryCompare(state, "composerFocusChatId", "")
+            }
+
+            const otherInput = data.outcome === "typed-elsewhere"
+                ? createTemporaryObject(otherInputComponent, root) : null
+            if (otherInput) {
+                otherInput.forceActiveFocus()
                 tryCompare(state, "composerFocusChatId", "")
             }
 
@@ -190,6 +215,8 @@ Item {
                 layout.Window.window.update()
                 verify(waitForRendering(layout))
                 verify(!editor.activeFocus)
+                if (otherInput)
+                    verify(otherInput.activeFocus)
             }
         }
 

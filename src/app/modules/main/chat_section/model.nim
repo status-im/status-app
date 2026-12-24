@@ -1,4 +1,5 @@
 import nimqml, tables, std/strformat, json, sequtils, system
+import std/[monotimes, times]
 import ../../../../app_service/common/types
 import ../../../../app_service/service/chat/dto/chat
 import item
@@ -52,10 +53,13 @@ type
     ThreadsCollapsed
     HiddenByCollapsedThreads
 
+const PermissionCheckStaleAfter* = initDuration(seconds = 30)
+
 QtObject:
   type
     Model* = ref object of QAbstractListModel
       items: seq[ChatItem]
+      permissionCheckStarts: Table[string, MonoTime]
 
   proc delete*(self: Model)
   proc setup(self: Model)
@@ -694,19 +698,28 @@ QtObject:
     updateItemRolesAndNotify self.getItemIdxById(id):
       updateRole(missingEncryptionKey)
 
-  proc updatePermissionsCheckOngoing*(self: Model, id: string, permissionsCheckOngoing: bool) =
+  proc updatePermissionsCheckOngoing*(self: Model, id: string, permissionsCheckOngoing: bool,
+      now = getMonoTime()) =
+    if permissionsCheckOngoing:
+      self.permissionCheckStarts[id] = now
+    else:
+      self.permissionCheckStarts.del(id)
     updateItemRolesAndNotify self.getItemIdxById(id):
       updateRole(permissionsCheckOngoing)
 
-  proc prepareChannelPermissionCheck*(self: Model, selected: ChatItem): tuple[channel: ChatItem, startCheck: bool] =
+  proc prepareChannelPermissionCheck*(self: Model, selected: ChatItem,
+      now = getMonoTime()): tuple[channel: ChatItem, startCheck: bool] =
     # A followed thread shares its parent channel's permissions and in-flight check.
     result.channel = if selected.isThread: self.getItemById(selected.parentChatId) else: selected
     let channel = result.channel
-    if channel.isNil or channel.permissionsCheckOngoing or channel.missingEncryptionKey or
-        (channel.canView and channel.canPost):
+    if channel.isNil or channel.missingEncryptionKey or (channel.canView and channel.canPost):
+      return
+    # A check that never answered must not block the channel for the rest of the session.
+    if channel.permissionsCheckOngoing and channel.id in self.permissionCheckStarts and
+        now - self.permissionCheckStarts[channel.id] < PermissionCheckStaleAfter:
       return
 
-    self.updatePermissionsCheckOngoing(channel.id, true)
+    self.updatePermissionsCheckOngoing(channel.id, true, now)
     result.startCheck = true
 
   proc delete*(self: Model) =
