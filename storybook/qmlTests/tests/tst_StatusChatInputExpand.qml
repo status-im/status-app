@@ -1255,6 +1255,29 @@ Item {
             }
         }
 
+        // The list moves from above the input into it as the room above runs
+        // out. The drag that causes it goes on.
+        function test_dragGoesOnWhenTheSuggestionsMoveInside() {
+            input.usersModel.append({pubKey: "0x0Bob", preferredDisplayName: "Bob", colorId: 1, icon: "",
+                                     usesDefaultName: false, displayName: "Bob", alias: "Bob", ensName: "",
+                                     localNickname: "", isContact: true, onlineStatus: 1})
+            input.maximumExpandedHeight = root.height
+            input.maximumSuggestionsHeight = Qt.binding(() => root.height - input.height - 16)
+            input.textInput.forceActiveFocus()
+            for (const character of "@b")
+                keyClick(character)
+            const box = findChild(input, "suggestionsBox")
+            tryVerify(() => box.visible && box.geometry.y < 0)
+
+            const toolBar = findChild(input, "statusChatInputToolBar")
+            input.dragAnywhere = true
+            // the first of the six moves only starts the drag
+            const up = (740 - input.height) * 6 / 5
+            touchDrag(toolBar, toolBar.width / 2, toolBar.height / 2, 0, -up, true)
+            verify(box.visible && box.geometry.y >= 0, "the list is inside")
+            fuzzyCompare(input.height, 740, 10, "the input stays where it was released")
+        }
+
         // Emoji suggestions that don't fit are not shown: a tap there is for
         // what is under them
         function test_suggestionsWithoutRoomTakeNoTaps() {
