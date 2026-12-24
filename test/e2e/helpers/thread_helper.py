@@ -66,6 +66,13 @@ class ThreadPanel:
     def __init__(self):
         self._close_button = Button(messaging_names.closeThreadPanelButton)
         self._send_button = Button(messaging_names.threadSendButton)
+        self._new_thread_handle = QObject(messaging_names.newThreadChatInputHandle)
+        self._thread_handle = QObject(messaging_names.threadChatInputHandle)
+
+    @property
+    @allure.step('Thread chat input handle is visible')
+    def chat_input_handle_visible(self) -> bool:
+        return self._new_thread_handle.is_visible or self._thread_handle.is_visible
 
     @property
     @allure.step('Thread side panel is open')

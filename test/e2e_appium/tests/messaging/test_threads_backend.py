@@ -83,6 +83,8 @@ class TestThreadsBackendPeer(PeerChatBase):
         _step(self.menu.long_press_message(parent_text), f"Could not long-press {parent_text!r}")
         _step(self.thread_page.tap_open_thread(), "The message menu offers no thread action")
         _step(self.thread_page.is_new_thread_draft_open(), "The new thread composer did not open")
+        _step(chat_page.chat_input_handle_visible(), "The new thread chat input has no expand handle")
+        _step(chat_page.tap_chat_input_handle(), "Tapping the handle did not expand the new thread chat input")
         _step(chat_page.send_message(reply_text), f"Failed to send {reply_text!r}")
         thread = await self.peer.await_thread(self.phone_key, parent_id, timeout=self.CROSS_DEVICE_TIMEOUT)
         await self.peer.await_thread_message(

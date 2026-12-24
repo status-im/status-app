@@ -38,6 +38,13 @@ createChatView_confirmBtn = {"container": statusDesktop_mainWindow, "objectName"
 createChatView_contactsList = {"container": statusDesktop_mainWindow, "objectName": "createChatContactsList", "type": "StatusListView", "visible": True}
 createChatView_selfContact = {"container": mainWindow_CreateChatView, "objectName": "createChatSelfContact", "type": "StatusMemberListItem", "visible": True}
 mainWindow_Cancel_StatusButton = {"checkable": False, "container": statusDesktop_mainWindow, "text": "Cancel", "type": "StatusButton", "unnamed": 1, "visible": True}
+createChatView_cancel_StatusButton = {
+    "checkable": False,
+    "container": mainWindow_CreateChatView,
+    "text": "Cancel",
+    "type": "StatusButton",
+    "visible": True,
+}
 createChatViewRecipientInput = {"container": statusDesktop_mainWindow, "objectName": "chatRecipientInput", "type": "StatusTextField", "visible": True}
 
 
@@ -99,10 +106,15 @@ paymentRequestAccountSelector = {"container": statusDesktop_mainWindow_overlay, 
 paymentRequestAddButton = {"checkable": False, "container": statusDesktop_mainWindow_overlay, "objectName": "addButton", "type": "StatusButton", "visible": True}
 mainWindow_imageBtn_StatusFlatRoundButton = {"container": statusDesktop_mainWindow, "id": "imageBtn", "type": "StatusFlatRoundButton", "unnamed": 1, "visible": True}
 mainWindow_statusChatInput_StatusChatInput = {"container": statusDesktop_mainWindow, "objectName": "statusChatInput", "type": "Control", "visible": True}
+mainWindow_statusChatInputHandle = {"container": mainWindow_statusChatInput_StatusChatInput, "objectName": "statusChatInputHandle", "visible": True}
+createChatInput = {"container": statusDesktop_mainWindow, "objectName": "createChatInput", "type": "Control", "visible": True}
+createChatInputHandle = {"container": createChatInput, "objectName": "statusChatInputHandle", "visible": True}
 threadChatInput = {"container": statusDesktop_mainWindow, "objectName": "statusChatInput", "type": "Control", "isThread": True, "visible": True}
+threadChatInputHandle = {"container": threadChatInput, "objectName": "statusChatInputHandle", "visible": True}
 threadMessageInputField = {"container": threadChatInput, "objectName": "messageInputField", "type": "TextArea", "visible": True}
 threadSendButton = {"container": threadChatInput, "objectName": "statusChatInputSendButton", "type": "Control", "visible": True}
 newThreadChatInput = {"container": statusDesktop_mainWindow, "objectName": "newThreadChatInput", "type": "Control", "visible": True}
+newThreadChatInputHandle = {"container": newThreadChatInput, "objectName": "statusChatInputHandle", "visible": True}
 newThreadMessageInputField = {"container": newThreadChatInput, "objectName": "messageInputField", "type": "TextArea", "visible": True}
 newThreadSendButton = {"container": newThreadChatInput, "objectName": "statusChatInputSendButton", "type": "Control", "visible": True}
 mainWindow_suggestionsBox = {"container": statusDesktop_mainWindow, "objectName": "suggestionsBox", "type": "Control", "visible": True}
@@ -144,7 +156,21 @@ chatMessageViewDelegate_messageContextMenuCopyMenuItem = {"container": messageCo
 chatMessageViewDelegate_messageContextMenuCopyLinkMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_copyLink", "type": "StatusMenuItem", "visible": True}
 mainWindow_replyPanel_StatusChatInputReplyPanel = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputReplyArea", "type": "StatusChatInputReplyPanel", "visible": True}
 closeThreadPanelButton = {"container": statusDesktop_mainWindow, "objectName": "closeThreadPanelButton", "type": "StatusToolBarButton", "visible": True}
-layout_recentMessagesButton_AnchorButton = {"checkable": False, "container": mainWindow_ChatMessagesView, "id": "recentMessagesButton", "type": "AnchorButton", "unnamed": 1, "visible": True}
+# In-column overlay when the input covers the log; in-log anchor when there is room above the input.
+layout_recentMessagesButton_overlay = {
+    "checkable": False,
+    "container": mainWindow_ChatColumnView,
+    "objectName": "recentMessagesButton",
+    "type": "StatusButton",
+    "visible": True,
+}
+layout_recentMessagesButton_inLog = {
+    "checkable": False,
+    "container": mainWindow_ChatMessagesView,
+    "objectName": "recentMessagesButton",
+    "type": "StatusButton",
+    "visible": True,
+}
 
 # Message link preview
 mainWindow_optionsComboBox_ComboBox = {"container": statusDesktop_mainWindow, "id": "optionsComboBox", "type": "ComboBox", "unnamed": 1, "visible": True}

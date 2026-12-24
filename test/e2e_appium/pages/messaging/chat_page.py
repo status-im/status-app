@@ -888,3 +888,105 @@ class ChatPage(BasePage):
         except Exception as exc:
             self.logger.error("Failed to close chat: %s", exc)
             return False
+
+    def chat_input_handle_visible(self, timeout: int = 5) -> bool:
+        return self.is_element_visible(self.locators.CHAT_INPUT_HANDLE, timeout=timeout)
+
+    def chat_input_height(self, timeout: int = 5) -> int:
+        panel = self.find_element_safe(self.locators.NEW_THREAD_INPUT_PANEL, timeout=1)
+        if panel is None:
+            panel = self.find_element_safe(self.locators.CHAT_INPUT_PANEL, timeout=timeout)
+        if panel is None:
+            return 0
+        try:
+            return int(panel.rect.get("height", 0))
+        except Exception:
+            return 0
+
+    def chat_input_text(self, timeout: int = 5) -> str:
+        field = self.find_element_safe(self.locators.MESSAGE_INPUT, timeout=timeout)
+        if field is None:
+            return ""
+        for attribute in ("text", "content-desc", "value", "label"):
+            try:
+                value = field.get_attribute(attribute)
+            except Exception:
+                continue
+            if value and value != "null":
+                return str(value)
+        return ""
+
+    def wait_for_chat_input_height_change(self, previous_height: int, timeout: int = 8) -> bool:
+        return self.wait_for_condition(
+            lambda: abs(self.chat_input_height() - previous_height) >= 20,
+            timeout=timeout,
+        )
+
+    def tap_chat_input_handle(self, timeout: int = 5) -> bool:
+        before = self.chat_input_height()
+        if not self.try_click(self.locators.CHAT_INPUT_HANDLE, timeout=timeout):
+            return False
+        return self.wait_for_chat_input_height_change(before)
+
+    def drag_chat_input_handle(self, *, up: bool = True, timeout: int = 5) -> bool:
+        handle = self.find_element_safe(self.locators.CHAT_INPUT_HANDLE, timeout=timeout)
+        if handle is None:
+            return False
+        try:
+            rect = handle.rect
+            start_x = int(rect["x"] + rect["width"] / 2)
+            start_y = int(rect["y"] + rect["height"] / 2)
+            distance = int(self.driver.get_window_size()["height"] * 0.22)
+        except Exception as exc:
+            self.logger.error("Chat input handle drag start failed: %s", exc)
+            return False
+        end_y = start_y - distance if up else start_y + distance
+        before = self.chat_input_height()
+        try:
+            self.driver.swipe(start_x, start_y, start_x, max(1, end_y), duration=450)
+        except Exception as exc:
+            self.logger.error("Chat input handle drag failed: %s", exc)
+            return False
+        return self.wait_for_chat_input_height_change(before)
+
+    def type_chat_input(self, text: str, timeout: int | None = None) -> bool:
+        return self.qt_safe_input(
+            self.locators.MESSAGE_INPUT,
+            text,
+            verify=False,
+            timeout=timeout,
+        )
+
+    def keyboard_shown(self) -> bool:
+        try:
+            return bool(self.driver.is_keyboard_shown())
+        except Exception:
+            return False
+
+    def focus_chat_input(self, timeout: int = 5) -> bool:
+        return self.try_click(self.locators.MESSAGE_INPUT, timeout=timeout)
+
+    def recent_messages_button_visible(self, timeout: int = 3) -> bool:
+        return self.is_element_visible(self.locators.RECENT_MESSAGES_BUTTON, timeout=timeout)
+
+    def open_recent_messages(self, timeout: int = 5) -> bool:
+        if not self.recent_messages_button_visible(timeout=timeout):
+            return True
+        return self.try_click(self.locators.RECENT_MESSAGES_BUTTON, timeout=timeout)
+
+    def swipe_from_handle_to_chat_list(self, timeout: int = 5) -> bool:
+        handle = self.find_element_safe(self.locators.CHAT_INPUT_HANDLE, timeout=timeout)
+        if handle is None:
+            return False
+        try:
+            rect = handle.rect
+            y = int(rect["y"] + rect["height"] / 2)
+            width = self.driver.get_window_size()["width"]
+            self.driver.swipe(int(width * 0.2), y, int(width * 0.85), y, duration=350)
+        except Exception as exc:
+            self.logger.error("Horizontal swipe from the chat input handle failed: %s", exc)
+            return False
+        return self._ensure_chat_list_visible(timeout=timeout)
+
+    def return_to_chat_list(self, timeout: int = 5) -> bool:
+        return self._ensure_chat_list_visible(timeout=timeout)

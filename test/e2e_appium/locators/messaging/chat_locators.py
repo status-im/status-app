@@ -15,6 +15,7 @@ class ChatLocators(BaseLocators):
     CHAT_HEADER = BaseLocators.tid("ContactsColumnView_MessagesHeadline")
     TOOLBAR_BACK_BUTTON = BaseLocators.tid("toolBarBackButton")
     MESSAGE_INPUT = BaseLocators.resource_id_contains("messageInputField")
+    CHAT_INPUT_HANDLE = BaseLocators.tid("statusChatInputHandle")
     MESSAGE_BODY = BaseLocators.xpath(
         "//*[contains(@resource-id,'StatusTextMessage_chatText')"
         " or contains(@name,'StatusTextMessage_chatText')]"
@@ -71,6 +72,7 @@ class ChatLocators(BaseLocators):
     # band between the toolbar's bottom edge and the composer panel's top edge.
     CHAT_TOOLBAR = BaseLocators.tid("statusToolBar")
     CHAT_INPUT_PANEL = BaseLocators.tid("statusChatInput")
+    NEW_THREAD_INPUT_PANEL = BaseLocators.tid("newThreadChatInput")
     # Shown while the chat log is scrolled away from its newest message.
     RECENT_MESSAGES_BUTTON = BaseLocators.tid("recentMessagesButton")
     BACKUP_SKIP_BUTTON = BaseLocators.tid("backupMessageSkipStatusFlatButton")

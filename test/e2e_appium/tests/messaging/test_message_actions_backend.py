@@ -131,6 +131,17 @@ class TestMessageActions(PeerChatBase):
                 "Reply mode should be active after tapping Reply"
             )
 
+        async with self.step("Expand the chat input while reply mode stays active"):
+            assert chat_page.chat_input_handle_visible(), (
+                "Chat input handle is not visible in reply mode"
+            )
+            assert chat_page.tap_chat_input_handle(), (
+                "Tapping the handle did not expand the chat input in reply mode"
+            )
+            assert chat_page.is_reply_mode_active(timeout=5), (
+                "Reply preview disappeared after expanding the chat input"
+            )
+
         async with self.step("Send reply message"):
             assert chat_page.send_message(reply_text), (
                 f"Failed to send reply: {reply_text}"
@@ -166,6 +177,14 @@ class TestMessageActions(PeerChatBase):
                 "Failed to open context menu"
             )
             assert context_menu.tap_edit(), "Failed to tap Edit action"
+
+        async with self.step("Expand the chat input in edit mode"):
+            assert chat_page.chat_input_handle_visible(), (
+                "Chat input handle is not visible in edit mode"
+            )
+            assert chat_page.tap_chat_input_handle(), (
+                "Tapping the handle did not expand the chat input in edit mode"
+            )
 
         async with self.step("Modify text and submit edit"):
             assert chat_page.submit_message_edit(edited_text), (
