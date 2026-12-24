@@ -47,6 +47,18 @@ Item {
         }
     }
 
+    Component {
+        id: tapAreaComponent
+
+        MouseArea {
+            property int taps: 0
+
+            anchors.fill: parent
+            z: -1
+            onClicked: taps++
+        }
+    }
+
     SignalSpy {
         id: sendSpy
         signalName: "sendMessageRequested"
@@ -1198,6 +1210,31 @@ Item {
                 compare(sendSpy.count, 1)
                 compare(input.textInput.text, text)
             }
+        }
+
+        // Emoji suggestions that don't fit are not shown: a tap there is for
+        // what is under them
+        function test_suggestionsWithoutRoomTakeNoTaps() {
+            const below = createTemporaryObject(tapAreaComponent, root)
+            input.maximumSuggestionsHeight = 50
+            input.textInput.forceActiveFocus()
+            for (const character of ":smi")
+                keyClick(character)
+            const popup = findChild(input, "emojiSuggestionsPopup")
+            tryVerify(() => popup.listView.count > 1)
+            settle()
+            compare(popup.fits, false)
+            verify(popup.geometry.y < 0)
+
+            // still open, for when there is room
+            input.maximumSuggestionsHeight = 300
+            verify(popup.visible && popup.opacity === 1 && popup.width === input.width)
+            input.maximumSuggestionsHeight = 50
+
+            const top = input.mapToItem(root, 0, popup.geometry.y).y
+            mouseClick(root, root.width / 2, top + 25)
+            compare(input.textInput.text, ":smi")
+            compare(below.taps, 1)
         }
 
         function test_suggestionsHeightIsLimited() {
