@@ -163,14 +163,28 @@ Item {
                                             && (root.Window.window?.active ?? false)
                                             && root.Window.window.visibility !== Window.Minimized
 
-        // The newest message is on screen: the viewport rests on the bottom
+        // The reader is at the newest message: the viewport rests on the bottom
         // and the window reaches the model's start. Only once the view has
         // settled - empty, or with a recorded position still to restore, it
         // reads as at the bottom while the reader is about to be put above it.
-        readonly property bool isMostRecentMessageInViewport:
+        readonly property bool isAtMostRecentMessage:
             chatLogView.atBottom && !messageWindow.moreAvailableStart
             && !chatLogView.initialLoading && !d.pendingRestore && !d.deferredRecord
             && !d.deferredJump
+
+        // The expanded input is over the end of the chat, or leaves less than
+        // a row of it to see
+        readonly property bool isEndCovered: {
+            if (root.coveredHeight <= 0)
+                return false
+
+            const bottomY = Math.max(0, chatLogView.contentHeight - chatLogView.height)
+            const hidden = root.coveredHeight - (chatLogView.contentY - bottomY)
+            return hidden > chatLogView.bottomPadding + 1
+                    || chatLogView.height - root.coveredHeight < 40
+        }
+
+        readonly property bool isMostRecentMessageInViewport: d.isAtMostRecentMessage && !d.isEndCovered
 
         // ---- Window sizing ------------------------------------------------
         //
@@ -246,7 +260,7 @@ Item {
                     || d.pendingRestore)
                 return
 
-            if (d.isMostRecentMessageInViewport) {
+            if (d.isAtMostRecentMessage) {
                 d.writeRecord({ atBottom: true })
                 return
             }
@@ -1296,6 +1310,7 @@ Item {
         recentMessagesButtonVisible: messageWindow.moreAvailableStart
                                      || chatLogView.contentHeight - chatLogView.contentY
                                         - chatLogView.height > 400
+                                     || d.isEndCovered && !!d.chatDetails?.hasUnreadMessages
 
         onRecentMessagesButtonClicked: d.scrollToBottom()
         onMentionsButtonClicked: {

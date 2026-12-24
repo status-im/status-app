@@ -1518,6 +1518,86 @@ Item {
             }
         }
 
+        // The expanded input covers the newest messages without moving them:
+        // what arrives there is not seen until it is above the input.
+        function test_messagesArrivingUnderTheExpandedInputStayUnread_data() {
+            return [
+                {tag: "scrolled above the input", scroll: true},
+                {tag: "recent messages button", button: true},
+                {tag: "input collapsed", collapse: true},
+                {tag: "whole chat covered", covered: root.height, collapse: true}
+            ]
+        }
+
+        function test_messagesArrivingUnderTheExpandedInputStayUnread(data) {
+            prewarmedPool()
+            const view = openView()
+            const lv = view.chatLogView
+            const button = findChild(view, "recentMessagesButton")
+            verify(!!button)
+            verify(lv.atBottom)
+
+            view.coveredHeight = data.covered ?? 300
+            waitForRendering(lv, root.frameMs)
+            verify(!button.visible, "nothing new under the input")
+
+            const marked = moduleA.markAllMessagesReadCalls
+            messagesA.insert(0, makeMessage("a", -1))
+            settle(view)
+            moduleA.chatDetails.hasUnreadMessages = true
+            wait(root.quietMs)
+            compare(moduleA.markAllMessagesReadCalls, marked, "covered, not read")
+            verify(button.visible)
+
+            if (data.scroll)
+                lv.contentY += view.coveredHeight
+            else if (data.button)
+                button.clicked()
+            else
+                view.coveredHeight = 0
+            tryVerify(() => moduleA.markAllMessagesReadCalls > marked, 3000, "read once visible")
+            moduleA.chatDetails.hasUnreadMessages = false
+            tryVerify(() => !button.visible)
+        }
+
+        // With the end of the chat scrolled above the input, what arrives is seen
+        function test_messagesArrivingAboveTheExpandedInputAreRead() {
+            prewarmedPool()
+            const view = openView()
+            const lv = view.chatLogView
+            view.coveredHeight = 300
+            lv.positionViewAtBeginning()
+            waitForRendering(lv, root.frameMs)
+
+            const marked = moduleA.markAllMessagesReadCalls
+            messagesA.insert(0, makeMessage("a", -1))
+            settle(view)
+            moduleA.chatDetails.hasUnreadMessages = true
+            tryVerify(() => moduleA.markAllMessagesReadCalls > marked, 3000)
+
+            // the same position with the whole view covered shows nothing
+            moduleA.chatDetails.hasUnreadMessages = false
+            view.coveredHeight = view.height
+            wait(root.quietMs)
+            const markedBefore = moduleA.markAllMessagesReadCalls
+            moduleA.chatDetails.hasUnreadMessages = true
+            wait(root.quietMs)
+            compare(moduleA.markAllMessagesReadCalls, markedBefore)
+        }
+
+        // Covered or not, the reader is at the newest message and comes back to it
+        function test_aCoveredNewestMessageIsStillTheReadingPosition() {
+            prewarmedPool()
+            const view = openView()
+            view.coveredHeight = 300
+            waitForRendering(view.chatLogView, root.frameMs)
+
+            view.chatContentModule = moduleB
+            view.messageStore = storeB
+            settle(view)
+            compare(JSON.parse(moduleA.messagesModule.readingPositions.records[""]).atBottom, true)
+        }
+
         function test_arrivingUnreadMessagesWithUnavailableWindow_data() {
             return [
                 { tag: "inactive-window", minimized: false },
