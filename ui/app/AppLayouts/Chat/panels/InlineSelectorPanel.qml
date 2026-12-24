@@ -67,7 +67,7 @@ ColumnLayout {
             StatusBaseText {
                 Layout.fillWidth: true
                 Layout.maximumWidth: implicitWidth + 2 * Theme.padding
-                text: qsTr("Group Members")
+                text: qsTr("Group")
                 elide: Text.ElideRight
             }
 
@@ -85,16 +85,15 @@ ColumnLayout {
 
         LayoutItemProxy {
             visible: !d.isCompactMode
+            Layout.fillHeight: true
+            Layout.preferredWidth: 100
             target: confirmButton
         }
 
-        StatusButton {
-            Layout.fillWidth: true
-            Layout.maximumWidth: implicitWidth + 2 * Theme.padding
-
-            text: qsTr("Cancel")
-            type: StatusBaseButton.Type.Danger
-            onClicked: root.rejected()
+        LayoutItemProxy {
+            visible: !d.isCompactMode
+            Layout.fillHeight: true
+            target: cancelButton
         }
     }
 
@@ -104,10 +103,16 @@ ColumnLayout {
         target: membersBox
     }
 
-    LayoutItemProxy {
-        Layout.fillWidth: true
+    RowLayout {
+        id: buttons
         visible: d.isCompactMode
-        target: confirmButton
+        LayoutItemProxy {
+            target: cancelButton
+        }
+        LayoutItemProxy {
+            Layout.fillWidth: true
+            target: confirmButton
+        }
     }
 
     Popup {
@@ -181,8 +186,20 @@ ColumnLayout {
 
         objectName: "inlineSelectorConfirmButton"
         enabled: root.dirty
-        text: qsTr("Save Changes")
+        icon.name: "check"
         onClicked: root.confirmed()
+    }
+
+    StatusButton {
+        id: cancelButton
+
+        objectName: "inlineSelectorCancelButton"
+        Layout.fillWidth: true
+        Layout.maximumWidth: implicitWidth + 2 * Theme.padding
+
+        icon.name: "close"
+        type: StatusBaseButton.Type.Danger
+        onClicked: root.rejected()
     }
 
     Rectangle {
