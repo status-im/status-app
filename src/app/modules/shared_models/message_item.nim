@@ -79,6 +79,7 @@ type
     senderEnsVerified: bool
     messageAttachments: seq[string]
     resendError: string
+    resentAt: int64 # ms, 0 if it was not resent
     mentioned: bool
     quotedMessageFrom: string
     quotedMessageText: string
@@ -488,6 +489,12 @@ proc resendError*(self: Item): string {.inline.} =
 
 proc `resendError=`*(self: Item, value: string) {.inline.} =
   self.resendError = value
+
+proc resentAt*(self: Item): int64 {.inline.} =
+  self.resentAt
+
+proc `resentAt=`*(self: Item, value: int64) {.inline.} =
+  self.resentAt = value
 
 proc unparsedText*(self: Item): string {.inline.} =
   self.unparsedText

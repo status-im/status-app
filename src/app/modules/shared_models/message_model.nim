@@ -1,5 +1,5 @@
 import app/modules/shared_models/model_utils
-import nimqml, tables, json, sets, algorithm, sequtils, strutils, std/strformat, sugar
+import nimqml, tables, json, sets, algorithm, sequtils, strutils, times, std/strformat, sugar
 
 import message_item, message_transaction_parameters_item, contacts_utils
 
@@ -57,6 +57,7 @@ type
     SenderEnsVerified
     MessageAttachments
     ResendError
+    ResentAt
     Mentioned
     QuotedMessageFrom
     QuotedMessageText
@@ -103,6 +104,7 @@ QtObject:
       items*: seq[Item]
       firstUnseenMessageId: string
       pendingOutgoingStatuses: Table[string, string]
+      failedAlbumMessages: HashSet[string]
 
   proc delete(self: Model)
   proc setup(self: Model)
@@ -162,6 +164,7 @@ QtObject:
       ModelRole.Seen.int:"seen",
       ModelRole.OutgoingStatus.int:"outgoingStatus",
       ModelRole.ResendError.int:"resendError",
+      ModelRole.ResentAt.int:"resentAt",
       ModelRole.Mentioned.int:"mentioned",
       ModelRole.UnparsedText.int:"unparsedText",
       ModelRole.MessageImage.int:"messageImage",
@@ -335,6 +338,8 @@ QtObject:
       result = newQVariant(item.outgoingStatus)
     of ModelRole.ResendError:
       result = newQVariant(item.resendError)
+    of ModelRole.ResentAt:
+      result = newQVariant(item.resentAt)
     of ModelRole.Mentioned:
       result = newQVariant(item.mentioned)
     of ModelRole.QuotedMessageFrom:
@@ -580,27 +585,47 @@ QtObject:
     return items.filter(item => not existingItems.contains(item.id))
 
   proc shouldUpdateOutgoingStatus(currentStatus, nextStatus: string): bool =
-    if currentStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED or
-        currentStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED:
-      return false
+    # The edit of a delivered message can fail. A failed message is still
+    # retried, so it can leave that state in any way.
+    if currentStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED:
+      return nextStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED
     if currentStatus == PARSED_TEXT_OUTGOING_STATUS_SENT:
       return nextStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED or
         nextStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED
     return currentStatus != nextStatus
 
+  proc trackAlbumFailure(self: Model, messageId, status: string) =
+    if status == PARSED_TEXT_OUTGOING_STATUS_EXPIRED:
+      self.failedAlbumMessages.incl(messageId)
+    else:
+      self.failedAlbumMessages.excl(messageId)
+
+  proc failedInAlbum(self: Model, item: Item): seq[string] =
+    item.albumMessageIds.filterIt(it in self.failedAlbumMessages)
+
+  proc messagesToResend*(self: Model, messageId: string): seq[string] =
+    ## An album is one row, but only its failed images are sent again.
+    let ind = self.findIndexForMessageId(messageId)
+    if ind != -1:
+      result = self.failedInAlbum(self.items[ind])
+    if result.len == 0:
+      result = @[messageId]
+
   proc applyPendingOutgoingStatuses(self: Model, items: var seq[Item]) =
     for item in items.mitems:
       var bestPending = ""
-      if self.pendingOutgoingStatuses.hasKey(item.id):
-        bestPending = self.pendingOutgoingStatuses[item.id]
-        self.pendingOutgoingStatuses.del(item.id)
-      if item.albumId != "":
+      if item.albumId == "":
+        discard self.pendingOutgoingStatuses.pop(item.id, bestPending)
+      else:
         for mid in item.albumMessageIds:
           if self.pendingOutgoingStatuses.hasKey(mid):
             let pending = self.pendingOutgoingStatuses[mid]
+            self.trackAlbumFailure(mid, pending)
             if shouldUpdateOutgoingStatus(bestPending, pending):
               bestPending = pending
             self.pendingOutgoingStatuses.del(mid)
+        if self.failedInAlbum(item).len > 0:
+          bestPending = PARSED_TEXT_OUTGOING_STATUS_EXPIRED
       if bestPending.len > 0 and shouldUpdateOutgoingStatus(item.outgoingStatus, bestPending):
         item.outgoingStatus = bestPending
 
@@ -718,14 +743,25 @@ QtObject:
       if shouldUpdateOutgoingStatus(pendingStatus, status):
         self.pendingOutgoingStatuses[messageId] = status
       return
+    if self.items[ind].albumId != "":
+      self.trackAlbumFailure(messageId, status)
+      # The album stays failed until none of its images is.
+      if status != PARSED_TEXT_OUTGOING_STATUS_EXPIRED and self.failedInAlbum(self.items[ind]).len > 0:
+        return
     if not shouldUpdateOutgoingStatus(self.items[ind].outgoingStatus, status):
       return
-    self.items[ind].outgoingStatus = status
-    let index = self.createIndex(ind, 0, nil)
-    defer: index.delete
-    self.dataChanged(index, index, @[ModelRole.OutgoingStatus.int])
+    # A failed resend is over once the message gets a new status.
+    updateRolesAndNotify:
+      updateRoleWithValue(outgoingStatus, status)
+      updateRoleWithValue(resendError, "")
 
   proc itemSending*(self: Model, messageId: string) =
+    # Resending restarts the time a message may take to be sent.
+    let ind = self.findIndexForMessageId(messageId)
+    if ind != -1:
+      let now = int64(epochTime() * 1000)
+      updateRolesAndNotify:
+        updateRoleWithValue(resentAt, now)
     self.setOutgoingStatus(messageId, PARSED_TEXT_OUTGOING_STATUS_SENDING)
 
   proc itemSent*(self: Model, messageId: string) =
@@ -1124,6 +1160,9 @@ QtObject:
             updateRoleWithValue(startsThread, true)
             if item.setAlbumThreadRoot(messageId):
               roles.add(ModelRole.Id.int)
+        var pending = ""
+        if isNewImage and self.pendingOutgoingStatuses.pop(messageId, pending):
+          self.setOutgoingStatus(messageId, pending)
         self.notifyRepliesTo([item.id].toHashSet)
         return true
     return false

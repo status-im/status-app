@@ -1,4 +1,4 @@
-import std/[unittest, tables, json]
+import std/[unittest, tables, json, times]
 
 import nimqml
 from seaqt/QtCore/gen_qabstractitemmodel import nil
@@ -228,6 +228,101 @@ suite "outgoing status ordering":
     model.itemDelivered(message1.id)
     model.insertItemBasedOnClock(message1)
     check(model.getItemWithMessageId(message1.id).outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED)
+
+  test "a failed message recovers when it is resent or a retry goes out":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    message1.outgoingStatus = PARSED_TEXT_OUTGOING_STATUS_SENDING
+    proc status(): string = model.getItemWithMessageId(message1.id).outgoingStatus
+    for recover in [
+        (proc () = model.itemSending(message1.id)),
+        (proc () = model.itemSent(message1.id)),
+        (proc () = model.itemDelivered(message1.id))]:
+      model.itemExpired(message1.id)
+      check(status() == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+      recover()
+      check(status() != PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+
+  test "an album is failed while one of its images is":
+    proc album(): Item =
+      message_model.createMessageItemFromDtos(
+        message = MessageDto(id: "img1", albumId: "album", contentType: ContentType.Image, outgoingStatus: PARSED_TEXT_OUTGOING_STATUS_SENDING),
+        communityId = "",
+        sender = ContactDetails(),
+        isCurrentUser = true,
+        clearText = "",
+        albumImages = @["1.png", "2.png", "3.png"],
+        albumMessageIds = @["img1", "img2", "img3"],
+        deletedByContactDetails = ContactDetails(),
+        quotedMessageAuthorDetails = ContactDetails(),
+        transactionContract = "",
+        transactionValue = "",
+      )
+    let model = newModel()
+    model.insertItemBasedOnClock(album())
+    proc status(): string = model.items[0].outgoingStatus
+    check(model.messagesToResend("img1") == @["img1"])
+
+    model.itemExpired("img2")
+    model.itemExpired("img3")
+    model.itemSent("img1")
+    check(status() == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(model.messagesToResend("img1") == @["img2", "img3"])
+
+    model.itemSending("img2")
+    check(status() == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    model.itemSending("img3")
+    check(status() == PARSED_TEXT_OUTGOING_STATUS_SENDING)
+
+    # The statuses are known before the row is built.
+    let reopened = newModel()
+    reopened.itemExpired("img2")
+    reopened.itemSent("img3")
+    reopened.insertItemBasedOnClock(album())
+    check(reopened.items[0].outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(reopened.messagesToResend("img1") == @["img2"])
+
+    let firstFailed = newModel()
+    firstFailed.itemExpired("img1")
+    firstFailed.itemSent("img2")
+    firstFailed.insertItemBasedOnClock(album())
+    check(firstFailed.items[0].outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(firstFailed.messagesToResend("img1") == @["img1"])
+
+    # An album can span two history pages.
+    let paged = newModel()
+    paged.insertItemBasedOnClock(album())
+    paged.itemSent("img1")
+    paged.itemExpired("img4")
+    check(paged.updateAlbumIfExists("album", "4.png", "img4"))
+    check(paged.items[0].outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(paged.messagesToResend("img1") == @["img4"])
+
+  test "a message remembers when it was resent":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    let before = int64(epochTime() * 1000)
+    model.itemSending(message1.id)
+    check(message1.resentAt >= before)
+
+  test "a new status clears the error of an earlier resend":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    message1.outgoingStatus = PARSED_TEXT_OUTGOING_STATUS_EXPIRED
+    model.itemFailedResending(message1.id, "failed")
+    check(message1.resendError == "failed")
+    model.itemSent(message1.id)
+    check(message1.resendError == "")
+
+  test "a delivered message only changes when its edit fails":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    message1.outgoingStatus = PARSED_TEXT_OUTGOING_STATUS_SENDING
+    model.itemDelivered(message1.id)
+    model.itemSent(message1.id)
+    check(model.getItemWithMessageId(message1.id).outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_DELIVERED)
+    model.itemExpired(message1.id)
+    check(model.getItemWithMessageId(message1.id).outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
 
 # newest messages should be first, break ties by message id
 suite "inserting new messages":

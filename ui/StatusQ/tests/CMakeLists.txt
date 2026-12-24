@@ -176,6 +176,10 @@ add_executable(TestKeyboardState src/tst_keyboardstate.cpp)
 target_link_libraries(TestKeyboardState PRIVATE Qt::Test Qt::Gui Qt::Quick StatusQ)
 add_test(NAME TestKeyboardState COMMAND TestKeyboardState)
 
+add_executable(TestNetworkChecker src/tst_networkchecker.cpp)
+target_link_libraries(TestNetworkChecker PRIVATE Qt::Test Qt::Network Qt::GuiPrivate StatusQ)
+add_test(NAME TestNetworkChecker COMMAND TestNetworkChecker)
+
 add_executable(TestSyncedFrameNotifier src/tst_syncedframenotifier.cpp)
 target_link_libraries(TestSyncedFrameNotifier PRIVATE Qt::Test Qt::Gui Qt::Quick StatusQ)
 add_test(NAME TestSyncedFrameNotifier COMMAND TestSyncedFrameNotifier)

@@ -87,6 +87,7 @@ Loader {
     property double messageTimestamp: 0 // We use double, because QML's int is too small
     property string messageOutgoingStatus: ""
     property string resendError: ""
+    property double resentAt: 0 // ms, 0 if it was not resent
     property int messageContentType: Constants.messageContentType.messageType
 
     property bool pinnedMessage: false
@@ -554,12 +555,15 @@ Loader {
 
         function getIsExpired(messageTimeStamp, messageOutgoingStatus) {
             return (messageOutgoingStatus === Constants.messageOutgoingStatus.sending && (Math.floor(messageTimeStamp) + 180000) < d.timeNow)
-                || messageOutgoingStatus === Constants.expired
+                || messageOutgoingStatus === Constants.messageOutgoingStatus.expired
         }
 
         // Advanced by StatusSharedUpdateTimer while this or the next message is
         // sending, so the expiry-derived bindings below follow the clock.
         property double timeNow: Date.now()
+
+        // Resending restarts the time a message may take to be sent.
+        readonly property double sendingSince: Math.max(root.messageTimestamp, root.resentAt)
 
         readonly property bool followsClock: root.messageOutgoingStatus === Constants.messageOutgoingStatus.sending
             || root.nextMessageAsJsonObj?.outgoingStatus === Constants.messageOutgoingStatus.sending
@@ -568,7 +572,7 @@ Loader {
                 timeNow = Date.now()
         }
 
-        readonly property bool isExpired: getIsExpired(root.messageTimestamp, root.messageOutgoingStatus)
+        readonly property bool isExpired: getIsExpired(sendingSince, root.messageOutgoingStatus)
         readonly property bool shouldRepeatHeader: getShouldRepeatHeader(root.messageTimestamp, root.prevMessageTimestamp, root.messageOutgoingStatus)
         readonly property bool nextMessageHasHeader: getNextMessageHasHeader()
 

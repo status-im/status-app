@@ -627,9 +627,6 @@ proc startTokenHoldersManagement*(self: Controller, chainId: int, contractAddres
 proc stopTokenHoldersManagement*(self: Controller) =
   self.communityTokensService.stopTokenHoldersManagement()
 
-proc connectionChange*(self: Controller, connectionType: string, isExpensive: bool) =
-  self.generalService.connectionChange(connectionType, isExpensive)
-
 proc isMessagingNetworkConnected*(self: Controller): bool =
   self.nodeService.isConnected()
 

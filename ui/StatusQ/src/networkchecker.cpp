@@ -4,22 +4,9 @@
 #include <QGuiApplication>
 #include <QTimer>
 
-namespace {
-// Must match the connection types defined in status-go (see internal/connection/state.go)
-QString connectionTypeFromTransport(QNetworkInformation::TransportMedium transportMedium)
-{
-    switch (transportMedium) {
-    case QNetworkInformation::TransportMedium::Cellular:
-        return QStringLiteral("cellular");
-    case QNetworkInformation::TransportMedium::Ethernet:
-        return QStringLiteral("wifi"); // Set as wifi as we do not distinguish between ethernet and wifi in the UI, and ethernet is not supported on all platforms
-    case QNetworkInformation::TransportMedium::WiFi:
-        return QStringLiteral("wifi");
-    default:
-        return QStringLiteral("unknown");
-    }
-}
+#include <utility>
 
+namespace {
 using namespace std::chrono_literals;
 constexpr auto kCheckDelay = 10s;
 }
@@ -47,15 +34,12 @@ void NetworkChecker::init()
 {
     // subscribe for updates
     connect(m_netinfo, &QNetworkInformation::reachabilityChanged, this, &NetworkChecker::onReachabilityChanged);
-    connect(m_netinfo, &QNetworkInformation::transportMediumChanged, this, &NetworkChecker::onTransportMediumChanged);
-    connect(m_netinfo, &QNetworkInformation::isMeteredChanged, this, &NetworkChecker::onMeteredChanged);
 
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [&](Qt::ApplicationState state) {
         QTimer::singleShot(kCheckDelay, this, [&]() { onReachabilityChanged(m_netinfo->reachability()); });
     });
 
     onReachabilityChanged(m_netinfo->reachability());
-    updateConnectionDetails();
 }
 
 void NetworkChecker::onReachabilityChanged(QNetworkInformation::Reachability reachability)
@@ -64,25 +48,16 @@ void NetworkChecker::onReachabilityChanged(QNetworkInformation::Reachability rea
         return;
 
     const auto appStateFlags = QGuiApplication::applicationState();
-    if (!(appStateFlags & Qt::ApplicationActive))
+    const auto online = reachability == QNetworkInformation::Reachability::Online;
+    if (!(appStateFlags & Qt::ApplicationActive)) {
+        m_lostWhileInactive |= !online;
         return;
-
-    setOnline(reachability == QNetworkInformation::Reachability::Online);
-    updateConnectionDetails();
-}
-
-void NetworkChecker::onTransportMediumChanged()
-{
-    if (m_active) {
-        updateConnectionDetails();
     }
-}
 
-void NetworkChecker::onMeteredChanged()
-{
-    if (m_active) {
-        updateConnectionDetails();
-    }
+    const auto reconnected = std::exchange(m_lostWhileInactive, false) && online && m_online;
+    setOnline(online);
+    if (reconnected)
+        emit reconnectedWhileInactive();
 }
 
 bool NetworkChecker::isOnline() const
@@ -96,30 +71,6 @@ void NetworkChecker::setOnline(bool online)
         return;
     m_online = online;
     emit isOnlineChanged(m_online);
-}
-
-QString NetworkChecker::connectionType() const
-{
-    if (!m_netinfo) {
-        return QStringLiteral("unknown");
-    }
-
-    if (!m_online) {
-        return QStringLiteral("none");
-    }
-    return connectionTypeFromTransport(m_netinfo->transportMedium());
-}
-
-bool NetworkChecker::isExpensive() const
-{
-    if (!m_netinfo)
-        return false;
-    return m_netinfo->isMetered() || m_netinfo->transportMedium() == QNetworkInformation::TransportMedium::Cellular;
-}
-
-void NetworkChecker::updateConnectionDetails()
-{
-    emit connectionTypeChanged();
 }
 
 void NetworkChecker::checkNetwork()
@@ -150,7 +101,6 @@ void NetworkChecker::setActive(bool active)
     // check immediately, when re-activating, or when called from checkNetwork()
     if (m_active) {
         setOnline(m_netinfo && m_netinfo->reachability() == QNetworkInformation::Reachability::Online);
-        updateConnectionDetails();
     }
 }
 

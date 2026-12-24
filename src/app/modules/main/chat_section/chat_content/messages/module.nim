@@ -151,6 +151,8 @@ proc createMessageItemsFromMessageDtos(self: Module, messages: seq[MessageDto], 
     var albumImages, albumMessageIds: seq[string]
     if message.contentType == ContentType.Image and message.albumId.len > 0:
       let model = self.view.model()
+      if message.outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED:
+        model.itemExpired(message.id)
       albumModelIndex = model.findIndexForAlbumId(message.albumId)
       if albumModelIndex >= 0:
         albumItem = model.items[albumModelIndex]

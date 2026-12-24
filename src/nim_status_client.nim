@@ -21,6 +21,9 @@ import app/global/qr_camera_frames
 import qtcamera/qml as qtcamera_qml
 import qrscan/qml as qrscan_qml
 
+when not defined(android):
+  import app/core/connectivity_monitor
+
 when defined(ios):
   import app/core/services_pause_bridge
   import backend/pausable_services as backend_pausable_services
@@ -512,6 +515,10 @@ proc mainProc() =
   sessionHostQObjPointer.store(cast[pointer](sessionHost.vptr))
 
   setupRemoteSignalsHandling()
+
+  when not defined(android):
+    # Process lifetime; status-go keeps the state for the node it starts later.
+    discard startConnectivityMonitor()
 
   startPprofFromEnv()
 
