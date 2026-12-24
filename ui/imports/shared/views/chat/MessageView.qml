@@ -87,6 +87,7 @@ Loader {
     property double messageTimestamp: 0 // We use double, because QML's int is too small
     property string messageOutgoingStatus: ""
     property string resendError: ""
+    property double resentAt: 0 // ms, 0 if it was not resent
     property int messageContentType: Constants.messageContentType.messageType
 
     property bool pinnedMessage: false
@@ -266,7 +267,6 @@ Loader {
     // Rebind hygiene: state tied to the previous message must not outlive it.
     onMessageIdChanged: {
         root.stopMessageFoundAnimation()
-        d.resentAt = 0
         d.contextMenu?.close()
         d.emojiPopup?.close()
         d.emojiPopup = null
@@ -563,8 +563,7 @@ Loader {
         property double timeNow: Date.now()
 
         // Resending restarts the time a message may take to be sent.
-        property double resentAt: 0
-        readonly property double sendingSince: Math.max(root.messageTimestamp, resentAt)
+        readonly property double sendingSince: Math.max(root.messageTimestamp, root.resentAt)
 
         readonly property bool followsClock: root.messageOutgoingStatus === Constants.messageOutgoingStatus.sending
             || root.nextMessageAsJsonObj?.outgoingStatus === Constants.messageOutgoingStatus.sending
@@ -1233,7 +1232,6 @@ Loader {
                 onStickerClicked: root.openStickerPackPopup(root.stickerPack)
 
                 onResendClicked: {
-                    d.resentAt = Date.now()
                     root.messageStore.resendMessage(root.messageId)
                 }
 

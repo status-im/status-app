@@ -1,4 +1,4 @@
-import std/[unittest, tables, json]
+import std/[unittest, tables, json, times]
 
 import nimqml
 from seaqt/QtCore/gen_qabstractitemmodel import nil
@@ -281,6 +281,29 @@ suite "outgoing status ordering":
     reopened.insertItemBasedOnClock(album())
     check(reopened.items[0].outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
     check(reopened.messagesToResend("img1") == @["img2"])
+
+    let firstFailed = newModel()
+    firstFailed.itemExpired("img1")
+    firstFailed.itemSent("img2")
+    firstFailed.insertItemBasedOnClock(album())
+    check(firstFailed.items[0].outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(firstFailed.messagesToResend("img1") == @["img1"])
+
+    # An album can span two history pages.
+    let paged = newModel()
+    paged.insertItemBasedOnClock(album())
+    paged.itemSent("img1")
+    paged.itemExpired("img4")
+    check(paged.updateAlbumIfExists("album", "4.png", "img4"))
+    check(paged.items[0].outgoingStatus == PARSED_TEXT_OUTGOING_STATUS_EXPIRED)
+    check(paged.messagesToResend("img1") == @["img4"])
+
+  test "a message remembers when it was resent":
+    let model = newModel()
+    model.insertItemBasedOnClock(message1)
+    let before = int64(epochTime() * 1000)
+    model.itemSending(message1.id)
+    check(message1.resentAt >= before)
 
   test "a new status clears the error of an earlier resend":
     let model = newModel()

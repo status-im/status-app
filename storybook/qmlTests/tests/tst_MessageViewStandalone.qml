@@ -583,13 +583,18 @@ Item {
             const msg = statusMessageOf(view)
             compare(msg.outgoingStatus, StatusMessage.OutgoingStatus.Expired)
 
-            msg.resendClicked()
+            const resentAt = Date.now()
+            view.resentAt = resentAt
             view.messageOutgoingStatus = Constants.messageOutgoingStatus.sending
             compare(msg.outgoingStatus, StatusMessage.OutgoingStatus.Sending)
 
-            // a row reused for another old message doesn't keep the resend
+            // the row shows another old message, then the resent one again
             view.messageId = "msg-other"
+            view.resentAt = 0
             compare(msg.outgoingStatus, StatusMessage.OutgoingStatus.Expired)
+            view.resentAt = resentAt
+            view.messageId = messageB.messageId
+            compare(msg.outgoingStatus, StatusMessage.OutgoingStatus.Sending)
         }
 
         function test_variantFlipsKeepTheWarmPath() {
