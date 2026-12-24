@@ -219,7 +219,7 @@ Item {
     property bool navToMsgList: false
 
     // The community roster is loaded only while a members view needs it: the
-    // members panel, and "@" mentions while the message input has focus
+    // members panel, and "@" mentions while the message input is in use
     RosterHolder {
         communitiesStore: root.communitiesStore
         communityId: d.communityId
@@ -229,7 +229,7 @@ Item {
     RosterHolder {
         communitiesStore: root.communitiesStore
         communityId: d.communityId
-        active: (centerPanelLoader.item?.chatInputFocused ?? false) && root.visible
+        active: (centerPanelLoader.item?.chatInputInUse ?? false) && root.visible
     }
 
     QtObject {
@@ -420,6 +420,14 @@ Item {
         property bool centerPanelRequested: false
         property string listOpenedChatId
         property string composerFocusChatId
+
+        // Typing somewhere else while the request waits withdraws it.
+        readonly property Item windowFocusItem: root.Window.activeFocusItem
+        onWindowFocusItemChanged: {
+            if (composerFocusChatId && (windowFocusItem instanceof TextInput || windowFocusItem instanceof TextEdit)
+                    && !windowFocusItem.readOnly)
+                composerFocusChatId = ""
+        }
 
         // A newly shown section may still be loading its saved conversation.
         readonly property bool sectionReadyForComposerFocus: !SQUtils.Utils.isMobile

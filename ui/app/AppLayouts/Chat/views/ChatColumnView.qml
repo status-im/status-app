@@ -94,6 +94,10 @@ Item {
     property var usersModel
     // the message input has focus, so "@" mentions may suggest members
     readonly property bool chatInputFocused: chatInput.textInput.activeFocus
+    // Focused by the user, or holding text: a composer focused on navigation needs no members until typed in.
+    readonly property bool chatInputInUse: chatInputFocused
+                                           && (chatInput.textInput.length > 0 || !d.composerFocusedOnNavigation)
+    onChatInputFocusedChanged: if (!chatInputFocused) d.composerFocusedOnNavigation = false
 
     // A writable composer can still be waiting for its delayed enabled binding.
     readonly property string readyComposerChatId: activeChatContentVisible
@@ -103,8 +107,13 @@ Item {
                                                    ? d.effectiveChatId : ""
 
     function focusComposer() {
-        if (root.canPost && d.composerEnabled && chatInput.enabled && !chatInput.textInput.readOnly)
-            chatInput.forceInputActiveFocus()
+        if (!root.canPost || !d.composerEnabled || !chatInput.enabled || chatInput.textInput.readOnly
+                || root.chatInputFocused)
+            return
+        d.composerFocusedOnNavigation = true
+        chatInput.forceInputActiveFocus()
+        if (!root.chatInputFocused)
+            d.composerFocusedOnNavigation = false
     }
 
     // Contacts related data:
@@ -166,6 +175,8 @@ Item {
 
     QtObject {
         id: d
+
+        property bool composerFocusedOnNavigation: false
 
         // Chat selected in the parent navigation model.
         readonly property string activeChatId: root.parentModule?.activeItem?.id ?? ""
