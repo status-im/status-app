@@ -9491,20 +9491,12 @@ app: %2</source>
 <context>
     <name>InlineSelectorPanel</name>
     <message>
+        <source>Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No results found</source>
         <translation>결과가 없습니다</translation>
-    </message>
-    <message>
-        <source>Group Members</source>
-        <translation>그룹 멤버</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
-        <source>Save Changes</source>
-        <translation>변경 사항 저장</translation>
     </message>
 </context>
 <context>
