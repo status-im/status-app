@@ -9528,7 +9528,7 @@ app&#xa0;: %2</translation>
     <name>InlineSelectorPanel</name>
     <message>
         <source>Group</source>
-        <translation type="unfinished"></translation>
+        <translation>Groupe</translation>
     </message>
     <message>
         <source>No results found</source>

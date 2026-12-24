@@ -9576,7 +9576,7 @@ aplikacija: %2</translation>
     <name>InlineSelectorPanel</name>
     <message>
         <source>Group</source>
-        <translation type="unfinished"></translation>
+        <translation>Grupa</translation>
     </message>
     <message>
         <source>No results found</source>
