@@ -1925,10 +1925,11 @@ Control {
     StatusChatInputDragHandler {
         id: areaDragHandler
 
-        // Decided on the press: a text that stops fitting during the drag
-        // doesn't end it
-        enabled: root.expandable && !messageInputField.readOnly && !d.suggestionsInsideInput
-                 && (d.dragging || !(textTouchHandler.active && d.textScrolls)
+        // Decided on the press: a text that stops fitting during the drag, or
+        // suggestions that move inside the input, don't end it
+        enabled: root.expandable && !messageInputField.readOnly
+                 && (d.dragging || !d.suggestionsInsideInput
+                                   && !(textTouchHandler.active && d.textScrolls)
                                    && !(textMouseHandler.active && messageInputField.length > 0))
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                          | (root.dragAnywhere ? PointerDevice.TouchScreen : 0)
