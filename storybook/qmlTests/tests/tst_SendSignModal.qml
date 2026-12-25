@@ -282,7 +282,7 @@ Item {
             externalLink.triggered()
             tryCompare(signalSpyOpenLink, "count", 1)
             compare(signalSpyOpenLink.signalArguments[0][0],
-                    "%1/%2/%3".arg(controlUnderTest.networkBlockExplorerUrl).arg(Constants.networkExplorerLinks.addressPath).arg(controlUnderTest.tokenContractAddress))
+                    "https://etherscan.io/address/" + controlUnderTest.tokenContractAddress)
             verify(!contextMenu.opened)
 
             contractInfoButtonWithMenu.clicked(0)
@@ -433,7 +433,7 @@ Item {
             blockchainExternalLink.triggered()
             tryCompare(signalSpyOpenLink, "count", 2)
             compare(signalSpyOpenLink.signalArguments[1][0],
-                    "%1/nft/%2/%3".arg("https://etherscan.io/").arg(data.contractAddress).arg(data.tokenId))
+                    "%1/nft/%2/%3".arg("https://etherscan.io").arg(data.contractAddress).arg(data.tokenId))
 
             const copyButton = findChild(moreMenu, "copyButton")
             verify(!!copyButton)
@@ -501,7 +501,7 @@ Item {
             externalLink.triggered()
             tryCompare(signalSpyOpenLink, "count", 1)
             compare(signalSpyOpenLink.signalArguments[0][0],
-                    "%1/%2/%3".arg(controlUnderTest.networkBlockExplorerUrl).arg(Constants.networkExplorerLinks.addressPath).arg(controlUnderTest.recipientAddress))
+                    "https://etherscan.io/address/" + controlUnderTest.recipientAddress)
             verify(!contextMenu.opened)
 
             recipientInfoButtonWithMenu.clicked()

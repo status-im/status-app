@@ -6,6 +6,7 @@ StatusMenu {
     id: root
 
     required property string networkExplorerName
+    property bool explorerAvailable: true
 
     signal viewTxOnExplorerRequested
     signal copyTxHashRequested
@@ -14,6 +15,7 @@ StatusMenu {
         objectName: "viewTxOnExplorerItem"
         text: qsTr("View on %1").arg(networkExplorerName)
         icon.name: "link"
+        enabled: root.explorerAvailable
         onTriggered: root.viewTxOnExplorerRequested()
     }
     StatusSuccessAction {

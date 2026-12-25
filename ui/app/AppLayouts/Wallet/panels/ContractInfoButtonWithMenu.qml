@@ -41,10 +41,7 @@ StatusFlatButton {
             text: !!root.symbol ? qsTr("View %1 %2 contract address on %3").arg(root.networkName).arg(root.symbol).arg(getExplorerName())
                                 : qsTr("View %1 contract address on %2").arg(root.networkName).arg(getExplorerName())
             icon.name: "external-link"
-            onTriggered: {
-                var link = "%1/%2/%3".arg(root.networkBlockExplorerUrl).arg(Constants.networkExplorerLinks.addressPath).arg(root.contractAddress)
-                root.openLink(link)
-            }
+            onTriggered: root.openLink(Utils.getAddressUrlFromExplorer(root.networkBlockExplorerUrl, root.contractAddress))
         }
         StatusSuccessAction {
             objectName: "copyButton"

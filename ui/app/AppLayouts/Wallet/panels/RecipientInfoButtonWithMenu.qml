@@ -46,7 +46,7 @@ StatusFlatButton {
             text:  qsTr("View receiver address on %1").arg(d.getExplorerName())
             icon.name: "external-link"
             onTriggered: {
-                const link = "%1/%2/%3".arg(root.networkBlockExplorerUrl).arg(Constants.networkExplorerLinks.addressPath).arg(root.recipientAddress)
+                const link = Utils.getAddressUrlFromExplorer(root.networkBlockExplorerUrl, root.recipientAddress)
                 if (root.revealNeedsPassword)
                     Global.openOwnAddressLinkRequested(link)
                 else

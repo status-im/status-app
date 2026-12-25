@@ -262,10 +262,9 @@ Rectangle {
                             const addr = unknownAccountRow.row.address
                             if (!addr)
                                 return
-                            const link = Utils.getUrlForAddressOnNetwork(Constants.networkShortChainNames.mainnet,
-                                                                         root.areTestNetworksEnabled,
-                                                                         addr)
-                            Global.requestOpenLink(link)
+                            const explorerUrl = root.areTestNetworksEnabled ? Constants.networkExplorerLinks.hoodiEtherscan
+                                                                            : Constants.networkExplorerLinks.etherscan
+                            Global.requestOpenLink(Utils.getAddressUrlFromExplorer(explorerUrl, addr))
                         }
                     }
                 }

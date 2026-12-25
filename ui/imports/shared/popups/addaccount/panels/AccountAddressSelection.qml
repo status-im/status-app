@@ -198,7 +198,7 @@ StatusMenu {
                         icon.width: 16
                         icon.height: 16
                         onClicked: {
-                            const link = "https://etherscan.io/address/%1".arg(model.addressDetails.address)
+                            const link = Utils.getAddressUrlFromExplorer(Constants.networkExplorerLinks.etherscan, model.addressDetails.address)
                             if (d.revealNeedsPassword)
                                 Global.openOwnAddressLinkRequested(link)
                             else

@@ -263,9 +263,11 @@ ColumnLayout {
             required property var modelData
 
             readonly property string networkShortName: Utils.getNetworkShortName(modelData.transaction.chainId)
-            readonly property bool isNetworkTestnet: Utils.isChainIDTestnet(modelData.transaction.chainId)
+            readonly property string explorerUrl: SQUtils.ModelUtils.getByKey(root.networksStore.allNetworks, "chainId",
+                                                                              modelData.transaction.chainId, "blockExplorerURL") ?? ""
 
             hideDisabledItems: true
+            explorerAvailable: !!explorerUrl
 
             networkExplorerName: Utils.getChainExplorerName(networkShortName)
 
@@ -275,16 +277,7 @@ ColumnLayout {
                 ClipboardUtils.setText(modelData.transaction.hash)
             }
 
-            onViewTxOnExplorerRequested: {
-                const hash = modelData.transaction.hash
-                const explorerUrl = SQUtils.ModelUtils.getByKey(root.networksStore.allNetworks, "chainId",
-                                                                modelData.transaction.chainId, "blockExplorerURL")
-                if (!!explorerUrl) {
-                    Global.requestOpenLink(Utils.getTxUrlFromExplorer(explorerUrl, hash))
-                    return
-                }
-                Global.requestOpenLink(Utils.getUrlForTxOnNetwork(networkShortName, isNetworkTestnet, hash))
-            }
+            onViewTxOnExplorerRequested: Global.requestOpenLink(Utils.getTxUrlFromExplorer(explorerUrl, modelData.transaction.hash))
         }
     }
 

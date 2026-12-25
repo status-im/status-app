@@ -52,7 +52,16 @@ StatusScrollView {
         id: d
         readonly property string collectibleLink: !!collectible ? root.walletRootStore.getOpenSeaCollectibleUrl(collectible.networkShortName, collectible.contractAddress, collectible.tokenId): ""
         readonly property string collectionLink: !!collectible ? root.walletRootStore.getOpenSeaCollectionUrl(collectible.networkShortName, collectible.contractAddress): ""
-        readonly property string blockExplorerLink: !!collectible ? root.walletRootStore.getExplorerUrl(collectible.networkShortName, collectible.contractAddress, collectible.tokenId): ""
+        readonly property ModelEntry networkEntry: ModelEntry {
+            sourceModel: root.networksStore.allNetworks
+            key: "chainId"
+            value: root.collectible?.chainId ?? -1
+        }
+        readonly property string blockExplorerLink: {
+            const explorerUrl = networkEntry.available ? networkEntry.item.blockExplorerURL : ""
+            return !!explorerUrl && !!collectible ? Utils.getCollectibleUrlFromExplorer(explorerUrl, collectible.networkShortName,
+                                                                                        collectible.contractAddress, collectible.tokenId) : ""
+        }
         readonly property int imageStackSpacing: 4
 
         readonly property bool hasTraits: (root.collectible?.traits?.count > 0 ?? false)
@@ -103,7 +112,7 @@ StatusScrollView {
             networkExplorerName: !!collectible ? Utils.getChainExplorerName(collectible.networkShortName): ""
             collectibleLinkEnabled: Utils.getUrlStatus(d.collectibleLink)
             collectionLinkEnabled: (!!communityDetails && communityDetails.name)  || Utils.getUrlStatus(d.collectionLink)
-            explorerLinkEnabled: Utils.getUrlStatus(d.blockExplorerLink)
+            explorerLinkEnabled: !!d.blockExplorerLink && Utils.getUrlStatus(d.blockExplorerLink)
             onCollectionTagClicked: {
                 if (root.isCommunityCollectible) {
                     Global.switchToCommunity(collectible.communityId)

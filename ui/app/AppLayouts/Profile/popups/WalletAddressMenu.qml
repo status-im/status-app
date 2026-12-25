@@ -54,8 +54,8 @@ StatusMenu {
         objectName: "walletAddressMenuExplorers"
         enabled: !root.revealNeedsPassword
         flatNetworks: root.flatNetworks
-        onNetworkClicked: Global.requestOpenLink(Utils.getUrlForAddressOnNetwork(shortname, isTestnet,
-                                                                                  root.selectedAccount.address ?? ""))
+        onExplorerClicked: (blockExplorerUrl) => Global.requestOpenLink(
+                               Utils.getAddressUrlFromExplorer(blockExplorerUrl, root.selectedAccount.address ?? ""))
     }
 
     // Stands in for the explorers until the password is set, then the menu reopens with them

@@ -11,9 +11,10 @@ import utils
 StatusMenu {
     id: root
 
+    // Expected roles: shortName, iconUrl, blockExplorerURL
     property var flatNetworks
 
-    signal networkClicked(string shortname, bool isTestnet)
+    signal explorerClicked(string blockExplorerUrl)
 
     title: qsTr("View on blockchain explorer")
     assetSettings.name: "link"
@@ -25,11 +26,12 @@ StatusMenu {
         menu: root
         delegate: StatusMenuItem {
             action: StatusAction {
+                enabled: !!model.blockExplorerURL
                 text: Utils.getChainExplorerName(model.shortName)
                 assetSettings.name: Assets.svg(model.iconUrl)
                 assetSettings.isImage: true
                 onTriggered: {
-                    root.networkClicked(model.shortName, model.isTest)
+                    root.explorerClicked(model.blockExplorerURL)
                     root.dismiss()
                 }
             }

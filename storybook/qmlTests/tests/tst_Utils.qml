@@ -401,6 +401,22 @@ Item {
             compare(Utils.isAtLeastMinorVersion(data.version, data.minimum), data.expected)
         }
 
+        function test_urlFromExplorer_data() {
+            return [
+                { tag: "no slash", explorerUrl: "https://etherscan.io" },
+                { tag: "one slash", explorerUrl: "https://etherscan.io/" },
+                { tag: "more slashes", explorerUrl: "https://etherscan.io//" }
+            ]
+        }
+
+        function test_urlFromExplorer(data) {
+            compare(Utils.getTxUrlFromExplorer(data.explorerUrl, "0x1"), "https://etherscan.io/tx/0x1")
+            compare(Utils.getAddressUrlFromExplorer(data.explorerUrl, "0x1"), "https://etherscan.io/address/0x1")
+            compare(Utils.getTokenUrlFromExplorer(data.explorerUrl, "0x1"), "https://etherscan.io/token/0x1")
+            compare(Utils.getCollectibleUrlFromExplorer(data.explorerUrl, "eth", "0x1", "7"), "https://etherscan.io/nft/0x1/7")
+            compare(Utils.getCollectibleUrlFromExplorer(data.explorerUrl, "oeth", "0x1", "7"), "https://etherscan.io/token/0x1?a=7")
+        }
+
         function test_pushNotificationsPromptDue_data() {
             return [
                 { tag: "first ask", seen: false, version: "2.40", expected: true },

@@ -44,10 +44,6 @@ QtObject {
         return qsTr("%1 Explorer").arg(networkName)
     }
 
-    function getExplorerUrl(networkShortName, contractAddress, tokenId) {
-        return "https://somedummyurl.com"
-    }
-
     function getOpenSeaCollectionUrl(networkShortName, contractAddress) {
         return "https://somedummyurl.com"
     }

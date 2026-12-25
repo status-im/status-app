@@ -214,12 +214,11 @@ StatusListItem {
         BlockchainExplorersMenu {
             id: blockchainExplorersMenu
             flatNetworks: root.activeNetworks
-            onNetworkClicked: {
+            onExplorerClicked: (blockExplorerUrl) => {
                 if (root.usage === SavedAddressesDelegate.Usage.Item) {
                     root.aboutToOpenPopup()
                 }
-                let link = Utils.getUrlForAddressOnNetwork(shortname, isTestnet, d.visibleAddress ? d.visibleAddress : root.ens);
-                Global.requestOpenLink(link)
+                Global.requestOpenLink(Utils.getAddressUrlFromExplorer(blockExplorerUrl, d.visibleAddress))
             }
         }
 
