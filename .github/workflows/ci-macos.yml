@@ -81,10 +81,13 @@ jobs:
           suffix: .dmg
 
   # The desktop suite (test/e2e) against the build of this run, only if it succeeded.
-  # It runs for pull requests and manual runs, not for a push to master.
+  # It runs for manual runs and pull requests into release branches: e2e nightly
+  # tests macOS on master only.
   e2e-macos:
     needs: macos
-    if: ${{ !cancelled() && github.event_name != 'push' && needs.macos.result == 'success' }}
+    if: >-
+      ${{ !cancelled() && needs.macos.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.base_ref, 'release/')) }}
     permissions: &e2e-permissions
       contents: read
       actions: read
@@ -97,8 +100,8 @@ jobs:
       run-id: ${{ github.run_id }}
 
   # The same suite with the app on the logos-delivery messaging backend.
-  # A documentation-only pull request skips the build, but the required check is the
-  # name of this job's tests. Run it anyway and let e2e.yml report success.
+  # The required check is the name of this job's tests. With nothing to test, run it
+  # anyway and let e2e.yml report success.
   e2e-macos-logos-delivery:
     needs: macos
     if: ${{ !cancelled() && github.event_name != 'push' && (needs.macos.result == 'success' || needs.macos.result == 'skipped') }}
@@ -111,4 +114,6 @@ jobs:
       run-id: ${{ github.run_id }}
       backend: logos-delivery
       results-name: e2e-macos-logos-delivery-results
-      docs-only: ${{ needs.macos.result == 'skipped' }}
+      skip: >-
+        ${{ needs.macos.result == 'skipped' ||
+        (github.event_name == 'pull_request' && !startsWith(github.base_ref, 'release/')) }}
