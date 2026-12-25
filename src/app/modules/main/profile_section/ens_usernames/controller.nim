@@ -115,9 +115,7 @@ proc getPreferredEnsUsername*(self: Controller): string =
   return self.settingsService.getPreferredName()
 
 proc setPreferredName*(self: Controller, preferredName: string) =
-  if(self.settingsService.savePreferredName(preferredName)):
-    singletonInstance.userProfile.setPreferredName(preferredName)
-  else:
+  if not self.settingsService.savePreferredName(preferredName):
     info "an error occurred saving prefered ens username", methodName="setPreferredName"
 
 proc fixPreferredName*(self: Controller, ignoreCurrentValue: bool = false, removedEnsUsername: string = "") =
