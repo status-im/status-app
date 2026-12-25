@@ -3216,17 +3216,35 @@ Item {
             contactsStore: appMain.contactsStore,
             walletRootStore: appMain.walletRootStore
         })
+        onCreated: popup => {
+            popup.scanQrRequested.connect(() => {
+                const scanner = addressQrScanner.open(appMain)
+                if (!scanner)
+                    return
+                scanner.tagFound.connect(popup, (tagType, tag) => popup.enterAddress(tag))
+                popup.closed.connect(scanner, () => scanner.close())
+            })
+        }
+    }
+
+    SQUtils.DeferredComponent {
+        id: addressQrScanner
+
+        module: "shared.popups"
+        typeName: "QRCodeScannerDialog"
+        destroyOnClose: true
+        properties: ({ addressesOnly: true })
     }
 
     Connections {
         target: appMain.walletRootStore
 
         function onSavedAddressAddedOrUpdated(added: bool, name: string, address: string, errorMsg: string) {
-            console.warn("[saved-address] onSavedAddressAddedOrUpdated added=", added, "name=", name, "address=", address, "errorMsg=", errorMsg)
             appMain.walletRootStore.addingSavedAddress = false
             appMain.walletRootStore.lastCreatedSavedAddress = { address: address, error: errorMsg }
 
             if (!!errorMsg) {
+                console.warn("saving an address failed:", errorMsg)
                 let mode = qsTr("adding")
                 if (!added) {
                     mode = qsTr("editing")
@@ -3269,11 +3287,10 @@ Item {
         target: appMain.walletRootStore
 
         function onSavedAddressDeleted(name: string, address: string, errorMsg: string) {
-            console.warn("[saved-address] onSavedAddressDeleted name=", name, "address=", address, "errorMsg=", errorMsg)
             appMain.walletRootStore.deletingSavedAddress = false
 
             if (!!errorMsg) {
-
+                console.warn("removing a saved address failed:", errorMsg)
                 Global.displayToastMessage(qsTr("An error occurred while removing %1 address").arg(name),
                                            "",
                                            "warning",

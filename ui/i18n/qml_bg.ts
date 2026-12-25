@@ -796,6 +796,10 @@
         <translation>Невалиден Ethereum адрес</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>Въведете ENS име или адрес</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Този адрес принадлежи на контакт</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Адрес</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Ethereum адрес</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Контролната сума на въведения адрес е неправилна</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Сканирай</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15305,6 +15309,10 @@ to load</source>
     <message>
         <source>That is not a profile QR code.</source>
         <translation>Това не е QR код на профил.</translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>Това не е QR код на адрес.</translation>
     </message>
     <message>
         <source>Contact request</source>

@@ -796,6 +796,10 @@
         <translation>Indirizzo Ethereum non valido</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>Inserisci un nome ENS o un indirizzo</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Questo indirizzo appartiene a un contatto</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Indirizzo</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Indirizzo Ethereum</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Il checksum dell&apos;indirizzo inserito non è corretto</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Scansiona</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15305,6 +15309,10 @@ caricare</translation>
     <message>
         <source>That is not a profile QR code.</source>
         <translation>Questo non è un codice QR di profilo.</translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>Questo non è un codice QR di un indirizzo.</translation>
     </message>
     <message>
         <source>Contact request</source>

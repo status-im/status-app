@@ -108,6 +108,11 @@ SplitView {
                     profileShowcaseAccountsByAddressFetched("[]")
                 }
 
+                onScanQrRequested: {
+                    logs.logEvent("scanQrRequested")
+                    enterAddress("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045")
+                }
+
                 onCreateOrUpdateSavedAddressRequested: (name, address, ens, colorId) => {
                     logs.logEvent("createOrUpdateSavedAddressRequested: name=%1 address=%2 ens=%3 colorId=%4".arg(name).arg(address).arg(ens).arg(colorId))
                 }

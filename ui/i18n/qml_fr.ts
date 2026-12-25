@@ -796,6 +796,10 @@
         <translation>Adresse Ethereum invalide</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>Entrez un nom ENS ou une adresse</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Cette adresse appartient à un contact</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Adresse</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Adresse Ethereum</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Le checksum de l’adresse saisie est incorrecte</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Scanner</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15291,6 +15295,10 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
     <message>
         <source>That is not a profile QR code.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>Ce n’est pas le code QR d’une adresse.</translation>
     </message>
     <message>
         <source>Contact request</source>

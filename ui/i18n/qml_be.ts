@@ -796,6 +796,10 @@
         <translation>Недапушчальны адрас Ethereum</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>Увядзіце імя ENS або адрас</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Гэты адрас належыць кантакту</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Адрас</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Адрас Ethereum</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Кантрольная сума ўведзенага адраса няправільная</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Сканаваць</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15378,6 +15382,10 @@ to load</source>
     <message>
         <source>That is not a profile QR code.</source>
         <translation>Гэта не QR-код профілю.</translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>Гэта не QR-код адраса.</translation>
     </message>
     <message>
         <source>Contact request</source>

@@ -796,6 +796,10 @@
         <translation>Ethereum 주소가 유효하지 않습니다</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>ENS 이름 또는 주소 입력</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>이 주소는 연락처에 속합니다</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>주소</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>이더리움 주소</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>입력한 주소의 체크섬이 올바르지 않습니다</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>스캔</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15222,6 +15226,10 @@ to load</source>
     <message>
         <source>That is not a profile QR code.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>주소 QR 코드가 아닙니다.</translation>
     </message>
     <message>
         <source>Contact request</source>

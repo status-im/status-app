@@ -796,6 +796,10 @@
         <translation>Neplatná Ethereum adresa</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>Zadejte ENS jméno nebo adresu</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Tato adresa patří kontaktu</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Adresa</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Ethereum adresa</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Kontrolní součet zadané adresy je nesprávný</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Skenovat</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15368,6 +15372,10 @@ selhalo</translation>
     <message>
         <source>That is not a profile QR code.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>Toto není QR kód adresy.</translation>
     </message>
     <message>
         <source>Contact request</source>

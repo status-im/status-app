@@ -796,6 +796,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation type="unfinished"></translation>
     </message>
@@ -824,11 +828,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Ethereum address</source>
+        <source>Checksum of the entered address is incorrect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Checksum of the entered address is incorrect</source>
+        <source>Scan</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15278,6 +15282,10 @@ to load</source>
     </message>
     <message>
         <source>That is not a profile QR code.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

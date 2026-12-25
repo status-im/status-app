@@ -22,6 +22,7 @@ StatusDialog {
     property var validatePairingCode: (tag) => false
     // Reads nothing but a user's profile link, as for a contact request
     property bool profileLinksOnly: false
+    property bool addressesOnly: false
 
     width: 360
     fillHeightOnBottomSheet: true
@@ -108,14 +109,23 @@ StatusDialog {
                 validators: [
                     StatusValidator {
                         name: "isValidQR"
-                        errorMessage: root.profileLinksOnly ? qsTr("That is not a profile QR code.")
-                                                            : qsTr("We cannot read that QR code.")
+                        errorMessage: {
+                            if (root.profileLinksOnly)
+                                return qsTr("That is not a profile QR code.")
+                            if (root.addressesOnly)
+                                return qsTr("That is not an address QR code.")
+                            return qsTr("We cannot read that QR code.")
+                        }
                         validate: function (tag) {
                             if (root.profileLinksOnly) {
                                 if (!d.isProfileLink(tag))
                                     return false
                                 d.validTagType = QRCodeScannerDialog.TagType.Link
                                 return true
+                            }
+                            if (root.addressesOnly) {
+                                d.validTagType = QRCodeScannerDialog.TagType.Address
+                                return Utils.isValidAddress(tag)
                             }
                             if (Utils.isURL(tag)) {
                                 d.validTagType = QRCodeScannerDialog.TagType.Link
@@ -146,7 +156,7 @@ StatusDialog {
                 id: infoRows
 
                 objectName: "qrScannerInfoRows"
-                visible: qrCodeScanner.cameraReady
+                visible: qrCodeScanner.cameraReady && !root.addressesOnly
                 Layout.fillWidth: true
                 spacing: Theme.padding
 
