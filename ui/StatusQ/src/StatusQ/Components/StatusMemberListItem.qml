@@ -57,6 +57,11 @@ ItemDelegate {
     */
     property string userName: ""
     /*!
+       \qmlproperty string StatusMemberListItem::identiconName
+       This property holds the name the avatar initials are taken from.
+    */
+    property string identiconName: nickName || userName
+    /*!
        \qmlproperty bool StatusMemberListItem::usesDefaultName
        This property holds whether the member represented uses the default name.
     */
@@ -187,7 +192,7 @@ ItemDelegate {
         StatusUserImage {
             Layout.alignment: Qt.AlignVCenter
             Layout.leftMargin: root.spacing
-            name: root.nickName || root.userName
+            name: root.identiconName
             usesDefaultName: root.usesDefaultName
             userColor: root.icon.color
             image: root.icon.name

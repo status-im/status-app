@@ -60,6 +60,7 @@ Item {
             }
         }
         selfContact: ContactDetails {
+            id: selfContactDetails
             publicKey: root.ownKey
             compressedPubKey: root.ownCompressedKey
             preferredDisplayName: "Alice Self"
@@ -90,6 +91,7 @@ Item {
         }
 
         function cleanup() {
+            selfContactDetails.preferredDisplayName = "Alice Self"
             if (contacts.count === 0)
                 contacts.append(root.aliceContact)
         }
@@ -112,6 +114,13 @@ Item {
             const emptyContacts = findChild(page, "createChatEmptyContacts")
             verify(!!emptyContacts)
             compare(emptyContacts.visible, false)
+        }
+
+        function test_avatarIgnoresYouSuffix() {
+            selfContactDetails.preferredDisplayName = "Alice"
+            compare(selfRow.userName, "Alice (You)")
+            tryVerify(() => !!findChild(selfRow, "statusSmartIdenticonLetter"))
+            compare(findChild(selfRow, "statusSmartIdenticonLetter").identiconText.text, "A")
         }
 
         function test_search() {

@@ -20,7 +20,7 @@ Item {
             x: 20
             y: 500
             name: "Alice"
-            usesDefaultName: ""
+            usesDefaultName: false
             pubKey: "0x04abc"
             compressedPubKey: "zQ3abc"
             iconSource: ""
@@ -59,6 +59,29 @@ Item {
             verify(!!menu)
             tryCompare(menu, "opened", true)
             compare(menu.name, "Alice")
+        }
+
+        function test_avatarWithoutPicture_data() {
+            return [
+                { tag: "one word name", name: "Alice", usesDefaultName: false, initials: "A" },
+                { tag: "two word name", name: "Alice Smith", usesDefaultName: false, initials: "AS" },
+                { tag: "generated name", name: "Wobbly Calm Otter", usesDefaultName: true, initials: "" }
+            ]
+        }
+
+        function test_avatarWithoutPicture(data) {
+            const button = createTemporaryObject(buttonComponent, root,
+                                                 { name: data.name, usesDefaultName: data.usesDefaultName })
+            mouseClick(button)
+            const menu = menuOf(button)
+            tryCompare(menu, "opened", true)
+
+            for (const avatar of [button.identicon, findChild(menu, "userStatusImage")]) {
+                verify(!!avatar)
+                const letters = findChild(avatar, "statusSmartIdenticonLetter")
+                compare(!!letters, !data.usesDefaultName)
+                compare(letters ? letters.identiconText.text : "", data.initials)
+            }
         }
 
         function test_closeDestroysTheMenu() {

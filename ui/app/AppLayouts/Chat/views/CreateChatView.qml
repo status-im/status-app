@@ -184,6 +184,7 @@ Page {
                             || pubKey.includes(text)
                 }
                 userName: root.selfContact ? qsTr("%1 (You)").arg(root.selfContact.preferredDisplayName) : ""
+                identiconName: root.selfContact?.preferredDisplayName ?? ""
                 pubKey: root.selfContact?.compressedPubKey ?? ""
                 usesDefaultName: root.selfContact?.usesDefaultName ?? false
                 isContact: true

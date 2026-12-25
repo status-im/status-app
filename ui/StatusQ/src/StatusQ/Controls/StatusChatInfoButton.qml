@@ -14,6 +14,7 @@ Button {
     objectName: "chatInfoButton"
 
     property string title: text
+    property string identiconName: title
     property string subTitle
     property bool muted
     property int pinnedMessagesCount
@@ -89,7 +90,7 @@ Button {
         StatusSmartIdenticon {
             id: identicon
             asset: root.asset
-            name: root.title
+            name: root.identiconName
         }
 
         // text

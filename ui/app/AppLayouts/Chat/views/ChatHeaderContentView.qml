@@ -319,6 +319,7 @@ RowLayout {
                 return details.type === Constants.chatType.oneToOne && root.rootStore.isCurrentUser(details.id)
                         ? qsTr("%1 (You)").arg(details.name) : details.name
             }
+            identiconName: chatContentModule?.chatDetails?.name ?? ""
             requiresPermissions: chatContentModule ? chatContentModule.chatDetails.requiresPermissions : false
             locked: requiresPermissions && (chatContentModule ? !chatContentModule.chatDetails.canPost : false)
             subTitle: {

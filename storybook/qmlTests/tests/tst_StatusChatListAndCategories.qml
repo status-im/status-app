@@ -214,6 +214,35 @@ Item {
         }
     }
 
+    Component {
+        id: selfChatListComponent
+        StatusChatList {
+            width: 288
+            height: 100
+            selfChatId: "self"
+            model: ListModel {
+                ListElement {
+                    itemId: "self"
+                    categoryId: ""
+                    name: "Alice"
+                    type: StatusChatListItem.Type.OneToOneChat
+                    usesDefaultName: false
+                    active: false
+                    notificationsCount: 0
+                    hasUnreadMessages: false
+                    color: ""
+                    colorId: 1
+                    icon: ""
+                    muted: false
+                    isCategory: false
+                    categoryOpened: true
+                    hidden: false
+                    shouldBeHiddenBecausePermissionsAreNotMet: false
+                }
+            }
+        }
+    }
+
     SignalSpy {
         id: toggleCollapsedSpy
         signalName: "toggleCollapsedCommunityCategory"
@@ -326,6 +355,14 @@ Item {
             verify(!!action, `Menu action ${objectName} not found`)
             action.trigger()
             waitForRendering(controlUnderTest)
+        }
+
+        function test_self_chat_avatar_ignores_you_suffix() {
+            const list = createTemporaryObject(selfChatListComponent, root)
+            verify(!!list)
+            tryVerify(() => !!findChild(list, "chatItemName"))
+            compare(findChild(list, "chatItemName").text, "Alice (You)")
+            compare(findChild(list, "statusSmartIdenticonLetter").identiconText.text, "A")
         }
 
         function test_category_expanded_by_default() {

@@ -15,6 +15,7 @@ Rectangle {
     property string chatId: ""
     property string categoryId: ""
     property string name: ""
+    property string identiconName: name
     property bool isThread: false
     property bool showThreadToggle: false
     property bool threadsCollapsed: false
@@ -102,7 +103,7 @@ Rectangle {
             StatusSmartIdenticon {
                 id: identicon
                 asset: root.asset
-                name: root.name
+                name: root.identiconName
                 active: !root.isThread
                 visible: active
 
