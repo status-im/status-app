@@ -20,8 +20,6 @@ Item {
         isMobile: ctrlMobile.checked
         compressedKey: "zQ3cccccbtkefhgntkhreckddgrrnurlndjhflnieintiriaBZ1pP"
         linkToProfile: Constants.userLinkPrefix + compressedKey
-        chatKeyShareText: ctrlShareMessage.checked ? "Find me on Status: %1".arg(compressedKey) : compressedKey
-        profileLinkShareText: ctrlShareMessage.checked ? "Find me on Status: %1".arg(linkToProfile) : linkToProfile
 
         onShowMyQrCodeRequested: console.warn("ProfileChatKeyLinkInfoPanel::showMyQrCodeRequested")
     }
@@ -35,10 +33,6 @@ Item {
         Switch {
             id: ctrlMobile
             text: "Is Mobile"
-        }
-        Switch {
-            id: ctrlShareMessage
-            text: "Share with a message"
         }
         Switch {
             id: ctrlTracer

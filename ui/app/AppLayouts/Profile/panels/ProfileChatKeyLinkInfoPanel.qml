@@ -7,6 +7,7 @@ import StatusQ.Core.Utils as SQUtils
 import StatusQ.Controls
 
 import shared.controls
+import utils
 
 ColumnLayout {
     id: root
@@ -14,9 +15,6 @@ ColumnLayout {
     required property string compressedKey
     required property string linkToProfile
     property bool isMobile: SQUtils.Utils.isMobile
-    // What the share buttons send: the bare key and link, unless a caller wraps them in a message
-    property string chatKeyShareText: compressedKey
-    property string profileLinkShareText: linkToProfile
 
     spacing: 4
 
@@ -63,7 +61,9 @@ ColumnLayout {
                 color: Theme.palette.primaryColor1
             }
             ShareButton {
-                textToShare: root.chatKeyShareText
+                //: %1 is the user's chat key, %2 is the Status website. Keep the line breaks
+                textToShare: qsTr("Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.\n\nUse my chat key to find and connect with me:\n\n%1\n\nDownload Status at %2")
+                    .arg(root.compressedKey).arg(Constants.externalStatusLinkWithHttps)
                 visible: root.isMobile
                 color: Theme.palette.primaryColor1
             }
@@ -108,7 +108,9 @@ ColumnLayout {
                 onClicked: root.showMyQrCodeRequested()
             }
             ShareButton {
-                textToShare: root.profileLinkShareText
+                //: %1 is the user's profile link. Keep the line break
+                textToShare: qsTr("Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.\n\nUse my profile link to download Status and connect with me: %1")
+                    .arg(root.linkToProfile)
                 visible: root.isMobile
                 color: Theme.palette.primaryColor1
             }

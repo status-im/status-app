@@ -90,6 +90,7 @@ QtObject {
     signal openEditSharedAddressesFlow(string communityId)
 
     signal shareProfileDialogRequested(string publicKey)
+    signal profileQrCodeRequested(string publicKey)
 
     signal playSendMessageSound()
     signal playNotificationSound()

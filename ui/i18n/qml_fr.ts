@@ -9645,24 +9645,6 @@ app&#xa0;: %2</translation>
         <source>Invite to Status</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14498,6 +14480,17 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation type="unfinished">Lien du profil</translation>
     </message>
@@ -14507,6 +14500,13 @@ Seul le détenteur du jeton Owner peut distribuer des jetons TokenMaster. Ces je
     </message>
     <message>
         <source>Display my QR code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
         <translation type="unfinished"></translation>
     </message>
 </context>

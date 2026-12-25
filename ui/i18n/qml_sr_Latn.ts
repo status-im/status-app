@@ -9695,32 +9695,6 @@ aplikacija: %2</translation>
         <source>Invite to Status</source>
         <translation>Pozovi u Status</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Pridružite mi se na Status-u za privatna ćaskanja sa šifrovanjem s kraja na kraj, na decentralizovanoj mreži za poruke koju pokreću njeni korisnici, bez posebnih operatora releja i centralizovanog usmeravanja poruka. Bez reklama, bez praćenja, bez prikupljanja podataka.
-
-Koristite moj ključ za ćaskanje da me pronađete i povežete se sa mnom:
-
-%1
-
-Preuzmite Status na %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Pridružite mi se na Status-u za privatna ćaskanja sa šifrovanjem s kraja na kraj, na decentralizovanoj mreži za poruke koju pokreću njeni korisnici, bez posebnih operatora releja i centralizovanog usmeravanja poruka. Bez reklama, bez praćenja, bez prikupljanja podataka.
-
-Koristite moj link profila da preuzmete Status i povežete se sa mnom: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14584,6 +14558,23 @@ nije uspelo</translation>
         <translation>Podelite ključ za ćaskanje da bi vas drugi mogli pronaći i kontaktirati</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Pridružite mi se na Status-u za privatna ćaskanja sa šifrovanjem s kraja na kraj, na decentralizovanoj mreži za poruke koju pokreću njeni korisnici, bez posebnih operatora releja i centralizovanog usmeravanja poruka. Bez reklama, bez praćenja, bez prikupljanja podataka.
+
+Koristite moj ključ za ćaskanje da me pronađete i povežete se sa mnom:
+
+%1
+
+Preuzmite Status na %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Link profila</translation>
     </message>
@@ -14594,6 +14585,15 @@ nije uspelo</translation>
     <message>
         <source>Display my QR code</source>
         <translation>Prikaži moj QR kod</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Pridružite mi se na Status-u za privatna ćaskanja sa šifrovanjem s kraja na kraj, na decentralizovanoj mreži za poruke koju pokreću njeni korisnici, bez posebnih operatora releja i centralizovanog usmeravanja poruka. Bez reklama, bez praćenja, bez prikupljanja podataka.
+
+Koristite moj link profila da preuzmete Status i povežete se sa mnom: %1</translation>
     </message>
 </context>
 <context>

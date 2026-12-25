@@ -689,6 +689,10 @@ QtObject {
         contactEntry.destroy()
     }
 
+    function openMyQrCodePopup() {
+        openShareProfilePopup(root.contactsStore.myPublicKey, true)
+    }
+
     function openInviteToStatusPopup() {
         openPopup(inviteToStatusCmp, { compressedKey: root.contactsStore.myCompressedPublicKey,
                       linkToProfile: root.contactsStore.getLinkToProfile(root.contactsStore.myPublicKey) })
@@ -1165,8 +1169,7 @@ QtObject {
             module: "AppLayouts.Profile.popups"
             typeName: "InviteToStatusDialog"
             destroyOnClose: true
-            onCreated: popup => popup.qrCodeRequested.connect(
-                           () => root.openShareProfilePopup(root.contactsStore.myPublicKey, true))
+            onCreated: popup => popup.qrCodeRequested.connect(root.openMyQrCodePopup)
         },
 
         SQUtils.DeferredComponent {
@@ -1178,7 +1181,7 @@ QtObject {
             properties: ({ contactsStore: root.contactsStore, utilsStore: root.utilsStore,
                            parseContactUrl: link => Utils.parseContactUrl(link) })
             onCreated: popup => {
-                popup.myQrCodeRequested.connect(() => root.openShareProfilePopup(root.contactsStore.myPublicKey, true))
+                popup.myQrCodeRequested.connect(root.openMyQrCodePopup)
                 popup.scanQrRequested.connect(() => {
                     const scanner = root.openPopup(profileQrScannerComponent)
                     if (!scanner)

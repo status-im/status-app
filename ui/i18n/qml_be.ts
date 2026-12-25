@@ -9695,32 +9695,6 @@ app: %2</source>
         <source>Invite to Status</source>
         <translation>Запрасіць у Status</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Далучайцеся да мяне ў Status — прыватныя чаты са скразным шыфраваннем у дэцэнтралізаванай сетцы паведамленняў, якую падтрымліваюць яе карыстальнікі, без асобных аператараў рэтранслятараў і цэнтралізаванай маршрутызацыі паведамленняў. Без рэкламы, без адсочвання, без збору даных.
-
-Выкарыстоўвайце мой ключ чата, каб знайсці мяне і звязацца са мной:
-
-%1
-
-Спампуйце Status: %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Далучайцеся да мяне ў Status — прыватныя чаты са скразным шыфраваннем у дэцэнтралізаванай сетцы паведамленняў, якую падтрымліваюць яе карыстальнікі, без асобных аператараў рэтранслятараў і цэнтралізаванай маршрутызацыі паведамленняў. Без рэкламы, без адсочвання, без збору даных.
-
-Выкарыстоўвайце спасылку на мой профіль, каб спампаваць Status і звязацца са мной: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14584,6 +14558,23 @@ to load</source>
         <translation>Падзяліцеся ключом чата, каб іншыя маглі знайсці вас і звязацца з вамі</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Далучайцеся да мяне ў Status — прыватныя чаты са скразным шыфраваннем у дэцэнтралізаванай сетцы паведамленняў, якую падтрымліваюць яе карыстальнікі, без асобных аператараў рэтранслятараў і цэнтралізаванай маршрутызацыі паведамленняў. Без рэкламы, без адсочвання, без збору даных.
+
+Выкарыстоўвайце мой ключ чата, каб знайсці мяне і звязацца са мной:
+
+%1
+
+Спампуйце Status: %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Спасылка на профіль</translation>
     </message>
@@ -14594,6 +14585,15 @@ to load</source>
     <message>
         <source>Display my QR code</source>
         <translation>Паказаць мой QR-код</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Далучайцеся да мяне ў Status — прыватныя чаты са скразным шыфраваннем у дэцэнтралізаванай сетцы паведамленняў, якую падтрымліваюць яе карыстальнікі, без асобных аператараў рэтранслятараў і цэнтралізаванай маршрутызацыі паведамленняў. Без рэкламы, без адсочвання, без збору даных.
+
+Выкарыстоўвайце спасылку на мой профіль, каб спампаваць Status і звязацца са мной: %1</translation>
     </message>
 </context>
 <context>

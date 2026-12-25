@@ -9695,32 +9695,6 @@ aplikacja: %2</translation>
         <source>Invite to Status</source>
         <translation>Zaproś do Status</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Dołącz do mnie w Status — prywatne czaty szyfrowane end-to-end w zdecentralizowanej sieci komunikacyjnej prowadzonej przez jej użytkowników, bez konkretnych operatorów przekaźników i bez scentralizowanego przekazywania wiadomości. Bez reklam, bez śledzenia, bez zbierania danych.
-
-Użyj mojego klucza czatu, aby mnie znaleźć i nawiązać ze mną kontakt:
-
-%1
-
-Pobierz Status ze strony %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Dołącz do mnie w Status — prywatne czaty szyfrowane end-to-end w zdecentralizowanej sieci komunikacyjnej prowadzonej przez jej użytkowników, bez konkretnych operatorów przekaźników i bez scentralizowanego przekazywania wiadomości. Bez reklam, bez śledzenia, bez zbierania danych.
-
-Użyj mojego linku do profilu, aby pobrać Status i nawiązać ze mną kontakt: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14584,6 +14558,23 @@ załadować</translation>
         <translation>Udostępnij swój klucz czatu, aby inni mogli Cię znaleźć i nawiązać kontakt</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Dołącz do mnie w Status — prywatne czaty szyfrowane end-to-end w zdecentralizowanej sieci komunikacyjnej prowadzonej przez jej użytkowników, bez konkretnych operatorów przekaźników i bez scentralizowanego przekazywania wiadomości. Bez reklam, bez śledzenia, bez zbierania danych.
+
+Użyj mojego klucza czatu, aby mnie znaleźć i nawiązać ze mną kontakt:
+
+%1
+
+Pobierz Status ze strony %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Link do profilu</translation>
     </message>
@@ -14594,6 +14585,15 @@ załadować</translation>
     <message>
         <source>Display my QR code</source>
         <translation>Wyświetl mój kod QR</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Dołącz do mnie w Status — prywatne czaty szyfrowane end-to-end w zdecentralizowanej sieci komunikacyjnej prowadzonej przez jej użytkowników, bez konkretnych operatorów przekaźników i bez scentralizowanego przekazywania wiadomości. Bez reklam, bez śledzenia, bez zbierania danych.
+
+Użyj mojego linku do profilu, aby pobrać Status i nawiązać ze mną kontakt: %1</translation>
     </message>
 </context>
 <context>

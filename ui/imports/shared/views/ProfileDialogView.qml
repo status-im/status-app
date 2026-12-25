@@ -311,7 +311,7 @@ Pane {
                         text: qsTr("Show QR code")
                         icon.name: "qr"
                         enabled: !d.isCurrentUser
-                        onTriggered: Global.shareProfileDialogRequested(root.publicKey)
+                        onTriggered: Global.profileQrCodeRequested(root.publicKey)
                     }
                     StatusSuccessAction {
                         text: qsTr("Copy link to profile")

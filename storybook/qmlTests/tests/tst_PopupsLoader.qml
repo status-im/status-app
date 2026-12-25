@@ -141,7 +141,41 @@ Item {
             loader.profileStore = profileStoreMock
             loader.contactsStore = contactsStoreMock
             tryCompare(contactsStoreMock, "linkRequests", 1)
-            loader.item.currentPopup?.close()
+            // The full dialog, not the code alone
+            const share = loader.item.currentPopup
+            compare(share.publicKey, "0xdeadbeef")
+            compare(share.qrCodeOnly, false)
+            share.close()
+        }
+
+        function test_profileQrCodeOpensTheCodeAlone() {
+            const loader = createTemporaryObject(loaderComponent, root, {
+                contactsStore: contactsStoreMock, profileStore: profileStoreMock,
+                utilsStore: utilsStoreMock, allContactsModel: contactsModelMock })
+            Global.profileQrCodeRequested("0xdeadbeef")
+            tryVerify(() => !!loader.item?.currentPopup, 60000)
+            const share = loader.item.currentPopup
+            compare(share.publicKey, "0xdeadbeef")
+            compare(share.qrCodeOnly, true)
+            share.close()
+        }
+
+        function test_heldMyQrCodeOpensOnceThePopupsHaveTheStores() {
+            const loader = createTemporaryObject(loaderComponent, root, {
+                utilsStore: utilsStoreMock, allContactsModel: contactsModelMock })
+            loader.active = true
+            loader.loadSection()
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            loader.openMyQrCodePopup()
+            verify(!loader.item.currentPopup)
+
+            loader.profileStore = profileStoreMock
+            loader.contactsStore = contactsStoreMock
+            tryVerify(() => !!loader.item.currentPopup)
+            const share = loader.item.currentPopup
+            compare(share.publicKey, contactsStoreMock.myPublicKey)
+            compare(share.qrCodeOnly, true)
+            share.close()
         }
 
         function test_heldInviteOpensOnceThePopupsHaveTheStores() {

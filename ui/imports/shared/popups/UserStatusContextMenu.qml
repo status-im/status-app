@@ -183,6 +183,7 @@ StatusDropdown {
                 }
 
                 ProfileChatKeyLinkInfoPanel {
+                    objectName: "chatKeyLinkInfoPanel"
                     Layout.fillWidth: true
                     Layout.topMargin: 12
                     compressedKey: root.compressedPubKey

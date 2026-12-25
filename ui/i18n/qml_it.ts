@@ -9652,32 +9652,6 @@ app: %2</translation>
         <source>Invite to Status</source>
         <translation>Invita su Status</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Unisciti a me su Status per chat private con crittografia end-to-end su una rete di messaggistica decentralizzata gestita dai suoi utenti, senza operatori di relay specifici né instradamento centralizzato dei messaggi. Niente pubblicità, niente tracciamento, nessuna raccolta di dati.
-
-Usa la mia chiave chat per trovarmi e connetterti con me:
-
-%1
-
-Scarica Status su %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Unisciti a me su Status per chat private con crittografia end-to-end su una rete di messaggistica decentralizzata gestita dai suoi utenti, senza operatori di relay specifici né instradamento centralizzato dei messaggi. Niente pubblicità, niente tracciamento, nessuna raccolta di dati.
-
-Usa il mio link profilo per scaricare Status e connetterti con me: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14512,6 +14486,23 @@ caricare</translation>
         <translation>Condividi la tua chiave chat così gli altri possono trovarti e contattarti</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Unisciti a me su Status per chat private con crittografia end-to-end su una rete di messaggistica decentralizzata gestita dai suoi utenti, senza operatori di relay specifici né instradamento centralizzato dei messaggi. Niente pubblicità, niente tracciamento, nessuna raccolta di dati.
+
+Usa la mia chiave chat per trovarmi e connetterti con me:
+
+%1
+
+Scarica Status su %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Link profilo</translation>
     </message>
@@ -14522,6 +14513,15 @@ caricare</translation>
     <message>
         <source>Display my QR code</source>
         <translation>Mostra il mio codice QR</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Unisciti a me su Status per chat private con crittografia end-to-end su una rete di messaggistica decentralizzata gestita dai suoi utenti, senza operatori di relay specifici né instradamento centralizzato dei messaggi. Niente pubblicità, niente tracciamento, nessuna raccolta di dati.
+
+Usa il mio link profilo per scaricare Status e connetterti con me: %1</translation>
     </message>
 </context>
 <context>
