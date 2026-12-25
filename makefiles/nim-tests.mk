@@ -211,5 +211,6 @@ benches-nim: $(NIM_BENCHES)
 # -j1 sub-make with shared nimcache: one test at a time, reusing C objects across tests.
 tests-nim-linux: export BENCH_ASSERTS := 0
 tests-nim-linux: export BENCH_QUICK := 1
-tests-nim-linux:
-	+ "$(MAKE)" --no-print-directory -j1 NIM_TESTS_SHARED_CACHE=1 tests-nim benches-nim
+# status-go builds libstatus again for a make with other flags, so the sub-make takes it as it is (-o).
+tests-nim-linux: $(STATUSGO)
+	+ "$(MAKE)" --no-print-directory -j1 -o $(STATUSGO) NIM_TESTS_SHARED_CACHE=1 tests-nim benches-nim
