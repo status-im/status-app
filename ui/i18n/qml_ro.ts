@@ -2250,8 +2250,8 @@ din „%1” în „%2”</translation>
         <translation>Contract</translation>
     </message>
     <message>
-        <source>Copy contract address</source>
-        <translation>Copiază adresa contractului</translation>
+        <source>View on %1</source>
+        <translation>Vezi pe %1</translation>
     </message>
 </context>
 <context>

@@ -2238,8 +2238,8 @@ de &quot;%1&quot; a &quot;%2&quot;</translation>
         <translation>Contrato</translation>
     </message>
     <message>
-        <source>Copy contract address</source>
-        <translation>Copiar dirección del contrato</translation>
+        <source>View on %1</source>
+        <translation>Ver en %1</translation>
     </message>
 </context>
 <context>

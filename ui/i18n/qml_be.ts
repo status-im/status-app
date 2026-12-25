@@ -2250,8 +2250,8 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Кантракт</translation>
     </message>
     <message>
-        <source>Copy contract address</source>
-        <translation>Капіяваць адрас кантракта</translation>
+        <source>View on %1</source>
+        <translation>Паглядзець у %1</translation>
     </message>
 </context>
 <context>

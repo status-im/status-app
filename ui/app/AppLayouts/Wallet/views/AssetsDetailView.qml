@@ -550,6 +550,12 @@ Item {
                                     }
                                 }
                                 delegate: InformationTag {
+                                    id: contractTag
+
+                                    readonly property bool hasExplorerLink: !!model.blockExplorerURL && !!model.address
+                                                                            && model.address !== Constants.zeroAddress
+
+                                    objectName: "contractTag_" + model.chainId
                                     hoverEnabled: true
                                     asset.name: Assets.svg(model.iconUrl)
                                     asset.isImage: true
@@ -561,11 +567,21 @@ Item {
                                             radius: 36
                                         }
                                     }
-                                    rightComponent: CopyButton {
-                                        width: 20
-                                        height: 20
-                                        textToCopy: model.address
-                                        tooltipText: qsTr("Copy contract address")
+                                    rightComponent: contractTag.hasExplorerLink ? explorerButton : null
+
+                                    Component {
+                                        id: explorerButton
+
+                                        StatusIconWithTooltip {
+                                            objectName: "contractExplorerButton_" + model.chainId
+                                            width: 20
+                                            height: 20
+                                            icon: "external-link"
+                                            color: hovered ? Theme.palette.primaryColor1 : Theme.palette.baseColor1
+                                            tooltipText: qsTr("View on %1").arg(Utils.getChainExplorerName(model.shortName))
+                                            onClicked: Global.requestOpenLink(
+                                                           Utils.getAddressUrlFromExplorer(model.blockExplorerURL, model.address))
+                                        }
                                     }
                                 }
                             }
