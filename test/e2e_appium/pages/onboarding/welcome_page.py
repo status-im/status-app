@@ -11,6 +11,7 @@ from ..app import App
 from ..base_page import BasePage
 from locators.app_locators import AppLocators
 from locators.onboarding.loading_screen_locators import LoadingScreenLocators
+from locators.onboarding.invite_to_status_locators import InviteToStatusLocators
 from locators.onboarding.push_notifications_locators import PushNotificationsLocators
 from locators.onboarding.welcome_screen_locators import WelcomeScreenLocators
 from locators.onboarding.zero_onboarding_locators import (
@@ -107,6 +108,9 @@ class WelcomePage(BasePage):
                         main_since = None
                 elif self._is_on(PushNotificationsLocators.MAYBE_LATER_BUTTON):
                     self.try_click(PushNotificationsLocators.MAYBE_LATER_BUTTON, timeout=2, max_attempts=1)
+                elif self._is_present(InviteToStatusLocators.DIALOG):
+                    self.logger.info("Invite to Status is blocking the first screen; closing it")
+                    self.try_click(InviteToStatusLocators.CLOSE_BUTTON, timeout=2, max_attempts=1)
                 elif self._is_on(BACKUP_MODAL_SKIP) and self._is_present(BACKUP_MODAL):
                     self.try_click(BACKUP_MODAL_SKIP, timeout=2, max_attempts=1)
                 elif (banner := self._is_on(ZeroOnboardingBannerLocators.CREATE_OR_LOGIN_BUTTON)) or self._is_on(
