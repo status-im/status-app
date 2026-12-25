@@ -102,9 +102,9 @@ runs:
         $OPENSSL_PATH
         PATHS
         EOF
-    # The compiler and packages nimble.lock pins, kept per lock (and image: a
-    # compiler nimble built in one may not run in another). nimble.paths is not
-    # kept: it holds absolute paths, and the resolution writes it again.
+    # The packages nimble.lock pins, kept per lock and image: some build C
+    # libraries when they are installed. nimble.paths is not kept: it holds
+    # absolute paths, and the resolution writes it again.
     - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       id: nimble
       with:

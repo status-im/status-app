@@ -46,3 +46,10 @@ runs:
           --env "CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)" \
           --env-file "$RUNNER_TEMP/build.env" \
           "$IMAGE" sleep infinity
+    # With another version nimble would download the pinned one from nim-lang.org.
+    - name: Nim is the pinned version
+      shell: bash
+      run: |
+        pin="$(sed -nE 's/^requires "nim == ([^"]+)".*/\1/p' nim_status_client.nimble)"
+        docker exec build nim --version | grep -F "Version $pin " ||
+          { echo "::error::The Nim in $IMAGE is not $pin, the version nim_status_client.nimble pins"; exit 1; }
