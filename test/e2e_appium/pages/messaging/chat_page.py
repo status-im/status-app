@@ -232,22 +232,11 @@ class ChatPage(BasePage):
                 return True
         return False
 
-    def send_message(self, message: str, timeout: int | None = None) -> bool:
-        """Type, tap SEND_BUTTON, fall back to newline if the button
-        isn't clickable. Newline-as-send is unreliable across soft-
-        keyboard layouts; the button can be unclickable on first render
-        or behind the keyboard in portrait.
-        """
-        if not self.qt_safe_input(
-            self.locators.MESSAGE_INPUT,
-            message,
-            verify=False,
-            timeout=timeout,
-        ):
-            return False
-
+    def send_composer(self, timeout: int | None = None) -> bool:
+        """Send what is already in the chat input without retyping."""
         if is_ios(self.driver):
-            return self._send_typed_message_ios(message)
+            draft = self.chat_input_text(timeout=2) or ""
+            return self._send_typed_message_ios(draft)
 
         button_clicked = self.try_click(
             self.locators.SEND_BUTTON, timeout=3, max_attempts=1,
@@ -263,9 +252,24 @@ class ChatPage(BasePage):
             ):
                 return False
 
-        # Brief wait for Qt a11y tree to reflect the sent message.
         time.sleep(1)
         return True
+
+    def send_message(self, message: str, timeout: int | None = None) -> bool:
+        """Type, tap SEND_BUTTON, fall back to newline if the button
+        isn't clickable. Newline-as-send is unreliable across soft-
+        keyboard layouts; the button can be unclickable on first render
+        or behind the keyboard in portrait.
+        """
+        if not self.qt_safe_input(
+            self.locators.MESSAGE_INPUT,
+            message,
+            verify=False,
+            timeout=timeout,
+        ):
+            return False
+
+        return self.send_composer(timeout=timeout)
 
     def _send_typed_message_ios(self, message: str) -> bool:
         """The toolbar buttons are not in the iOS tree (#22806), Return adds
@@ -948,6 +952,74 @@ class ChatPage(BasePage):
             self.logger.error("Chat input handle drag failed: %s", exc)
             return False
         return self.wait_for_chat_input_height_change(before)
+
+    def type_long_message(
+        self,
+        message: str,
+        *,
+        lines: int = 8,
+        multiline: bool = True,
+        timeout: int | None = None,
+    ) -> bool:
+        """Type a long note in the chat input.
+
+        With ``multiline=True``, use ``mobile: type`` when possible (``\\n`` in the
+        body). On Android, newlines during typing can send partial messages, so
+        prefer ``multiline=False`` (one wrapped line) in backend-peer sends.
+
+        ``send_keys``/``qt_safe_input`` do not turn ``\\n`` into line breaks on
+        Android (same as desktop ``type_text``).
+        """
+        effective_timeout = 10 if timeout is None else timeout
+        before = self.chat_input_height()
+        element = self.wait_for_painted(self.locators.MESSAGE_INPUT, timeout=effective_timeout)
+        if element is None:
+            return False
+
+        if multiline and "\n" not in message:
+            body = ("line\n" * lines) + message
+        else:
+            body = message
+        marker = body.split("\n", 1)[0].strip() or body[:32]
+
+        element.click()
+        if not self._clear_input_field(self.locators.MESSAGE_INPUT, timeout=effective_timeout):
+            try:
+                element.clear()
+            except Exception:
+                pass
+
+        typed = False
+        if multiline and "\n" in body:
+            try:
+                self.driver.execute_script(
+                    "mobile: type",
+                    {"elementId": element.id, "text": body},
+                )
+                typed = True
+            except Exception as exc:
+                self.logger.info(
+                    "mobile: type for multiline chat input failed (%s); using wrapped text",
+                    exc,
+                )
+
+        if not typed:
+            wrapped = " ".join(part for part in body.splitlines() if part) if multiline else body
+            if not self.qt_safe_input(
+                self.locators.MESSAGE_INPUT,
+                wrapped,
+                verify=False,
+                timeout=timeout,
+            ):
+                return False
+            marker = wrapped.split(" ", 1)[0].strip() or marker
+
+        if self.wait_for_chat_input_height_change(before, timeout=8):
+            return True
+        return self.wait_for_condition(
+            lambda: marker in self.chat_input_text(timeout=1),
+            timeout=effective_timeout,
+        )
 
     def type_chat_input(self, text: str, timeout: int | None = None) -> bool:
         return self.qt_safe_input(
