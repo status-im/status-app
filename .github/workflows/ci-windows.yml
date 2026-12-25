@@ -88,14 +88,20 @@ jobs:
           file: pkg/Status.7z
           suffix: .7z
 
+  # Runs after the build: the target branch of a pull request can change meanwhile.
+  e2e-scope:
+    needs: windows
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.windows.result == 'success' }}
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/ci-e2e-scope.yml
+
   # The desktop suite (test/e2e) against the build of this run, only if it succeeded.
   # It runs for manual runs and pull requests into release branches: e2e nightly
-  # tests Windows on master only.
+  # tests Windows on master only. A failed e2e-scope does not skip it.
   e2e-windows:
-    needs: windows
-    if: >-
-      ${{ !cancelled() && needs.windows.result == 'success' &&
-      (github.event_name == 'workflow_dispatch' || startsWith(github.base_ref, 'release/')) }}
+    needs: [windows, e2e-scope]
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.windows.result == 'success' && needs.e2e-scope.outputs.run != 'false' }}
     permissions: &e2e-permissions
       contents: read
       actions: read
@@ -111,7 +117,7 @@ jobs:
   # The required check is the name of this job's tests. With nothing to test, run it
   # anyway and let e2e.yml report success.
   e2e-windows-logos-delivery:
-    needs: windows
+    needs: [windows, e2e-scope]
     if: ${{ !cancelled() && github.event_name != 'push' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') }}
     permissions: *e2e-permissions
     uses: ./.github/workflows/e2e.yml
@@ -122,6 +128,4 @@ jobs:
       run-id: ${{ github.run_id }}
       backend: logos-delivery
       results-name: e2e-windows-logos-delivery-results
-      skip: >-
-        ${{ needs.windows.result == 'skipped' ||
-        (github.event_name == 'pull_request' && !startsWith(github.base_ref, 'release/')) }}
+      skip: ${{ needs.windows.result == 'skipped' || needs.e2e-scope.outputs.run == 'false' }}
