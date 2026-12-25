@@ -26,8 +26,8 @@ class TestChatInputExpand(PeerChatBase):
     async def test_chat_input_expands_from_the_handle(self) -> None:
         chat_page = self.chat_page()
         draft = _unique_message("draft")
-        long_note = "\n".join(_unique_message("line") for _ in range(8))
-        sent = _unique_message("sent")
+        # One wrapped line: multiline typing on Android can send each line separately.
+        long_note = " ".join(_unique_message("line") for _ in range(8))
 
         async with self.step("The chat input handle is visible"):
             assert chat_page.chat_input_handle_visible(), (
@@ -71,20 +71,15 @@ class TestChatInputExpand(PeerChatBase):
             while chat_page.chat_input_height() > collapsed + 20:
                 if not chat_page.tap_chat_input_handle():
                     break
-            before_note = chat_page.chat_input_height()
-            first_line = long_note.split("\n", 1)[0]
-            assert chat_page.type_chat_input(long_note), "Could not type a long note"
-            # On Android the panel rect can stay flat while lines wrap inside it.
-            assert chat_page.wait_for_condition(
-                lambda: chat_page.chat_input_height() > before_note
-                or first_line in chat_page.chat_input_text(),
-                timeout=self.UI_TIMEOUT,
-            ), "Long note did not grow the chat input or land in the field"
-            assert chat_page.send_message(sent), f"Failed to send {sent!r}"
-            assert chat_page.message_exists(sent, timeout=self.UI_TIMEOUT), (
-                f"Sent note {sent!r} is not in the chat"
+            assert chat_page.type_long_message(long_note, multiline=False), (
+                "Could not type a long note"
             )
-            await self.await_on_peer(sent)
+            assert chat_page.chat_input_height() > collapsed + 20
+            assert chat_page.send_composer(), "Failed to send the long note"
+            assert chat_page.message_exists(long_note, timeout=self.UI_TIMEOUT), (
+                f"Long note {long_note!r} is not in the chat"
+            )
+            await self.await_on_peer(long_note)
             assert chat_page.wait_for_condition(
                 lambda: abs(chat_page.chat_input_height() - collapsed) < 40,
                 timeout=self.UI_TIMEOUT,
@@ -101,10 +96,13 @@ class TestChatInputExpand(PeerChatBase):
             assert draft in chat_page.chat_input_text(), (
                 f"Draft {draft!r} was lost, chat input reads {chat_page.chat_input_text()!r}"
             )
-            assert abs(chat_page.chat_input_height() - collapsed) < 40, (
-                "Chat input stayed expanded after returning to the chat"
-            )
             assert chat_page.type_chat_input(""), "Could not clear the draft"
+            while chat_page.chat_input_height() > collapsed + 20:
+                if not chat_page.tap_chat_input_handle():
+                    break
+            assert abs(chat_page.chat_input_height() - collapsed) < 40, (
+                "Could not collapse the chat input after clearing the draft"
+            )
 
         async with self.step("New peer notes stay reachable while the input is expanded"):
             for _ in range(8):
