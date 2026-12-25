@@ -106,7 +106,7 @@ jobs:
             STATUS_APP_KEYSTORE_PATH=/tmp/pr.keystore
       - uses: ./.github/actions/ci-cache-restore
         with:
-          caches: go ccache openssl
+          caches: go ccache openssl libstatus
           in-image: true
       - name: QML lint
         run: $IN_IMAGE make qml-lint-mobile "QTDIR=/opt/qt/$QT_VERSION/gcc_64" "QT_MOBILE_DIR=/opt/qt/$QT_VERSION/android_arm64_v8a"

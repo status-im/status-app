@@ -30,3 +30,16 @@ runs:
       with:
         path: ${{ env.CI_CACHE_OPENSSL_PATH }}
         key: ${{ env.CI_CACHE_OPENSSL_KEY }}
+    # libstatus too, or an incomplete one would stay under its key. The C files Nim
+    # made for its libraries are left out: a library that changes is compiled anew.
+    - name: Drop the C files of the Nim libraries
+      if: ${{ job.status == 'success' && contains(env.CI_CACHES, 'libstatus') }}
+      shell: bash
+      run: find vendor/status-go/build -type d -name nimcache -prune -exec rm -rf {} +
+    - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      if: >-
+        ${{ job.status == 'success' && contains(env.CI_CACHES, 'libstatus') && env.CI_CACHE_LIBSTATUS_HIT != 'true' &&
+        (github.event_name != 'pull_request' || env.CI_CACHE_LIBSTATUS_MATCHED == '') }}
+      with:
+        path: ${{ env.CI_CACHE_LIBSTATUS_PATH }}
+        key: ${{ env.CI_CACHE_LIBSTATUS_KEY }}
