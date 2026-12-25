@@ -1,0 +1,40 @@
+name: CI e2e scope
+
+# Tells CI macos and CI windows whether to run the desktop e2e tests on their build.
+# Of the pull requests only those into release branches need them: e2e nightly tests master.
+on:
+  workflow_call:
+    outputs:
+      run:
+        value: ${{ jobs.scope.outputs.run }}
+
+permissions:
+  pull-requests: read
+
+jobs:
+  scope:
+    name: scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.target.outputs.run }}
+    steps:
+      - id: target
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # A manual run always tests.
+          if [[ -z "$PR" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # github.base_ref is the target branch at the start of the run. Ask for the current one.
+          base=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .base.ref)
+          case "$base" in
+            release/*) run=true ;;
+            *) run=false ;;
+          esac
+          echo "The pull request goes into $base."
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
