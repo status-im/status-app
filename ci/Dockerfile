@@ -191,8 +191,7 @@ ENV PATH="/home/jenkins/.nix-profile/bin:${PATH}"
 
 USER root
 
-# nimble >= 0.26.2 for `setup --localdeps` and nimble.lock. nimble installs
-# the Nim compiler nim_status_client.nimble pins, so there is no system Nim.
+# nimble >= 0.26.2 for `setup --localdeps` and nimble.lock.
 RUN set -eu; \
     case "$(dpkg --print-architecture)" in \
     amd64) NIMBLE_ARCH="linux_x64"; NIMBLE_SHA256="facaf75407ea8cc4bb6b862a3299efa90ac57e05faa9e498402d0950e9d5cd2a" ;; \
@@ -205,6 +204,17 @@ RUN set -eu; \
  && tar -xzf /tmp/nimble.tar.gz -C /usr/local/bin nimble \
  && chmod 755 /usr/local/bin/nimble \
  && rm /tmp/nimble.tar.gz
+
+# Nim 2.2.12, the version nim_status_client.nimble pins: nimble takes it instead
+# of downloading one from nim-lang.org. The older nimble it ships stays off PATH.
+RUN NIM_SHA256="7df1611449a6842af69322aa2c1206942982650a5f6bc0d37bc8ec109932f638" \
+ && NIM_TARBALL="nim-2.2.12-linux_x64.tar.xz" \
+ && curl -sSfL -o "/tmp/${NIM_TARBALL}" "https://github.com/nim-lang/nightlies/releases/download/2026-09-08-version-2-2-8e8fbf60693418dc95bb0d762fd660231d08a583/${NIM_TARBALL}" \
+ && echo "${NIM_SHA256}  /tmp/${NIM_TARBALL}" | sha256sum -c - \
+ && mkdir /opt/nim \
+ && tar -xJf "/tmp/${NIM_TARBALL}" -C /opt/nim --strip-components=1 --no-same-owner \
+ && ln -s /opt/nim/bin/nim /usr/local/bin/nim \
+ && rm "/tmp/${NIM_TARBALL}"
 
 USER jenkins
 
