@@ -46,14 +46,8 @@ Control {
             return Utils.getChainExplorerName(root.networkShortName)
         }
 
-        readonly property string collectibleBlockExplorerLink: {
-            if (root.networkShortName === Constants.networkShortChainNames.mainnet) {
-                return "%1/nft/%2/%3".arg(root.networkBlockExplorerUrl).arg(root.contractAddress).arg(root.tokenId)
-            }
-            else {
-                return "%1/token/%2?a=%3".arg(root.networkBlockExplorerUrl).arg(root.contractAddress).arg(root.tokenId)
-            }
-        }
+        readonly property string collectibleBlockExplorerLink:
+            Utils.getCollectibleUrlFromExplorer(root.networkBlockExplorerUrl, root.networkShortName, root.contractAddress, root.tokenId)
     }
 
     padding: Theme.smallPadding

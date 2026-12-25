@@ -358,9 +358,7 @@ Control {
                             const explorerUrl = ModelUtils.getByKey(root.flatNetworksModel, "chainId", resolvedChainId, "blockExplorerURL")
                             if (!explorerUrl)
                                 return
-                            Global.requestOpenLink("%1/%2/%3".arg(explorerUrl)
-                                                   .arg(Constants.networkExplorerLinks.addressPath)
-                                                   .arg(tokenAddress))
+                            Global.requestOpenLink(Utils.getAddressUrlFromExplorer(explorerUrl, tokenAddress))
                         }
                     }
                 }

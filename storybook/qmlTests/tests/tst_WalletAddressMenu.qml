@@ -16,7 +16,8 @@ Item {
 
     ListModel {
         id: networks
-        ListElement { chainId: 1; shortName: "eth"; chainName: "Mainnet"; isTest: false; iconUrl: ""; layer: 1 }
+        ListElement { chainId: 1; shortName: "eth"; chainName: "Mainnet"; isTest: false; iconUrl: ""; layer: 1; blockExplorerURL: "https://etherscan.io/" }
+        ListElement { chainId: 2; shortName: "cst"; chainName: "Custom"; isTest: false; iconUrl: ""; layer: 2; blockExplorerURL: "" }
     }
 
     Component {
@@ -46,6 +47,12 @@ Item {
         signalName: "passwordRequiredFor"
     }
 
+    SignalSpy {
+        id: openLinkSpy
+        target: Global
+        signalName: "requestOpenLink"
+    }
+
     TestCase {
         name: "WalletAddressMenu"
         when: windowShown
@@ -54,6 +61,7 @@ Item {
             copySpy.clear()
             qrSpy.clear()
             passwordSpy.clear()
+            openLinkSpy.clear()
         }
 
         function openMenu(props) {
@@ -89,6 +97,14 @@ Item {
             const menu = openMenu({ revealNeedsPassword: data.reveal })
             compare(findChild(menu, "walletAddressMenuExplorers").enabled, !data.reveal)
             compare(findChild(menu, "walletAddressMenuExplorerGateAction").enabled, data.reveal)
+        }
+
+        function test_explorerOpensAddressOnTheNetworksExplorer() {
+            const explorers = findChild(openMenu(), "walletAddressMenuExplorers")
+            verify(!explorers.itemAt(1).action.enabled)
+            explorers.itemAt(0).action.trigger()
+            compare(openLinkSpy.count, 1)
+            compare(openLinkSpy.signalArguments[0][0], "https://etherscan.io/address/" + root.address.toLowerCase())
         }
 
         function test_explorerGateAsksForPasswordThenReopens() {

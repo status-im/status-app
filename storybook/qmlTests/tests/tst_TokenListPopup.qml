@@ -34,6 +34,13 @@ Item {
         }
     }
 
+    ListModel {
+        id: explorerTokensModel
+
+        ListElement { name: "A"; symbol: "A"; image: ""; chainId: 1; chainName: "Ethereum"; address: "0xa"; blockExplorerURL: "https://etherscan.io/"; isTest: false }
+        ListElement { name: "B"; symbol: "B"; image: ""; chainId: 9; chainName: ""; address: "0xb"; isTest: false }
+    }
+
     Component {
         id: componentUnderTest
 
@@ -102,6 +109,18 @@ Item {
             const contentHost = findChild(controlUnderTest, "statusAdaptiveDialogContentHost");
             verify(!!contentHost);
             verify(contentHost.visible);
+        }
+
+        function test_explorerLink() {
+            failOnWarning(/TypeError/)
+            controlUnderTest.tokensListModel = explorerTokensModel
+            openDialog()
+            const content = findChild(controlUnderTest, "statusAdaptiveDialogContentHost")
+            tryVerify(() => !!findChild(content, "externalLinkButton_0xb"))
+            verify(!findChild(content, "externalLinkButton_0xb").enabled)
+            findChild(content, "externalLinkButton_0xa").clicked()
+            compare(linkClickedSpy.count, 1)
+            compare(linkClickedSpy.signalArguments[0][0], "https://etherscan.io/token/0xa")
         }
 
         function test_link_clicked_signal_emitted() {

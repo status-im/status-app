@@ -419,16 +419,6 @@ QtObject {
         return d.mainModuleInst.addressWasShown(address)
     }
 
-    function getExplorerUrl(networkShortName, contractAddress, tokenId) {
-        let link = Utils.getExplorerDomain(networkShortName)
-        if (networkShortName === Constants.networkShortChainNames.mainnet) {
-            return "%1/nft/%2/%3".arg(link).arg(contractAddress).arg(tokenId)
-        }
-        else {
-            return "%1/token/%2?a=%3".arg(link).arg(contractAddress).arg(tokenId)
-        }
-    }
-
     function getOpenSeaNetworkName(networkShortName) {
         let networkName = Constants.openseaExplorerLinks.ethereum
         if (networkShortName === Constants.networkShortChainNames.mainnet) {

@@ -61,6 +61,12 @@ Item {
         }
     }
 
+    SignalSpy {
+        id: openLinkSpy
+        target: Global
+        signalName: "requestOpenLink"
+    }
+
     TestCase {
         name: "CollectibleDetailView"
         when: windowShown
@@ -97,6 +103,31 @@ Item {
             verify(col !== null)
             verify(view.contentHeight >= col.implicitHeight,
                    "ScrollView contentHeight (" + view.contentHeight + ") < column.implicitHeight (" + col.implicitHeight + ")")
+        }
+
+        function test_explorerLink_data() {
+            return [
+                { tag: "mainnet", chainId: NetworksModel.mainnetChainId, shortName: "eth", link: "https://etherscan.io/nft/0x1/7" },
+                { tag: "sepolia", chainId: NetworksModel.sepMainnetChainId, shortName: "eth", link: "https://sepolia.etherscan.io/nft/0x1/7" },
+                { tag: "optimism", chainId: NetworksModel.optChainId, shortName: "oeth", link: "https://optimistic.etherscan.io/token/0x1?a=7" },
+                { tag: "unknown chain", chainId: 99999, shortName: "xyz", link: "" }
+            ]
+        }
+
+        function test_explorerLink(data) {
+            openLinkSpy.clear()
+            const collectible = Object.assign({}, ModelUtils.get(collectiblesModel, 0), {
+                chainId: data.chainId, networkShortName: data.shortName, contractAddress: "0x1", tokenId: "7"
+            })
+            const view = createTemporaryObject(viewComponent, root, { width: 900, height: 600, collectible: collectible })
+            const header = findDirectChildByTypeName(view.contentChildren[0], "CollectibleDetailsHeader")
+            verify(!!header)
+            compare(header.explorerLinkEnabled, !!data.link)
+            if (!data.link)
+                return
+            header.openCollectibleOnExplorer()
+            compare(openLinkSpy.count, 1)
+            compare(openLinkSpy.signalArguments[0][0], data.link)
         }
 
         function test_narrowPortraitNoOverlapAndScrolls() {

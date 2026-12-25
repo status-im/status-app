@@ -28,7 +28,8 @@ StatusMenu {
     property var tags
     
     // Model providing active networks
-    // Expected roles: chainId (int), chainName (string), iconUrl (string), layer (int)
+    // Expected roles: chainId (int), chainName (string), shortName (string), iconUrl (string), layer (int),
+    // blockExplorerURL (string)
     property var activeNetworksModel
 
     function openMenu(parent, x, y, model) {
@@ -79,10 +80,8 @@ StatusMenu {
     BlockchainExplorersMenu {
         id: blockchainExplorersMenu
         flatNetworks: root.activeNetworksModel
-        onNetworkClicked: (shortname, isTestnet) => {
-            let link = Utils.getUrlForAddressOnNetwork(shortname, isTestnet, root.address);
-            Global.requestOpenLink(link)
-        }
+        onExplorerClicked: (blockExplorerUrl) => Global.requestOpenLink(
+                               Utils.getAddressUrlFromExplorer(blockExplorerUrl, root.address))
     }
 
     StatusMenuSeparator { }

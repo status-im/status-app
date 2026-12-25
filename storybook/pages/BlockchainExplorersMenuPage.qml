@@ -47,8 +47,8 @@ SplitView {
 
         BlockchainExplorersMenu {
             flatNetworks: NetworksModel.flatNetworks
-            onNetworkClicked: {
-                console.log("Network clicked: ", chainId, index)
+            onExplorerClicked: (blockExplorerUrl) => {
+                console.log("Explorer clicked: ", blockExplorerUrl)
             }
         }
     }
@@ -60,8 +60,8 @@ SplitView {
         visible: false
 
         flatNetworks: NetworksModel.flatNetworks
-        onNetworkClicked: {
-            console.log("Network clicked: ", chainId, index)
+        onExplorerClicked: (blockExplorerUrl) => {
+            console.log("Explorer clicked: ", blockExplorerUrl)
         }
     }
 }

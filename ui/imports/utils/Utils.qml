@@ -792,115 +792,27 @@ QtObject {
                     palette.warningColor1
     }
 
-    function getExplorerDomain(networkShortName, testnetMode) {
-        let link = Constants.networkExplorerLinks.etherscan
-        if (networkShortName === Constants.networkShortChainNames.mainnet) {
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.hoodiEtherscan
-            }
-        }
-        if (networkShortName === Constants.networkShortChainNames.arbitrum) {
-            link = Constants.networkExplorerLinks.arbiscan
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaArbiscan
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.optimism) {
-            link = Constants.networkExplorerLinks.optimism
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaOptimism
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.base) {
-            link = Constants.networkExplorerLinks.base
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaBase
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.linea) {
-            link = Constants.networkExplorerLinks.linea
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaLinea
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.unichain) {
-            link = Constants.networkExplorerLinks.unichain
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaUnichain
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.katana) {
-            link = Constants.networkExplorerLinks.katana
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.bokutoKatana
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.ink) {
-            link = Constants.networkExplorerLinks.ink
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaInk
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.aabstract) {
-            link = Constants.networkExplorerLinks.aabstract
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaAbstract
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.zkSync) {
-            link = Constants.networkExplorerLinks.zkSync
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaZkSync
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.soneium) {
-            link = Constants.networkExplorerLinks.soneium
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.minatoSoneium
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.scroll) {
-            link = Constants.networkExplorerLinks.scroll
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaScroll
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.blast) {
-            link = Constants.networkExplorerLinks.blast
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.sepoliaBlast
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.robinhood) {
-            link = Constants.networkExplorerLinks.robinhood
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.testnetRobinhood
-            }
-        } else if (networkShortName === Constants.networkShortChainNames.binanceSmartChain) {
-            link = Constants.networkExplorerLinks.binanceSmartChain
-            if (testnetMode) {
-                link = Constants.networkExplorerLinks.testnetBinanceSmartChain
-            }
-        }
-        return link
-    }
-
-    function getEtherscanUrl(networkShortName, testnetMode, addressOrTx, isAddressNotTx)  {
-        const type = isAddressNotTx
-            ? Constants.networkExplorerLinks.addressPath
-            : Constants.networkExplorerLinks.txPath
-        let link = getExplorerDomain(networkShortName, testnetMode)
-
-        return "%1/%2/%3".arg(link).arg(type).arg(addressOrTx)
-    }
-
     // Explorer base URLs from the backend may end with a slash
+    function getUrlFromExplorer(explorerUrl, path) {
+        return "%1/%2".arg(explorerUrl.replace(/\/+$/, "")).arg(path)
+    }
+
     function getTxUrlFromExplorer(explorerUrl, tx) {
-        return "%1/%2/%3".arg(explorerUrl.replace(/\/+$/, ""))
-                         .arg(Constants.networkExplorerLinks.txPath).arg(tx)
+        return getUrlFromExplorer(explorerUrl, "tx/" + tx)
     }
 
     function getAddressUrlFromExplorer(explorerUrl, address) {
-        return "%1/%2/%3".arg(explorerUrl.replace(/\/+$/, ""))
-                         .arg(Constants.networkExplorerLinks.addressPath).arg(address)
+        return getUrlFromExplorer(explorerUrl, "address/" + address)
     }
 
-    // Etherscan URL for an address
-    function getUrlForAddressOnNetwork(networkShortName, testnetMode, address)  {
-        return getEtherscanUrl(networkShortName, testnetMode, address, true /* is address */)
+    function getTokenUrlFromExplorer(explorerUrl, address) {
+        return getUrlFromExplorer(explorerUrl, "token/" + address)
     }
 
-    // Etherscan URL for a transaction
-    function getUrlForTxOnNetwork(networkShortName, testnetMode, tx)  {
-        return getEtherscanUrl(networkShortName, testnetMode, tx, false /* is TX */)
+    function getCollectibleUrlFromExplorer(explorerUrl, networkShortName, contractAddress, tokenId) {
+        if (networkShortName === Constants.networkShortChainNames.mainnet)
+            return getUrlFromExplorer(explorerUrl, "nft/%1/%2".arg(contractAddress).arg(tokenId))
+        return getUrlFromExplorer(explorerUrl, "token/%1?a=%2".arg(contractAddress).arg(tokenId))
     }
 
     // Get Chain Explorer name

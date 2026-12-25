@@ -160,9 +160,8 @@ Item {
                 objectName: "showcaseAccountExplorers"
                 enabled: !contextMenu.revealNeedsPassword
                 flatNetworks: root.networksStore.activeNetworks
-                onNetworkClicked: (shortname, isTestnet) => {
-                    Global.requestOpenLink(Utils.getUrlForAddressOnNetwork(shortname, isTestnet, contextMenu.accountAddress))
-                }
+                onExplorerClicked: (blockExplorerUrl) => Global.requestOpenLink(
+                                       Utils.getAddressUrlFromExplorer(blockExplorerUrl, contextMenu.accountAddress))
             }
 
             // Stands in for the explorers until the password is set, then the menu reopens with them

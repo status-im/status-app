@@ -908,40 +908,10 @@ QtObject {
         readonly property string testnetBinanceSmartChain: "BNB Smart Chain Testnet"
     }
 
+    // For components without a networks model, otherwise use the network's blockExplorerURL
     readonly property QtObject networkExplorerLinks: QtObject {
         readonly property string etherscan: "https://etherscan.io"
-        readonly property string arbiscan: "https://arbiscan.io"
-        readonly property string optimism: "https://optimistic.etherscan.io"
-        readonly property string base: "https://basescan.org"
-        readonly property string linea: "https://lineascan.build"
-        readonly property string unichain: "https://unichain.blockscout.com"
-        readonly property string katana: "https://katanascan.com"
-        readonly property string ink: "https://explorer.inkonchain.com"
-        readonly property string aabstract: "https://abscan.org"
-        readonly property string zkSync: "https://explorer.zksync.io"
-        readonly property string soneium: "https://soneium.blockscout.com"
-        readonly property string scroll: "https://scrollscan.com"
-        readonly property string blast: "https://blastscan.io"
-        readonly property string robinhood: "https://robinhoodchain.blockscout.com"
-        readonly property string binanceSmartChain: "https://bscscan.com"
         readonly property string hoodiEtherscan: "https://hoodi.etherscan.io"
-        readonly property string sepoliaEtherscan: "https://sepolia.etherscan.io"
-        readonly property string sepoliaArbiscan: "https://sepolia.arbiscan.io"
-        readonly property string sepoliaOptimism: "https://sepolia-optimism.etherscan.io"
-        readonly property string sepoliaBase: "https://sepolia.basescan.org"
-        readonly property string sepoliaLinea: "https://sepolia.lineascan.build"
-        readonly property string sepoliaUnichain: "https://unichain-sepolia.blockscout.com"
-        readonly property string bokutoKatana: "https://bokuto.katanascan.com"
-        readonly property string sepoliaInk: "https://explorer-sepolia.inkonchain.com"
-        readonly property string sepoliaAbstract: "https://sepolia.abscan.org"
-        readonly property string sepoliaZkSync: "https://sepolia.explorer.zksync.io"
-        readonly property string minatoSoneium: "https://soneium-minato.blockscout.com"
-        readonly property string sepoliaScroll: "https://sepolia.scrollscan.com"
-        readonly property string sepoliaBlast: "https://sepolia.blastscan.io"
-        readonly property string testnetRobinhood: "https://explorer.testnet.chain.robinhood.com"
-        readonly property string testnetBinanceSmartChain: "https://testnet.bscscan.com"
-        readonly property string addressPath: "address"
-        readonly property string txPath: "tx"
     }
 
     readonly property QtObject openseaExplorerLinks: QtObject {

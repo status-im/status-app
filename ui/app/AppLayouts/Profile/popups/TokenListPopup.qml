@@ -70,7 +70,7 @@ StatusAdaptiveDialog {
             chainName: model.chainName
             symbol: model.symbol
             address: model.address
-            explorerUrl: "%1/token/%2".arg(model.blockExplorerURL).arg(model.address)
+            explorerUrl: !!model.blockExplorerURL ? Utils.getTokenUrlFromExplorer(model.blockExplorerURL, model.address) : ""
             isTest: model.isTest
         }
     }
@@ -264,11 +264,13 @@ StatusAdaptiveDialog {
 
             CustomExternalLinkButton {
                 id: externalLinkBtn
+                objectName: "externalLinkButton_" + customDelegate.address
 
                 Layout.leftMargin: Theme.padding
                 Layout.rightMargin: Theme.bigPadding
 
                 link: customDelegate.explorerUrl
+                enabled: !!link
             }
         }
     }
