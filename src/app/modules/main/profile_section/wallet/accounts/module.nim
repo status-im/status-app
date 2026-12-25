@@ -52,6 +52,7 @@ proc newModule*(
 
 ## Forward declarations
 proc onKeypairRenamed(self: Module, keyUid: string, name: string)
+proc onProfileNameChanged(self: Module)
 
 method delete*(self: Module) =
   self.view.delete
@@ -177,8 +178,10 @@ method load*(self: Module) =
     self.onKeypairRenamed(args.keypair.keyUid, args.keypair.name)
 
   self.events.on(SIGNAL_DISPLAY_NAME_UPDATED) do(e:Args):
-    let args = SettingsTextValueArgs(e)
-    self.onKeypairRenamed(singletonInstance.userProfile.getKeyUid(), args.value)
+    self.onProfileNameChanged()
+
+  self.events.on(SIGNAL_PREFERRED_NAME_UPDATED) do(e:Args):
+    self.onProfileNameChanged()
 
   self.events.on(SIGNAL_WALLET_ACCOUNT_POSITION_UPDATED) do(e:Args):
     self.refreshWalletAccounts()
@@ -215,6 +218,10 @@ method renameKeypair*(self: Module, keyUid: string, name: string) =
 
 proc onKeypairRenamed(self: Module, keyUid: string, name: string) =
   self.view.keyPairModel.updateKeypairName(keyUid, name)
+
+proc onProfileNameChanged(self: Module) =
+  let userProfile = singletonInstance.userProfile
+  self.onKeypairRenamed(userProfile.getKeyUid(), userProfile.getName())
 
 method updateWatchAccountHiddenFromTotalBalance*(self: Module, address: string, hideFromTotalBalance: bool) =
   self.controller.updateWatchAccountHiddenFromTotalBalance(address, hideFromTotalBalance)

@@ -26,6 +26,7 @@ const DEFAULT_CURRENCY* = "USD"
 const SIGNAL_NETWORK_MODE_UPDATED* = "networkModeUpdated"
 const SIGNAL_CURRENCY_UPDATED* = "currencyUpdated"
 const SIGNAL_DISPLAY_NAME_UPDATED* = "displayNameUpdated"
+const SIGNAL_PREFERRED_NAME_UPDATED* = "preferredNameUpdated"
 const SIGNAL_BIO_UPDATED* = "bioUpdated"
 const SIGNAL_MNEMONIC_REMOVED* = "mnemonicRemoved"
 const SIGNAL_CURRENT_USER_STATUS_UPDATED* = "currentUserStatusUpdated"
@@ -94,6 +95,11 @@ QtObject:
     self.settings.profileMigrationNeeded = value
     self.events.emit(SIGNAL_PROFILE_MIGRATION_NEEDED_UPDATED, SettingsBoolValueArgs(value: value))
 
+  proc setCachedPreferredName(self: Service, value: string) =
+    self.settings.preferredName = value
+    singletonInstance.userProfile.setPreferredName(value)
+    self.events.emit(SIGNAL_PREFERRED_NAME_UPDATED, SettingsTextValueArgs(value: value))
+
   # status-go updates these in the DB on keypair conversion (either direction), without a settings signal
   proc onProfileKeypairConverted*(self: Service) =
     self.clearCachedMnemonic()
@@ -108,8 +114,7 @@ QtObject:
       self.settings.displayName = settingsField.value.getStr
       self.events.emit(SIGNAL_DISPLAY_NAME_UPDATED, SettingsTextValueArgs(value: self.settings.displayName))
     of KEY_PREFERRED_NAME:
-      self.settings.preferredName = settingsField.value.getStr
-      singletonInstance.userProfile.setPreferredName(self.settings.preferredName)
+      self.setCachedPreferredName(settingsField.value.getStr)
     of KEY_BIO:
       self.settings.bio = settingsField.value.getStr
       self.events.emit(SIGNAL_BIO_UPDATED, SettingsTextValueArgs(value: self.settings.bio))
@@ -322,7 +327,7 @@ QtObject:
 
   proc savePreferredName*(self: Service, value: string): bool =
     if(self.saveSetting(KEY_PREFERRED_NAME, value)):
-      self.settings.preferredName = value
+      self.setCachedPreferredName(value)
       return true
     return false
 
