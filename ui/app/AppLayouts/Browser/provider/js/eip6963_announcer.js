@@ -12,21 +12,16 @@
         rdns: "app.status"
     };
 
-    function announceProvider(retries, announced) {
-        // Wait for window.ethereum to be available (injected by ethereum_wrapper.js)
-        if (!window.ethereum) {
-            retries && setTimeout(announceProvider, 100, retries - 1, announced);
-            return;
-        }
-
-        // Prevent double announcement
-        if (announced) {
+    function announceProvider() {
+        // Ours, whatever the page has put into window.ethereum
+        const provider = window.__ETHEREUM_WRAPPER_INSTANCE__?.provider;
+        if (!provider) {
             return;
         }
 
         const detail = Object.freeze({
             info: STATUS_PROVIDER_INFO,
-            provider: window.ethereum
+            provider: provider
         });
 
         window.dispatchEvent(
@@ -34,20 +29,18 @@
         );
 
         console.log('[EIP-6963] Status provider announced');
-        return true;
     }
 
     // Listen for discovery requests from dApps
     window.addEventListener('eip6963:requestProvider', function() {
         console.log('[EIP-6963] Provider discovery requested');
-        announceProvider(50);
+        announceProvider();
     });
 
     // Announce provider when DOM is ready
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function() { announceProvider(50); });
+        document.addEventListener('DOMContentLoaded', announceProvider);
     } else {
-        // DOM already loaded, announce immediately (after ethereum is injected)
-        setTimeout(function() { announceProvider(50); }, 0);
+        announceProvider();
     }
 })();

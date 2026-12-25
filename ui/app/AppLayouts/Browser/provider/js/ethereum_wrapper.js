@@ -1,55 +1,59 @@
 "use strict";
 
 // IIFE start (https://developer.mozilla.org/ru/docs/Glossary/IIFE)
-const EthereumWrapper = (function() {
-    try {
-        const prev = window.__ETHEREUM_WRAPPER_INSTANCE__;
-        delete window.__ETHEREUM_WRAPPER_INSTANCE__;
-        delete window.__ETHEREUM_INSTALLED__;
-        if (window.ethereum && (window.ethereum.__statusStub__
-                || (prev && prev.EthereumProvider
-                    && window.ethereum instanceof prev.EthereumProvider))) {
-            try { delete window.ethereum; } catch (e) {}
-        }
-    } catch (e) {}
-
+var EthereumWrapper = (function() {
+    // Keep the provider the page already has when the scripts run twice in a document
     if (window.__ETHEREUM_WRAPPER_INSTANCE__) {
         return window.__ETHEREUM_WRAPPER_INSTANCE__;
     }
     
     // Manages EIP-1193 provider wrapper around Qml ethereum object (EIP1193ProviderAdapter.qml)
     class EthereumProvider extends EventTarget {
-        constructor(nativeEthereum) {
+        constructor() {
             super();
-            
-            if (!nativeEthereum) {
-                console.error("[Ethereum Wrapper] nativeEthereum is not available");
-                throw new Error("nativeEthereum is required");
-            }
 
             this.listeners = new Map(); // event -> Set<handler>
             this._signalHandlers = new Map(); // eventName -> handler (for disconnect on unload)
-            this.nativeEthereum = nativeEthereum;
+            this.nativeEthereum = null; // set by attach()
             // Per-instance counter avoids requestId collisions between frames/tabs.
             this.requestIdCounter = Math.floor(Math.random() * 1000000000) + 1;
             this.pendingRequests = new Map(); // requestId -> { resolve, reject, timestamp }
             this.requestTimeout = 600000; // 10min timeout for pending requests. (nim side has it's own timeouts)
             this.timeoutCheckInterval = 10000;
-            
-            // Wire native signals to events
-            this._wireSignals();
+            this.attachTimeout = 30000; // 30s for the web channel to answer
+
+            this._expectAttach();
             
             // Setup page unload handler
             this._setupPageUnloadHandler();
             this._startTimeoutChecker();
             
-            // Set up EIP-1193 properties from QML
-            this.isStatus = nativeEthereum.isStatus !== undefined ? nativeEthereum.isStatus : true;
-            this.isMetaMask = nativeEthereum.isMetaMask !== undefined ? nativeEthereum.isMetaMask : false;
+            // Set up EIP-1193 properties
+            this.isStatus = true;
+            this.isMetaMask = false;
             this.chainId = null;  // Will be set on first eth_chainId request or providerStateChanged event
             this.networkVersion = null;  // decimal string format (deprecated)
             this.selectedAddress = null;  // current active address
             this._connected = false;
+        }
+
+        // Requests made before attach() wait for it, but not forever
+        _expectAttach() {
+            this._attached = new Promise((resolve, reject) => {
+                this._resolveAttached = resolve;
+                setTimeout(reject, this.attachTimeout, { code: 4900, message: 'Provider disconnected' });
+            });
+            this._attached.catch(() => {});
+        }
+
+        // Called with the QML object once the web channel has answered
+        attach(nativeEthereum) {
+            this.nativeEthereum = nativeEthereum;
+            this._wireSignals();
+
+            this.isStatus = nativeEthereum.isStatus !== undefined ? nativeEthereum.isStatus : this.isStatus;
+            this.isMetaMask = nativeEthereum.isMetaMask !== undefined ? nativeEthereum.isMetaMask : this.isMetaMask;
+            this._resolveAttached();
         }
 
         _connectSignal(eventName, handler) {
@@ -212,6 +216,15 @@ const EthereumWrapper = (function() {
                     message: 'Invalid params: missing method'
                 });
             }
+            if (this.nativeEthereum) {
+                return this._send(args);
+            }
+            // The page may change its object while the request waits
+            return new Promise(resolve => resolve(JSON.parse(JSON.stringify(args))))
+                .then(copy => this._attached.then(() => this._send(copy)));
+        }
+
+        _send(args) {
             const requestId = this.requestIdCounter++;
             const payload = Object.assign({}, args, { requestId });
             
@@ -234,7 +247,7 @@ const EthereumWrapper = (function() {
                                 reject(parsedResp.error);
                                 return;
                             }
-                        } catch {}
+                        } catch (e) {}
                     }
                 } catch (e) {
                     // Only catch synchronous exceptions (e.g., invalid payload)
@@ -345,47 +358,52 @@ const EthereumWrapper = (function() {
         }
     }
 
+    let provider = null;
+
     function install() {
-        if (window.__ETHEREUM_INSTALLED__) {
-            return true;
+        if (provider) {
+            return;
         }
-        
-        if (!window.ethereumProvider) {
-            return false;
-        }
-        
-        let provider;
-        try {
-            provider = new EthereumProvider(window.ethereumProvider);
-        } catch (error) {
-            console.error('[Ethereum Wrapper] Failed to create EthereumProvider:', error);
-            return false;
-        }
+        provider = new EthereumProvider();
 
         if (!window.ethereum) {
-            Object.defineProperty(window, 'ethereum', {
-                value: provider,
-                writable: false,
-                configurable: true,
-                enumerable: true
-            });
-            window.__ETHEREUM_INSTALLED__ = true;
+            try {
+                // A page that puts its own provider here changes nothing and gets no exception
+                Object.defineProperty(window, 'ethereum', {
+                    get: () => provider,
+                    set: () => {},
+                    configurable: true,
+                    enumerable: true
+                });
+            } catch (e) {
+                window.ethereum = provider; // the page has a variable of this name
+            }
             window.dispatchEvent(new Event('ethereum#initialized'));
-            return true;
         } else {
             console.warn('[Ethereum Wrapper] window.ethereum already present; skipping install');
-            return false;
         }
+    }
+
+    function attach(nativeEthereum) {
+        install();
+        provider.attach(nativeEthereum);
     }
     
     // Return public API if needed
     const instance = {
         EthereumProvider: EthereumProvider,
-        install: install
+        get provider() { return provider; },
+        attach: attach
     };
     
     // Store instance globally to prevent duplicate loading
     window.__ETHEREUM_WRAPPER_INSTANCE__ = instance;
+
+    // Before any script of the page: a dApp may take window.ethereum for a provider of its own.
+    // The web channel may never answer a frame, so there the provider comes with attach().
+    if (window === window.top) {
+        install();
+    }
     
     return instance;
 
