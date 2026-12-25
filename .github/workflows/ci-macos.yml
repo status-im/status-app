@@ -80,11 +80,20 @@ jobs:
           file: pkg/Status.dmg
           suffix: .dmg
 
-  # The desktop suite (test/e2e) against the build of this run, only if it succeeded.
-  # It runs for pull requests and manual runs, not for a push to master.
-  e2e-macos:
+  # Runs after the build: the target branch of a pull request can change meanwhile.
+  e2e-scope:
     needs: macos
     if: ${{ !cancelled() && github.event_name != 'push' && needs.macos.result == 'success' }}
+    permissions:
+      pull-requests: read
+    uses: ./.github/workflows/ci-e2e-scope.yml
+
+  # The desktop suite (test/e2e) against the build of this run, only if it succeeded.
+  # It runs for manual runs and pull requests into release branches: e2e nightly
+  # tests macOS on master only. A failed e2e-scope does not skip it.
+  e2e-macos:
+    needs: [macos, e2e-scope]
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.macos.result == 'success' && needs.e2e-scope.outputs.run != 'false' }}
     permissions: &e2e-permissions
       contents: read
       actions: read
@@ -97,10 +106,10 @@ jobs:
       run-id: ${{ github.run_id }}
 
   # The same suite with the app on the logos-delivery messaging backend.
-  # A documentation-only pull request skips the build, but the required check is the
-  # name of this job's tests. Run it anyway and let e2e.yml report success.
+  # The required check is the name of this job's tests. With nothing to test, run it
+  # anyway and let e2e.yml report success.
   e2e-macos-logos-delivery:
-    needs: macos
+    needs: [macos, e2e-scope]
     if: ${{ !cancelled() && github.event_name != 'push' && (needs.macos.result == 'success' || needs.macos.result == 'skipped') }}
     permissions: *e2e-permissions
     uses: ./.github/workflows/e2e.yml
@@ -111,4 +120,4 @@ jobs:
       run-id: ${{ github.run_id }}
       backend: logos-delivery
       results-name: e2e-macos-logos-delivery-results
-      docs-only: ${{ needs.macos.result == 'skipped' }}
+      skip: ${{ needs.macos.result == 'skipped' || needs.e2e-scope.outputs.run == 'false' }}
