@@ -2250,8 +2250,8 @@ sa „%1“ na „%2“</translation>
         <translation>Ugovor</translation>
     </message>
     <message>
-        <source>Copy contract address</source>
-        <translation>Kopiraj adresu ugovora</translation>
+        <source>View on %1</source>
+        <translation>Prikaži na %1</translation>
     </message>
 </context>
 <context>

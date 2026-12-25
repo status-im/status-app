@@ -2238,8 +2238,8 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Келісімшарт</translation>
     </message>
     <message>
-        <source>Copy contract address</source>
-        <translation>Келісімшарт мекенжайын көшіру</translation>
+        <source>View on %1</source>
+        <translation>%1-де көру</translation>
     </message>
 </context>
 <context>

@@ -888,6 +888,11 @@ QtObject {
                          .arg(Constants.networkExplorerLinks.txPath).arg(tx)
     }
 
+    function getAddressUrlFromExplorer(explorerUrl, address) {
+        return "%1/%2/%3".arg(explorerUrl.replace(/\/+$/, ""))
+                         .arg(Constants.networkExplorerLinks.addressPath).arg(address)
+    }
+
     // Etherscan URL for an address
     function getUrlForAddressOnNetwork(networkShortName, testnetMode, address)  {
         return getEtherscanUrl(networkShortName, testnetMode, address, true /* is address */)

@@ -2225,8 +2225,8 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>컨트랙트</translation>
     </message>
     <message>
-        <source>Copy contract address</source>
-        <translation>컨트랙트 주소 복사</translation>
+        <source>View on %1</source>
+        <translation>%1에서 보기</translation>
     </message>
 </context>
 <context>

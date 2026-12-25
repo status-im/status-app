@@ -26,15 +26,19 @@ Item {
                         NetworksModel.sepMainnetChainId
 
         ListModel {
-            id: addressPerChainModel
+            id: tokensModel
 
             Component.onCompleted: {
                 append([
                     {
-                        chainId: NetworksModel.mainnetChainId
+                        key: "1-0x744d70fdbe2ba4cf95131626614a1763df805b9e",
+                        chainId: NetworksModel.mainnetChainId,
+                        address: "0x744d70fdbe2ba4cf95131626614a1763df805b9e"
                     },
                     {
-                        chainId: NetworksModel.sepMainnetChainId
+                        key: "11155111-0xe452027cdef746c7cd3db31cb700428b16cd8e51",
+                        chainId: NetworksModel.sepMainnetChainId,
+                        address: "0xe452027cdef746c7cd3db31cb700428b16cd8e51"
                     }
                 ])
             }
@@ -51,7 +55,7 @@ Item {
             balance: 123,
             marketPrice: 2.3,
             description: "Some token description",
-            addressPerChain: addressPerChainModel,
+            tokens: tokensModel,
            // communityId: "1",
             communityName: "Some community",
             communityImage: ModelsData.icons.rarible
