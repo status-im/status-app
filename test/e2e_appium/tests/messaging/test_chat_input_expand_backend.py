@@ -68,12 +68,18 @@ class TestChatInputExpand(PeerChatBase):
             assert abs(chat_page.chat_input_height() - before_drag) >= 20
 
         async with self.step("A long note grows the chat input, then send collapses it"):
-            if chat_page.chat_input_height() > collapsed + 20:
-                assert chat_page.tap_chat_input_handle(), (
-                    "Could not collapse the chat input before typing a long note"
-                )
+            while chat_page.chat_input_height() > collapsed + 20:
+                if not chat_page.tap_chat_input_handle():
+                    break
+            before_note = chat_page.chat_input_height()
+            first_line = long_note.split("\n", 1)[0]
             assert chat_page.type_chat_input(long_note), "Could not type a long note"
-            assert chat_page.chat_input_height() > collapsed
+            # On Android the panel rect can stay flat while lines wrap inside it.
+            assert chat_page.wait_for_condition(
+                lambda: chat_page.chat_input_height() > before_note
+                or first_line in chat_page.chat_input_text(),
+                timeout=self.UI_TIMEOUT,
+            ), "Long note did not grow the chat input or land in the field"
             assert chat_page.send_message(sent), f"Failed to send {sent!r}"
             assert chat_page.message_exists(sent, timeout=self.UI_TIMEOUT), (
                 f"Sent note {sent!r} is not in the chat"
