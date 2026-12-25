@@ -7,7 +7,7 @@ Wallet sends use a **funded test account on public test networks** (Sepolia and 
 ## When it runs
 
 - **Every pull request:** 23 critical checks, on Linux only. The Windows and macOS builds are not tested until the nightly run. To test them earlier, start `e2e manual` on the build of the pull request. A push to master builds the app and does not run this suite.
-- **Pull requests into a release branch:** the same checks also run on Windows and macOS, because the nightly run tests only master. A failure there does not fail the pull request.
+- **Pull requests into a release branch:** the same checks also run on Windows and macOS, because the nightly run tests only master. A failure there does not fail the pull request. The target branch is read after the build. If it changes later, re-run the `e2e-scope` job of `CI windows` and `CI macos`.
 - **Every night:** the full desktop suite on Linux, Windows, and macOS, plus a separate Keycard run on a special build. A failure on any system is a real failure.
 - **Windows only, nightly:** performance (how long screens and sends take). They do not decide whether a feature works.
 - **Release smoke** is a smaller label inside the suite (15 checks). It is not a separate scheduled job.
