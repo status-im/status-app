@@ -15,6 +15,8 @@ Column {
 
     property AddAccountStore store
 
+    signal expanded()
+
     padding: Theme.padding
     state: {
         if (root.store.editMode) {
@@ -121,6 +123,7 @@ Column {
         Transition {
             from: d.collapsedState
             to: d.expandedState
+            ScriptAction { script: root.expanded() }
             NumberAnimation { properties: "height"; duration: 200;}
         },
         Transition {

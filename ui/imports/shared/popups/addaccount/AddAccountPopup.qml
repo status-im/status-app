@@ -47,11 +47,24 @@ StatusModal {
         }
     }
 
+    QtObject {
+        id: d
+
+        property bool scrollToEndPending: false
+    }
+
     StatusScrollView {
         id: scrollView
 
         anchors.fill: parent
         contentWidth: availableWidth
+
+        onContentHeightChanged: {
+            if (!d.scrollToEndPending)
+                return
+            d.scrollToEndPending = false
+            scrollEnd()
+        }
 
         Item {
             id: content
@@ -106,6 +119,7 @@ StatusModal {
                     onKeypairLimitReached: {
                         Global.openLimitReachedPopup(Constants.LimitWarning.Keypairs)
                     }
+                    onDerivationPathExpanded: d.scrollToEndPending = true
                 }
             }
 

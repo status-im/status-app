@@ -21,6 +21,7 @@ Item {
 
     signal watchOnlyAccountsLimitReached()
     signal keypairLimitReached()
+    signal derivationPathExpanded()
 
     implicitHeight: layout.implicitHeight
 
@@ -232,6 +233,8 @@ Item {
             visible: root.store.selectedOrigin.pairType === Constants.addAccountPopup.keyPairType.profile ||
                      root.store.selectedOrigin.pairType === Constants.addAccountPopup.keyPairType.seedImport
             store: root.store
+
+            onExpanded: root.derivationPathExpanded()
         }
 
         AddressWithAddressDetails {
