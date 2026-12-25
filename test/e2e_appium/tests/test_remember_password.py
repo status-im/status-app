@@ -374,6 +374,10 @@ class TestRememberPassword(StepMixin):
                 "Failed to type into the password field"
             )
             page.hide_keyboard()
+            # Authenticate is enabled only with text in the field, so the submit below is not of an empty field.
+            assert page.wait_for_condition(lambda: self._submit_enabled(page) is True, timeout=10, poll_interval=0.5), (
+                "Authenticate is not enabled: no text reached the password field"
+            )
             assert page.try_click(AUTH_SUBMIT_BUTTON, timeout=10, catch_driver_errors=True), (
                 "Failed to submit the password"
             )
@@ -492,12 +496,12 @@ class TestRememberPassword(StepMixin):
         page = self._open_password_settings(BasePage(self.device.driver))
 
         async with self.step(self.device, "Turning the toggle on asks for the password first"):
-            assert page.is_stay_logged_in_on() is False, "Toggle is not off for a profile made with it off"
+            assert self._wait_for_switch(page, False, timeout=10), "Toggle is not off for a profile made with it off"
             popup = page.tap_stay_logged_in()
             assert popup is not None, "Tapping the toggle did not ask for the password"
             # The popup hides the switch from the accessibility tree: close it unanswered, then read.
             assert popup.close(), "The password popup did not close"
-            assert page.is_stay_logged_in_on() is False, "Toggle turned on without the password"
+            assert self._wait_for_switch(page, False, timeout=10), "Toggle turned on without the password"
             popup = page.tap_stay_logged_in()
             assert popup is not None, "Tapping the toggle again did not ask for the password"
             assert popup.authenticate(self.device.user.password), "The password was not accepted"
@@ -517,7 +521,7 @@ class TestRememberPassword(StepMixin):
             assert popup is not None, "Tapping the toggle did not ask for the password"
             # The popup hides the switch from the accessibility tree: close it unanswered, then read.
             assert popup.close(), "The password popup did not close"
-            assert page.is_stay_logged_in_on() is True, "Toggle turned off without the password"
+            assert self._wait_for_switch(page, True, timeout=10), "Toggle turned off without the password"
             popup = page.tap_stay_logged_in()
             assert popup is not None, "Tapping the toggle again did not ask for the password"
             assert popup.authenticate(self.device.user.password), "The password was not accepted"
