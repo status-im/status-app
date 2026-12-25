@@ -240,7 +240,7 @@ pytest tests/critical_tests_prs/test_self_chat.py -v --maxfail=1
 
 A new or changed test is unfinished until `e2e manual` is green on
 Linux, Windows, and macOS. The pull request job runs `-m critical`
-only, so any other test stays unseen until nightly.
+only, and only on Linux, so everything else stays unseen until nightly.
 
 When the test drives an app change, the packages are the CI builds of
 that same PR. A test-only change can use the latest nightly packages,

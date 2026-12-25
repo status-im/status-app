@@ -145,7 +145,7 @@ jobs:
       run-id: ${{ github.run_id }}
       backend: logos-delivery
       results-name: e2e-linux-logos-delivery-results
-      docs-only: ${{ needs.linux.result == 'skipped' }}
+      skip: ${{ needs.linux.result == 'skipped' }}
 
   # The check a branch rule can require. A skipped e2e-linux reports nothing
   # under the name of its tests, so a rule requiring that name waits forever.
