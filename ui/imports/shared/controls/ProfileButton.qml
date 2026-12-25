@@ -14,7 +14,7 @@ StatusIconTabButton {
     id: root
 
     required property string name
-    required property string usesDefaultName
+    required property bool usesDefaultName
     required property string pubKey
     required property string compressedPubKey
     required property string iconSource
@@ -39,7 +39,7 @@ StatusIconTabButton {
     signal createOrLoginRequested
     signal quitRequested
 
-    name: root.name
+    identicon.name: root.name
     enabled: !root.loading
     icon.name: root.loading ? "loading" : ""
     icon.source: root.loading ? "" : root.iconSource

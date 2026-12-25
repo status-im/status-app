@@ -174,7 +174,7 @@ class MainLeftPanel(QObject):
     @property
     @allure.step('Get avatar background color')
     def avatar_background_color(self) -> str:
-        return colour_hex(self.profile_button.object.identicon.asset.bgColor).upper()
+        return colour_hex(self.profile_button.object.identicon.asset.color).upper()
 
     @allure.step('Verify: User is online')
     def user_is_online(self) -> bool:

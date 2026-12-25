@@ -242,6 +242,7 @@ Item {
                         threadsCollapsed: model.threadsCollapsed ?? false
                         onThreadToggleClicked: root.toggleCollapsedThreads(chatId, !threadsCollapsed)
                         name: chatId === root.selfChatId ? qsTr("%1 (You)").arg(model.name) : model.name
+                        identiconName: model.name
                         type: model.type ?? StatusChatListItem.Type.CommunityChat
                         muted: model.muted
                         hasUnreadMessages: model.hasUnreadMessages

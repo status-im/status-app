@@ -58,7 +58,7 @@ Item {
 
         readonly property var chatDetails: QtObject {
             readonly property string id: "chat-1"
-            readonly property string name: "Contact 1"
+            property string name: "Contact 1"
             readonly property string description: ""
             readonly property string emoji: ""
             readonly property string color: "#4360DF"
@@ -106,13 +106,26 @@ Item {
             signalName: "unmuteThreadRequested"
         }
 
+        function cleanup() {
+            rootStoreMock.ownPublicKey = ""
+            chatContentModuleMock.chatDetails.name = "Contact 1"
+        }
+
         function test_chatTitleForOwnProfile() {
             const info = findChild(header, "chatInfoBtnInHeader")
             verify(!!info)
             compare(info.title, "Contact 1")
             rootStoreMock.ownPublicKey = "chat-1"
             tryCompare(info, "title", "Contact 1 (You)")
-            rootStoreMock.ownPublicKey = ""
+        }
+
+        function test_ownProfileAvatarIgnoresYouSuffix() {
+            const details = chatContentModuleMock.chatDetails
+            details.name = "Alice"
+            rootStoreMock.ownPublicKey = "chat-1"
+            const info = findChild(header, "chatInfoBtnInHeader")
+            tryCompare(info, "title", "Alice (You)")
+            compare(findChild(info, "statusSmartIdenticonLetter").identiconText.text, "A")
         }
 
         // INTENT (perf): the More menu must not be instantiated at load
