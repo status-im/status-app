@@ -8,6 +8,7 @@ import StatusQ.Controls.Validators
 import StatusQ.Core
 import StatusQ.Core.Backpressure
 import StatusQ.Core.Theme
+import StatusQ.Core.Utils as SQUtils
 import StatusQ.Popups.Dialog
 
 import utils
@@ -27,6 +28,7 @@ StatusDialog {
     signal populateContactDetails(string publicKey)
     signal fetchProfileShowcaseAccountsByAddressRequested(string address)
     signal createOrUpdateSavedAddressRequested(string name, string address, string ens, string colorId)
+    signal scanQrRequested()
 
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
@@ -66,7 +68,14 @@ StatusDialog {
         nameInput.input.edit.forceActiveFocus()
     }
 
+    function enterAddress(address: string) {
+        addressInput.setPlainText(address.trim())
+        addressInput.input.cursorPosition = addressInput.input.edit.length
+    }
+
     function profileShowcaseAccountsByAddressFetched(accounts) {
+        if (d.editMode || !d.addressInputIsAddress || d.addressAlreadyAddedToWalletError || d.addressAlreadyAddedToSavedAddressesError)
+            return
         d.cardsModel.clear()
         d.checkingContactsAddressInProgress = false
         try {
@@ -127,7 +136,8 @@ StatusDialog {
                                       || d.colorId.toUpperCase() !== d.storedColorId.toUpperCase()
 
         property bool incorrectChecksum: {
-            if (d.addressInputIsAddress) {
+            // ENS resolves to a lowercase address, which has no checksum to verify
+            if (d.addressInputIsAddress && !d.addressInputIsENS) {
                 return !root.isChecksumValidForAddress(d.address)
             }
             return false
@@ -213,10 +223,12 @@ StatusDialog {
         }
 
         property bool resolvingEnsNameInProgress: false
-        readonly property string uuid: Utils.uuid()
+        property string ensLookupId: Utils.uuid()
         readonly property var validateEnsAsync: Backpressure.debounce(root, 500, function (value) {
+            if (value !== d.ens)
+                return
             var name = value.startsWith("@") ? value.substring(1) : value
-            mainModule.resolveENS(name, d.uuid)
+            mainModule.resolveENS(name, d.ensLookupId)
         });
 
         /// Ensures that the \c root.address is not reset when the initial text is set
@@ -229,6 +241,8 @@ StatusDialog {
             }
 
             d.cardsModel.clear()
+            d.contactsToProcess = []
+            d.ensLookupId = Utils.uuid()
             d.resolvingEnsNameInProgress = false
             d.checkingContactsAddressInProgress = false
         }
@@ -268,7 +282,7 @@ StatusDialog {
 
             d.minAddressLengthRequestError = false
 
-            if (d.editMode || !addressInput.input.dirty) {
+            if (d.editMode || !addressInput.input.dirty || !addressInput.plainText) {
                 return
             }
 
@@ -346,7 +360,7 @@ StatusDialog {
     Connections {
         target: mainModule
         function onResolvedENS(resolvedPubKey: string, resolvedAddress: string, uuid: string) {
-            if (uuid !== d.uuid) {
+            if (uuid !== d.ensLookupId) {
                 return
             }
 
@@ -442,18 +456,13 @@ StatusDialog {
                 label: qsTr("Address")
                 objectName: "savedAddressAddressInput"
                 input.edit.objectName: "savedAddressAddressInputEdit"
-                placeholderText: qsTr("Ethereum address")
-                maximumHeight: 66
-                input.implicitHeight: Math.min(Math.max(input.edit.contentHeight + topPadding + bottomPadding, minimumHeight), maximumHeight) // setting height instead does not work
+                placeholderText: qsTr("Enter ENS name or address")
+                minimumHeight: Constants.addAccountPopup.itemHeight
+                maximumHeight: Constants.addAccountPopup.itemHeight
                 enabled: !(d.editMode || d.addAddress)
-                input.edit.textFormat: TextEdit.RichText
-                input.rightComponent: (d.resolvingEnsNameInProgress || d.checkingContactsAddressInProgress) ?
-                                          loadingIndicator : null
-                input.asset.name: d.addressInputValid && !d.editMode ? "checkbox" : ""
-                input.asset.color: enabled ? Theme.palette.primaryColor1 : Theme.palette.baseColor1
-                input.asset.width: 17
-                input.asset.height: 17
-                input.rightPadding: 16
+                input.inputMethodHints: SQUtils.Utils.isMobile ? Qt.ImhSensitiveData : Qt.ImhNone // no new lines from the mobile keyboard
+                input.rightComponent: addressInputActions
+                input.rightPadding: Theme.halfPadding
                 input.leftIcon: false
                 input.tabNavItem: nameInput
 
@@ -462,27 +471,81 @@ StatusDialog {
 
                 multiline: true
 
-                property string plainText: input.edit.getText(0, text.length).trim()
+                readonly property bool loading: d.resolvingEnsNameInProgress || d.checkingContactsAddressInProgress
+                property string plainText
 
                 Component {
-                    id: loadingIndicator
+                    id: addressInputActions
 
-                    StatusLoadingIndicator {}
+                    Row {
+                        objectName: "addressInputActions"
+
+                        StatusLoadingIndicator {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: addressInput.loading
+                        }
+
+                        StatusIcon {
+                            objectName: "addressValidIcon"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 17
+                            height: 17
+                            visible: !addressInput.loading && d.addressInputValid && !d.editMode
+                            icon: "checkbox"
+                            color: addressInput.enabled ? Theme.palette.primaryColor1 : Theme.palette.baseColor1
+                        }
+
+                        StatusFlatRoundButton {
+                            objectName: "scanButton"
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            visible: addressInput.enabled
+                            icon.name: "qr-scan"
+                            tooltip.text: qsTr("Scan")
+                            Accessible.name: tooltip.text
+                            onClicked: root.scanQrRequested()
+                        }
+
+                        StatusPasteButton {
+                            objectName: "pasteButton"
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: addressInput.enabled && !addressInput.input.edit.length
+                            iconOnly: true
+                            onPasted: (text) => root.enterAddress(text)
+                        }
+
+                        StatusClearButton {
+                            objectName: "clearButton"
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: addressInput.enabled && !!addressInput.input.edit.length
+                            Accessible.name: tooltip.text
+                            onClicked: {
+                                root.enterAddress("")
+                                addressInput.input.edit.forceActiveFocus()
+                            }
+                        }
+                    }
                 }
 
                 onTextChanged: {
-                    if (skipTextUpdate || !d.initialized)
+                    if (!d.initialized)
                         return
 
-                    plainText = input.edit.getText(0, text.length).trim()
+                    const newText = text.trim()
 
-                    if (input.edit.previousText != plainText) {
-                        setRichText(plainText)
+                    if (plainText !== newText) {
+                        plainText = newText
+                        if (text !== plainText) {
+                            const curPos = input.cursorPosition
+                            setPlainText(plainText)
+                            input.cursorPosition = Math.min(curPos, input.edit.length)
+                        }
 
                         // Reset
                         d.resetAddressValues(plainText.length == 0)
 
-                        if (plainText.length > 0) {
+                        if (plainText.length > 0 && !d.editMode) {
                             // Update root values
                             if (Utils.isLikelyEnsName(plainText)) {
                                 d.ens = plainText
@@ -500,25 +563,17 @@ StatusDialog {
 
                 onKeyPressed: (event) => {
                     d.submit(event)
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                        event.accepted = true
                 }
-
-                property bool skipTextUpdate: false
 
                 function setPlainText(newText) {
                     text = newText
                 }
-
-                function setRichText(val) {
-                    skipTextUpdate = true
-                    input.edit.previousText = plainText
-                    const curPos = input.cursorPosition
-                    setPlainText(val)
-                    input.cursorPosition = curPos
-                    skipTextUpdate = false
-                }
             }
 
             Column {
+                objectName: "addressCards"
                 width: scrollView.availableWidth
                 visible: d.cardsModel.count > 0
 

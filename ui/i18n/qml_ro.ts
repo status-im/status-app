@@ -796,6 +796,10 @@
         <translation>Adresă Ethereum nevalidă</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>Introdu un nume ENS sau o adresă</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Această adresă aparține unui contact</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Adresă</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Adresă Ethereum</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Suma de control a adresei introduse este incorectă</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Scanează</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15378,6 +15382,10 @@ a eșuat</translation>
     <message>
         <source>That is not a profile QR code.</source>
         <translation>Acesta nu este un cod QR de profil.</translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>Acesta nu este un cod QR de adresă.</translation>
     </message>
     <message>
         <source>Contact request</source>

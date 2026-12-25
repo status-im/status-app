@@ -344,6 +344,26 @@ Item {
             compare(controlUnderTest.opened, true)
         }
 
+        function test_addressesOnlyReadsAnAddress() {
+            controlUnderTest.addressesOnly = true
+            scanQr(root.address)
+            compare(rows().visible, false)
+            expectTagFound(QRCodeScannerDialog.TagType.Address, root.address)
+        }
+
+        function test_addressesOnlyRejectsEveryOtherCode_data() {
+            return [{ tag: "profile link", key: "profileLink" }, { tag: "link", key: "sampleLink" },
+                    { tag: "walletConnect", key: "sampleWalletConnectUri" }]
+        }
+
+        function test_addressesOnlyRejectsEveryOtherCode(data) {
+            controlUnderTest.addressesOnly = true
+            scanQr(root[data.key])
+            const statusScanner = findChild(controlUnderTest, "statusQrCodeScanner")
+            tryCompare(statusScanner, "state", StatusQrCodeScanner.State.Error, 5000)
+            compare(tagSpy.count, 0)
+        }
+
         function test_unreadableCodeSetsError() {
             scanQr("not-a-code")
             const statusScanner = findChild(controlUnderTest, "statusQrCodeScanner")

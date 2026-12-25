@@ -796,6 +796,10 @@
         <translation>Ethereum мекенжайы жарамсыз</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>ENS атауын немесе мекенжайды енгізіңіз</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Бұл мекенжай контактіге тиесілі</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Мекенжай</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Ethereum мекенжайы</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Енгізілген мекенжайдың бақылау сомасы қате</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Сканерлеу</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15305,6 +15309,10 @@ to load</source>
     <message>
         <source>That is not a profile QR code.</source>
         <translation>Бұл профиль QR коды емес.</translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>Бұл мекенжай QR коды емес.</translation>
     </message>
     <message>
         <source>Contact request</source>

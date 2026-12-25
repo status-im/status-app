@@ -796,6 +796,10 @@
         <translation>Nevažeća Ethereum adresa</translation>
     </message>
     <message>
+        <source>Enter ENS name or address</source>
+        <translation>Unesite ENS ime ili adresu</translation>
+    </message>
+    <message>
         <source>This address belongs to a contact</source>
         <translation>Ova adresa pripada kontaktu</translation>
     </message>
@@ -824,12 +828,12 @@
         <translation>Adresa</translation>
     </message>
     <message>
-        <source>Ethereum address</source>
-        <translation>Ethereum adresa</translation>
-    </message>
-    <message>
         <source>Checksum of the entered address is incorrect</source>
         <translation>Kontrolni zbir unete adrese nije ispravan</translation>
+    </message>
+    <message>
+        <source>Scan</source>
+        <translation>Skeniraj</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -15378,6 +15382,10 @@ nije uspelo</translation>
     <message>
         <source>That is not a profile QR code.</source>
         <translation>To nije QR kod profila.</translation>
+    </message>
+    <message>
+        <source>That is not an address QR code.</source>
+        <translation>To nije QR kod adrese.</translation>
     </message>
     <message>
         <source>Contact request</source>
