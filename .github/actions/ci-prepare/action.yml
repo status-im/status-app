@@ -17,12 +17,19 @@ runs:
         # The merge commit is built; scripts/version.sh names the build after the pull request's head.
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
+        # A release/* branch or a tag builds the release variant, which
+        # ci/fetch-bundle.sh requires of a release.
+        case "$GITHUB_REF" in
+          refs/heads/release/*|refs/tags/*) variant=release ;;
+          *) variant=pr ;;
+        esac
         # IN_IMAGE runs a command in the container the container action starts. A step
-        # that sets these keys passes them on: the Nim compiler and Gradle read them.
+        # that sets these keys passes them on: Gradle and the packaging scripts read them.
         # QT_MODULES is the desktop Qt of macOS and Windows. WebEngine is an extension
         # for Qt 6.12+; pin 6.140.0 until 6.140.1 is on the mirrors (unversioned
         # qtwebengine breaks aqt).
         cat >> "$GITHUB_ENV" <<EOF
+        BUILD_VARIANT=$variant
         GO_VERSION=1.26.5
         QT_VERSION=6.12.1
         QT_MODULES=qtwebchannel qtwebview qtwebsockets qt5compat qtmultimedia qtwebengine@6.140.0 qtpositioning qtserialport qtshadertools qtimageformats qtscxml qthttpserver

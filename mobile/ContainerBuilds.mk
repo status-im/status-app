@@ -11,8 +11,8 @@ QT_MAJOR=$(shell echo $(QT_VERSION) | cut -d. -f1)
 # x86: x86
 ARCH?=arm64
 
-# Use the same pre-built Docker image as CI (see ci/Jenkinsfile.android)
-DOCKER_IMAGE := harbor.status.im/status-im/status-desktop-build:20261203-qt$(QT_VERSION)-android
+BUILD_IMAGE := $(MAKEFILE_DIR)/../ci/build-image.sh
+DOCKER_IMAGE := $(shell $(BUILD_IMAGE) --image android)
 
 # Map architecture to Android ABI
 ifeq ($(ARCH), arm64)
@@ -32,6 +32,7 @@ V?=0
 $(TARGET): $(STATUS_DESKTOP_NIM_FILES) $(STATUS_DESKTOP_UI_FILES) $(STATUS_Q_FILES) $(STATUS_Q_UI_FILES) $(STATUS_GO_FILES) $(OPENSSL_FILES) $(QRCODEGEN_FILES) $(WRAPPER_APP_FILES)
 	@echo "Building $(TARGET) for architecture $(ARCH) using Docker image $(DOCKER_IMAGE)"
 	@mkdir -p $(BIN_PATH)
+	@$(BUILD_IMAGE) --pull android
 	@docker run --rm \
 		--platform linux/amd64 \
 		--entrypoint="" \

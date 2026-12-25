@@ -1,31 +1,52 @@
 # Description
 
-These `Jenkinsfile`s are used to run CI jobs in Jenkins. You can find them here:
-https://ci.status.im/job/nim-status-client/
+GitHub Actions builds and tests the app (`.github/workflows`). The `Jenkinsfile`s here sign the releases and build the F-Droid and Flatpak packages.
 
-# Builds
+## Packaging in two steps
 
-## Linux
+The machine that compiles the app has neither the signing keys nor the API keys and proxy credentials. GitHub Actions compiles; a Jenkins job on our own hosts adds the credentials and signs.
 
-In order to build the Linux version of the application we use the `ubuntu:20.04` Docker image where we install the Qt 5.15.2 provided by [aqt](https://github.com/miurahr/aqtinstall), linuxdeployqt provided by https://github.com/probonopd/linuxdeployqt and other dependencies (go, cmake, gcc etc.). We're using Ubuntu 20.04 to ensure glibc compatibility with the oldest still-supported LTS release and to comply with linuxdeployqt requirements.
+### 1. Build, on GitHub Actions
 
-The image is built with [`Dockerfile`](./Dockerfile) using:
-```
-docker build -t statusteam/nim-status-client-build:latest .
-```
-And pushed to: https://hub.docker.com/r/statusteam/nim-status-client-build
+Each platform has a workflow of its own, `.github/workflows/ci-{linux,macos,windows,android,ios}.yml`. It compiles the app without credentials and packages it with the three API keys stored in GitHub and no real signature, for trying it out.
 
-## MacOS
+A `release/*` branch or a tag builds the release variant, anything else the pull request variant. The release variant also uploads what the signing job needs. The artifacts are named `Status-<ref>-<commit>-` followed by:
 
-The MacOS builds are run on MacOS hosts and expect Command Line Toold and XCode to be installed, as well as QT being available under `/usr/local/qt`.
+| Platform | Artifact | Content |
+| --- | --- | --- |
+| Linux | `linux-x86_64-bundle.tar.gz` | the AppDir, from `make bundle-linux` |
+| macOS | `macos-aarch64-bundle.tar.gz` | `Status.app`, from `make bundle-macos` |
+| Windows | `windows-x86_64-bundle.tar.gz` | the folder the installer packs, from `make bundle-windows` |
+| Android | `android-arm64-bundle.apk` | the APK, signed with the pull request key |
+| Android | `android-arm64-bundle.aab` | the bundle for the Play Store |
+| iOS | `ios-arm64-unsigned.ipa` | the app in the layout of an `.ipa` |
 
-It also expects the presence of the following credentials:
+Each file gets an [attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations): a signed statement of which workflow built it and from which ref.
 
-* `macos-keychain-identity` - ID of used signing certificate.
-* `macos-keychain-pass` - Password to unlock the keychain.
-* `macos-keychain-file` - Keychain file with the MacOS signing certificate.
+### 2. Sign, on Jenkins
 
-You can read about how to create such a keychain [here](https://github.com/status-im/infra-docs/blob/master/articles/macos_signing_keychain.md).
+[`Jenkinsfile.sign`](./Jenkinsfile.sign) takes a `PLATFORM` and the `RUN_ID` of a run of that platform's workflow, so each platform is signed, and signed again, on its own. It:
+
+1. downloads the artifact and verifies its attestation ([`fetch-bundle.sh`](./fetch-bundle.sh)): it must come from a `release/*` branch or a tag;
+2. writes the build config file into the app from the `STATUS_BUILD_*` credentials;
+3. signs and packages: `scripts/finalize-{linux,macos,windows}.sh`, `mobile/scripts/android/finalize.sh`, or the fastlane lane for iOS;
+4. notarizes the macOS package, then uploads and archives every package with its SHA-256;
+5. with `PUBLISH`, adds the package to the draft of the GitHub release of its tag ([`publish-release.sh`](./publish-release.sh)) and sends the iOS package to TestFlight. Publishing the draft is left to a person.
+
+The job is `status-app/release/sign` in [infra-jenkins-casc](https://github.com/status-im/infra-jenkins-casc). Its path must contain `/release/`: `status-jenkins-lib` picks the release credentials by it.
+
+Nothing is compiled, and the scripts need neither Qt nor the git submodules. The Linux and Android stages run in a small container and take their tools from `nix develop .#sign` ([`nix/signshell.nix`](../nix/signshell.nix)). `make pkg-linux`, `make pkg-macos` and `make pkg-windows` still run both steps on one machine.
+
+### The build config file
+
+[`scripts/write-build-config.sh`](../scripts/write-build-config.sh) writes `build-config.json` from the `STATUS_BUILD_*` environment variables: `STATUS_BUILD_INFURA_TOKEN=abc` becomes `"INFURA_TOKEN": "abc"`. It goes into the package before signing, so the signature covers it. The app reads it at startup ([`src/build_config.nim`](../src/build_config.nim)); an option takes the first value found in:
+
+1. the command line
+2. the `STATUS_RUNTIME_*` environment variable
+3. the build config file
+4. the value compiled in from the `STATUS_BUILD_*` environment variable
+
+A file that cannot be parsed stops the app at startup. Keys the app does not know are ignored.
 
 ## iOS
 

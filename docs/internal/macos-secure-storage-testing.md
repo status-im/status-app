@@ -119,10 +119,20 @@ rebuild; verify with `--help`, which prints the compiled-in data-dir default.
 | Worked before, stopped on this Mac | Profile expired (re-mint via Xcode), or testing on a different Mac (profiles are device-bound) |
 | Items visible but `Get` returns NotFound | Bundle id (access group) changed between runs |
 
-## Note for release builds
+## Release builds
 
-Production signing (`scripts/sign-macos-pkg.sh` + `resources/Entitlements.plist`)
-currently carries no `com.apple.application-identifier`. The data-protection keychain
-has the same requirement there — if biometrics/stay-logged-in fail on a signed build,
-the entitlements (and, for Apple Development certs, an embedded profile) are the
-first thing to check.
+The release signing job gives `scripts/finalize-macos.sh` a Developer ID provisioning
+profile (`MACOS_PROVISIONING_PROFILE=resources/Status.provisionprofile`). The script
+embeds it and signs the app once more with the `application-identifier`, the team
+identifier and the `keychain-access-groups` that the profile grants. The helpers inside
+the bundle keep `resources/Entitlements.plist` alone: they have no profile, and macOS
+kills what claims an identifier without one.
+
+The profile is "Status Desktop Developer ID" in the Apple developer portal: type
+Developer ID, App ID `im.Status.NimStatusClient`. It lists one Developer ID Application
+certificate (valid to 2028-01-22), so a new certificate needs a new profile: Profiles,
+add, Developer ID, then replace the file. The script refuses a profile that does not
+list the certificate it signs with.
+
+Without the variable the app is signed without an application identifier, and secure
+storage reports itself unavailable.

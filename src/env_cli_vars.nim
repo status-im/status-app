@@ -1,7 +1,9 @@
 import os, sequtils, strutils, chronicles
 
+import build_config
+
 import # vendor libs
-  confutils
+  confutils, confutils/json/defs, json_serialization/std/options
 
 const BUILD_TIME_PREFIX = "STATUS_BUILD_"
 const RUN_TIME_PREFIX = "STATUS_RUNTIME"
@@ -30,8 +32,6 @@ const BASE_NAME_MARKET_DATA_PRICES_REFRESH_INTERVAL = "MARKET_DATA_PRICES_REFRES
 const BASE_NAME_WALLET_CONNECT_PROJECT_ID = "WALLET_CONNECT_PROJECT_ID"
 const BASE_NAME_MIXPANEL_APP_ID = "MIXPANEL_APP_ID"
 const BASE_NAME_MIXPANEL_TOKEN = "MIXPANEL_TOKEN"
-const BASE_NAME_SENTRY_DSN_STATUS_GO = "SENTRY_DSN_STATUS_GO"
-const BASE_NAME_SENTRY_DSN_STATUS_DESKTOP = "SENTRY_DSN_STATUS_DESKTOP"
 const BASE_NAME_API_LOGGING = "API_LOGGING"
 const BASE_NAME_ETH_RPC_PROXY_USER = "ETH_RPC_PROXY_USER"
 const BASE_NAME_ETH_RPC_PROXY_PASSWORD = "ETH_RPC_PROXY_PASSWORD"
@@ -60,8 +60,6 @@ const
   BUILD_MIXPANEL_APP_ID = getEnv(BUILD_TIME_PREFIX & BASE_NAME_MIXPANEL_APP_ID, DEFAULT_MIXPANEL_APP_ID)
   DEFAULT_MIXPANEL_TOKEN = "5c73bda2d36a9f688a5ee45641fb6775"
   BUILD_MIXPANEL_TOKEN = getEnv(BUILD_TIME_PREFIX & BASE_NAME_MIXPANEL_TOKEN, DEFAULT_MIXPANEL_TOKEN)
-  BUILD_SENTRY_DSN_STATUS_GO = getEnv(BUILD_TIME_PREFIX & BASE_NAME_SENTRY_DSN_STATUS_GO, "")
-  BUILD_SENTRY_DSN_STATUS_DESKTOP = getEnv(BUILD_TIME_PREFIX & BASE_NAME_SENTRY_DSN_STATUS_DESKTOP, "")
 const BUILD_OPENSEA_API_KEY = getEnv(BUILD_TIME_PREFIX & BASE_NAME_OPENSEA_API_KEY)
 const BUILD_RARIBLE_MAINNET_API_KEY = getEnv(BUILD_TIME_PREFIX & BASE_NAME_RARIBLE_MAINNET_API_KEY)
 const BUILD_RARIBLE_TESTNET_API_KEY = getEnv(BUILD_TIME_PREFIX & BASE_NAME_RARIBLE_TESTNET_API_KEY)
@@ -222,6 +220,11 @@ type StatusDesktopConfig = object
     desc: "Sets market data prices refresh interval"
     name: $BASE_NAME_MARKET_DATA_PRICES_REFRESH_INTERVAL
     abbr: "market-data-prices-refresh-interval" .}: string
+  walletConnectProjectId* {.
+    defaultValue: BUILD_WALLET_CONNECT_PROJECT_ID
+    desc: "Sets the WalletConnect project ID"
+    name: $BASE_NAME_WALLET_CONNECT_PROJECT_ID
+    abbr: "wallet-connect-project-id" .}: string
   ethRpcProxyUser* {.
     defaultValue: BUILD_ETH_RPC_PROXY_USER
     desc: "Sets ETH RPC proxy username"
@@ -352,4 +355,18 @@ else:
 if defined(macosx):
   cliParams.keepIf(proc(p: string): bool = not p.startsWith("-psn_"))
 
-let desktopConfig = StatusDesktopConfig.load(cmdLine = cliParams, envVarsPrefix = RUN_TIME_PREFIX)
+# Precedence: command line, STATUS_RUNTIME_* environment, build config file, compiled-in default.
+let desktopConfig = StatusDesktopConfig.load(
+  cmdLine = cliParams,
+  envVarsPrefix = RUN_TIME_PREFIX,
+  secondarySources = proc (
+      config: StatusDesktopConfig, sources: auto
+  ) {.raises: [ConfigurationError], gcsafe.} =
+    let content = getEnv(BUILD_CONFIG_CONTENT_ENV)
+    let path = buildConfigPath()
+    if content.len > 0:
+      sources.addConfigFileContentWithParams(Json, content, allowUnknownFields = true)
+    elif path.len > 0:
+      sources.addConfigFileWithParams(Json, InputFile(path), allowUnknownFields = true)
+)
+delEnv(BUILD_CONFIG_CONTENT_ENV)

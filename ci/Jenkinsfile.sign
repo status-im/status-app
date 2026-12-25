@@ -1,0 +1,242 @@
+#!/usr/bin/env groovy
+
+library 'status-jenkins-lib@sign-github-builds'
+
+/* Signs a release built by GitHub Actions, see "Packaging in two steps" in ci/README.md. */
+
+LINUX_IMAGE = 'harbor.status.im/infra/ci-build-containers:linux-base-1.0.2'
+
+descLinks = [:]
+
+pipeline {
+  agent none
+
+  parameters {
+    choice(
+      name: 'PLATFORM',
+      description: 'Which app of the workflow run to sign.',
+      choices: ['linux', 'macos', 'windows', 'android', 'android-aab', 'ios']
+    )
+    string(
+      name: 'RUN_ID',
+      description: 'ID of the GitHub Actions run of the platform (CI linux, CI macos, ...) on a release/* branch or a tag: the number in the URL of the run.',
+      defaultValue: ''
+    )
+    booleanParam(
+      name: 'PUBLISH',
+      description: 'Add the package to the draft of the GitHub release, and send iOS to TestFlight. Needs an app built from a tag. Signs Windows with the DigiCert KeyLocker certificate.',
+      defaultValue: false
+    )
+  }
+
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    buildDiscarder(logRotator(
+      numToKeepStr: '20',
+      daysToKeepStr: '30',
+      artifactNumToKeepStr: '10',
+      artifactDaysToKeepStr: '30',
+    ))
+    disableRestartFromStage()
+  }
+
+  environment {
+    PUBLISH = "${params.PUBLISH}"
+    WINDOWS_CODESIGN_TIMESTAMP_URL = 'http://timestamp.digicert.com'
+  }
+
+  stages {
+    stage('Linux') {
+      when {
+        beforeAgent true
+        expression { params.PLATFORM == 'linux' }
+      }
+      agent {
+        docker {
+          label 'linuxcontainer'
+          image LINUX_IMAGE
+          args '--volume=/nix:/nix ' +
+               '--volume=/etc/nix:/etc/nix '
+        }
+      }
+      steps { script {
+        fetchBundle()
+        def appimage = pkgName('AppImage', 'x86_64')
+        def tarball = pkgName('tar.gz', 'x86_64')
+        status.buildSecrets('linux') {
+          signShell("scripts/finalize-linux.sh bundle/dist ${appimage}")
+          sh """
+            cd pkg
+            tar czf ${utils.getFilename(tarball)} \
+              ${utils.getFilename(appimage)} ${utils.getFilename(appimage)}.asc
+          """
+          signShell("scripts/sign-linux-file.sh ${tarball}")
+        }
+        publish(AppImage: tarball)
+      } }
+      post { cleanup { cleanWs(disableDeferredWipeout: true) } }
+    }
+
+    stage('macOS') {
+      when {
+        beforeAgent true
+        expression { params.PLATFORM == 'macos' }
+      }
+      agent { label 'macos && aarch64' }
+      steps { script {
+        fetchBundle()
+        def dmg = pkgName('dmg', 'aarch64')
+        status.buildSecrets('macos') {
+          /* finalize-macos.sh makes the disk image with `nix run`, and the agent has Nix outside its PATH. */
+          withEnv([
+            'PATH+NIX=/nix/var/nix/profiles/default/bin',
+            'MACOS_PROVISIONING_PROFILE=resources/Status.provisionprofile',
+          ]) {
+            sh "scripts/finalize-macos.sh bundle/Status.app ${dmg}"
+          }
+        }
+        status.notarize(dmg)
+        publish(Dmg: dmg)
+      } }
+      post { cleanup { cleanWs(disableDeferredWipeout: true) } }
+    }
+
+    stage('Windows') {
+      when {
+        beforeAgent true
+        expression { params.PLATFORM == 'windows' }
+      }
+      agent { label 'windows && x86_64' }
+      environment {
+        PATH = "${windowsPath()}"
+      }
+      steps { script {
+        fetchBundle()
+        def exe = pkgName('exe', 'x86_64')
+        def archive = pkgName('7z', 'x86_64')
+        status.buildSecrets('windows') {
+          withEnv(["DESKTOP_VERSION=${env.BUNDLE_VERSION}"]) {
+            sh "scripts/finalize-windows.sh ./bundle/Status ${exe}"
+          }
+        }
+        sh "7z a ${archive} ./bundle/Status"
+        publish(Exe: exe, Zip: archive)
+      } }
+      post { cleanup { cleanWs(disableDeferredWipeout: true) } }
+    }
+
+    stage('Android') {
+      when {
+        beforeAgent true
+        expression { params.PLATFORM in ['android', 'android-aab'] }
+      }
+      agent {
+        docker {
+          label 'linuxcontainer'
+          image LINUX_IMAGE
+          args '--volume=/nix:/nix ' +
+               '--volume=/etc/nix:/etc/nix '
+        }
+      }
+      steps { script {
+        fetchBundle()
+        def ext = params.PLATFORM == 'android-aab' ? 'aab' : 'apk'
+        def pkg = pkgName(ext, 'arm64')
+        status.buildSecrets('android') {
+          signShell("mobile/scripts/android/finalize.sh bundle/bundle.${ext} ${pkg}")
+        }
+        publish((ext.toUpperCase()): pkg)
+      } }
+      post { cleanup { cleanWs(disableDeferredWipeout: true) } }
+    }
+
+    stage('iOS') {
+      when {
+        beforeAgent true
+        expression { params.PLATFORM == 'ios' }
+      }
+      agent { label 'macos && aarch64' }
+      steps { script {
+        fetchBundle()
+        def ipa = pkgName('ipa', 'arm64')
+        sh '''
+          rm -rf mobile/bin/ios/qt6
+          mkdir -p mobile/bin/ios/qt6
+          mv bundle/Payload/Status.app mobile/bin/ios/qt6/
+        '''
+        status.buildSecrets('ios') {
+          status.fastlaneSign()
+        }
+        sh "mkdir -p pkg && cp mobile/bin/ios/qt6/Status.ipa ${ipa}"
+        publish(Ipa: ipa)
+        if (params.PUBLISH) {
+          status.uploadToTestFlight("${env.WORKSPACE}/${ipa}", "Release ${env.BUNDLE_VERSION}")
+        }
+      } }
+      post { cleanup { cleanWs(disableDeferredWipeout: true) } }
+    }
+  }
+
+  post {
+    always { script { jenkins.setBuildDesc(descLinks) } }
+  }
+}
+
+def fetchBundle() {
+  /* status-jenkins-lib picks credentials, buckets and file names by it. */
+  if (!utils.isReleaseBuild()) {
+    error('This job signs releases: its path must contain /release/.')
+  }
+  status.fetchBundle(params.RUN_ID, params.PLATFORM)
+  env.BUNDLE_VERSION = readFile('bundle/VERSION').trim()
+  env.BUNDLE_COMMIT = readFile('bundle/COMMIT').trim()
+  env.BUNDLE_REF = readFile('bundle/REF').trim()
+  if (params.PUBLISH && !env.BUNDLE_REF.startsWith('refs/tags/')) {
+    error("PUBLISH needs an app built from a tag, not from ${env.BUNDLE_REF}")
+  }
+}
+
+/* Runs a command with the tools of nix/signshell.nix. */
+def signShell(String cmd) {
+  nix.develop(cmd, attr: 'sign', pure: false)
+}
+
+def pkgName(String ext, String arch) {
+  return 'pkg/' + utils.pkgFilename(
+    ext: ext,
+    arch: arch,
+    version: env.BUNDLE_VERSION,
+    commit: env.BUNDLE_COMMIT.substring(0, 6),
+  )
+}
+
+def publish(Map packages) {
+  def files = []
+  packages.each { label, path ->
+    def checksum = "${path}.sha256"
+    writeFile(file: checksum, text: "${sha256(file: path)}  ${utils.getFilename(path)}\n")
+    descLinks[label] = s5cmd.upload(path)
+    s5cmd.upload(checksum)
+    files += path
+    /* The Linux tarball has its signature next to it. */
+    if (fileExists("${path}.asc")) { files += "${path}.asc" }
+    archiveArtifacts("${path}*")
+  }
+  if (params.PUBLISH) {
+    status.publishRelease(env.BUNDLE_REF.replace('refs/tags/', ''), files)
+  }
+}
+
+def windowsPath() {
+  def binPaths = [
+    'C:/Windows/system32/WindowsPowerShell/v1.0',
+    'C:/Windows/system32',
+    'C:/Windows',
+    'C:/ProgramData/scoop/apps/inno-setup/6.7.0',
+    'C:/ProgramData/scoop/apps/git/current/bin',
+    'C:/ProgramData/scoop/shims',
+    'C:/Program Files/DigiCert/DigiCert One Signing Manager Tools',
+  ]
+  return (['/mingw64/bin', '/usr/bin', '/bin'] + binPaths).join(';')
+}
