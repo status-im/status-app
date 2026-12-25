@@ -7,6 +7,7 @@ import uuid
 
 import pytest
 
+from locators.base_locators import BaseLocators
 from pages.app import App
 from pages.messaging.chat_page import ChatPage
 from pages.messaging.group_chat_page import GroupChatPage
@@ -23,6 +24,8 @@ NO_PICKER_TIMEOUT = 8
 PARKED_SHARE_TIMEOUT = 90
 ECHO_TIMEOUT = 15
 HOME_KEY = 3
+# The activity's content frame: the app's window, system bars included.
+APP_WINDOW = BaseLocators.xpath("//*[@resource-id='android:id/content']")
 
 
 def _unique(prefix: str) -> str:
@@ -367,6 +370,41 @@ class TestShareToStatus(PeerChatBase):
             assert page.wait_for_selected(chats[4], False), "The fifth tick did not clear"
             assert page.wait_for_selectable(sixth, True), "The sixth row stayed disabled"
             self.leave_picker(page)
+
+    @pytest.mark.gate
+    @pytest.mark.spec("SC-SHARE-09")
+    async def test_share_screen_opens_full_screen_on_a_phone(self) -> None:
+        """Partial, the full-screen half: shared while Status shows its chat
+        list, the share screen covers the whole window, edge to edge, from the
+        status bar down to the navigation bar (question 1: full screen, not a
+        drawer). The on-top half is SC-SHARE-05's test, which opens the share
+        screen over an open, a backgrounded and a closed Status."""
+        self.leave_the_chat()
+        page = self.open_picker_with_text(_unique("fullscreen"))
+
+        async with self.step("The share screen covers the window between the system bars"):
+            picker = page.find_element(page.locators.PICKER, timeout=5).rect
+            window = page.find_element(APP_WINDOW, timeout=5).rect
+            bars = self.driver.get_system_bars()
+            screen_height = self.driver.get_window_size()["height"]
+            # A bar counts only where the window reaches under it: a window that
+            # already stops at the bars has nothing to subtract.
+            top = max(window["y"], bars["statusBar"]["height"] if bars["statusBar"]["visible"] else 0)
+            bottom = min(
+                window["y"] + window["height"],
+                screen_height - (bars["navigationBar"]["height"] if bars["navigationBar"]["visible"] else 0),
+            )
+            # Qt lays out in logical pixels and rounds each edge to a device pixel.
+            slack = max(2, round(window["width"] * 0.01))
+            assert abs(picker["x"] - window["x"]) <= slack and abs(picker["width"] - window["width"]) <= slack, (
+                f"The share screen is {picker['width']}px wide at x={picker['x']}, "
+                f"not the window's {window['width']}px at x={window['x']}"
+            )
+            assert picker["y"] <= top + slack and picker["y"] + picker["height"] >= bottom - slack, (
+                f"The share screen spans y={picker['y']} to {picker['y'] + picker['height']}, "
+                f"not {top} to {bottom}, the window between the status and navigation bars"
+            )
+        self.leave_picker(page)
 
     @pytest.mark.spec("SC-SHARE-23")
     async def test_send_stays_disabled_until_a_chat_is_selected(self) -> None:
