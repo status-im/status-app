@@ -9652,32 +9652,6 @@ app: %2</source>
         <source>Invite to Status</source>
         <translation>Покани в Status</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Присъединете се към мен в Status за лични чатове с криптиране от край до край в децентрализирана мрежа за съобщения, поддържана от потребителите ѝ, без конкретни оператори на релета и без централизирано пренасочване на съобщения. Без реклами, без проследяване, без събиране на данни.
-
-Използвайте моя ключ за чат, за да ме намерите и да се свържете с мен:
-
-%1
-
-Изтеглете Status от %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Присъединете се към мен в Status за лични чатове с криптиране от край до край в децентрализирана мрежа за съобщения, поддържана от потребителите ѝ, без конкретни оператори на релета и без централизирано пренасочване на съобщения. Без реклами, без проследяване, без събиране на данни.
-
-Използвайте връзката към моя профил, за да изтеглите Status и да се свържете с мен: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14512,6 +14486,23 @@ to load</source>
         <translation>Споделете ключа си за чат, за да могат другите да ви намират и да се свързват с вас</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Присъединете се към мен в Status за лични чатове с криптиране от край до край в децентрализирана мрежа за съобщения, поддържана от потребителите ѝ, без конкретни оператори на релета и без централизирано пренасочване на съобщения. Без реклами, без проследяване, без събиране на данни.
+
+Използвайте моя ключ за чат, за да ме намерите и да се свържете с мен:
+
+%1
+
+Изтеглете Status от %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Връзка към профила</translation>
     </message>
@@ -14522,6 +14513,15 @@ to load</source>
     <message>
         <source>Display my QR code</source>
         <translation>Покажи моя QR код</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Присъединете се към мен в Status за лични чатове с криптиране от край до край в децентрализирана мрежа за съобщения, поддържана от потребителите ѝ, без конкретни оператори на релета и без централизирано пренасочване на съобщения. Без реклами, без проследяване, без събиране на данни.
+
+Използвайте връзката към моя профил, за да изтеглите Status и да се свържете с мен: %1</translation>
     </message>
 </context>
 <context>

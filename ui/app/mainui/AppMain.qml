@@ -2913,7 +2913,7 @@ Item {
                 onSetCurrentUserStatusRequested: status => appMain.rootStore.setCurrentUserStatus(status)
                 onViewProfileRequested: pubKey => Global.openProfilePopup(pubKey)
                 onProfileMenuOpened: QmlCompiler.precompile(QmlCompiler.profileDialogUrl)
-                onShareOwnProfileRequested: Global.shareProfileDialogRequested(appMain.ownContactDetails.publicKey)
+                onShareOwnProfileRequested: popups.openMyQrCodePopup()
                 onSettingsRequested: d.openSettingsRoot()
                 onSignOutRequested: Global.signOutRequested()
                 onSetPasswordRequested: popupRequestsHandler.openSetProfilePasswordPopup()

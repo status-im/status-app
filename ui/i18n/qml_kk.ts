@@ -9652,32 +9652,6 @@ app: %2</source>
         <source>Invite to Status</source>
         <translation>Status-қа шақыру</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Status-та маған қосылыңыз: пайдаланушылары басқаратын орталықсыздандырылған хабар алмасу желісіндегі түпкілікті шифрланған жеке чаттар, арнайы реле операторларынсыз және хабарларды орталықтандырылған бағыттаусыз. Жарнамасыз, бақылаусыз, деректер жинамай.
-
-Мені тауып, байланысу үшін менің чат кілтімді пайдаланыңыз:
-
-%1
-
-Status-ты мына жерден жүктеп алыңыз: %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Status-та маған қосылыңыз: пайдаланушылары басқаратын орталықсыздандырылған хабар алмасу желісіндегі түпкілікті шифрланған жеке чаттар, арнайы реле операторларынсыз және хабарларды орталықтандырылған бағыттаусыз. Жарнамасыз, бақылаусыз, деректер жинамай.
-
-Status-ты жүктеп алып, менімен байланысу үшін профиль сілтемемді пайдаланыңыз: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14512,6 +14486,23 @@ to load</source>
         <translation>Басқалар сізді тауып, байланыса алуы үшін чат кілтіңізбен бөлісіңіз</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Status-та маған қосылыңыз: пайдаланушылары басқаратын орталықсыздандырылған хабар алмасу желісіндегі түпкілікті шифрланған жеке чаттар, арнайы реле операторларынсыз және хабарларды орталықтандырылған бағыттаусыз. Жарнамасыз, бақылаусыз, деректер жинамай.
+
+Мені тауып, байланысу үшін менің чат кілтімді пайдаланыңыз:
+
+%1
+
+Status-ты мына жерден жүктеп алыңыз: %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Профиль сілтемесі</translation>
     </message>
@@ -14522,6 +14513,15 @@ to load</source>
     <message>
         <source>Display my QR code</source>
         <translation>Менің QR кодымды көрсету</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Status-та маған қосылыңыз: пайдаланушылары басқаратын орталықсыздандырылған хабар алмасу желісіндегі түпкілікті шифрланған жеке чаттар, арнайы реле операторларынсыз және хабарларды орталықтандырылған бағыттаусыз. Жарнамасыз, бақылаусыз, деректер жинамай.
+
+Status-ты жүктеп алып, менімен байланысу үшін профиль сілтемемді пайдаланыңыз: %1</translation>
     </message>
 </context>
 <context>

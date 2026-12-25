@@ -9695,32 +9695,6 @@ app: %2</translation>
         <source>Invite to Status</source>
         <translation>Invită în Status</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Alătură-te mie în Status pentru chaturi private, criptate end-to-end, pe o rețea de mesagerie descentralizată susținută de utilizatorii săi, fără operatori de relay anume și fără rutare centralizată a mesajelor. Fără reclame, fără urmărire, fără colectare de date.
-
-Folosește cheia mea de chat ca să mă găsești și să te conectezi cu mine:
-
-%1
-
-Descarcă Status de la %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Alătură-te mie în Status pentru chaturi private, criptate end-to-end, pe o rețea de mesagerie descentralizată susținută de utilizatorii săi, fără operatori de relay anume și fără rutare centralizată a mesajelor. Fără reclame, fără urmărire, fără colectare de date.
-
-Folosește linkul meu de profil ca să descarci Status și să te conectezi cu mine: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14584,6 +14558,23 @@ a eșuat</translation>
         <translation>Distribuie cheia ta de chat ca alții să te poată găsi și contacta</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Alătură-te mie în Status pentru chaturi private, criptate end-to-end, pe o rețea de mesagerie descentralizată susținută de utilizatorii săi, fără operatori de relay anume și fără rutare centralizată a mesajelor. Fără reclame, fără urmărire, fără colectare de date.
+
+Folosește cheia mea de chat ca să mă găsești și să te conectezi cu mine:
+
+%1
+
+Descarcă Status de la %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Link profil</translation>
     </message>
@@ -14594,6 +14585,15 @@ a eșuat</translation>
     <message>
         <source>Display my QR code</source>
         <translation>Afișează codul meu QR</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Alătură-te mie în Status pentru chaturi private, criptate end-to-end, pe o rețea de mesagerie descentralizată susținută de utilizatorii săi, fără operatori de relay anume și fără rutare centralizată a mesajelor. Fără reclame, fără urmărire, fără colectare de date.
+
+Folosește linkul meu de profil ca să descarci Status și să te conectezi cu mine: %1</translation>
     </message>
 </context>
 <context>

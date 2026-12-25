@@ -166,6 +166,43 @@ Item {
             tryCompare(menu, "opened", false)
         }
 
+        // The chat key's share button, then the profile link's. StatusIcon renames itself, so no objectName
+        function shareButtons(panel) {
+            const found = []
+            const visit = item => {
+                if (item.textToShare !== undefined)
+                    found.push(item)
+                for (const child of item.children)
+                    visit(child)
+            }
+            visit(panel)
+            compare(found.length, 2)
+            return found
+        }
+
+        function test_shareSendsTheInvitationText() {
+            const menu = createMenu({ isMobile: true })
+            const [keyButton, linkButton] = shareButtons(findChild(menu, "chatKeyLinkInfoPanel"))
+            verify(keyButton.visible)
+            verify(linkButton.visible)
+            const intro = "Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network "
+                        + "run by its users, with no specific relay operators or centralised message routing. "
+                        + "No ads, no tracking, no data collection."
+            compare(keyButton.textToShare,
+                    intro + "\n\nUse my chat key to find and connect with me:\n\n" + menu.compressedPubKey
+                    + "\n\nDownload Status at https://status.app")
+            compare(linkButton.textToShare,
+                    intro + "\n\nUse my profile link to download Status and connect with me: " + menu.linkToProfile)
+        }
+
+        function test_qrRequestKeepsTheMenuOpen() {
+            const menu = createMenu()
+            shareProfileSpy.target = menu
+            findChild(menu, "chatKeyLinkInfoPanel").showMyQrCodeRequested()
+            compare(shareProfileSpy.count, 1)
+            compare(menu.opened, true)
+        }
+
         function test_settingsActionEmitsRequested() {
             const menu = createMenu()
             settingsSpy.target = menu

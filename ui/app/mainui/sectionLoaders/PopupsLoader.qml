@@ -103,9 +103,9 @@ Loader {
                 root.invoke(opener)
         }
 
-        function shareProfile(publicKey) {
+        function shareProfile(publicKey, qrCodeOnly) {
             if (publicKey)
-                d.openWithSessionStores(() => root.item.openShareProfilePopup(publicKey))
+                d.openWithSessionStores(() => root.item.openShareProfilePopup(publicKey, qrCodeOnly))
         }
     }
 
@@ -187,6 +187,9 @@ Loader {
 
     // Direct entry points used by AppMain.qml. Other popup paths route via Global signals
     // (declared in the Connections block below).
+    function openMyQrCodePopup() {
+        d.openWithSessionStores(() => root.item.openMyQrCodePopup())
+    }
     function openInviteToStatusPopup() {
         d.openWithSessionStores(() => root.item.openInviteToStatusPopup())
     }
@@ -391,7 +394,10 @@ Loader {
             root.invoke(() => root.item.openInfoPopup(title, message))
         }
         function onShareProfileDialogRequested(publicKey) {
-            d.shareProfile(publicKey)
+            d.shareProfile(publicKey, false)
+        }
+        function onProfileQrCodeRequested(publicKey) {
+            d.shareProfile(publicKey, true)
         }
         function onOpenLimitReachedPopupRequested(warningType) {
             root.invoke(() => root.item.openLimitReachedPopup(warningType))

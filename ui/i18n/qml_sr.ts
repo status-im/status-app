@@ -9695,32 +9695,6 @@ app: %2</source>
         <source>Invite to Status</source>
         <translation>Позови у Status</translation>
     </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my chat key to find and connect with me:
-
-%1
-
-Download Status at %2</source>
-        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
-        <translation>Придружите ми се на Status-у за приватна ћаскања са шифровањем с краја на крај, на децентрализованој мрежи за поруке коју покрећу њени корисници, без посебних оператора релеја и централизованог усмеравања порука. Без реклама, без праћења, без прикупљања података.
-
-Користите мој кључ за ћаскање да ме пронађете и повежете се са мном:
-
-%1
-
-Преузмите Status на %2</translation>
-    </message>
-    <message>
-        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
-
-Use my profile link to download Status and connect with me: %1</source>
-        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
-        <translation>Придружите ми се на Status-у за приватна ћаскања са шифровањем с краја на крај, на децентрализованој мрежи за поруке коју покрећу њени корисници, без посебних оператора релеја и централизованог усмеравања порука. Без реклама, без праћења, без прикупљања података.
-
-Користите мој линк профила да преузмете Status и повежете се са мном: %1</translation>
-    </message>
 </context>
 <context>
     <name>IssuePill</name>
@@ -14584,6 +14558,23 @@ to load</source>
         <translation>Поделите кључ за ћаскање да би вас други могли пронаћи и контактирати</translation>
     </message>
     <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my chat key to find and connect with me:
+
+%1
+
+Download Status at %2</source>
+        <extracomment>%1 is the user&apos;s chat key, %2 is the Status website. Keep the line breaks</extracomment>
+        <translation>Придружите ми се на Status-у за приватна ћаскања са шифровањем с краја на крај, на децентрализованој мрежи за поруке коју покрећу њени корисници, без посебних оператора релеја и централизованог усмеравања порука. Без реклама, без праћења, без прикупљања података.
+
+Користите мој кључ за ћаскање да ме пронађете и повежете се са мном:
+
+%1
+
+Преузмите Status на %2</translation>
+    </message>
+    <message>
         <source>Profile link</source>
         <translation>Линк профила</translation>
     </message>
@@ -14594,6 +14585,15 @@ to load</source>
     <message>
         <source>Display my QR code</source>
         <translation>Прикажи мој QR код</translation>
+    </message>
+    <message>
+        <source>Join me on Status for private, end-to-end encrypted chats on a decentralised messaging network run by its users, with no specific relay operators or centralised message routing. No ads, no tracking, no data collection.
+
+Use my profile link to download Status and connect with me: %1</source>
+        <extracomment>%1 is the user&apos;s profile link. Keep the line break</extracomment>
+        <translation>Придружите ми се на Status-у за приватна ћаскања са шифровањем с краја на крај, на децентрализованој мрежи за поруке коју покрећу њени корисници, без посебних оператора релеја и централизованог усмеравања порука. Без реклама, без праћења, без прикупљања података.
+
+Користите мој линк профила да преузмете Status и повежете се са мном: %1</translation>
     </message>
 </context>
 <context>
