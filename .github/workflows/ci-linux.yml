@@ -93,7 +93,7 @@ jobs:
           env: APPIMAGE_EXTRACT_AND_RUN=1
       - uses: ./.github/actions/ci-cache-restore
         with:
-          caches: go ccache
+          caches: go ccache libstatus
           in-image: true
       - name: Dependencies
         run: $IN_IMAGE make update

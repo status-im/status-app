@@ -545,8 +545,7 @@ $(STATUSGO): | deps $(NIMSDS_LIBFILE) platform-cleanup
 	# FIXME: Nix shell usage breaks builds due to Glibc mismatch.
 	# This target checks both caches and compiles only when inputs changed.
 	$(STATUSGO_MAKE_PARAMS) $(MAKE) -C vendor/status-go statusgo-shared-library SHELL=/bin/sh \
-		$(call statusgo_nim_config,$(LIB_NIM_PARAMS_DESKTOP)) \
-		SENTRY_CONTEXT_NAME="status-desktop" SENTRY_CONTEXT_VERSION="$(DESKTOP_VERSION)"
+		$(call statusgo_nim_config,$(LIB_NIM_PARAMS_DESKTOP))
 
 status-go: $(STATUSGO)
 

@@ -61,7 +61,7 @@ jobs:
           qt-modules: ${{ env.QT_MODULES }}
       - uses: ./.github/actions/ci-cache-restore
         with:
-          caches: go
+          caches: go libstatus
       - name: Dependencies
         run: |
           make update
