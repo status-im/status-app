@@ -2,11 +2,14 @@ from allure_commons._allure import step
 
 import time
 
+from web3 import Web3
+
 import configs
 import driver
 from configs import WALLET_SEED
 from gui.objects_map import wallet_names
 from constants import ReturningUser
+from constants.networks import TESTNET_RPC_URLS
 from constants.wallet import WalletNetworkSettings
 from gui.components.authenticate_popup import AuthenticatePopup
 from gui.components.sign_popup import SignPopup
@@ -16,6 +19,7 @@ from helpers.onboarding_helper import (
     open_create_profile_view,
     skip_post_login_popups_if_visible,
 )
+from driver.poll import poll
 from helpers.settings_helper import enable_testnet_mode, open_wallet_settings
 
 
@@ -175,6 +179,40 @@ def wallet_send_returning_user():
     return ReturningUser(
         seed_phrase=WALLET_SEED,
         status_address='0x44ddd47a0c7681a5b0fa080a56cbb7701db4bb43')
+
+
+@step('Wait until {wallet_address} has no pending nonce on {network_name}')
+def wait_for_shared_wallet_nonce_idle(
+        network_name: str,
+        wallet_address: str,
+        timeout_msec: int = configs.timeouts.WALLET_HISTORY_TX_TIMEOUT_MSEC,
+):
+    rpc_url = TESTNET_RPC_URLS.get(network_name)
+    assert rpc_url, f'No RPC URL for network {network_name!r}'
+
+    checksum_address = Web3.to_checksum_address(wallet_address)
+    web3 = Web3(Web3.HTTPProvider(rpc_url, request_kwargs={'timeout': 20}))
+    last_state = 'unknown'
+    poll_interval_sec = configs.timeouts.WALLET_NONCE_RPC_POLL_INTERVAL_MSEC / 1000
+
+    def nonce_idle() -> bool:
+        nonlocal last_state
+        try:
+            latest = web3.eth.get_transaction_count(checksum_address, 'latest')
+            pending = web3.eth.get_transaction_count(checksum_address, 'pending')
+            last_state = f'latest={latest}, pending={pending}'
+            return pending == latest
+        except Exception as exc:
+            last_state = str(exc)
+            return False
+
+    if poll(nonce_idle, timeout_msec, interval=poll_interval_sec):
+        return
+
+    raise AssertionError(
+        f'Shared wallet {checksum_address} still has a pending nonce on {network_name} '
+        f'after {timeout_msec} ms ({last_state})'
+    )
 
 
 def wallet_send_import_user(main_window, user_account):

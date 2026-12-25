@@ -1,5 +1,7 @@
 import re
 
+from constants.wallet import WalletSendNotificationText
+
 # MAIN NAMES
 
 statusDesktop_mainWindow = {"name": "mainWindow", "type": "QQuickWindowQmlImpl", "visible": True}
@@ -881,6 +883,14 @@ ephemeral_Notification_List = {"container": statusDesktop_mainWindow, "objectNam
                                "type": "StatusListView"}
 ephemeralNotificationList_StatusToastMessage = {"container": ephemeral_Notification_List,
                                                 "objectName": "statusToastMessage", "type": "StatusToastMessage"}
+ephemeralNotificationList_linkFailedToast = {
+    **ephemeralNotificationList_StatusToastMessage,
+    "primaryText": "Couldn't open this link. It may be unavailable or you may not have access.",
+}
+ephemeralNotificationList_transactionNotSentToast = {
+    **ephemeralNotificationList_StatusToastMessage,
+    "primaryText": WalletSendNotificationText.TRANSACTION_NOT_SENT.value,
+}
 
 # Change password view
 

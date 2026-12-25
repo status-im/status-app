@@ -12,13 +12,15 @@ from constants.wallet import (
     WalletNetworkSettings,
     WalletTokenSymbols,
 )
-from gui.components.wallet.send_popup import SendPopup
+from gui.components.authenticate_popup import AuthenticatePopup
 from helpers.onboarding_helper import skip_post_login_popups_if_visible
 from helpers.wallet_helper import (
     authenticate_with_password,
     open_wallet_account,
     wait_for_account_assets_loaded,
 )
+from helpers.wallet_send_helper import send_from_shared_wallet_with_nonce_retry
+
 
 
 @pytest.mark.transaction
@@ -58,13 +60,16 @@ def test_wallet_send_erc20(
 
     with step('Sign and send ERC-20 transaction to blockchain'):
         sent_at = time.time()
-        send_popup.sign_and_send(receiver_account_address, amount, token_symbol)
-
-    with step('Authenticate with password'):
-        authenticate_with_password(user_account)
-
-    with step('Verify send flow completed'):
-        SendPopup().wait_until_hidden()
+        send_from_shared_wallet_with_nonce_retry(
+            send_popup,
+            start_send=lambda: send_popup.sign_and_send(
+                receiver_account_address, amount, token_symbol,
+            ),
+            authenticate=lambda: authenticate_with_password(user_account),
+            auth_is_visible=lambda: AuthenticatePopup().is_visible,
+            network_name=network_name,
+            wallet_address=user_account.status_address,
+        )
 
     with step('Verify ERC-20 transaction appears in History'):
         wallet_account.wait_for_new_history_transaction(

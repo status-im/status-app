@@ -215,15 +215,22 @@ class SendPopup(QObject):
             )
 
         self.wait_for_review_send_ready()
+        self._sign_from_review_route()
 
-        self.open_sign_send_modal().sign_send_modal_reject_button.click()
+    @allure.step('Review and sign the current send route')
+    def confirm_review_and_sign(self):
+        self.wait_for_review_send_ready()
         sign_send_modal = self.open_sign_send_modal()
         sign_send_modal.sign_send_modal_sign_button.click()
+        return self
+
+    @allure.step('Dismiss sign preview and confirm send on the review route')
+    def _sign_from_review_route(self):
+        self.open_sign_send_modal().sign_send_modal_reject_button.click()
+        return self.confirm_review_and_sign()
 
     @allure.step('Sign and send pre-selected collectible to {1}')
     def sign_and_send_preselected(self, address: str):
         self._set_recipient_address(address, wait_for_field=True)
         self.wait_for_review_send_ready()
-        self.open_sign_send_modal().sign_send_modal_reject_button.click()
-        sign_send_modal = self.open_sign_send_modal()
-        sign_send_modal.sign_send_modal_sign_button.click()
+        self._sign_from_review_route()

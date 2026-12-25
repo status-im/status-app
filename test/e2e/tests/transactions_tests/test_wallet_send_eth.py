@@ -9,7 +9,7 @@ from constants.wallet import (
     WalletHistoryTitles,
     WalletNetworkSettings,
 )
-from gui.components.wallet.send_popup import SendPopup
+from gui.components.authenticate_popup import AuthenticatePopup
 from helpers.wallet_helper import (
     authenticate_with_password,
     open_wallet_account,
@@ -17,6 +17,7 @@ from helpers.wallet_helper import (
     wallet_send_import_user,
     wallet_send_returning_user,
 )
+from helpers.wallet_send_helper import send_from_shared_wallet_with_nonce_retry
 
 
 @pytest.mark.transaction
@@ -41,13 +42,14 @@ def test_wallet_send_0_eth(main_window, user_account, receiver_account_address, 
 
     with step('Sign and send ETH transaction to blockchain'):
         sent_at = time.time()
-        send_popup.sign_and_send(receiver_account_address, amount, 'ETH')
-
-    with step('Authenticate with password'):
-        authenticate_with_password(user_account)
-
-    with step('Verify send flow completed'):
-        SendPopup().wait_until_hidden()
+        send_from_shared_wallet_with_nonce_retry(
+            send_popup,
+            start_send=lambda: send_popup.sign_and_send(receiver_account_address, amount, 'ETH'),
+            authenticate=lambda: authenticate_with_password(user_account),
+            auth_is_visible=lambda: AuthenticatePopup().is_visible,
+            network_name=network_name,
+            wallet_address=user_account.status_address,
+        )
 
     with step('Verify ETH transaction appears in History'):
         wallet_account.wait_for_new_history_transaction(

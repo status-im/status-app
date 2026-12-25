@@ -164,6 +164,13 @@ class WalletTransactionType(IntEnum):
     DESTROY = 11
 
 
+class WalletSendNotificationText(Enum):
+    TRANSACTION_NOT_SENT = 'Transaction not sent'
+    EARLIER_TRANSACTION_PENDING = (
+        'An earlier transaction is still pending. Review this one again.'
+    )
+
+
 class WalletHistoryTitles:
     SEND = ('Sent',)
     SWAP = ('Swapped',)

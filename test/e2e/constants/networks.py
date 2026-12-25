@@ -27,3 +27,11 @@ LAYER2_ETHEREUM_TESTNETS = (
     WalletNetworkNaming.LAYER2_ARBITRUM_SEPOLIA,
     WalletNetworkNaming.LAYER2_OPTIMISM_SEPOLIA,
 )
+
+# Public RPC endpoints for e2e checks of the shared funded wallet (nonce queue).
+TESTNET_RPC_URLS = {
+    WalletNetworkNaming.LAYER1_ETHEREUM_TESTNET.value: 'https://ethereum-sepolia-rpc.publicnode.com',
+    WalletNetworkNaming.LAYER2_BASE_SEPOLIA.value: 'https://base-sepolia-rpc.publicnode.com',
+    WalletNetworkNaming.LAYER2_OPTIMISM_SEPOLIA.value: 'https://optimism-sepolia-rpc.publicnode.com',
+    WalletNetworkNaming.LAYER2_ARBITRUM_SEPOLIA.value: 'https://arbitrum-sepolia-rpc.publicnode.com',
+}

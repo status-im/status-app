@@ -16,6 +16,8 @@ WALLET_SYNC_TIMEOUT_MSEC = APP_LOAD_TIMEOUT_MSEC
 WALLET_TRANSACTION_SYNC_TIMEOUT_MSEC = 120_000
 # History: Sending -> Sent on testnets can exceed wallet sync timeout on CI.
 WALLET_HISTORY_TX_TIMEOUT_MSEC = 180_000
+# Shared wallet nonce checks hit public RPC; keep a low poll rate.
+WALLET_NONCE_RPC_POLL_INTERVAL_MSEC = 2000
 COLLECTIBLES_SYNC_TIMEOUT_MSEC = 120_000
 ROUTES_TIMEOUT_MSEC = 30000
 # RecipientView validates typed addresses after 1s; wait a bit longer before clicking suggestions.

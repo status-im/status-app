@@ -12,7 +12,7 @@ from constants.wallet import (
     WalletHistoryTitles,
     WalletNetworkSettings,
 )
-from gui.components.wallet.send_popup import SendPopup
+from gui.components.sign_popup import SignPopup
 from helpers.keycard_helper import (
     assert_status_account_matches_seed,
     create_keycard_profile_from_seed,
@@ -25,6 +25,7 @@ from helpers.wallet_helper import (
     wait_for_account_assets_loaded,
     wallet_send_returning_user,
 )
+from helpers.wallet_send_helper import send_from_shared_wallet_with_nonce_retry
 from scripts.utils.generators import get_wallet_address_from_mnemonic
 
 FUNDED_WALLET_ADDRESS = wallet_send_returning_user().status_address
@@ -89,13 +90,14 @@ def test_wallet_send_0_eth_from_keycard(
 
     with step('Sign and send ETH transaction to blockchain'):
         sent_at = time.time()
-        send_popup.sign_and_send(receiver_account_address, amount, 'ETH')
-
-    with step('Sign with Keycard PIN'):
-        sign_with_keycard_pin(DEFAULT_PIN)
-
-    with step('Verify send flow completed'):
-        SendPopup().wait_until_hidden()
+        send_from_shared_wallet_with_nonce_retry(
+            send_popup,
+            start_send=lambda: send_popup.sign_and_send(receiver_account_address, amount, 'ETH'),
+            authenticate=lambda: sign_with_keycard_pin(DEFAULT_PIN),
+            auth_is_visible=lambda: SignPopup().is_pin_visible,
+            network_name=network_name,
+            wallet_address=FUNDED_WALLET_ADDRESS,
+        )
 
     with step('Verify ETH transaction appears in History'):
         wallet_account.wait_for_new_history_transaction(

@@ -13,12 +13,14 @@ from constants.wallet import (
     WalletHistoryTitles,
     WalletNetworkSettings,
 )
-from gui.components.wallet.send_popup import SendPopup
+from gui.components.authenticate_popup import AuthenticatePopup
 from helpers.onboarding_helper import skip_post_login_popups_if_visible
 from helpers.wallet_helper import (
     authenticate_with_password,
     open_wallet_account,
 )
+from helpers.wallet_send_helper import send_from_shared_wallet_with_nonce_retry
+
 
 
 @pytest.mark.transaction
@@ -47,18 +49,19 @@ def test_wallet_send_nft(main_screen, user_account):
 
     with step('Sign and send ERC-721 NFT to blockchain'):
         sent_at = time.time()
-        send_popup.sign_and_send(
-            receiver_account_address,
-            '',
-            '',
-            collectible_collection=WalletCollectibleCollections.ERC721_FAUCET.value,
+        send_from_shared_wallet_with_nonce_retry(
+            send_popup,
+            start_send=lambda: send_popup.sign_and_send(
+                receiver_account_address,
+                '',
+                '',
+                collectible_collection=WalletCollectibleCollections.ERC721_FAUCET.value,
+            ),
+            authenticate=lambda: authenticate_with_password(user_account),
+            auth_is_visible=lambda: AuthenticatePopup().is_visible,
+            network_name=network_name,
+            wallet_address=user_account.status_address,
         )
-
-    with step('Authenticate with password'):
-        authenticate_with_password(user_account)
-
-    with step('Verify send flow completed'):
-        SendPopup().wait_until_hidden()
 
     with step('Verify NFT transaction appears in History'):
         wallet_account.wait_for_new_history_transaction(
