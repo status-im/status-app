@@ -15,6 +15,9 @@ QtObject {
     required property var connectorController
 
     required property url tabUrl
+    /// The address of the page on show, which is the one that sends requests.
+    /// The url of the Tab may be ahead of that page or behind it.
+    property var pageUrl: () => root.tabUrl
     required property bool tabIncognito
     property string tabTitle: ""
     property url tabIconUrl: ""
@@ -51,7 +54,10 @@ QtObject {
         accounts: connectorManager.accounts
         connected: connectorManager.connected
 
-        onRequestInternal: (args) => connectorManager.request(args)
+        onRequestInternal: (args) => {
+            root.syncPage()
+            connectorManager.request(args)
+        }
     }
 
     readonly property WebChannel channel: WebChannel {
@@ -59,9 +65,13 @@ QtObject {
     }
 
     function syncTabMetadata() {
-        if (!tabUrl || !tabUrl.toString())
-            return
-        connectorManager.updateDAppUrl(tabUrl, tabTitle, tabIconUrl)
+        connectorManager.updateDAppUrl(pageUrl(), tabTitle, tabIconUrl)
+    }
+
+    /// Call when a page of another site may be on show
+    function syncPage() {
+        if (BrowserUtils.normalizeOrigin(pageUrl()) !== dappOrigin)
+            syncTabMetadata()
     }
 
     onTabUrlChanged: syncTabMetadata()
