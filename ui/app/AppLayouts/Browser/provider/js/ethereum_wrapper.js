@@ -13,7 +13,6 @@ var EthereumWrapper = (function() {
             super();
 
             this.listeners = new Map(); // event -> Set<handler>
-            this._signalHandlers = new Map(); // eventName -> handler (for disconnect on unload)
             this.nativeEthereum = null; // set by attach()
             // Per-instance counter avoids requestId collisions between frames/tabs.
             this.requestIdCounter = Math.floor(Math.random() * 1000000000) + 1;
@@ -24,8 +23,6 @@ var EthereumWrapper = (function() {
 
             this._expectAttach();
             
-            // Setup page unload handler
-            this._setupPageUnloadHandler();
             this._startTimeoutChecker();
             
             // Set up EIP-1193 properties
@@ -60,24 +57,9 @@ var EthereumWrapper = (function() {
             const event = this.nativeEthereum[eventName];
             if (event && event.connect) {
                 event.connect(handler);
-                this._signalHandlers.set(eventName, handler);
                 return true;
             }
             return false;
-        }
-
-        _disconnectAllSignals() {
-            for (const [eventName, handler] of this._signalHandlers.entries()) {
-                const event = this.nativeEthereum[eventName];
-                if (event && event.disconnect) {
-                    try {
-                        event.disconnect(handler);
-                    } catch (e) {
-                        console.error("[Ethereum Wrapper] Error disconnecting signal:", eventName, e);
-                    }
-                }
-            }
-            this._signalHandlers.clear();
         }
 
         _rejectRequests(requestsToReject, deleteFromPending = false) {
@@ -133,24 +115,6 @@ var EthereumWrapper = (function() {
                     this._checkTimedOutRequests();
                 }
             }, this.timeoutCheckInterval);
-        }
-
-        _stopTimeoutChecker() {
-            if (this.timeoutCheckIntervalId) {
-                clearInterval(this.timeoutCheckIntervalId);
-                this.timeoutCheckIntervalId = null;
-            }
-        }
-
-        _setupPageUnloadHandler() {
-            window.addEventListener('beforeunload', () => {
-                this._stopTimeoutChecker();
-                this._disconnectAllSignals();
-                this._rejectAllPendingRequests({
-                    code: -32603,
-                    message: 'Page is being unloaded'
-                });
-            });
         }
 
         _wireSignals() {
