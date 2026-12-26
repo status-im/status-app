@@ -157,8 +157,9 @@ QtObject {
         }
 
         /// Sanitize a suggested file name and resolve a free Download Target under downloadsDirectory.
-        /// Collisions with existing files or in-session Records get "(1)", "(2)", … suffixes.
-        function resolveDownloadTarget(suggestedFileName) {
+        /// Collisions with existing files or in-session Records get "(1)", "(2)", … suffixes;
+        /// the path of `ownRecord` is not one.
+        function resolveDownloadTarget(suggestedFileName, ownRecord) {
             const dir = root.downloadsDirectory.replace(/[/\\]+$/, "")
             if (root.platform && root.platform.ensureDirectory)
                 root.platform.ensureDirectory(dir)
@@ -170,7 +171,7 @@ QtObject {
 
             let candidate = d.joinPath(dir, name)
             let n = 1
-            while (d.pathTaken(candidate)) {
+            while (d.pathTaken(candidate, ownRecord)) {
                 candidate = d.joinPath(dir, d.withCollisionSuffix(name, n))
                 n += 1
                 if (n > 1000)
@@ -191,12 +192,12 @@ QtObject {
             return true
         }
 
-        function pathTaken(path) {
+        function pathTaken(path, ownRecord) {
             if (root.platform && root.platform.fileExists && root.platform.fileExists(path))
                 return true
             for (let i = 0; i < root.downloadModel.length; ++i) {
                 const record = root.downloadModel[i]
-                if (record && record.targetPath === path)
+                if (record && record !== ownRecord && record.targetPath === path)
                     return true
             }
             return false
@@ -522,8 +523,11 @@ QtObject {
         if (!download)
             return ""
 
+        const isWebEngine = download.downloadDirectory !== undefined
         const suggested = download.suggestedFileName || download.downloadFileName || "download.bin"
-        const target = d.resolveDownloadTarget(suggested)
+        // The Record already has the path that WebEngine suggests. On phones it can only have the one of
+        // an earlier attempt, and a cancelled transfer may still delete the file there.
+        const target = d.resolveDownloadTarget(suggested, isWebEngine ? record : null)
         const parts = d.splitPath(target)
 
         if (record) {
@@ -531,8 +535,7 @@ QtObject {
             record.fileName = parts.fileName
         }
 
-        if (download.downloadDirectory !== undefined) {
-            // WebEngineDownloadRequest
+        if (isWebEngine) {
             download.downloadDirectory = parts.dir
             download.downloadFileName = parts.fileName
             download.accept()
