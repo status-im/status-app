@@ -370,6 +370,27 @@ Item {
                     "/tmp/status-downloads/report (1).pdf")
         }
 
+        // WebEngine hands over a Download that already has a path in this folder,
+        // so its Record has it too before the Download Target is chosen.
+        function test_downloadTarget_isNotClaimedByItsOwnRecord() {
+            const store = createStore()
+            store.downloadsDirectory = "/tmp/downloads"
+
+            const live = createTemporaryObject(fakeDownloadComponent, root)
+            const record = store.attachDownload(live, null, "")
+            compare(live.downloadFileName, "report.pdf")
+            compare(record.targetPath, "/tmp/downloads/report.pdf")
+
+            const second = createTemporaryObject(fakeDownloadComponent, root)
+            store.attachDownload(second, null, "")
+            compare(second.downloadFileName, "report (1).pdf")
+
+            record.cancel()
+            const again = createTemporaryObject(fakeDownloadComponent, root)
+            store.attachDownload(again, null, store.armRetry(record))
+            compare(again.downloadFileName, "report.pdf")
+        }
+
         function test_acceptLiveDownload_mobileShaped_passesTargetPath() {
             const store = createStore()
             store.downloadsDirectory = "/tmp/status-downloads"
@@ -778,6 +799,20 @@ Item {
             laterLive.url = "https://example.com/clip.webm"
             verify(store.attachDownload(laterLive, null, token) !== record)
             compare(store.downloadModel.length, 2)
+        }
+
+        // The cancelled transfer may still delete the file at its path.
+        function test_retry_mobileShaped_takesANewDownloadTarget() {
+            const store = createStore()
+            store.downloadsDirectory = "/tmp/downloads"
+            const live = createTemporaryObject(fakeMobileDownloadComponent, root)
+            const record = store.attachDownload(live, null, "")
+            compare(live.acceptedPath, "/tmp/downloads/a.bin")
+            record.cancel()
+
+            const again = createTemporaryObject(fakeMobileDownloadComponent, root)
+            store.attachDownload(again, null, store.armRetry(record))
+            compare(again.acceptedPath, "/tmp/downloads/a (1).bin")
         }
 
         // No token, or one nobody armed: a new Record, never an untracked Download.
