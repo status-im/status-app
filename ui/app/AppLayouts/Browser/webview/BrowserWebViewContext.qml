@@ -463,12 +463,14 @@ QtObject {
                 connectorController: root.dappsEnabled && !lazyView.profileParams.localPreview
                                      ? root.connectorController : null
                 tabUrl: lazyView.profileParams.localPreview ? "" : lazyView.url
+                pageUrl: () => lazyView.profileParams.localPreview ? "" : lazyView.pageUrl()
                 tabIncognito: lazyView.offTheRecord
                 tabTitle: lazyView.title
                 tabIconUrl: lazyView.icon
             }
 
             webChannel: bridge.channel
+            onPageCommitted: bridge.syncPage()
 
             bookmarksStore: root.bookmarksStore
             profileManager: root.profileManager

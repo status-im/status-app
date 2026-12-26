@@ -157,6 +157,12 @@ Item {
     /// status/exitCode are the Backend's own values, not normalised.
     /// willRevive: the Backend brings the page back by itself.
     signal renderProcessTerminated(int status, int exitCode, bool willRevive)
+    /// Another page is on show now: see pageUrl()
+    signal pageCommitted()
+
+    /// The address of the page on show: the page that talks to webChannel.
+    /// url may be ahead of it (an address still loads) or behind it.
+    function pageUrl() { return root.url }
 
     function loadUrl(url) { console.warn("AbstractWebView: loadUrl not implemented") }
 

@@ -42,6 +42,7 @@ AbstractWebView {
     clearSiteDataSupported: true
 
     // Override functions
+    function pageUrl() { return webView.mainFrame.url }
     function loadUrl(newUrl) { webView.url = newUrl }
     // WebEngine reads local files without a per-directory grant; readAccessUrl is moot.
     /// The preview profile reaches the file (or the directory holding it) for
@@ -290,6 +291,12 @@ AbstractWebView {
                 permission.grant()
             }
         }
+    }
+
+    // Qt resets the history as a page commits, before the page sends anything.
+    Connections {
+        target: webView.history.items
+        function onModelReset() { root.pageCommitted() }
     }
 
     Connections {

@@ -34,9 +34,28 @@ AbstractWebView {
     navigationDownloadMovesUrl: true
     clearing: backend.clearing
 
+    // The origin of the page that spoke last, until the url moves. The url of a page
+    // opened by a link comes late on iOS, after the page has begun to speak.
+    property string _speaker: ""
+
+    function _setSpeaker(origin) {
+        if (root._speaker === origin)
+            return
+        root._speaker = origin
+        root.pageCommitted()
+    }
+
+    function pageUrl() { return root._speaker || backend.url }
+
     MobileWebViewBackend {
         id: backend
         anchors.fill: parent
+        onUrlChanged: root._setSpeaker("")
+        // Runs before the web channel gets the message
+        onWebMessageReceived: (message, origin, isMainFrame) => {
+            if (isMainFrame)
+                root._setSpeaker(origin)
+        }
         visible: root.visible
         freeze: root.freeze
         // Nothing of ours runs in a local preview, and nothing of ours is
