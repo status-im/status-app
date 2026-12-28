@@ -68,14 +68,8 @@ if [[ "${QMAKE_EXTRA_CONFIG:-}" != "fastlane" ]]; then
   elif [[ -n "${CODE_SIGN_IDENTITY:-}" ]]; then
     IDENTITY="$CODE_SIGN_IDENTITY"
   else
-    # The certificate xcodebuild signed the app with (the team's), by SHA-1: a
-    # name like "Apple Development" is ambiguous with several certificates in
-    # the keychain, and codesign refuses it.
-    CERTS=$(mktemp -d)
-    codesign -d --extract-certificates="$CERTS/cert" "$APP_BUNDLE" 2>/dev/null || true
-    IDENTITY=$(openssl x509 -inform DER -in "$CERTS/cert0" -noout -fingerprint -sha1 2>/dev/null \
-               | sed 's/.*=//; s/://g')
-    rm -r "$CERTS"
+    # The certificate xcodebuild signed the app with (the team's).
+    IDENTITY=$("$CWD/signingIdentity.sh" "$APP_BUNDLE" 2>/dev/null || true)
     IDENTITY="${IDENTITY:-Apple Development}"
   fi
   echo "Re-signing $APP_BUNDLE with identity: $IDENTITY"

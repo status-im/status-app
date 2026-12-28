@@ -122,9 +122,12 @@ if [[ "${IDENTITY}" =~ ^[0-9A-Fa-f]{40}$ ]]; then
     [[ -n "${IDENTITY_NAME}" ]] && SIGNING_LABEL="${IDENTITY_NAME} (${IDENTITY})"
 fi
 echo "### Signing with '${SIGNING_LABEL}'..."
-codesign --force --deep --sign "${IDENTITY}" --entitlements "${ENTITLEMENTS}" "${APP}"
+# Outer app only: macOS kills nested helpers (QtWebEngineProcess) that carry restricted entitlements.
+codesign --force --deep --sign "${IDENTITY}" "${APP}"
+codesign --force --sign "${IDENTITY}" --entitlements "${ENTITLEMENTS}" "${APP}"
 
 echo "### Verifying..."
+codesign --verify --deep --strict "${APP}"
 codesign -dv "${APP}" 2>&1 | grep -E "^(Identifier|TeamIdentifier)="
 
 # The bundle id was just restamped: macOS refuses notifications until it is registered under the new one.
