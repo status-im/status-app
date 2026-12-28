@@ -25,6 +25,7 @@ NIM_TESTS_LINK_STATUSQ := \
 	community_accept_request_test \
 	held_resource_qtimer_test \
 	community_permission_save_test \
+	ens_profile_keypair_name_test \
 	contact_info_requests_test \
 	curated_communities_load_test \
 	inline_link_parsing_test \
