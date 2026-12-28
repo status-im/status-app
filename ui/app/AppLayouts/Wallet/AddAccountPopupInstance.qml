@@ -1,4 +1,5 @@
 import shared.popups.addaccount
+import shared.popups.addaccount.stores
 
 // Loaded by URL (see WalletLayout), so AddAccountPopup is not part of the wallet's type closure
 AddAccountPopup {
@@ -8,6 +9,8 @@ AddAccountPopup {
 
     property bool addressRevealNeedsPassword: false
 
-    store.addAccountModule: root.addAccountModule
-    store.addressRevealNeedsPassword: root.addressRevealNeedsPassword
+    store: AddAccountStore {
+        addAccountModule: root.addAccountModule
+        addressRevealNeedsPassword: root.addressRevealNeedsPassword
+    }
 }
