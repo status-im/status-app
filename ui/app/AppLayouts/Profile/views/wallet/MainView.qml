@@ -10,6 +10,7 @@ import shared.status
 import shared.panels
 import shared.popups
 import shared.popups.addaccount
+import shared.popups.addaccount.stores
 
 import "../../stores"
 import "../../controls"
@@ -103,8 +104,10 @@ Column {
 
         sourceComponent: AddAccountPopup {
             isKeycardEnabled: root.isKeycardEnabled
-            store.addAccountModule: walletSection.addAccountModule
-            store.addressRevealNeedsPassword: root.addressRevealNeedsPassword
+            store: AddAccountStore {
+                addAccountModule: walletSection.addAccountModule
+                addressRevealNeedsPassword: root.addressRevealNeedsPassword
+            }
         }
 
         onLoaded: {

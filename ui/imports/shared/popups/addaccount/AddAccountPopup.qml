@@ -18,7 +18,7 @@ import "../common"
 StatusModal {
     id: root
 
-    property AddAccountStore store: AddAccountStore { }
+    property AddAccountStore store
 
     property bool isKeycardEnabled: true
 
