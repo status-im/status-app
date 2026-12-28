@@ -4,7 +4,7 @@ import pytest
 from allure_commons._allure import step
 
 import driver
-from configs.timeouts import UI_LOAD_TIMEOUT_SEC
+from configs.timeouts import ROUTES_TIMEOUT_MSEC
 from helpers.wallet_helper import (
     authenticate_with_password,
     open_wallet_account,
@@ -16,6 +16,31 @@ from constants.networks import WalletNetworkNaming
 from constants.wallet import WalletHistoryTitles
 from gui.screens.settings_ens_usernames import ENSRegisteredView
 
+ENS_AVAILABLE_NOTE = '✓ Username available!'
+ENS_CHECK_FAILED_NOTE = "Couldn't check this username. Try again."
+ENS_TAKEN_NOTE = 'Username already taken :('
+ENS_RESULT_NOTES = (ENS_AVAILABLE_NOTE, ENS_CHECK_FAILED_NOTE, ENS_TAKEN_NOTE)
+
+
+def _ens_result_note(notes):
+    return next((note for note in ENS_RESULT_NOTES if note in notes), None)
+
+
+def _wait_for_ens_availability_result(ens_settings):
+    found = {}
+
+    def settled():
+        note = _ens_result_note(ens_settings.ens_text_notes())
+        if note is None:
+            return False
+        found['note'] = note
+        return True
+
+    if not driver.wait_until(settled, ROUTES_TIMEOUT_MSEC):
+        return None
+    return found['note']
+
+
 @pytest.mark.transaction
 @pytest.mark.parametrize('ens_name', [pytest.param(random_ens_string())])
 def test_ens_name_purchase(main_window, user_account, ens_name):
@@ -25,12 +50,21 @@ def test_ens_name_purchase(main_window, user_account, ens_name):
     with step('Open ENS usernames settings and enter user name'):
         settings = main_window.left_panel.open_settings()
         ens_settings = settings.left_panel.open_ens_usernames_settings().start()
-        ens_settings.enter_user_name(ens_name)
-        if driver.wait_until(lambda: 'Username already taken :(' in ens_settings.ens_text_notes(), UI_LOAD_TIMEOUT_SEC):
-            ens_settings.enter_user_name(ens_name)
+        ens_settings.type_user_name(ens_name)
+        result = _wait_for_ens_availability_result(ens_settings)
+        assert result, (
+            f'ENS availability check did not finish, notes={ens_settings.ens_text_notes()}'
+        )
+        if result != ENS_AVAILABLE_NOTE:
+            ens_settings.type_user_name(random_ens_string())
+            result = _wait_for_ens_availability_result(ens_settings)
+            assert result, (
+                f'ENS availability retry did not finish, notes={ens_settings.ens_text_notes()}'
+            )
 
     with step('Verify that user name is available'):
-        assert driver.wait_until(lambda: '✓ Username available!' in ens_settings.ens_text_notes(), UI_LOAD_TIMEOUT_SEC)
+        assert result == ENS_AVAILABLE_NOTE, ens_settings.ens_text_notes()
+        assert driver.wait_until(lambda: ens_settings.next_button_visible(), ROUTES_TIMEOUT_MSEC)
 
     with step('Register ens username'):
         register_ens = ens_settings.click_next_button().register_ens_name()
