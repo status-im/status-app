@@ -1864,14 +1864,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>이 채널은 더 이상 존재하지 않습니다</translation>
     </message>
     <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>탈중앙화 네트워크를 통해 Status 팀의 피어투피어 봇에 연락처 요청을 보내 환영 메시지와 사용법 팁을 받고 피드백이나 문제를 공유하세요. 봇과의 상호작용에 대한 자세한 내용은 개인정보 보호정책을 참조하세요. 언제든지 연결을 끊을 수 있습니다</translation>
-    </message>
-    <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>탈중앙화 네트워크를 통해 Status 팀의 피어투피어 봇에 연락처 요청을 보내 Status 업데이트와 사용법 팁을 받고 피드백이나 문제를 공유하세요. 봇과의 상호작용에 대한 자세한 내용은 개인정보 보호정책을 참조하세요. 언제든지 연결을 끊을 수 있습니다</translation>
-    </message>
-    <message>
         <source>Invite People</source>
         <translation>사람들 초대하기</translation>
     </message>
@@ -18059,6 +18051,17 @@ Use my profile link to download Status and connect with me: %1</source>
     <message>
         <source>Re-encrypting your data with the new encryption format. This may take some time — do not quit the app or turn off your device.</source>
         <translation>새 암호화 형식으로 데이터를 다시 암호화하고 있습니다. 시간이 걸릴 수 있습니다 — 앱을 종료하거나 기기를 끄지 마세요.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportBotChat</name>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>탈중앙화 네트워크를 통해 Status 팀의 피어투피어 봇에 연락처 요청을 보내 환영 메시지와 사용법 팁을 받고 피드백이나 문제를 공유하세요. 봇과의 상호작용에 대한 자세한 내용은 개인정보 보호정책을 참조하세요. 언제든지 연결을 끊을 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>탈중앙화 네트워크를 통해 Status 팀의 피어투피어 봇에 연락처 요청을 보내 Status 업데이트와 사용법 팁을 받고 피드백이나 문제를 공유하세요. 봇과의 상호작용에 대한 자세한 내용은 개인정보 보호정책을 참조하세요. 언제든지 연결을 끊을 수 있습니다</translation>
     </message>
 </context>
 <context>

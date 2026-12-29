@@ -1880,14 +1880,6 @@ da &quot;%1&quot; a &quot;%2&quot;</translation>
         <translation>Questo canale non esiste più</translation>
     </message>
     <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Invia una richiesta di contatto al bot peer-to-peer del team Status sulla rete decentralizzata per messaggi di benvenuto e suggerimenti, e per condividere feedback o problemi. Consulta l&apos;Informativa sulla privacy per maggiori dettagli sull&apos;interazione con il bot. Disconnettiti in qualsiasi momento</translation>
-    </message>
-    <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Invia una richiesta di contatto al bot peer-to-peer del team Status sulla rete decentralizzata per aggiornamenti Status e suggerimenti, e per condividere feedback o problemi. Consulta l&apos;Informativa sulla privacy per maggiori dettagli sull&apos;interazione con il bot. Disconnettiti in qualsiasi momento</translation>
-    </message>
-    <message>
         <source>Invite People</source>
         <translation>Invita persone</translation>
     </message>
@@ -18155,6 +18147,17 @@ Usa il mio link profilo per scaricare Status e connetterti con me: %1</translati
     <message>
         <source>Re-encrypting your data with the new encryption format. This may take some time — do not quit the app or turn off your device.</source>
         <translation>Nuova crittografia dei tuoi dati con il nuovo formato. L&apos;operazione può richiedere un po&apos; di tempo. Non chiudere l&apos;app e non spegnere il dispositivo.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportBotChat</name>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Invia una richiesta di contatto al bot peer-to-peer del team Status sulla rete decentralizzata per messaggi di benvenuto e suggerimenti, e per condividere feedback o problemi. Consulta l&apos;Informativa sulla privacy per maggiori dettagli sull&apos;interazione con il bot. Disconnettiti in qualsiasi momento</translation>
+    </message>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Invia una richiesta di contatto al bot peer-to-peer del team Status sulla rete decentralizzata per aggiornamenti Status e suggerimenti, e per condividere feedback o problemi. Consulta l&apos;Informativa sulla privacy per maggiori dettagli sull&apos;interazione con il bot. Disconnettiti in qualsiasi momento</translation>
     </message>
 </context>
 <context>

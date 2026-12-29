@@ -1891,14 +1891,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Цей канал більше не існує</translation>
     </message>
     <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Надішліть запит на контакт до однорангового бота команди Status через децентралізовану мережу, щоб отримати вітальні повідомлення й поради з користування, а також поділитися відгуком або повідомити про проблему. Докладніше про взаємодію з ботом читайте в нашій Політиці конфіденційності. Відключитися можна будь-коли</translation>
-    </message>
-    <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Надішліть запит на контакт до однорангового бота команди Status через децентралізовану мережу, щоб отримувати новини Status і поради з користування, а також ділитися відгуками або повідомляти про проблеми. Докладніше про взаємодію з ботом читайте в нашій Політиці конфіденційності. Відключитися можна будь-коли</translation>
-    </message>
-    <message>
         <source>Invite People</source>
         <translation>Запросити людей</translation>
     </message>
@@ -18232,6 +18224,17 @@ Use my profile link to download Status and connect with me: %1</source>
     <message>
         <source>Re-encrypting your data with the new encryption format. This may take some time — do not quit the app or turn off your device.</source>
         <translation>Повторне шифрування ваших даних у новому форматі. Це може тривати деякий час — не закривайте застосунок і не вимикайте пристрій.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportBotChat</name>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Надішліть запит на контакт до однорангового бота команди Status через децентралізовану мережу, щоб отримати вітальні повідомлення й поради з користування, а також поділитися відгуком або повідомити про проблему. Докладніше про взаємодію з ботом читайте в нашій Політиці конфіденційності. Відключитися можна будь-коли</translation>
+    </message>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Надішліть запит на контакт до однорангового бота команди Status через децентралізовану мережу, щоб отримувати новини Status і поради з користування, а також ділитися відгуками або повідомляти про проблеми. Докладніше про взаємодію з ботом читайте в нашій Політиці конфіденційності. Відключитися можна будь-коли</translation>
     </message>
 </context>
 <context>
