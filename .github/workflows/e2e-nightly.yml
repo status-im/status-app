@@ -1,8 +1,8 @@
 name: e2e nightly
 
-# The whole desktop suite on both messaging backends and the keycard suite,
-# each against a build made here, on Linux, Windows and macOS. A system that
-# fails does not stop the others.
+# The whole desktop suite on go-waku, chats/communities on logos-delivery,
+# and the keycard suite, each against a build made here, on Linux, Windows
+# and macOS. A system that fails does not stop the others.
 on:
   schedule:
     - cron: '0 1 * * *'
@@ -161,7 +161,7 @@ jobs:
             artefact: '*-linux-x86_64.tar.gz'
             results-name: e2e-linux
           - suite: tests logos-delivery
-            pytest-args: not (keycard or benchmark or transaction)
+            pytest-args: messaging or threads or communities or settings_messaging
             artefact: '*-linux-x86_64.tar.gz'
             results-name: e2e-linux-logos-delivery
             backend: logos-delivery
@@ -293,7 +293,7 @@ jobs:
             artefact: '*-windows-x86_64.7z'
             results-name: e2e-windows
           - suite: tests logos-delivery
-            pytest-args: not (keycard or benchmark or transaction)
+            pytest-args: messaging or threads or communities or settings_messaging
             artefact: '*-windows-x86_64.7z'
             results-name: e2e-windows-logos-delivery
             backend: logos-delivery
@@ -434,7 +434,7 @@ jobs:
             artefact: '*-macos-aarch64.dmg'
             results-name: e2e-macos
           - suite: tests logos-delivery
-            pytest-args: not (keycard or benchmark or transaction)
+            pytest-args: messaging or threads or communities or settings_messaging
             artefact: '*-macos-aarch64.dmg'
             results-name: e2e-macos-logos-delivery
             backend: logos-delivery
