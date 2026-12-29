@@ -6,6 +6,7 @@ used across multiple test suites. It follows the Page Object Model pattern and
 provides flexible configuration options.
 """
 
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +35,7 @@ from pages.onboarding import (
 )
 from pages.onboarding.welcome_page import FIRST_SCREEN_WELCOME
 from services.app_initialization_manager import AppInitializationManager
+from support.app_foreground import foreground_package, status_unavailable_reason
 from support.generators import generate_seed_phrase
 from support.platform import ios_bundle_id, is_ios
 from support.screen_identity import dismiss_stacked_overlays
@@ -388,7 +390,10 @@ class OnboardingFlow:
 
         # 15s — Pi/RC1 can take longer than the previous 3s to render.
         self.logger.info("Checking for biometrics prompt (timeout=15s)")
-        if self.biometrics_page.is_screen_displayed(timeout=15):
+        shown = self._wait_for_screen_while_status_alive(
+            self.biometrics_page.is_screen_displayed, timeout=15
+        )
+        if shown:
             self.logger.info("Biometrics prompt detected, selecting 'Maybe later'")
             dismissed = self.biometrics_page.select_maybe_later()
             if not dismissed:
@@ -400,6 +405,7 @@ class OnboardingFlow:
             }
         else:
             self.logger.info("Biometrics prompt not displayed, skipping")
+            self._fail_if_status_unavailable()
             self.step_results["biometrics_screen"] = {
                 "success": True,
                 "action": "not_displayed",
@@ -427,7 +433,9 @@ class OnboardingFlow:
             self.logger.info(
                 "Loading wait finished in %.1fs (success=%s)", elapsed, success
             )
-            assert success, "Should successfully complete loading"
+            if not success:
+                self._fail_if_status_unavailable()
+                assert success, "Should successfully complete loading"
 
         self.step_results["loading_screen"] = {
             "success": True,
@@ -444,19 +452,26 @@ class OnboardingFlow:
         self.logger.info("Step 7: Messages Landing Verification")
         step_start = datetime.now()
 
-        messages_visible = ChatPage(self.driver).is_loaded(timeout=15)
+        self._fail_if_status_unavailable()
+
+        messages_visible = ChatPage(self.driver).is_loaded(
+            timeout=15,
+            while_alive=self._fail_if_status_unavailable,
+        )
 
         if not messages_visible:
+            self._fail_if_status_unavailable()
             is_portrait = self.app.is_portrait_mode()
+            package = foreground_package(self.driver) or "unknown"
             self.logger.error(
                 "Messages not detected after onboarding "
-                f"(portrait={is_portrait})"
+                f"(portrait={is_portrait}, current_package={package})"
             )
             self.app.dump_page_source("messages_verification_failure")
-
-        assert messages_visible, (
-            "Messages landing screen should be visible after onboarding"
-        )
+            assert messages_visible, (
+                "Messages landing screen should be visible after onboarding "
+                f"(current_package={package})"
+            )
 
         elapsed = (datetime.now() - step_start).total_seconds()
         self.logger.info("Step 7 completed in %.1fs", elapsed)
@@ -487,7 +502,9 @@ class OnboardingFlow:
         # On iOS the popup shows at once or not at all (absent on a reused
         # iPhone profile, within ~1 s on a fresh simulator install).
         push_timeout = 3 if is_ios(self.driver) else 30
-        if not self.push_notifications_page.is_screen_displayed(timeout=push_timeout):
+        if not self._wait_for_screen_while_status_alive(
+            self.push_notifications_page.is_screen_displayed, timeout=push_timeout
+        ):
             self.logger.warning(
                 f"Push notifications dialog did not appear within {push_timeout}s"
             )
@@ -523,6 +540,27 @@ class OnboardingFlow:
 
         if self.config.take_screenshots:
             self._take_screenshot("push_notifications_handled")
+
+    def _fail_if_status_unavailable(self):
+        reason = status_unavailable_reason(self.driver)
+        if not reason:
+            return
+        self.logger.error("%s", reason)
+        try:
+            self.app.dump_page_source("status_unavailable")
+        except Exception as exc:
+            self.logger.debug("Could not dump page source after Status left: %s", exc)
+        raise AssertionError(reason)
+
+    def _wait_for_screen_while_status_alive(self, is_displayed, timeout: float) -> bool:
+        deadline = time.monotonic() + timeout
+        while True:
+            self._fail_if_status_unavailable()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            if is_displayed(timeout=min(1.0, remaining)):
+                return True
 
     def _take_screenshot(self, name: str):
         """Take screenshot during flow execution"""

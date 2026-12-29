@@ -8,6 +8,7 @@ from config.logging_config import get_logger
 from core.device_context import DeviceContext
 from pages.app import App
 from pages.messaging.chat_page import ChatPage
+from support.app_foreground import restore_status
 from support.platform import ios_bundle_id, is_ios
 
 logger = get_logger("peer_chat_state")
@@ -82,6 +83,8 @@ def wait_for_peer_chat_row_gone(device: DeviceContext, peer, timeout: int = 10) 
 
 def ensure_peer_chat_visible(device: DeviceContext, peer) -> ChatPage:
     """Guarantee the peer's 1:1 is open with the composer visible."""
+    if not restore_status(device.driver):
+        logger.warning("Status could not be restored to the foreground")
     chat_page = ChatPage(device.driver)
     if chat_page.wait_for_message_input(timeout=2):
         return _composer_ready(chat_page)

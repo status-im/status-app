@@ -5,7 +5,6 @@ Page object for the initial welcome screen in the onboarding flow.
 """
 
 import time
-import xml.etree.ElementTree as ET
 
 from ..app import App
 from ..base_page import BasePage
@@ -18,7 +17,7 @@ from locators.onboarding.zero_onboarding_locators import (
     CreateOrLoginPopupLocators,
     ZeroOnboardingBannerLocators,
 )
-from support.exceptions import is_session_fatal
+from support.app_foreground import app_tree_closed, status_unavailable_reason
 from support.gestures import Gestures
 from support.platform import is_ios
 from support.screen_identity import BACKUP_MODAL, BACKUP_MODAL_SKIP
@@ -36,8 +35,6 @@ CONTINUE_RETRY_AFTER_SECONDS = 10
 # The app's screens reach the accessibility tree only after a touch; a
 # wake tap is made at most this many times.
 MAX_WAKES = 3
-# Used when the session's capabilities do not name the app package.
-STATUS_PACKAGE_PREFIX = "app.status.mobile"
 
 FIRST_SCREEN_WELCOME = "welcome"
 FIRST_SCREEN_SILENT_PROFILE = "silent_profile"
@@ -87,6 +84,12 @@ class WelcomePage(BasePage):
         wakes = 0
         self.reach_failure = ""
         while True:
+            reason = status_unavailable_reason(self.driver)
+            if reason:
+                self.reach_failure = reason
+                self.logger.error("Welcome wait ended without Status in front: %s", reason)
+                self.dump_page_source("reach_welcome_failure")
+                return None
             now = time.monotonic()
             if self._welcome_settled():
                 welcome_since = welcome_since if welcome_since is not None else now
@@ -139,7 +142,7 @@ class WelcomePage(BasePage):
                             self.try_click(
                                 ZeroOnboardingBannerLocators.CREATE_OR_LOGIN_BUTTON, timeout=2, max_attempts=1
                             )
-                elif continued_at is None and wakes < MAX_WAKES and self._app_tree_closed():
+                elif continued_at is None and wakes < MAX_WAKES and app_tree_closed(self.driver):
                     wakes += 1
                     self._wake(wakes)
             if time.monotonic() >= deadline:
@@ -159,41 +162,6 @@ class WelcomePage(BasePage):
 
     def _is_present(self, locator: tuple) -> bool:
         return bool(self.driver.find_elements(*locator))
-
-    def _app_tree_closed(self) -> bool:
-        """True when the app's own window is in front but none of its QML
-        items are in the tree yet. A screen from another package (the
-        launcher, a system dialog) or an unreadable page is not closed."""
-        if is_ios(self.driver):
-            return False
-        try:
-            root = ET.fromstring(self.driver.page_source.encode("utf-8"))
-        except Exception as exc:
-            if is_session_fatal(exc):
-                raise
-            self.logger.warning("Could not read the page source to check the app's tree: %s", exc)
-            return False
-        package = self._app_package()
-        app_window = False
-        for node in root.iter():
-            node_package = node.get("package") or ""
-            if not ((node_package == package) if package else node_package.startswith(STATUS_PACKAGE_PREFIX)):
-                continue
-            app_window = True
-            # A QML item has an objectName as its resource-id (the object
-            # tree path, or the bare name) on current Android, or a [tid:]
-            # content-desc on older Android; the host views have none, or
-            # an android:id one.
-            resource_id = node.get("resource-id") or ""
-            if resource_id and not resource_id.startswith("android:id/"):
-                return False
-            if "[tid:" in (node.get("content-desc") or ""):
-                return False
-        return app_window
-
-    def _app_package(self) -> str:
-        caps = getattr(self.driver, "capabilities", None) or {}
-        return caps.get("appium:appPackage") or caps.get("appPackage") or ""
 
     def _try_create_or_login_from_profile_menu(self) -> bool:
         """False only when the open profile menu has no Create / Log in."""

@@ -11,6 +11,8 @@ import pytest
 from .config import get_config, setup_logging, log_test_start, log_test_end
 from .config.logging_config import get_logger, LoggingConfig
 from .support.screenshot import save_screenshot, save_page_source
+from support.android_logcat import filtered_logcat_entries, format_logcat_entry
+from support.app_foreground import foreground_package
 from core import collection_order, peer_containers
 from core.stash_keys import MULTI_DEVICE_MANAGERS_KEY, PEER_REFUSED_KEY
 from core.capacity_reserver import set_shared_pending_counter
@@ -469,6 +471,17 @@ def _capture_failure_artifacts(item, rep):
                 captured_any = True
 
             try:
+                package = foreground_package(driver) or "unknown"
+                log.info("Failure current_package for %s: %s", test_id, package)
+                package_path = Path(screenshots_dir) / f"FAILED_{test_id}_package.txt"
+                Path(screenshots_dir).mkdir(parents=True, exist_ok=True)
+                package_path.write_text(package + "\n", encoding="utf-8")
+                log.info(f"Saved failure current_package: {package_path}")
+                captured_any = True
+            except Exception as package_err:
+                log.warning(f"Failed to record current_package for {test_id}: {package_err}")
+
+            try:
                 import allure
                 if s_path:
                     allure.attach.file(
@@ -491,12 +504,17 @@ def _capture_failure_artifacts(item, rep):
             except Exception:
                 log_types = set()
             desired_types = [t for t in ("server", "logcat") if t in log_types]
+            if "logcat" not in desired_types:
+                desired_types.append("logcat")
             if desired_types:
                 logs_root = Path(logs_dir)
                 logs_root.mkdir(parents=True, exist_ok=True)
                 for log_type in desired_types:
                     try:
-                        entries = driver.get_log(log_type) or []
+                        if log_type == "logcat":
+                            entries = filtered_logcat_entries(driver)
+                        else:
+                            entries = driver.get_log(log_type) or []
                     except Exception as err:
                         log.warning(f"Failed to fetch '{log_type}' log for {test_id}: {err}")
                         continue
@@ -506,10 +524,13 @@ def _capture_failure_artifacts(item, rep):
                     try:
                         with log_file.open("w", encoding="utf-8") as handle:
                             for entry in entries:
-                                timestamp = entry.get("timestamp") or entry.get("time") or ""
-                                level = entry.get("level") or ""
-                                message = entry.get("message") or ""
-                                handle.write(f"{timestamp}\t{level}\t{message}\n")
+                                if log_type == "logcat":
+                                    handle.write(format_logcat_entry(entry) + "\n")
+                                else:
+                                    timestamp = entry.get("timestamp") or entry.get("time") or ""
+                                    level = entry.get("level") or ""
+                                    message = entry.get("message") or ""
+                                    handle.write(f"{timestamp}\t{level}\t{message}\n")
                         log.info(f"Saved failure {log_type} log: {log_file}")
                         log_paths.append(log_file)
                     except Exception as err:

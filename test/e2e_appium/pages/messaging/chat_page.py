@@ -21,12 +21,14 @@ class ChatPage(BasePage):
         # after Qt slides it off to show the centre panel.
         return self.is_on_screen(self.locators.ADD_MENU_BUTTON, timeout=timeout)
 
-    def _ensure_chat_list_visible(self, timeout: int = 5) -> bool:
+    def _ensure_chat_list_visible(self, timeout: int = 5, while_alive=None) -> bool:
         # Messages can open on its centre panel (portrait phones do), with
         # the list behind the toolbar's back button. A tap can be lost while the panel
         # slides in, so keep tapping until the list shows or time runs out.
         deadline = time.monotonic() + (timeout if timeout is not None else 5)
         while True:
+            if while_alive:
+                while_alive()
             if self._is_chat_list_visible(timeout=1):
                 return True
             if time.monotonic() >= deadline:
@@ -35,8 +37,8 @@ class ChatPage(BasePage):
                 self.logger.info("Chat list is behind the centre panel; tapping back")
                 self.try_click(self.locators.TOOLBAR_BACK_BUTTON, timeout=2, max_attempts=1)
 
-    def is_loaded(self, timeout: int | None = 15) -> bool:
-        return self._ensure_chat_list_visible(timeout=timeout)
+    def is_loaded(self, timeout: int | None = 15, while_alive=None) -> bool:
+        return self._ensure_chat_list_visible(timeout=timeout, while_alive=while_alive)
 
     def open_chat(self, display_name: str) -> bool:
         locator = self.locators.chat_list_item(display_name)

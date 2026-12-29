@@ -661,26 +661,33 @@ class BasePage:
             self.logger.debug(f"Coordinate tap failed: {e}")
             return False
 
+    def first_on_screen_element(self, locator: tuple):
+        """First ``locator`` match that is visible and inside the window width."""
+        try:
+            width = self.driver.get_window_size()["width"]
+        except Exception:
+            width = 1080
+        for element in self.driver.find_elements(*locator):
+            try:
+                rect = element.rect
+                if (
+                    element.is_displayed()
+                    and rect["width"] > 0
+                    and rect["height"] > 0
+                    and 0 <= rect["x"] < width
+                ):
+                    return element
+            except Exception:
+                continue
+        return None
+
     def is_on_screen(self, locator: tuple, timeout: float = 3) -> bool:
         """Visible, non-zero in size and horizontally inside the window. In
         portrait Qt slides panes sideways and XCUITest still reports them as
         visible; an element wholly off the display reports a zero rect at x=0."""
-        width = self.driver.get_window_size()["width"]
 
         def inside_window() -> bool:
-            for element in self.driver.find_elements(*locator):
-                try:
-                    rect = element.rect
-                    if (
-                        element.is_displayed()
-                        and rect["width"] > 0
-                        and rect["height"] > 0
-                        and 0 <= rect["x"] < width
-                    ):
-                        return True
-                except Exception:
-                    continue
-            return False
+            return self.first_on_screen_element(locator) is not None
 
         return self.wait_for_condition(inside_window, timeout=timeout, poll_interval=0.5)
 

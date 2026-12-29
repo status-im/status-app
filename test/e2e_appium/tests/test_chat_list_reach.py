@@ -138,6 +138,16 @@ def test_centre_panel_taps_back_to_the_list(clock):
 
 @pytest.mark.gate
 @pytest.mark.component
+def test_centre_panel_still_taps_back_when_liveness_is_checked(clock):
+    page = _Screen(clock, "centre", MESSAGES, {"centre": "list"}, in_tree=MESSAGES_TREE)
+    checks = []
+    assert page.is_loaded(timeout=5, while_alive=lambda: checks.append(clock.now))
+    assert page.taps == 1
+    assert checks
+
+
+@pytest.mark.gate
+@pytest.mark.component
 def test_landscape_also_taps_back_to_the_list(clock):
     # Guards against an orientation gate on the back-tap coming back.
     page = _Screen(clock, "centre", MESSAGES, {"centre": "list"}, portrait=False)
