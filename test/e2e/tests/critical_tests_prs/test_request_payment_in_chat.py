@@ -18,6 +18,7 @@ from helpers.payment_request_helper import (
 
 
 @pytest.mark.critical
+@pytest.mark.messaging
 def test_request_payment_in_chat(multiple_instances):
     requester: UserAccount = RandomUser()
     payer: UserAccount = RandomUser()
