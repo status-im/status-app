@@ -124,6 +124,14 @@ class ChatView(QObject):
         if message is None:
             return False
         message_bounds = driver.bounds(message.object)
+        log_bounds = self._chat_log.wait_until_appears().bounds
+        if (
+            message_bounds.x >= log_bounds.x + log_bounds.width
+            or message_bounds.x + message_bounds.width <= log_bounds.x
+            or message_bounds.y >= log_bounds.y + log_bounds.height
+            or message_bounds.y + message_bounds.height <= log_bounds.y
+        ):
+            return False
         input_bounds = self._chat_input.wait_until_appears().bounds
         return message_bounds.y + message_bounds.height <= input_bounds.y + 2
 
@@ -198,6 +206,7 @@ class ChatView(QObject):
             self,
             message_text: str,
             index: typing.Optional[int] = None,
+            scroll_to_recent: bool = True,
     ) -> Message:
         message = None
         last_error = None
@@ -205,7 +214,9 @@ class ChatView(QObject):
         def message_found() -> bool:
             nonlocal last_error, message
             try:
-                message = self._find_message_by_text_once(message_text, index)
+                message = self._find_message_by_text_once(
+                    message_text, index, scroll_to_recent=scroll_to_recent,
+                )
                 return message is not None
             except Exception as error:
                 last_error = error
@@ -548,6 +559,7 @@ class ChatMessagesView(QObject):
         self._chat_input = QObject(messaging_names.mainWindow_statusChatInput_StatusChatInput)
         self._chat_input_handle = QObject(messaging_names.mainWindow_statusChatInputHandle)
         self._chat_column = QObject(messaging_names.mainWindow_ChatColumnView)
+        self._chat_to_bot_tile = QObject(messaging_names.chatToBotTile)
         self._message_input_area = QObject(messaging_names.inputScrollView_messageInputField_TextArea)
         self._message_field = TextEdit(messaging_names.inputScrollView_messageInputField_TextArea)
         self._emoji_button = Button(messaging_names.mainWindow_statusChatInputEmojiButton_StatusFlatRoundButton)
@@ -699,6 +711,29 @@ class ChatMessagesView(QObject):
     @allure.step('Get group name')
     def group_name(self) -> str:
         return self._group_name_label.text
+
+    @property
+    def chat_toolbar_title_visible(self) -> bool:
+        return self._group_name_label.is_visible
+
+    @allure.step('Get open chat name from the toolbar')
+    def toolbar_chat_name(self) -> str:
+        if not self.chat_toolbar_title_visible:
+            return ''
+        return self.group_name
+
+    @property
+    def chat_to_status_bot_tile_visible(self) -> bool:
+        return self._chat_to_bot_tile.is_visible
+
+    @allure.step('Click Chat to Status team bot on the landing page')
+    def click_chat_to_status_bot_tile(self):
+        self._chat_to_bot_tile.wait_until_appears().click()
+
+    @allure.step('Click Chat to Status team bot tile when it is visible')
+    def click_chat_to_status_bot_tile_if_visible(self):
+        if self._chat_to_bot_tile.is_visible:
+            self._chat_to_bot_tile.click()
 
     @allure.step('Get group welcome message')
     def group_welcome_message(self) -> str:
