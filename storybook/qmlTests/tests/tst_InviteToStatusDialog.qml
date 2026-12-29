@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 
+import StatusQ
 import StatusQ.Core.Theme
 
 import AppLayouts.Profile.popups
@@ -45,11 +46,10 @@ Item {
             qrSpy.target = null
         }
 
-        // The chat key's share button, then the profile link's. StatusIcon renames itself, so no objectName
-        function shareButtons(dialog) {
+        function panelButtons(dialog, propertyName) {
             const found = []
             const visit = item => {
-                if (item.textToShare !== undefined)
+                if (item[propertyName] !== undefined)
                     found.push(item)
                 for (const child of item.children)
                     visit(child)
@@ -57,6 +57,14 @@ Item {
             visit(findChild(dialog, "chatKeyLinkInfoPanel"))
             compare(found.length, 2)
             return found
+        }
+
+        function shareButtons(dialog) {
+            return panelButtons(dialog, "textToShare")
+        }
+
+        function copyButtons(dialog) {
+            return panelButtons(dialog, "textToCopy")
         }
 
         function test_showsTheChatKeyAndLinkPanel_data() {
@@ -115,6 +123,21 @@ Item {
             const padding = dialog.contentItem.Theme.padding
             window.Theme.padding = undefined
             compare(padding, Theme.defaultPadding)
+        }
+
+        function test_desktopCopyPutsTheChatKeyAndProfileLinkOnTheClipboard() {
+            const dialog = openDialog({ isMobile: false })
+            const [keyButton, linkButton] = copyButtons(dialog)
+            verify(keyButton.visible)
+            verify(linkButton.visible)
+
+            ClipboardUtils.setText("before")
+            mouseClick(keyButton)
+            compare(ClipboardUtils.text, root.compressedKey)
+
+            ClipboardUtils.setText("before")
+            mouseClick(linkButton)
+            compare(ClipboardUtils.text, root.link)
         }
 
         function test_qrRequestKeepsTheDialogOpen() {

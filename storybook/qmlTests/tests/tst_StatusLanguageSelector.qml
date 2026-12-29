@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "LanguageSelectorTestUtils.js" as LanguageSelectorTestUtils
 
 import StatusQ.Components
 
@@ -35,8 +36,14 @@ Item {
     property StatusLanguageSelector controlUnderTest: null
 
     TestCase {
+        id: testCase
         name: "StatusLanguageSelector"
         when: windowShown
+
+        function languageDelegate(dropdown, listView, code) {
+            return LanguageSelectorTestUtils.languageDelegate(
+                testCase, dropdown, listView, code, qsTr("Search"))
+        }
 
         function init() {
             controlUnderTest = createTemporaryObject(componentUnderTest, root)
@@ -78,6 +85,25 @@ Item {
                 const delegate = findChild(listView, "itemDelegate_" + code)
                 verify(!!delegate)
             }
+        }
+
+        function test_releaseLanguages_canBeSelected() {
+            const codes = ["ro", "sr", "sr_Latn", "bg", "ru", "it", "kk", "pl", "be"]
+            controlUnderTest.languageCodes = ["en"].concat(codes)
+            mouseClick(controlUnderTest)
+            const dd = findChild(controlUnderTest, "statusLanguageSelectorDropdown")
+            tryCompare(dd, "opened", true)
+            const listView = findChild(dd.contentItem, "statusLanguageSelectorListView")
+            tryCompare(listView, "count", 1 + codes.length)
+            waitForItemPolished(listView)
+
+            for (const code of codes) {
+                const delegate = languageDelegate(dd, listView, code)
+                verify(!!delegate, code)
+            }
+
+            mouseClick(languageDelegate(dd, listView, "kk"))
+            compare(languageSpy.signalArguments[0][0], "kk")
         }
 
         function test_serbianScripts_areDistinguishable() {

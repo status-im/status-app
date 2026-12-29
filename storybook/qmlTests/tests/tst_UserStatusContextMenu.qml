@@ -318,6 +318,7 @@ Item {
             const menu = createMenu({ signOutAvailable: false, passwordSetupAvailable: true })
 
             compare(findAction(menu, "userStatusSignOutAction").visible, false)
+            compare(findAction(menu, "userStatusQuitAction").visible, true)
             const setPassword = findAction(menu, "userStatusSetPasswordAction")
             const createOrLogin = findAction(menu, "userStatusCreateOrLoginAction")
             compare(setPassword.visible, true)

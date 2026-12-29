@@ -414,6 +414,42 @@ Item {
             copySpy.target = null
         }
 
+        function test_copyMessageLink_data() {
+            return [
+                { tag: "one-to-one", chatType: Constants.chatType.oneToOne },
+                { tag: "group", chatType: Constants.chatType.privateGroupChat },
+            ]
+        }
+
+        function test_copyMessageLink(data) {
+            const hidden = createMenu({
+                openExpanded: true,
+                chatType: data.chatType,
+                messageLinkSharingEnabled: false
+            })
+            hidden.open()
+            verify(enabledActionTexts(hidden).indexOf(qsTr("Copy message link")) < 0)
+            hidden.close()
+
+            const menu = createMenu({
+                openExpanded: true,
+                chatType: data.chatType,
+                messageLinkSharingEnabled: true
+            })
+            const spy = createTemporaryQmlObject("import QtTest; SignalSpy {}", root)
+            spy.target = menu
+            spy.signalName = "copyMessageLink"
+            menu.open()
+
+            const action = findAction(menu, "messageContextMenu_copyLink")
+            verify(!!action)
+            verify(action.enabled)
+            compare(action.text, qsTr("Copy message link"))
+            verify(triggerAction(menu, "messageContextMenu_copyLink"))
+            compare(spy.count, 1)
+            menu.close()
+        }
+
         function test_copyMessageActionUsesUnparsedText() {
             const menu = createMenu({ expanded: true })
             copySpy.target = menu

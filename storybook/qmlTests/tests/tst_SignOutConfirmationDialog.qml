@@ -60,6 +60,17 @@ Item {
             dialog = null
         }
 
+        function test_showsSignOutTitleAndConfirmationText() {
+            dialog = createTemporaryObject(dialogComponent, root)
+            verify(!!dialog)
+            dialog.open()
+            tryVerify(() => dialog.opened)
+
+            compare(dialog.title, qsTr("Sign out"))
+            compare(dialog.confirmationText, qsTr("Make sure you have your account password and recovery phrase stored. Without them you can lock yourself out of your account and lose funds."))
+            compare(dialog.confirmButtonLabel, qsTr("Sign out"))
+        }
+
         function test_confirm_data() {
             return [
                 { tag: "verified deletion", status: SecureStorage.StatusSuccess, suppresses: false, signsOut: true },

@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "LanguageSelectorTestUtils.js" as LanguageSelectorTestUtils
 import StatusQ
 
 import AppLayouts.Profile.views
@@ -18,7 +19,7 @@ Item {
             height: 600
             contentWidth: 500
 
-            availableLanguages: ["en", "ko"]
+            availableLanguages: ["en", "ko", "ro", "sr", "sr_Latn", "bg", "ru", "it", "kk", "pl", "be"]
             currentLanguage: "en"
             availableSpellcheckLanguages: LanguageService.availableSpellcheckLanguages
             activeSpellcheckLanguages: LanguageService.activeSpellcheckLanguages
@@ -57,9 +58,15 @@ Item {
     property LanguageView controlUnderTest: null
 
     TestCase {
+        id: testCase
         name: "LanguageView"
         when: windowShown
         property string originalUID
+
+        function languageDelegate(dropdown, listView, code) {
+            return LanguageSelectorTestUtils.languageDelegate(
+                testCase, dropdown, listView, code, qsTr("Search"))
+        }
 
         function init() {
             originalUID = LanguageService.userUID
@@ -97,7 +104,7 @@ Item {
             const listView = findChild(dropdown.contentItem, "statusLanguageSelectorListView")
             verify(!!listView)
             waitForRendering(listView)
-            const item = findChild(listView, "itemDelegate_ko")
+            const item = languageDelegate(dropdown, listView, "ko")
             verify(!!item)
             mouseClick(item)
 
@@ -143,6 +150,25 @@ Item {
             LanguageService.userUID = originalUID
             verify(LanguageService.activeSpellcheckLanguages.includes(defaultLang))
             verify(LanguageService.activeSpellcheckLanguages.includes("cs_CZ"))
+        }
+
+        function test_offeredLanguagesAreRendered() {
+            const selector = findChild(controlUnderTest, "languageViewLanguageSelector")
+            verify(!!selector)
+            mouseClick(selector)
+
+            const dropdown = findChild(selector, "statusLanguageSelectorDropdown")
+            verify(!!dropdown)
+            tryCompare(dropdown, "opened", true)
+            waitForRendering(selector)
+
+            const listView = findChild(dropdown.contentItem, "statusLanguageSelectorListView")
+            verify(!!listView)
+            waitForRendering(listView)
+            for (const code of ["ro", "sr", "sr_Latn", "bg", "ru", "it", "kk", "pl", "be"]) {
+                const item = languageDelegate(dropdown, listView, code)
+                verify(!!item, code)
+            }
         }
 
         function test_cancel_keepsCurrentLanguage() {

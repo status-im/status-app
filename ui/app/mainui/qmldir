@@ -14,6 +14,7 @@ PushNotificationsPromptTrigger 1.0 PushNotificationsPromptTrigger.qml
 SessionRoot 1.0 SessionRoot.qml
 SessionTransitionView 1.0 SessionTransitionView.qml
 SignOutConfirmationDialog 1.0 SignOutConfirmationDialog.qml
+SupportBotChat 1.0 SupportBotChat.qml
 TermsOfUseBanner 1.0 TermsOfUseBanner.qml
 ToastsManager 1.0 ToastsManager.qml
 StatusTrayIcon 1.0 StatusTrayIcon.qml
