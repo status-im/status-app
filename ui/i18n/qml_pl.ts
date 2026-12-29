@@ -1891,14 +1891,6 @@ z „%1” na „%2”</translation>
         <translation>Ten kanał już nie istnieje</translation>
     </message>
     <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Wyślij prośbę o kontakt do bota peer-to-peer zespołu Status przez zdecentralizowaną sieć, aby otrzymywać wiadomości powitalne i porady oraz przekazywać opinie lub zgłaszać problemy. Więcej informacji o kontakcie z botem znajdziesz w naszej Polityce prywatności. Możesz się rozłączyć w dowolnym momencie</translation>
-    </message>
-    <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Wyślij prośbę o kontakt do bota peer-to-peer zespołu Status przez zdecentralizowaną sieć, aby otrzymywać nowości o Status i porady oraz przekazywać opinie lub zgłaszać problemy. Więcej informacji o kontakcie z botem znajdziesz w naszej Polityce prywatności. Możesz się rozłączyć w dowolnym momencie</translation>
-    </message>
-    <message>
         <source>Invite People</source>
         <translation>Zaproś osoby</translation>
     </message>
@@ -18233,6 +18225,17 @@ Użyj mojego linku do profilu, aby pobrać Status i nawiązać ze mną kontakt: 
     <message>
         <source>Re-encrypting your data with the new encryption format. This may take some time — do not quit the app or turn off your device.</source>
         <translation>Ponowne szyfrowanie Twoich danych w nowym formacie. Może to chwilę potrwać — nie zamykaj aplikacji ani nie wyłączaj urządzenia.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportBotChat</name>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Wyślij prośbę o kontakt do bota peer-to-peer zespołu Status przez zdecentralizowaną sieć, aby otrzymywać wiadomości powitalne i porady oraz przekazywać opinie lub zgłaszać problemy. Więcej informacji o kontakcie z botem znajdziesz w naszej Polityce prywatności. Możesz się rozłączyć w dowolnym momencie</translation>
+    </message>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Wyślij prośbę o kontakt do bota peer-to-peer zespołu Status przez zdecentralizowaną sieć, aby otrzymywać nowości o Status i porady oraz przekazywać opinie lub zgłaszać problemy. Więcej informacji o kontakcie z botem znajdziesz w naszej Polityce prywatności. Możesz się rozłączyć w dowolnym momencie</translation>
     </message>
 </context>
 <context>

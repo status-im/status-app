@@ -1891,14 +1891,6 @@ din „%1” în „%2”</translation>
         <translation>Acest canal nu mai există</translation>
     </message>
     <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Trimite o cerere de contact botului peer-to-peer al echipei Status prin rețeaua descentralizată pentru mesaje de bun venit și sfaturi de utilizare, și pentru feedback sau probleme. Vezi Politica de confidențialitate pentru detalii despre bot. Te poți deconecta oricând</translation>
-    </message>
-    <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Trimite o cerere de contact botului peer-to-peer al echipei Status prin rețeaua descentralizată pentru actualizări Status și sfaturi de utilizare, și pentru feedback sau probleme. Vezi Politica de confidențialitate pentru detalii despre bot. Te poți deconecta oricând</translation>
-    </message>
-    <message>
         <source>Invite People</source>
         <translation>Invită persoane</translation>
     </message>
@@ -18233,6 +18225,17 @@ Folosește linkul meu de profil ca să descarci Status și să te conectezi cu m
     <message>
         <source>Re-encrypting your data with the new encryption format. This may take some time — do not quit the app or turn off your device.</source>
         <translation>Se recriptează datele tale cu noul format de criptare. Poate dura ceva timp. Nu închide aplicația și nu opri dispozitivul.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportBotChat</name>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Trimite o cerere de contact botului peer-to-peer al echipei Status prin rețeaua descentralizată pentru mesaje de bun venit și sfaturi de utilizare, și pentru feedback sau probleme. Vezi Politica de confidențialitate pentru detalii despre bot. Te poți deconecta oricând</translation>
+    </message>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Trimite o cerere de contact botului peer-to-peer al echipei Status prin rețeaua descentralizată pentru actualizări Status și sfaturi de utilizare, și pentru feedback sau probleme. Vezi Politica de confidențialitate pentru detalii despre bot. Te poți deconecta oricând</translation>
     </message>
 </context>
 <context>

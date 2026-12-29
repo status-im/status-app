@@ -1880,14 +1880,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Бұл арна енді жоқ</translation>
     </message>
     <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Қош келдіңіз хабарламалары мен нұсқаулықтарды алу және пікір немесе мәселелерді бөлісу үшін орталықсыздандырылған желі арқылы Status командасының тең дәрежелі ботына контакт сұрауын жіберіңіз. Ботпен өзара әрекет туралы толығырақ Құпиялылық саясатымыздан қараңыз. Кез келген уақытта ажыратуға болады</translation>
-    </message>
-    <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Status жаңартулары мен нұсқаулықтарды алу және пікір немесе мәселелерді бөлісу үшін орталықсыздандырылған желі арқылы Status командасының тең дәрежелі ботына контакт сұрауын жіберіңіз. Ботпен өзара әрекет туралы толығырақ Құпиялылық саясатымыздан қараңыз. Кез келген уақытта ажыратуға болады</translation>
-    </message>
-    <message>
         <source>Invite People</source>
         <translation>Адамдарды шақыру</translation>
     </message>
@@ -18147,6 +18139,17 @@ Status-ты жүктеп алып, менімен байланысу үшін п
     <message>
         <source>Re-encrypting your data with the new encryption format. This may take some time — do not quit the app or turn off your device.</source>
         <translation>Деректеріңіз жаңа шифрлау пішімімен қайта шифрлануда. Бұл біраз уақыт алуы мүмкін. Қолданбадан шықпаңыз және құрылғыны өшірмеңіз.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportBotChat</name>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Қош келдіңіз хабарламалары мен нұсқаулықтарды алу және пікір немесе мәселелерді бөлісу үшін орталықсыздандырылған желі арқылы Status командасының тең дәрежелі ботына контакт сұрауын жіберіңіз. Ботпен өзара әрекет туралы толығырақ Құпиялылық саясатымыздан қараңыз. Кез келген уақытта ажыратуға болады</translation>
+    </message>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Status жаңартулары мен нұсқаулықтарды алу және пікір немесе мәселелерді бөлісу үшін орталықсыздандырылған желі арқылы Status командасының тең дәрежелі ботына контакт сұрауын жіберіңіз. Ботпен өзара әрекет туралы толығырақ Құпиялылық саясатымыздан қараңыз. Кез келген уақытта ажыратуға болады</translation>
     </message>
 </context>
 <context>

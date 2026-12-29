@@ -1891,14 +1891,6 @@ from &quot;%1&quot; to &quot;%2&quot;</source>
         <translation>Овај канал више не постоји</translation>
     </message>
     <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Пошаљите захтев за контакт peer-to-peer боту Status тима преко децентрализоване мреже за поруке добродошлице, савете, повратне информације или проблеме. Детаљи о боту су у Политици приватности. Прекините везу било када.</translation>
-    </message>
-    <message>
-        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
-        <translation>Пошаљите захтев за контакт peer-to-peer боту Status тима преко децентрализоване мреже за новости о Status-у, савете, повратне информације или проблеме. Детаљи о боту су у Политици приватности. Прекините везу било када.</translation>
-    </message>
-    <message>
         <source>Invite People</source>
         <translation>Позови људе</translation>
     </message>
@@ -18233,6 +18225,17 @@ Use my profile link to download Status and connect with me: %1</source>
     <message>
         <source>Re-encrypting your data with the new encryption format. This may take some time — do not quit the app or turn off your device.</source>
         <translation>Поновно шифровање ваших података новим форматом шифровања. Ово може потрајати. Не затварајте апликацију и не искључујте уређај.</translation>
+    </message>
+</context>
+<context>
+    <name>SupportBotChat</name>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Пошаљите захтев за контакт peer-to-peer боту Status тима преко децентрализоване мреже за поруке добродошлице, савете, повратне информације или проблеме. Детаљи о боту су у Политици приватности. Прекините везу било када.</translation>
+    </message>
+    <message>
+        <source>Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime</source>
+        <translation>Пошаљите захтев за контакт peer-to-peer боту Status тима преко децентрализоване мреже за новости о Status-у, савете, повратне информације или проблеме. Детаљи о боту су у Политици приватности. Прекините везу било када.</translation>
     </message>
 </context>
 <context>
