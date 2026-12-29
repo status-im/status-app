@@ -10,6 +10,7 @@ from locators.messaging.message_context_menu_locators import (
     EmojiPickerLocators,
     MessageContextMenuLocators,
 )
+from support.app_foreground import foreground_package, status_in_front
 from support.platform import is_ios
 
 from ..base_page import BasePage
@@ -496,17 +497,29 @@ class MessageContextMenuPage(BasePage):
         portrait and opens ProfileDialog as a side-effect.
         """
         if not self.is_displayed(timeout=2):
-            return True  # Already dismissed
+            return self._status_still_in_front_after_dismiss()
 
         if is_ios(self.driver):
-            return self.dismiss_popup_ios(self.locators.MENU_CONTAINER, timeout=timeout)
+            closed = self.dismiss_popup_ios(self.locators.MENU_CONTAINER, timeout=timeout)
+            return closed and self._status_still_in_front_after_dismiss()
 
         try:
             self.driver.back()
-            return self.wait_until_hidden(timeout=timeout)
+            hidden = self.wait_until_hidden(timeout=timeout)
+            return hidden and self._status_still_in_front_after_dismiss()
         except Exception as e:
             self.logger.error(f"Failed to dismiss context menu: {e}")
             return False
+
+    def _status_still_in_front_after_dismiss(self) -> bool:
+        if status_in_front(self.driver):
+            return True
+        self.logger.error(
+            "Status left the foreground after dismissing the context menu "
+            "(current_package=%s)",
+            foreground_package(self.driver) or "unknown",
+        )
+        return False
 
     # ===== Action Visibility Checks =====
 

@@ -17,6 +17,7 @@ from ..base_page import BasePage
 from locators.messaging.chat_locators import ChatLocators
 from locators.onboarding.loading_screen_locators import LoadingScreenLocators
 from locators.wallet.accounts_locators import WalletAccountsLocators
+from support.app_foreground import status_unavailable_reason
 from support.gestures import Gestures
 
 
@@ -32,7 +33,7 @@ class SplashScreen(BasePage):
         return self.is_element_visible(self.locators.PROGRESS_BAR)
 
     def wait_for_loading_completion(self, timeout: int = 120) -> bool:
-        """Wait for loading to complete using explicit invisibility wait"""
+        """Wait for loading to complete using explicit invisibility wait."""
         self.logger.info(f"Waiting for loading completion (timeout: {timeout}s)")
         try:
             wait = WebDriverWait(self.driver, timeout)
@@ -40,7 +41,7 @@ class SplashScreen(BasePage):
                 EC.invisibility_of_element_located(self.locators.SPLASH_SCREEN_PARTIAL)
             )
             self.logger.info("Loading completed - screen disappeared")
-            return True
+            return self._status_ready_after_loading()
         except (NoSuchWindowException, InvalidSessionIdException) as e:
             self.logger.error(
                 f"WebDriver session ended during loading wait: {type(e).__name__}: {e}"
@@ -62,7 +63,7 @@ class SplashScreen(BasePage):
                     EC.invisibility_of_element_located(self.locators.SPLASH_SCREEN_PARTIAL)
                 )
                 self.logger.info("Loading completed (a11y tree woken by tap; splash gone)")
-                return True
+                return self._status_ready_after_loading()
             except (NoSuchWindowException, InvalidSessionIdException):
                 self.logger.error("WebDriver session genuinely ended during loading wait")
                 return False
@@ -81,7 +82,7 @@ class SplashScreen(BasePage):
                     self.logger.info(
                         "Main app landmark visible despite splash locator; continuing"
                     )
-                    return True
+                    return self._status_ready_after_loading()
             except Exception:
                 pass
             return False
@@ -90,3 +91,9 @@ class SplashScreen(BasePage):
                 "Unexpected error while waiting for loading completion", exc_info=True
             )
             return False
+
+    def _status_ready_after_loading(self) -> bool:
+        reason = status_unavailable_reason(self.driver)
+        if reason:
+            self.logger.error("Loading wait ended without Status in front: %s", reason)
+        return reason is None

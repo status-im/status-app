@@ -29,6 +29,10 @@ def _step(done: bool, what: str) -> None:
         raise RuntimeError(what)
 
 
+def _step_open_thread(thread_page: ThreadPage) -> None:
+    _step(thread_page.tap_open_thread(), thread_page.open_thread_step_message())
+
+
 def _thread_name_for(parent_text: str) -> str:
     """The app names a thread after the first 50 characters of its parent's plain text."""
     return parent_text[:THREAD_NAME_LENGTH]
@@ -81,7 +85,7 @@ class TestThreadsBackendPeer(PeerChatBase):
         reply. Returns the reply text and the thread as the peer holds it."""
         reply_text = _unique_message("thread_reply")
         _step(self.menu.long_press_message(parent_text), f"Could not long-press {parent_text!r}")
-        _step(self.thread_page.tap_open_thread(), "The message menu offers no thread action")
+        _step_open_thread(self.thread_page)
         _step(self.thread_page.is_new_thread_draft_open(), "The new thread composer did not open")
         _step(chat_page.chat_input_handle_visible(), "The new thread chat input has no expand handle")
         _step(chat_page.tap_chat_input_handle(), "Tapping the handle did not expand the new thread chat input")
@@ -150,7 +154,7 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(self.thread_page.tap_back(), "Could not leave the thread")
             _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")
             _step(self.menu.long_press_message(parent_text), f"Could not long-press {parent_text!r}")
-            _step(self.thread_page.tap_open_thread(), "The message menu offers no thread action")
+            _step_open_thread(self.thread_page)
             assert self.thread_page.is_thread_open(), "The existing thread did not open"
             assert self.thread_page.shows_message(reply_text), f"The open thread does not hold {reply_text!r}"
 
@@ -394,7 +398,7 @@ class TestThreadsBackendPeer(PeerChatBase):
             _step(bool(self.thread_page.thread_card_of(parent_text, self.CROSS_DEVICE_TIMEOUT)), "No thread card")
             _step(self.thread_page.is_parent_chat_open(), "The parent chat is not shown")
             _step(self.menu.long_press_message(parent_text), f"Could not long-press {parent_text!r}")
-            _step(self.thread_page.tap_open_thread(), "The message menu offers no thread action")
+            _step_open_thread(self.thread_page)
             _step(self.thread_page.is_thread_open(), "The thread did not open from its message")
 
         async with self.step("Share link sends this thread's link"):
@@ -416,7 +420,7 @@ class TestThreadsBackendPeer(PeerChatBase):
             self.peer.send_thread_reply(self.phone_key, other_id, _unique_message("other_reply"))
             _step(bool(self.thread_page.thread_card_of(other_text, self.CROSS_DEVICE_TIMEOUT)), "No thread card")
             _step(self.menu.long_press_message(other_text), f"Could not long-press {other_text!r}")
-            _step(self.thread_page.tap_open_thread(), "The message menu offers no thread action")
+            _step_open_thread(self.thread_page)
             _step(self.thread_page.is_thread_open(), "The other thread did not open")
             _step(self.thread_page.tap_back(), "Could not leave the other thread")
             _step(self.thread_page.is_parent_chat_open(), "The parent chat did not come back")

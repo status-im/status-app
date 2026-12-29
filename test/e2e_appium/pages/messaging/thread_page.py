@@ -6,6 +6,18 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 from locators.messaging.message_context_menu_locators import MessageContextMenuLocators
 from locators.messaging.thread_locators import ThreadLocators
+from support.app_foreground import (
+    OPEN_THREAD_BEFORE,
+    OPEN_THREAD_WHILE,
+    status_in_front,
+    status_left_foreground,
+)
+
+_OPEN_THREAD_NO_MENU_ACTION = "The message menu offers no thread action"
+_OPEN_THREAD_UI_NOT_SHOWN = (
+    "Open thread tap did not show a thread composer or an open thread"
+)
+_OPEN_THREAD_FAILED = "Open thread failed"
 
 from ..base_page import BasePage
 from .chat_page import ChatPage
@@ -17,6 +29,7 @@ class ThreadPage(BasePage):
     def __init__(self, driver):
         super().__init__(driver)
         self.locators = ThreadLocators()
+        self._open_thread_failure: str | None = None
 
     def shown(self, locator: tuple, timeout: float) -> bool:
         """Whether ``locator`` is displayed within ``timeout``. Only "not found in
@@ -43,7 +56,47 @@ class ThreadPage(BasePage):
         return self.shown(self.locators.EXPANDED_MENU_MARKER, timeout)
 
     def tap_open_thread(self, timeout: int = 5) -> bool:
-        return self.try_click(self.locators.OPEN_THREAD_ACTION, timeout=timeout)
+        """Tap Open thread and wait until a thread composer or thread page is up."""
+        self._open_thread_failure = None
+        if not self._require_status_in_front(OPEN_THREAD_BEFORE):
+            return False
+
+        deadline = time.monotonic() + float(timeout)
+        tapped_open_thread = False
+        while time.monotonic() < deadline:
+            if not self._require_status_in_front(OPEN_THREAD_WHILE):
+                return False
+            if self.is_new_thread_draft_open(timeout=0.5) or self.is_thread_open(timeout=0.5):
+                return True
+            action = self.first_on_screen_element(self.locators.OPEN_THREAD_ACTION)
+            if action is not None:
+                self.gestures.element_tap(action)
+                tapped_open_thread = True
+            time.sleep(0.5)
+
+        if not self._require_status_in_front(OPEN_THREAD_WHILE):
+            return False
+        if self.is_new_thread_draft_open(timeout=0.5) or self.is_thread_open(timeout=0.5):
+            return True
+        if tapped_open_thread:
+            self._open_thread_failure = _OPEN_THREAD_UI_NOT_SHOWN
+        elif self.first_on_screen_element(self.locators.OPEN_THREAD_ACTION) is None:
+            self._open_thread_failure = _OPEN_THREAD_NO_MENU_ACTION
+        else:
+            self._open_thread_failure = _OPEN_THREAD_UI_NOT_SHOWN
+        self.logger.error("%s", self._open_thread_failure)
+        return False
+
+    def open_thread_step_message(self) -> str:
+        """Why ``tap_open_thread`` last returned False, for ``RuntimeError`` text."""
+        return self._open_thread_failure or _OPEN_THREAD_FAILED
+
+    def _require_status_in_front(self, when: str) -> bool:
+        if status_in_front(self.driver):
+            return True
+        self._open_thread_failure = status_left_foreground(when)
+        self.logger.error("%s", self._open_thread_failure)
+        return False
 
     def is_new_thread_draft_open(self, timeout: int = 10) -> bool:
         return self.shown(self.locators.NEW_THREAD_INPUT, timeout)
