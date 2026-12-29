@@ -19,6 +19,7 @@ Five nightly checks in `test_zero_onboarding.py` (*skipped on macOS*):
 - **Set password** from the profile menu. After restart the app opens with that password saved, and **Set password** is gone from the profile menu.
 - **Leave Create / Log in.** The test continues into onboarding, stops on the create-profile screen, and restarts. The zero profile is still the one that opens, with the same name and the same menu actions.
 - **Create another profile.** After **Create / Log in** and a classic create, the zero-profile files are gone from disk. Sign out then shows a login screen that does not offer the zero profile name.
+- **new:** clicking on the "Cancel" button on the zeron onboaridng banner with the buttons "Set passwrod" and "Create/Log in" hides this banner until the next app restart, plus "Set passwrod" and "Create/Log in" options appear on the User profile pop-up (Main nav bar >> User profile icon)
 
 Related critical check: after the last profile is removed, Welcome comes back. A restart on Linux and Windows then opens a new zero profile. On macOS the same restart shows Welcome. *Critical* (`test_remove_last_profile_shows_welcome`).
 
@@ -28,6 +29,8 @@ The critical self-chat check also looks at the first Messenger screen of a new p
 
 - The landing page shows **Invite to Status** and **Chat to Status team bot**. The test reads those titles. It does not open either tile.
 - The own profile is already in the chat list as **Name (You)**.
+- **new:** check if the user's QR code is visiale: the Messenger landing page >> Invite to Status >> click on the QR code icon in the Profile link field ---> the user's QR code is shown
+- **new:** copy the user's chat key: the Messenger landing page >> Invite to Status >> click on the copy icon in the Chat Key field ---> the user's Chat key is copied to clipboard
 
 ## Chat with yourself
 
@@ -37,6 +40,7 @@ The critical self-chat check also looks at the first Messenger screen of a new p
 - A text note sent there stays in the chat.
 - **Start chat** lists the same **Name (You)** contact and opens the same conversation, with the note still there.
 - After restart the self-chat is listed again, opens on the same conversation, and the note is still there. On Linux and Windows restart uses automatic login. On macOS the test logs in with the password.
+- **new:** If the user doesn't have any paired devices, their messages in the self-chat stays local (i.e. not set anywhere)
 
 Paired-device path, in the same-profile resync check: after two logged-in copies of one profile resync, a self-chat note sent on one device appears on the other. *Nightly* (`test_resync_logged_in_device_of_the_same_profile`).
 
@@ -49,6 +53,8 @@ Three nightly browser checks, all with a small PDF (`test_open_with.py`). The te
 - **macOS.** Finder-style **Open With** hands the PDF to Status. The browser shows that file.
 - **Windows and Linux, second launch.** A second Status process is started with the file URI. The process exits after the handoff, and the already running app shows the file.
 - **Windows and Linux, file manager.** The file is handed over as a bare path, including a name that needs escaping. The running app shows the file.
+- **new:** the user can make Status default app to open pdf files: open a pdf file in browser, the banner suggesting to make the app the default app for pdf files, click Continue, on the "Open with" modal, click "Always". The result: the user is shown the banner saysing "Status is now the default app to open pdf files" and in Settings >> Browser >> the "Status is default for" section lists pdf file (Android Mobile; don't know if on Desktop this features works as well)
+
 
 ## Threads
 
@@ -64,7 +70,9 @@ Threads are on by default. Desktop e2e covers them in a 1:1 chat, a group, and a
 - The thread row under the contact opens the thread in the main panel, and the reply is there.
 - An image sent in the thread stays in the thread. Going back to the contact chat, that image is not in the main transcript.
 - A new thread started from the main chat input with a caption and two images: the parent chat shows the thread card and the caption, and does not show the album inline. Opening the card shows both images in the thread. A reply sent from that thread updates the card preview.
+-- "and does not show the album inline" - this is one is a bug to fix https://github.com/status-im/status-app/issues/23888
 - Further starts from the input: three images with no caption, one image with a caption, and a text-only root. Each parent row keeps the sender header, shows the thread card, and does not show an album inline.
+-- "and does not show the album inline" - this is one is a bug to fix https://github.com/status-im/status-app/issues/23888
 - The other person opens the captioned album thread from the card and sees the full album and the latest reply.
 
 ### Follow, unfollow, and delete a 1:1 thread
@@ -72,6 +80,7 @@ Threads are on by default. Desktop e2e covers them in a 1:1 chat, a group, and a
 `test_messaging_1x1_thread_follow_and_delete` (*Nightly*):
 
 - The other person starts a thread and replies. The thread row appears under the contact.
+- **new:** if User A starts a thread in a 1:1 with User B without tagging User B there, this thread should not appear under the User A contact on the User B's device
 - **Unfollow** hides the thread row and returns to the contact chat. The parent message is still there.
 - **Follow** from the thread card brings the row back.
 - The author of the parent message does not get **Delete** in the thread menu.
@@ -128,8 +137,12 @@ Not covered by desktop e2e: a new thread from the main chat input with images in
 
 Two members are in the same community, both on the general channel. The owner sends text, then a GIF, then a link. For each send the test waits until the message is visible, then **sent**. The member receives it and posts a short ACK in the same channel. The owner's message then reaches **delivered**.
 
+- *new:* in v2.40,we need to add a test to test the message delivered event based on the SDS periodic-sync notificaations (more details in the ticket https://github.com/status-im/status-go/issues/7992). This is one of the key SDS improvements in v2.40, hence, let's test if it trully works.
+
 That is the SDS delivered path with both members online. The test does not look for a **Fetch messages** gap, does not close the app or take a member offline, and does not assert message order after coming back.
 
+- *new:* It would be good to add a test to see if SDS catches up with the missed community messages if the user becomes online after being offline for 1-2 hours (or at least for 30minutes)
+  
 Windows nightly timing also measures how long a community send takes to become visible, sent, and delivered. Those timings do not decide whether catch-up works.
 
 ## Remember password
@@ -139,6 +152,7 @@ Two nightly checks in `test_stay_logged_in.py` (*skipped on macOS*). They leave 
 - **On by default.** The switch is checked. After the profile is created, restart opens the app without asking for the password.
 - **Sign out.** Sign out from Settings returns to the login screen. An explicit password login stores the credential again. The following restart opens without asking.
 - **Off.** With the switch turned off at create, restart still asks for the password.
+- "new:" turning off the "Remember passwrod" in Settings requires authentification.
 
 ## Spell check
 
@@ -148,6 +162,7 @@ Two nightly checks in `test_stay_logged_in.py` (*skipped on macOS*). They leave 
 - Turning **Spell Check** off in Language settings stops flags at once. The same misspelled word typed again reports no issues.
 - After restart, spell check is still off.
 - With spell check off, the misspelled word can still be sent.
+- "new:" Enable two dictionaries (English and other other language) and check if misspelled words in both languages are highlighted and the right suggestions are provided
 
 ## Same profile on another device
 
@@ -156,8 +171,12 @@ Two nightly checks in `test_stay_logged_in.py` (*skipped on macOS*). They leave 
 - The same recovery phrase is imported on two copies of the app. Each copy is already logged in, and each has its own display name.
 - The first device shows a sync code with message sync on. The second device resyncs from Settings by entering that code, without leaving the profile: Welcome does not appear, and Messenger stays available.
 - The display name of the device that was already logged in is kept.
+-- *Question:* this line above is not clear. Do the frist and second devcies keep their different profile display names, or the second devices syncs the first profile displaye name?
 - The first device confirms **Device synced!**
 - A self-chat note sent on the first device after pairing appears in the self-chat of the second device.
+- *new:* in v2.40, let's add a test for this use case: https://github.com/status-im/status-app/pull/23545#issuecomment-7469369092 
+<img width="915" height="697" alt="image" src="https://github.com/user-attachments/assets/f9077dad-34fd-45e4-abdd-f30bfb23bcfe" />
+
 
 Related pairing already in the suite:
 
@@ -174,7 +193,7 @@ Nightly deep-link checks in `test_deep_links.py`. Copied share links are asserte
 - **Open from the OS.** The community link opens the community. The channel link opens the channel. The message link opens that channel and that message. The profile link opens the profile. A 1:1 chat link opens a chat with that user. A join-request link opens membership requests for the owner, including after restart while Wallet is still the open screen.
 - **Unknown community.** A viewer who is not in the community opens a copied message link and lands on that community and channel.
 - **Logged out.** After sign out and restart, a notifications link handed over on the login screen opens Notifications after password login.
-
+-- *Question* this log out test is about push notifications? What would be an example of notifications link?
 Critical navigation links open market, wallet, home, browser, communities, chats, profile, Activity Center, contact requests, send, swap, buy, receive, and settings pages. `https://status.app/wallet` opens the wallet.
 
 ## Pretty links
@@ -185,6 +204,9 @@ Critical navigation links open market, wallet, home, browser, communities, chats
 - The message shows the community name, `# channel`, and the thread title. The raw `https://status.app` URL is gone from the visible text. The unparsed message still contains the URLs.
 - Copying the message yields the URLs, not only the names.
 - The community chip opens the community. The channel chip opens the channel. The message chip opens that message. The thread chip opens the thread and shows the reply.
+- *new:* let's these tests: 
+          + User A in their 1:1 with User B gets a message link to a message in the 1:1 chat between User B and User C. Expected: the user A should see the "Content unavailable" chip (once clicked, it opens the Content unavailable pop-up
+          + User A in their 1:1 with User B gets a message link to a message in a group chat that User A is not member of. Expected: the user A should see the "Content unavailable" chip (once clicked, it opens the Content unavailable pop-up
 
 A bad link handed to the running app shows the could-not-open toast. *Nightly.*
 
@@ -193,11 +215,15 @@ A bad link handed to the running app shows the could-not-open toast. *Nightly.*
 - **Sign out from Settings.** After backup of the recovery phrase, Sign out keeps the app open and shows the login screen. *Critical and smoke* (`test_back_up_recovery_phrase_sign_out`). Stay-logged-in, last-profile removal, and several other checks also sign out this way.
 - **Quit shortcut.** The shortcut closes the app even when “minimize to tray on close” is on, and again when that option is off. *Nightly.* Skipped only if the machine has no system tray.
 - **Close button.** With “minimize to tray on close” on, the window close button hides the app in the tray on Windows and Linux and minimizes it to the Dock on macOS. With the option off, the same button quits the app. *Nightly.*
+- *new:" sign out should not take more than XX seconds [suggest up to 10 seconds] (I recall some issues whith how lot it could take, hence, it is good to have this test)
+
 
 ## Languages
 
 - **Welcome.** The selector starts on English, switches to Korean or Czech, the Create profile label changes, and English comes back. The picker search is used to find the language. *Nightly.*
 - **Settings.** Korean or Czech survives automatic login in the same process and a full restart. *Critical.*
+- *new:" after installing the app, Status should switch to the user device language if it is supported by Status, or else, default to English (i.e. after installing the app the Messenger landing screens should be shown in the user's device language (if supported by Status) or else in English)
+
 
 ## Expandable chat input
 
