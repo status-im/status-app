@@ -24,6 +24,7 @@ from scripts.utils.parsers import remove_tags
 
 @pytest.mark.critical
 @pytest.mark.smoke
+@pytest.mark.messaging
 def test_1x1_chat_add_contact_in_settings(multiple_instances):
     user_one: UserAccount = RandomUser()
     user_two: UserAccount = RandomUser()

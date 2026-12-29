@@ -9,6 +9,7 @@ from scripts.utils.generators import random_text_message
 
 
 @pytest.mark.critical
+@pytest.mark.messaging
 def test_private_group_member_can_pin_and_unpin(multiple_instances):
     admin = RandomUser()
     member = RandomUser()
