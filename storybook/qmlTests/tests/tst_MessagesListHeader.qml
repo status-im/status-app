@@ -44,6 +44,31 @@ Item {
             compare(spy.count, 1)
         }
 
+        function test_addMenuActions_data() {
+            return [
+                { tag: "connect", objectName: "connectOrFindButton", text: "Connect or find user",
+                  signalName: "connectOrFindRequested" },
+                { tag: "invite", objectName: "inviteButton", text: "Invite to Status",
+                  signalName: "inviteToStatusRequested" },
+                { tag: "bot", objectName: "chatToBotButton", text: "Chat to Status bot",
+                  signalName: "chatToBotRequested" },
+            ]
+        }
+
+        function test_addMenuActions(data) {
+            const header = createTemporaryObject(headerComponent, root)
+            const spy = createTemporaryQmlObject("import QtTest; SignalSpy {}", root)
+            spy.target = header
+            spy.signalName = data.signalName
+
+            const menu = openAddMenu(header)
+            const action = findChild(menu, data.objectName)
+            verify(!!action)
+            compare(action.text, qsTr(data.text))
+            action.triggered()
+            compare(spy.count, 1)
+        }
+
         function test_connectOrFindDisabledWhenNotVisible() {
             const header = createTemporaryObject(headerComponent, root, { connectOrFindVisible: false })
             const connectOrFind = findChild(openAddMenu(header), "connectOrFindButton")

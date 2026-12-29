@@ -87,9 +87,14 @@ Item {
             const limit = Constants.maxActiveNetworks
             createViewWithSpy(mainnets(limit + 1, limit))
 
+            const popupSpy = createTemporaryQmlObject("import QtTest; SignalSpy {}", root)
+            popupSpy.target = Global
+            popupSpy.signalName = "openPopupRequested"
+
             delegate("Chain" + limit, 1000 + limit).setNetworkActive(true)
 
             compare(setNetworkActiveSpy.count, 0)
+            compare(popupSpy.count, 1)
         }
 
         function createView(props) {
@@ -107,22 +112,23 @@ Item {
             return findChild(controlUnderTest, "testModeViewTabBar")
         }
 
-        function test_mainnetTabListsExpectedNetworks() {
+        function test_mainnetTabListsEveryNetworkInTheModel() {
             createView({ areTestNetworksEnabled: false })
 
             tryCompare(tabBar(), "currentIndex", controlUnderTest.mainnetTabIndex)
 
-            const expected = [
-                ["Mainnet", NetworksModel.mainnetChainId],
-                ["Optimism", NetworksModel.optChainId],
-                ["Arbitrum", NetworksModel.arbChainId],
-                ["Base", NetworksModel.baseChainId]
-            ]
-            for (let i = 0; i < expected.length; ++i) {
-                const item = delegate(expected[i][0], expected[i][1])
+            const model = NetworksModel.flatNetworks
+            let mainnetCount = 0
+            for (let i = 0; i < model.count; ++i) {
+                const row = model.get(i)
+                if (row.isTest)
+                    continue
+                mainnetCount++
+                const item = delegate(row.chainName, row.chainId)
                 verify(!!item)
-                compare(item.title, expected[i][0])
+                compare(item.title, row.chainName)
             }
+            verify(mainnetCount > 0)
             compare(delegate("Hoodi", NetworksModel.hoodiChainId), null)
         }
 

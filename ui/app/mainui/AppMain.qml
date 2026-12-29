@@ -1028,6 +1028,10 @@ Item {
         }
     }
 
+    SupportBotChat {
+        id: supportBotChat
+    }
+
     QtObject {
         id: d
 
@@ -1285,18 +1289,11 @@ Item {
         }
 
         function goToSupportChatBot() {
-            if (!d.supportBotPublicKey) {
-                console.warn("Unable to resolve the Status support bot chat key")
-                return
-            }
-            if (d.supportBotConversationAvailable) {
-                appMain.contactsStore.joinPrivateChat(d.supportBotPublicKey)
-                return
-            }
-            const introMessage = localAccountSettings.freshProfile
-                ? qsTr("Send a contact request to the Status Team peer-to-peer bot over the decentralised network for welcome messages and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime")
-                : qsTr("Send a contact request to the Status Team peer-to-peer bot over the decentralised network for Status updates and how-to tips, and to share feedback or issues. See our Privacy Policy for more details about interacting with the bot. Disconnect anytime")
-            Global.openContactRequestPopupWithDefaultMessage(d.supportBotPublicKey, null, introMessage, false)
+            supportBotChat.go(
+                d.supportBotPublicKey,
+                d.supportBotConversationAvailable,
+                localAccountSettings.freshProfile,
+                publicKey => appMain.contactsStore.joinPrivateChat(publicKey))
         }
     }
 

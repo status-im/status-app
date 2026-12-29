@@ -329,6 +329,17 @@ Item {
             tryVerify(() => checker.issues.length === 1)
         }
 
+        function test_languagesWithoutDictionaryDoNotFlagWords_data() {
+            return [{ tag: "kk", language: "kk" }, { tag: "be", language: "be" }]
+        }
+
+        function test_languagesWithoutDictionaryDoNotFlagWords(data) {
+            load("wrld ", 1)
+            checker.languages = [data.language]
+            tryVerify(() => !checker.checkPending)
+            compare(checker.issues.length, 0)
+        }
+
         function test_multipleDictionaries() {
             const defaultLang = LanguageService.defaultSpellcheckLanguageCode
             load("hello přítel ", 1)

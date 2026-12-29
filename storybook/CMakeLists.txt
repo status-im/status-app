@@ -151,6 +151,7 @@ target_link_libraries(QmlTests PRIVATE
 # FakeVideoSource renders test QR codes with the vendored generator
 target_include_directories(QmlTests PRIVATE ../vendor/QR-Code-generator/c)
 target_link_libraries(QmlTests PRIVATE StorybookNim)
+
 add_test(NAME QmlTests COMMAND QmlTests -platform offscreen)
 
 set(OVERRIDE_STORE_PATHS_WITH_STUBS_IN_QTCREATOR OFF CACHE BOOL
