@@ -12,6 +12,10 @@ from gui.objects_map import names
 from helpers.chat_helper import skip_message_backup_popup_if_visible
 
 
+def _close_popup(popup: QObject):
+    driver.type_text(popup.object, '<Escape>')
+    popup.wait_until_hidden()
+
 
 class SendContactRequest(QObject):
 
@@ -90,8 +94,7 @@ class SendContactRequest(QObject):
 
     @allure.step('Close contact request modal')
     def close(self):
-        driver.type_text(self.object, '<Escape>')
-        self.wait_until_hidden()
+        _close_popup(self)
 
 
 class SendContactRequestFromProfile(QObject):
@@ -111,3 +114,18 @@ class SendContactRequestFromProfile(QObject):
         self._message_text_edit.set_text_property(message)
         self._send_button.click()
         skip_message_backup_popup_if_visible()
+
+    @property
+    @allure.step('Get the contact request message')
+    def message(self) -> str:
+        return str(self._message_text_edit.object.text)
+
+    @allure.step('Send the contact request already filled in')
+    def send_prefilled(self):
+        self._send_button.click()
+        self.wait_until_hidden()
+        skip_message_backup_popup_if_visible()
+
+    @allure.step('Close contact request modal')
+    def close(self):
+        _close_popup(self)
