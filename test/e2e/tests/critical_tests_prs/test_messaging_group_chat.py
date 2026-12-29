@@ -28,6 +28,7 @@ from tests.benchmark_tests.send_timing_helpers import GIF_URL
 
 @pytest.mark.critical
 @pytest.mark.smoke
+@pytest.mark.messaging
 @pytest.mark.parametrize('community_name, domain_link, domain_link_2',
                          [pytest.param('Status', 'status.app', 'ogp.me')
                           ])
