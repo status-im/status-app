@@ -92,7 +92,11 @@ def test_wallet_send_0_eth_from_keycard(
         send_popup.sign_and_send(receiver_account_address, amount, 'ETH')
 
     with step('Sign with Keycard PIN'):
-        sign_with_keycard_pin(DEFAULT_PIN)
+        sign_with_keycard_pin(
+            DEFAULT_PIN,
+            timeout_msec=configs.timeouts.WALLET_HISTORY_TX_TIMEOUT_MSEC,
+            send_popup=send_popup,
+        )
 
     with step('Verify send flow completed'):
         SendPopup().wait_until_hidden()
