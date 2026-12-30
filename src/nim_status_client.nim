@@ -369,10 +369,13 @@ proc mainProc() =
   QCoreApplication.instance().onAboutToQuit(proc() =
     markShuttingDown()
 
-    when defined(ios):
-      # iOS answers UIApplicationWillTerminateNotification with qApp->exit(),
-      # unwinding main() into the ORC teardown that mobile otherwise refuses.
-      info "iOS termination requested, leaving without teardown"
+    when defined(ios) or defined(android):
+      # Returning from exec() would unwind main() into the ORC teardown that mobile
+      # otherwise refuses. Reached by QML's Qt.exit(), and on iOS also by
+      # UIApplicationWillTerminateNotification, which Qt answers with qApp->exit().
+      # Qt for Android finishes the activity only after main() returns, so a teardown
+      # waiting for a background task leaves an empty screen, its window already gone.
+      info "termination requested, leaving without teardown"
       tryTerminateWithoutCascade()
   )
 
