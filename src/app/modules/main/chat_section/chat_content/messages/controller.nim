@@ -491,7 +491,18 @@ proc parseSharedUrl*(self: Controller, url: string): UrlDataDto =
   return self.sharedUrlsService.parseSharedUrl(url)
 
 proc getInlineThreadDetails*(self: Controller, chatId, threadId, messageId: string): JsonNode =
-  let chat = self.chatService.getChatById(chatId, showWarning = false)
+  var localChatId = chatId
+  let ownKeyLink = messageId.len > 0 and chatId == singletonInstance.userProfile.getPubKey()
+  var resolvedThreadId = threadId
+  if ownKeyLink:
+    resolvedThreadId = self.messageService.inlineMessageThreadId(chatId, messageId)
+    localChatId = self.messageService.inlineMessageLocalChatId(chatId, messageId)
+    if localChatId.len == 0:
+      return %* {"contentUnavailable": self.messageService.inlineMessageUnavailable(chatId, messageId)}
+    if not self.messageService.isLocalDirectMessageChat(localChatId):
+      return %* {"contentUnavailable": true}
+
+  let chat = self.chatService.getChatById(localChatId, showWarning = false)
   var canRead = chat.id.len > 0 and chat.active and chat.chatType == ChatType.OneToOne
   # A channel of a community the user isn't a member of is open to them, as to
   # spectators, unless token permissions gate it or they are banned. Its
@@ -513,17 +524,16 @@ proc getInlineThreadDetails*(self: Controller, chatId, threadId, messageId: stri
     for item in chat.members:
       if item.id == singletonInstance.userProfile.getPubKey(): member = true
     canRead = chat.id.len > 0 and chat.active and member
-  var resolvedThreadId = threadId
-  if messageId.len > 0 and canRead:
+  if messageId.len > 0 and canRead and not ownKeyLink:
     resolvedThreadId = self.messageService.inlineMessageThreadId(chatId, messageId)
   if resolvedThreadId.len > 0 and canRead:
-    self.messageService.asyncLoadChatThreadSummaries(chatId, notifyIfCached = false)
-  let thread = self.messageService.getThreadById(chatId, resolvedThreadId)
+    self.messageService.asyncLoadChatThreadSummaries(localChatId, notifyIfCached = false)
+  let thread = self.messageService.getThreadById(localChatId, resolvedThreadId)
   # Reuse the existing reads and summary cache; no extra lookup for availability.
   let contentUnavailable = canRead and (
     (messageId.len > 0 and self.messageService.inlineMessageUnavailable(chatId, messageId)) or
-    (resolvedThreadId.len > 0 and self.messageService.inlineThreadUnavailable(chatId, resolvedThreadId)))
-  return %* {"threadId": resolvedThreadId,
+    (resolvedThreadId.len > 0 and self.messageService.inlineThreadUnavailable(localChatId, resolvedThreadId)))
+  return %* {"localChatId": localChatId, "threadId": resolvedThreadId,
     "threadName": (if canRead: thread.name else: ""), "noAccess": chat.id.len > 0 and not canRead and not openToNonMember,
     "contentUnavailable": contentUnavailable or (chat.id.len == 0 and (messageId.len > 0 or threadId.len > 0))}
 

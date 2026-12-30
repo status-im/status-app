@@ -1,4 +1,6 @@
 """Links that open places in the app, handed to the running app the way the OS does."""
+from urllib.parse import parse_qs, urlsplit
+
 import allure
 import pytest
 
@@ -28,7 +30,11 @@ from helpers.deep_link_helper import (
     open_from_wallet,
     open_link,
 )
-from helpers.multiple_instances_helper import authorize_user_in_aut, switch_to_aut
+from helpers.multiple_instances_helper import (
+    add_mutual_contact_via_activity_center,
+    authorize_user_in_aut,
+    switch_to_aut,
+)
 from helpers.thread_helper import (
     ThreadPanel,
     start_thread_with_reply,
@@ -102,6 +108,66 @@ def test_share_links_open_their_destinations(aut, main_screen):
     with allure.step('The chat link opens a chat with that user'):
         open_from_wallet(aut, f'{ONE_TO_ONE_PREFIX}{STRANGER_KEY}')
         MessagesScreen().chat.wait_until_appears()
+
+
+@pytest.mark.deep_links
+@allure.title('Both participants can open links to received 1:1 messages')
+def test_both_participants_open_received_dm_message_links(multiple_instances):
+    main_window = MainWindow()
+    alice, bob = RandomUser(), RandomUser()
+    alice_text, bob_text = random_name_string(), random_name_string()
+    alice_post, bob_post = random_name_string(), random_name_string()
+
+    def open_dm(peer):
+        screen = main_window.left_panel.open_messages_screen()
+        screen.left_panel.click_chat_by_name(peer.name)
+        return screen
+
+    with multiple_instances() as alice_aut, multiple_instances() as bob_aut:
+        authorize_user_in_aut(alice_aut, main_window, alice)
+        authorize_user_in_aut(bob_aut, main_window, bob)
+        switch_to_aut(bob_aut, main_window)
+        add_mutual_contact_via_activity_center(alice_aut, bob_aut, main_window, alice, bob)
+
+        switch_to_aut(alice_aut, main_window)
+        screen = open_dm(bob)
+        screen.group_chat.send_message_to_group_chat(alice_text)
+        main_window.minimize()
+
+        switch_to_aut(bob_aut, main_window)
+        screen = open_dm(alice)
+        alice_link = screen.chat.find_message_by_text(alice_text, 0).copy_link()
+        screen.group_chat.send_message_to_group_chat(bob_text)
+        screen.group_chat.send_message_to_group_chat(f'{bob_post} {alice_link}')
+        main_window.minimize()
+
+        switch_to_aut(alice_aut, main_window)
+        screen = open_dm(bob)
+        bob_link = screen.chat.find_message_by_text(bob_text, 0).copy_link()
+        screen.group_chat.send_message_to_group_chat(f'{alice_post} {bob_link}')
+        main_window.minimize()
+
+        alice_url, bob_url = map(urlsplit, (alice_link, bob_link))
+        for url in (alice_url, bob_url):
+            assert url.path.startswith('/m/0x')
+            assert parse_qs(url.query)['message-id'][0]
+        assert alice_url.path != bob_url.path
+
+        for aut, peer in ((alice_aut, bob), (bob_aut, alice)):
+            switch_to_aut(aut, main_window)
+            screen = open_dm(peer)
+            for post, link, target in (
+                (bob_post, alice_link, alice_text),
+                (alice_post, bob_link, bob_text),
+            ):
+                message = screen.chat.find_message_by_text(post, 0)
+                message.wait_for_inline_chip_names(peer.name)
+                message.activate_inline_link(link)
+                screen.chat.find_message_by_text(target, 0)
+                open_from_wallet(aut, link)
+                wait_for_chat_header(peer.name)
+                screen.chat.find_message_by_text(target, 0)
+            main_window.minimize()
 
 
 @pytest.mark.deep_links

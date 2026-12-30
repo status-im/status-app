@@ -639,6 +639,13 @@ proc requestTextUrlsToUnfurl*(self: Controller, text: string): string =
 proc requestUnfurlUrls*(self: Controller, urls: seq[string]): string =
   self.messageService.asyncUnfurlUrls(urls)
 
+proc resolveOwnKeyMessageLinkChatId*(self: Controller, messageId: string): string =
+  let target = self.messageService.getMessageByMessageId(messageId)
+  if target.error.len == 0 and target.message.id == messageId and
+      not target.message.deleted and not target.message.deletedForMe and
+      self.messageService.isLocalDirectMessageChat(target.message.localChatId):
+    return target.message.localChatId
+
 proc sendSharedText*(self: Controller, chatId, text: string, contentType: int, linkPreviews: seq[LinkPreview],
     paymentRequests: seq[PaymentRequest], threadId: string) =
   self.chatService.asyncSendChatMessage(chatId, text, "", contentType, singletonInstance.userProfile.getPreferredName(),
