@@ -19,6 +19,10 @@ class SettingsLocators(BaseLocators):
     PASSWORD_MENU_ITEM_TEXT = BaseLocators.text_contains("Password")
     MESSAGING_MENU_ITEM = BaseLocators.tid("4-MenuItem")
     CONTACTS_MENU_ITEM = BaseLocators.tid("2-MenuItem")
+    PRIVACY_AND_SECURITY_MENU_ITEM = BaseLocators.tid("17-MenuItem")
+    PRIVACY_AND_SECURITY_MENU_ITEM_TEXT = BaseLocators.text_contains("Privacy and security")
+    P2P_NETWORK_MENU_ITEM = BaseLocators.tid("19-MenuItem")
+    P2P_NETWORK_MENU_ITEM_TEXT = BaseLocators.text_contains("P2P network")
     MENU_ITEM_RESOURCE_ID = re.compile(r"(?:^|[./])(\d+-MenuItem)$")
     MENU_ITEM_TEST_ID = re.compile(r"\[tid:(\d+-MenuItem)\]")
 

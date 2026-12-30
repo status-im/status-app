@@ -11,7 +11,9 @@ from ..base_page import BasePage
 from .backup_seed_modal import BackupSeedModal
 from .contacts_page import ContactsSettingsPage
 from .messaging_page import MessagingSettingsPage
+from .p2p_network_page import P2PNetworkPage
 from .password_change_page import PasswordChangePage
+from .privacy_page import PrivacyAndSecurityPage
 from .profile_page import ProfileSettingsPage
 from .share_profile_dialog import ShareProfileDialog
 from .wallet_settings_page import WalletSettingsPage
@@ -166,6 +168,56 @@ class SettingsPage(BasePage):
             page = ProfileSettingsPage(self.driver)
             return page if page.is_loaded(timeout=10) else None
         return None
+
+    def open_privacy_and_security(self) -> Optional[PrivacyAndSecurityPage]:
+        if not self._reveal_and_click_menu_item(
+            "17-MenuItem",
+            self.locators.PRIVACY_AND_SECURITY_MENU_ITEM,
+            self.locators.PRIVACY_AND_SECURITY_MENU_ITEM_TEXT,
+        ):
+            return None
+        page = PrivacyAndSecurityPage(self.driver)
+        return page if page.is_loaded(timeout=10) else None
+
+    def open_p2p_network(self) -> Optional[P2PNetworkPage]:
+        if not self._reveal_and_click_menu_item(
+            "19-MenuItem",
+            self.locators.P2P_NETWORK_MENU_ITEM,
+            self.locators.P2P_NETWORK_MENU_ITEM_TEXT,
+        ):
+            return None
+        page = P2PNetworkPage(self.driver)
+        return page if page.is_loaded(timeout=10) else None
+
+    def _reveal_and_click_menu_item(
+        self, menu_id: str, locator: tuple, fallback: tuple
+    ) -> bool:
+        if not self.is_loaded(timeout=10):
+            return False
+        if not self._reveal_menu_item(menu_id, fallback):
+            return False
+        return self.try_click(
+            locator,
+            fallback_locators=[fallback],
+            catch_driver_errors=True,
+        )
+
+    def _reveal_menu_item(self, menu_id: str, fallback: tuple) -> bool:
+        def visible() -> bool:
+            return menu_id in self.visible_menu_item_ids() or self.is_element_visible(
+                fallback, timeout=1
+            )
+
+        if visible():
+            return True
+        for swipe in (
+            [self.swipe_toward_end_of_menu] * 6
+            + [self.swipe_toward_start_of_menu] * 6
+        ):
+            swipe()
+            if visible():
+                return True
+        return False
 
     def open_share_profile_dialog(self) -> Optional[ShareProfileDialog]:
         profile_page = self.open_profile_settings()
