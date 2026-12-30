@@ -41,6 +41,7 @@ class OnboardingWelcomeToStatusView(QObject):
         self.log_in_button = Button(onboarding_names.startupLoginButton)
         self.approval_links = QObject(onboarding_names.startupApprovalLinks)
         self.language_selector = TextLabel(onboarding_names.startupLanguageSelector)
+        self.third_party_services = QObject(onboarding_names.startupThirdPartyServices)
 
     @allure.step('Wait until Welcome to Status appears')
     def wait_until_appears(self, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC):
@@ -56,6 +57,35 @@ class OnboardingWelcomeToStatusView(QObject):
     def open_create_your_profile_view(self) -> 'CreateYourProfileViewOnboarding':
         self.create_profile_button.click()
         return CreateYourProfileViewOnboarding().wait_until_appears()
+
+    def _click_third_party_services_link(self):
+        label = self.third_party_services.object
+        width = max(int(label.width), 1)
+        height = max(int(label.height), 1)
+        for y in (height // 2, max(height // 2 - 4, 0), min(height // 2 + 4, height - 1)):
+            for x in range(width - 1, -1, -2):
+                try:
+                    link = label.linkAt(x, y)
+                except (RuntimeError, AttributeError, TypeError):
+                    link = ''
+                if link:
+                    driver.click(label, x, y)
+                    return
+        raise LookupError('Third-party services link was not found on Welcome')
+
+    @allure.step('Disable third-party services on Welcome')
+    def disable_third_party_services(self):
+        from gui.components.settings.thirdparty_services_popup import ThirdpartyServicesPopup
+
+        self.third_party_services.wait_until_appears()
+        self._click_third_party_services_link()
+        popup = ThirdpartyServicesPopup()
+        popup.wait_until_appears()
+        assert popup.confirm_button_text == 'Disable third-party services', (
+            f'Unexpected onboarding privacy button: {popup.confirm_button_text!r}'
+        )
+        popup.confirm()
+        return self
 
     @allure.step('Open Log in page')
     def open_login_page(self) -> 'OnboardingLogIn':

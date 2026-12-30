@@ -94,6 +94,7 @@ Not covered by desktop e2e (lower layers instead): new thread from the main chat
 - **Profile.** Name, bio, and social links survive a restart. *Critical and smoke.*
 - **Language in Settings** (Korean or Czech) survives re-login and a full restart. *Critical.*
 - **Spell check.** A suggestion can be applied. Turning spell check off stops suggestions, including after restart.
+- **Privacy Mode.** Turning off third-party services in Settings logs the profile in again. Wallet shows the privacy wall, Settings → P2P network still shows peers, and a 1:1 chat still delivers. Turning the services back on finds peers again. A profile created from Welcome with third-party services already off also finds peers and can chat. After a full restart with Privacy Mode still on, peers come back. *Nightly.*
 - **Quit shortcut** closes the app even when “minimize to tray on close” is on. Skipped only if the machine has no system tray.
 - **Close button.** With “minimize to tray on close” on, the window close button hides the app in the tray on Windows and Linux and minimizes it to the Dock on macOS. The app keeps running and comes back. With the option off, the same button quits the app. Skipped only if the machine has no system tray.
 
