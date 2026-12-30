@@ -1,8 +1,18 @@
 import time
 
+from selenium.webdriver.common.actions import interaction
+from selenium.webdriver.common.actions.action_builder import ActionBuilder
+from selenium.webdriver.common.actions.pointer_input import PointerInput
+
 from locators.app_locators import AppLocators
+from locators.wallet.accounts_locators import WalletAccountsLocators
 from support.element_state_checker import ElementStateChecker
 from support.platform import ios_bundle_id, is_ios
+from support.screen_identity import (
+    BACKUP_MODAL,
+    SCREEN_ANCHORS,
+    dismiss_backup_modal,
+)
 from support.screenshot import save_page_source
 
 from .base_page import BasePage
@@ -63,14 +73,12 @@ class App(BasePage):
         if self.active_section() == "messaging":
             self.logger.info("Already in Messages section — skipping nav")
             return True
-        from support.screen_identity import SCREEN_ANCHORS
         # Landmark early-return: active_section() reads 'unknown' with the
         # drawer closed even when the chat list is on screen. Qt reports
         # covered elements as visible, so only trust the landmark when no
         # drawer is open, and clear the backup sheet like the nav path would.
         if (self.is_element_visible(SCREEN_ANCHORS["messages"], timeout=1)
                 and not self.is_element_visible(self.locators.LEFT_NAV_ANY, timeout=1)):
-            from support.screen_identity import BACKUP_MODAL, dismiss_backup_modal
             dismiss_backup_modal(self)
             # dismiss_backup_modal returns False both when no modal was up and
             # when one would not close, so re-check rather than trust the bool.
@@ -101,7 +109,6 @@ class App(BasePage):
         if self.active_section() == "wallet":
             self.logger.info("Already in Wallet section — skipping nav")
             return True
-        from support.screen_identity import SCREEN_ANCHORS
         return self._click_drawer_nav_with_verify(
             nav_locator=self.locators.LEFT_NAV_WALLET,
             landmark_locator=SCREEN_ANCHORS["wallet"],
@@ -222,7 +229,6 @@ class App(BasePage):
     )
 
     def _ios_clear_sheets(self) -> None:
-        from support.screen_identity import dismiss_backup_modal
         dismiss_backup_modal(self, timeout=1)
 
     def _ios_open_drawer(self) -> bool:
@@ -233,9 +239,6 @@ class App(BasePage):
         rect = handle.rect
         y = int(rect["y"] + rect["height"] / 2)
         width = self.driver.get_window_size()["width"]
-        from selenium.webdriver.common.actions import interaction
-        from selenium.webdriver.common.actions.action_builder import ActionBuilder
-        from selenium.webdriver.common.actions.pointer_input import PointerInput
 
         actions = ActionBuilder(
             self.driver, mouse=PointerInput(interaction.POINTER_TOUCH, "finger")
@@ -261,7 +264,6 @@ class App(BasePage):
         return self.gestures.tap(self.IOS_RAIL_X, y)
 
     def _ios_open_messages(self) -> bool:
-        from support.screen_identity import SCREEN_ANCHORS
         landmark = SCREEN_ANCHORS["messages"]
         for attempt in range(1, 4):
             try:
@@ -284,8 +286,6 @@ class App(BasePage):
         return False
 
     def _ios_open_wallet(self) -> bool:
-        from support.screen_identity import SCREEN_ANCHORS
-        from locators.wallet.accounts_locators import WalletAccountsLocators
         # Portrait shows the add-account header on the account list and the
         # send footer on an account; either means the wallet is open.
         landmarks = (SCREEN_ANCHORS["wallet"], WalletAccountsLocators.FOOTER_SEND)
@@ -309,7 +309,6 @@ class App(BasePage):
         return False
 
     def _ios_open_settings(self) -> bool:
-        from support.screen_identity import SCREEN_ANCHORS
         landmark = SCREEN_ANCHORS["settings"]
         if self.is_on_screen(landmark, timeout=1):
             return True
@@ -335,10 +334,6 @@ class App(BasePage):
             if not handle:
                 self.logger.debug("Nav drawer handle not found")
                 return False
-
-            from selenium.webdriver.common.actions import interaction
-            from selenium.webdriver.common.actions.action_builder import ActionBuilder
-            from selenium.webdriver.common.actions.pointer_input import PointerInput
 
             rect = handle.rect
             start_x = int(rect["x"] + rect["width"] / 2)
@@ -367,7 +362,6 @@ class App(BasePage):
         self.logger.info("Opening Settings from the profile menu")
         if is_ios(self.driver):
             return self._ios_open_settings()
-        from support.screen_identity import SCREEN_ANCHORS, dismiss_backup_modal
         if self.is_element_visible(SCREEN_ANCHORS["settings"], timeout=1):
             self.logger.info("Already in Settings section — skipping nav")
             return True
@@ -525,8 +519,6 @@ class App(BasePage):
         _shake_app()
         time.sleep(0.6)  # let activate_app foregrounding settle
 
-        from support.screen_identity import dismiss_backup_modal
-
         slug = nav_name.lower().replace(" ", "_")
         for attempt in range(1, len(strategies) + 1):
             if attempt > 1:
@@ -588,6 +580,40 @@ class App(BasePage):
     def wait_for_profile_menu(self, timeout: int = 5) -> bool:
         """True once the profile sheet is open and has finished sliding in."""
         return self._wait_for_profile_menu(timeout=timeout) is not None
+
+    def profile_menu_display_name(self, timeout: int = 5) -> str | None:
+        if not self.open_profile_menu():
+            return None
+        if not self.wait_for_profile_menu(timeout=timeout):
+            return None
+        name = self._read_element_text(
+            self.locators.PROFILE_DISPLAY_NAME, timeout=timeout
+        )
+        if not name:
+            self.dump_page_source("profile_display_name_missing")
+        return name
+
+    def quit_from_profile_menu(self) -> bool:
+        if (
+            not self.open_profile_menu()
+            or not self.wait_for_profile_menu(timeout=5)
+        ):
+            self.dump_page_source("quit_menu_not_open")
+            return False
+        # The sheet scrolls, and on a short phone Quit sits below its fold.
+        self.scroll_to_element(
+            self.locators.QUIT_ACTION,
+            container_locator=self.locators.PROFILE_MENU_CONTAINER,
+            max_swipes=3,
+            timeout=1,
+        )
+        if not self.is_on_screen(self.locators.QUIT_ACTION, timeout=2):
+            self.dump_page_source("quit_action_not_on_screen")
+            return False
+        clicked = self.try_click(self.locators.QUIT_ACTION, timeout=5)
+        if not clicked:
+            self.dump_page_source("quit_action_not_clicked")
+        return clicked
 
     def copy_profile_link_from_menu(self, timeout: int = 5) -> str | None:
         if not self.open_profile_menu():

@@ -150,6 +150,8 @@ StatusDropdown {
                     elide: Text.ElideRight
                     text: root.name
                     textFormat: Text.PlainText
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                 }
 
                 StatusBaseText {
