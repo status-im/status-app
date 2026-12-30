@@ -29,6 +29,7 @@ QtObject:
       mainLoaded: bool
       startsInMessenger: bool
       shareFlowPending: bool
+      messengerChatVisible: bool
 
   proc delete*(self: View)
 
@@ -217,6 +218,12 @@ QtObject:
 
   proc sectionTransitionSettled*(self: View) {.slot.} =
     self.delegate.sectionTransitionSettled()
+
+  proc setMessengerChatVisible*(self: View, visible: bool) {.slot.} =
+    self.messengerChatVisible = visible
+
+  proc isMessengerChatVisible*(self: View): bool =
+    return self.messengerChatVisible
 
   proc setActiveSectionBySectionType*(self: View, sectionType: int) {.slot.} =
     ## This will try to set a section with passed sectionType to active one, in case of communities the first community

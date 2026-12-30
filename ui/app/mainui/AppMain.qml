@@ -1169,6 +1169,7 @@ Item {
         readonly property int activeSectionType: appMain.rootStore.activeSectionType
         readonly property bool messengerChatVisible: activeSectionType === Constants.appSection.chat &&
                                                      personalChatLayoutLoader.messengerChatVisible
+        onMessengerChatVisibleChanged: appMain.rootStore.setMessengerChatVisible(messengerChatVisible)
         // Deferred backend work (first-time section model builds) waits for
         // the section-switch transition: notify once the navbar slide settles,
         // or right away when the switch runs without one

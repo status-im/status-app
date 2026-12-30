@@ -143,6 +143,10 @@ QtObject {
         internal.mainModuleInst.sectionTransitionSettled()
     }
 
+    function setMessengerChatVisible(visible: bool) {
+        internal.mainModuleInst?.setMessengerChatVisible(visible)
+    }
+
     function activateStatusDeepLink(link) {
         if(!internal.mainModuleInst)
             return

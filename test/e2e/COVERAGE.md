@@ -85,6 +85,7 @@ Not covered by desktop e2e (lower layers instead): new thread from the main chat
 - **No browser extension port.** After login the app does not listen on the port the removed browser extension used.
 - **Open a file in the in-app browser.** On macOS this is “Open With.” On Windows and Linux a second launch hands the file to the app that is already open.
 - **Deep links** open the right place: market, wallet, home, browser, communities, chats, profile, activity center, contact requests, send, swap, buy, receive, and settings pages (profile, password, keycard, notifications). `https://status.app/wallet` opens the wallet. *Those navigation links are critical.* Share links open a community, channel, message, profile, or 1:1 chat. A bad link shows “could not be opened.” A link received while logged out opens after login.
+- **Mutual contact profile link.** Opening the link in the contact’s visible 1:1 chat opens their profile. Dismissing the profile returns to the same conversation. Opening the link from the wallet opens the 1:1 chat. *Deep links suite.*
 - **Profile.** Name, bio, and social links survive a restart. *Critical and smoke.*
 - **Language in Settings** (Korean or Czech) survives re-login and a full restart. *Critical.*
 - **Spell check.** A suggestion can be applied. Turning spell check off stops suggestions, including after restart.
