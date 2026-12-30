@@ -116,16 +116,6 @@ class WelcomePage(BasePage):
                     self.try_click(InviteToStatusLocators.CLOSE_BUTTON, timeout=2, max_attempts=1)
                 elif self._is_on(BACKUP_MODAL_SKIP) and self._is_present(BACKUP_MODAL):
                     self.try_click(BACKUP_MODAL_SKIP, timeout=2, max_attempts=1)
-                elif self._is_on(AppLocators.INVITE_TO_STATUS_DIALOG):
-                    # A wake tap on empty Messages hits Invite to Status and
-                    # hides the main-app landmarks until the sheet is closed.
-                    self.logger.info("Invite to Status is open; closing it")
-                    if not self.try_click(
-                        AppLocators.INVITE_TO_STATUS_CLOSE_BUTTON,
-                        timeout=2,
-                        max_attempts=1,
-                    ):
-                        self._close_invite_to_status()
                 elif (banner := self._is_on(ZeroOnboardingBannerLocators.CREATE_OR_LOGIN_BUTTON)) or self._is_on(
                     AppLocators.MAIN_APP_ANY
                 ):
@@ -206,12 +196,6 @@ class WelcomePage(BasePage):
     def _close_profile_menu(self) -> None:
         if is_ios(self.driver):
             self.dismiss_popup_ios(AppLocators.PROFILE_MENU_CONTAINER)
-        else:
-            self.driver.back()
-
-    def _close_invite_to_status(self) -> None:
-        if is_ios(self.driver):
-            self.dismiss_popup_ios(AppLocators.INVITE_TO_STATUS_DIALOG)
         else:
             self.driver.back()
 
