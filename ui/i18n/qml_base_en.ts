@@ -12661,10 +12661,6 @@ to load</source>
         <source>Web</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14557,6 +14553,10 @@ Use my profile link to download Status and connect with me: %1</source>
     </message>
     <message>
         <source>Display Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
