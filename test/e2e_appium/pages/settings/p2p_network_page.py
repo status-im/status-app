@@ -1,6 +1,5 @@
 import time
 from typing import Optional
-from xml.etree import ElementTree
 
 from locators.settings.p2p_locators import P2PNetworkLocators
 
@@ -16,7 +15,7 @@ class P2PNetworkPage(BasePage):
 
     def is_loaded(self, timeout: Optional[int] = 10) -> bool:
         return self.is_element_visible(
-            self.locators.CONNECTED_PEERS_LABEL, timeout=timeout
+            self.locators.PEER_COUNT, timeout=timeout
         ) or self.is_element_visible(
             self.locators.REFRESH_PEERS_BUTTON, timeout=2
         ) or self.is_element_visible(
@@ -32,14 +31,19 @@ class P2PNetworkPage(BasePage):
         )
 
     def peer_count(self) -> Optional[int]:
-        texts = self._visible_texts()
-        for index, text in enumerate(texts):
-            if text in ("Peer", "Peers") and index > 0 and texts[index - 1].isdigit():
-                return int(texts[index - 1])
+        element = self.find_element_safe(self.locators.PEER_COUNT, timeout=2)
+        if element is None:
+            return None
+        for attr in ("content-desc", "text"):
+            raw = (element.get_attribute(attr) or "").strip()
+            if " [tid:" in raw:
+                raw = raw.split(" [tid:")[0].strip()
+            if raw.isdigit():
+                return int(raw)
         return None
 
     def wait_until_peers_found(self, timeout: int = PEER_WAIT_SECONDS) -> int:
-        found = {"count": 0}
+        found = {"count": None}
 
         def peers_ready() -> bool:
             if not self.refresh_peers():
@@ -55,23 +59,11 @@ class P2PNetworkPage(BasePage):
             if peers_ready():
                 return found["count"]
             time.sleep(2)
+
+        if found["count"] is None:
+            raise AssertionError(
+                f"P2P peer count could not be read after {timeout}s"
+            )
         raise AssertionError(
             f"P2P peer count stayed at {found['count']} after {timeout}s"
         )
-
-    def _visible_texts(self) -> list[str]:
-        texts: list[str] = []
-        try:
-            root = ElementTree.fromstring(self.driver.page_source)
-        except Exception:
-            return texts
-        for node in root.iter():
-            if node.get("displayed") == "false":
-                continue
-            for attr in ("text", "content-desc"):
-                value = (node.get(attr) or "").strip()
-                if " [tid:" in value:
-                    value = value.split(" [tid:")[0].strip()
-                if value and (not texts or texts[-1] != value):
-                    texts.append(value)
-        return texts
