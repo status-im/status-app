@@ -35,7 +35,7 @@ endif()
 find_package(QT 6.12.1 NAMES Qt6 REQUIRED COMPONENTS Core)
 
 find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Core CorePrivate Gui GuiPrivate Quick QuickControls2 Test
-    QuickTest Qml WebView Multimedia Widgets REQUIRED)
+    QuickTest Qml ShaderTools WebView Multimedia Widgets REQUIRED)
 
 include(cmake/NimLibs.cmake)
 
@@ -91,6 +91,14 @@ target_link_libraries(
     ${PROJECT_NAME} PRIVATE Qt::Core Qt::Gui Qt::Quick Qt::QuickControls2
     Qt::WebView StatusQ QmlStorybookLib)
 target_link_libraries(${PROJECT_NAME} PRIVATE StorybookNim)
+
+# Shaders used only by Storybook pages
+qt_add_shaders(${PROJECT_NAME} "storybook_shaders"
+    PREFIX "/storybook"
+    FILES
+        shaders/logofill.frag
+        shaders/logowave.frag
+)
 
 add_executable(
   QmlFilesServer
