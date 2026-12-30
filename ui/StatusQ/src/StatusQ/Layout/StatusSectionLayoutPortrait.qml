@@ -240,14 +240,24 @@ SwipeView {
                 root.panelSwitchEnded()
         }
 
-        // At rest on the current page, which a view without a width has yet to place
-        readonly property bool settled:
-            !d.panelSwitchOngoing && root.width > 0
-            && (root.currentIndex === 0 || (!!root.currentItem && root.currentItem.x > 0))
+        // During startup the selected page can have no geometry yet.
+        readonly property bool jumpTargetReady:
+            root.visible && root.width > 0 && !!root.currentItem
+            && (root.currentIndex === 0 || root.currentItem.x > 0)
 
-        onSettledChanged: {
-            if (d.settled)
-                d.jumping = false
+        onJumpTargetReadyChanged: {
+            if (d.jumping && d.jumpTargetReady)
+                Qt.callLater(d.positionJumpTarget)
+        }
+
+        function positionJumpTarget() {
+            if (!d.jumping || !d.jumpTargetReady)
+                return
+
+            // Apply the pending size and model changes before positioning the view.
+            root.contentItem.forceLayout()
+            root.contentItem.positionViewAtIndex(root.currentIndex, ListView.Beginning)
+            d.jumping = false
         }
 
         // Where the page currently sits in the view, or -1 if it has been taken
@@ -301,7 +311,9 @@ SwipeView {
     function jumpToIndex(index: int) {
         d.jumping = true
         root.setCurrentIndex(index)
-        d.jumping = !d.settled
+        // Setting the index can leave the ListView on the old page if layout
+        // was still pending. Align the viewport once the new page has geometry.
+        Qt.callLater(d.positionJumpTarget)
     }
 
     function tryGoBack(tryContentHistory = true) {
