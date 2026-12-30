@@ -72,6 +72,25 @@ Item {
             compare(startedSpy.count, 1, "the slide must emit exactly one pair")
         }
 
+        function test_jumpPositionsTheViewportWhenSelectionDoesNotScroll() {
+            const initialWidth = root.width
+            root.width = 0
+            waitForRendering(layout)
+            // Simulate the startup jump changing the selection while the
+            // underlying ListView stays on the first page.
+            layout.contentItem.currentIndex = 0
+            layout.jumpToIndex(1)
+
+            root.width = initialWidth
+            compare(layout.currentIndex, 1)
+            tryVerify(() => layout.currentItem.x > 0)
+            tryVerify(() => Math.abs(layout.contentItem.contentX - layout.currentItem.x) <= 0.5)
+            compare(layout.contentItem.currentIndex, 1)
+            verify(startedSpy.count > 0)
+            compare(endedSpy.count, startedSpy.count)
+            verify(!layout.contentItem.moving)
+        }
+
         function test_rightPanelHeaderContentIsShownInRightPanelToolbar() {
             const header = createTemporaryObject(panelComponent, root, {
                                                      implicitWidth: 100,
