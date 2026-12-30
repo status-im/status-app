@@ -13,6 +13,8 @@ from gui.screens.settings_profile import ProfileSettingsView
 from gui.screens.settings_syncing import SyncingSettingsView
 from gui.screens.settings_wallet import WalletSettingsView
 from gui.screens.settings_password import ChangePasswordView
+from gui.screens.settings_p2p import P2PNetworkSettingsView
+from gui.screens.settings_privacy import PrivacyAndSecurityView
 from gui.screens.keycard_settings import KeycardSettingsView
 from gui.components.settings.sign_out_popup import SignOutPopup
 
@@ -91,6 +93,16 @@ class SettingsLeftPanel(QObject):
     @retry_settings(LanguageSettingsView, '7-MenuItem')
     def open_language_settings(self) -> 'LanguageSettingsView':
         return LanguageSettingsView().wait_until_appears()
+
+    @allure.step('Open privacy and security settings')
+    @retry_settings(PrivacyAndSecurityView, '17-MenuItem')
+    def open_privacy_and_security_settings(self) -> 'PrivacyAndSecurityView':
+        return PrivacyAndSecurityView().wait_until_appears()
+
+    @allure.step('Open P2P network settings')
+    @retry_settings(P2PNetworkSettingsView, '19-MenuItem')
+    def open_p2p_network_settings(self) -> 'P2PNetworkSettingsView':
+        return P2PNetworkSettingsView().wait_until_appears()
 
 
 class SettingsScreen(QObject):

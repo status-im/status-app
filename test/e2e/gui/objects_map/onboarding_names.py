@@ -7,6 +7,7 @@ startupOnboardingLayout = {"container": statusDesktop_mainWindow, "objectName": 
 startupWelcomePage = {"container": startupOnboardingLayout, "type": "WelcomePage", "unnamed": 1, "visible": True}
 startupNewsPage = {"container": startupOnboardingLayout, "id": "newsPage", "type": "ColumnLayout", "unnamed": 1, "visible": True}
 startupCreateProfileButton = {"container": startupOnboardingLayout, "objectName": "btnCreateProfile", "type": "StatusButton", "visible": True}
+startupThirdPartyServices = {"container": startupOnboardingLayout, "objectName": "thirdPartyServices", "type": "StatusBaseText", "visible": True}
 startupLoginButton = {"container": startupOnboardingLayout, "objectName": "btnLogin", "type": "StatusButton", "visible": True}
 startupApprovalLinks = {"container": startupOnboardingLayout, "objectName": "approvalLinks", "type": "StatusBaseText", "visible": True}
 startupLanguageSelector = {"container": statusDesktop_mainWindow, "objectName": "welcomeLanguageSelector", "type": "StatusLanguageSelector", "visible": True}

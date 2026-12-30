@@ -181,6 +181,20 @@ enableCreateCommunityButton_StatusSettingsLineButton = {"container": settingsCon
 settingsContentBaseScrollViewLightWakuModeBloomSelectorButton = {"container": mainWindow_settingsContentBaseScrollView_StatusScrollView, "objectName": "lightWakuModeButton", "type": "BloomSelectorButton", "visible": True}
 settingsContentBaseScrollViewRelayWakuModeBloomSelectorButton = {"container": mainWindow_settingsContentBaseScrollView_StatusScrollView, "objectName": "relayWakuModeButton", "type": "BloomSelectorButton", "visible": True}
 
+# Privacy and security
+privacyAndSecurityView = {"container": statusDesktop_mainWindow, "type": "PrivacyAndSecurityView", "unnamed": 1, "visible": True}
+thirdpartyServicesListItem = {"container": privacyAndSecurityView, "title": "Third-party services", "type": "StatusListItem", "visible": True}
+thirdpartyServicesPopup = {"container": statusDesktop_mainWindow, "type": "ThirdpartyServicesPopup", "unnamed": 1, "visible": True}
+thirdpartyServicesDisableAndReloginButton = {"container": statusDesktop_mainWindow, "text": "Disable services and log in again", "type": "StatusButton", "visible": True}
+thirdpartyServicesEnableAndReloginButton = {"container": statusDesktop_mainWindow, "text": "Enable services and log in again", "type": "StatusButton", "visible": True}
+thirdpartyServicesDisableOnboardingButton = {"container": statusDesktop_mainWindow, "text": "Disable third-party services", "type": "StatusButton", "visible": True}
+thirdpartyServicesEnableOnboardingButton = {"container": statusDesktop_mainWindow, "text": "Enable third-party services", "type": "StatusButton", "visible": True}
+walletPrivacyWallInfo = {"container": statusDesktop_mainWindow, "text": "Enable third-party services for wallet features to work.", "type": "StatusBaseText", "unnamed": 1, "visible": True}
+
+# P2P network
+logosNetworkView = {"container": statusDesktop_mainWindow, "type": "LogosNetworkView", "unnamed": 1, "visible": True}
+refreshLogosNetworkPeersButton = {"container": logosNetworkView, "objectName": "refreshLogosNetworkPeersButton", "type": "StatusRoundButton", "visible": True}
+
 # Language view
 languageView = {"container": statusDesktop_mainWindow, "objectName": "languageView", "type": "LanguageView", "visible": True}
 languageViewLanguageSelector = {"container": statusDesktop_mainWindow, "objectName": "languageViewLanguageSelector", "type": "StatusLanguageSelector", "visible": True}
