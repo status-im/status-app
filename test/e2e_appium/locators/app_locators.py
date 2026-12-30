@@ -40,12 +40,6 @@ class AppLocators(BaseLocators):
     CREATE_OR_LOGIN_ACTION = BaseLocators.object_name_contains("userStatusCreateOrLoginAction")
     # The profile sheet's QML type name; there is no 'ProfileMenu' objectName.
     PROFILE_MENU_CONTAINER = BaseLocators.object_name_contains("UserStatusContextMenu")
-    # Empty Messages opens this sheet; close it from the header button.
-    INVITE_TO_STATUS_DIALOG = BaseLocators.object_name_contains("InviteToStatusDialog")
-    INVITE_TO_STATUS_CLOSE_BUTTON = BaseLocators.xpath(
-        f"//*[{object_name_pred('InviteToStatusDialog')} and "
-        f"{object_name_pred('headerActionsCloseButton')}]"
-    )
 
     # Toolbar
     TOOLBAR_BACK_BUTTON = BaseLocators.tid("toolBarBackButton")
