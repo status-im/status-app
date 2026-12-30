@@ -13,6 +13,7 @@ import shared.stores.send as SendStores
 
 import AppLayouts.stores as AppStores
 import AppLayouts.Chat.stores as ChatStores
+import AppLayouts.Chat.views
 import AppLayouts.Profile.stores as ProfileStores
 import AppLayouts.Wallet.stores as WalletStores
 
@@ -37,6 +38,7 @@ Item {
     property bool portraitMode: false
     property bool chromeSized: true
     property bool sessionStores: true
+    property bool createChatOpen: false
 
     SignalSpy { id: inviteToStatusSpy; signalName: "inviteToStatusRequested" }
     SignalSpy { id: connectOrFindSpy; signalName: "connectOrFindRequested" }
@@ -216,7 +218,9 @@ Item {
         function clearChatHistory(chatId) {}
         function leaveChat(chatId) {}
         function updateGroupChatDetails() {}
-        function createOneToOneChat(ensName, pubKey, nickname) {}
+        function createOneToOneChat(communityId, pubKey, ensName) {
+            setActiveItem(pubKey)
+        }
     }
 
     Component {
@@ -362,8 +366,31 @@ Item {
             createChatPropertiesStore: createChatPropertiesStoreMock
             contactsAdaptor: contactsAdaptorMock
             popupHandler: null
-            createChatViewOpened: false
+            createChatViewOpened: root.createChatOpen
             isPortraitMode: root.portraitMode
+        }
+    }
+
+    Component {
+        id: createChatPage
+
+        CreateChatView {
+            anchors.fill: parent
+            visible: root.createChatOpen
+            appRootStore: appRootStoreMock
+            utilsStore: SharedStores.UtilsStore {}
+            mutualContactsModel: ListModel {}
+            allContactsModel: mutualContactsModel
+            createChatPropertiesStore: createChatPropertiesStoreMock
+            rootStore: ChatStores.RootStore {
+                isChatSectionModule: true
+                contactsStore: contactsStoreMock
+            }
+
+            Connections {
+                target: Global
+                function onCloseCreateChatView() { root.createChatOpen = false }
+            }
         }
     }
 
@@ -404,7 +431,8 @@ Item {
             contactsStoreMock.joinedChats = []
             accountSettingsStoreMock.showUsersList = false
             sectionModuleMock.chatsLoaded = false
-            appRootStoreMock.navToMsgDetails = false
+            appRootStoreMock.setNavToMsgDetailsFlag(false)
+            root.createChatOpen = false
         }
 
         // The chrome is up, as in the app, before the section loads
@@ -675,6 +703,37 @@ Item {
             tryCompare(accountSettingsStoreMock, "chatLandingPage", false)
             compare(layout.currentIndex, StatusSectionLayout.CentralPanel)
             tryCompare(loader, "messengerChatVisible", true, 60000)
+        }
+
+        function test_portraitOpensExistingChatFromNewChat_data() {
+            return [
+                { tag: "different-chat", activeChatId: "chat-0" },
+                { tag: "already-active", activeChatId: "chat-1" }
+            ]
+        }
+
+        function test_portraitOpensExistingChatFromNewChat(data) {
+            d.buildChats(2)
+            d.setActiveChat(data.activeChatId)
+            const layout = makePortraitChrome()
+            const loader = harness.item
+            root.sectionActive = true
+            tryCompare(loader, "status", Loader.Ready, 60000)
+            compare(layout.currentIndex, StatusSectionLayout.LeftPanel)
+
+            root.createChatOpen = true
+            const page = createTemporaryObject(createChatPage, root)
+            verify(!!page)
+            const selector = findChild(page, "createChatMembersSelector")
+            selector.entryAccepted({ _pubKey: "chat-1", userName: "Contact 1", nickName: "" })
+            const confirm = findChild(selector, "inlineSelectorConfirmButton")
+            verify(confirm.enabled)
+            mouseClick(confirm)
+
+            tryCompare(page, "visible", false)
+            tryCompare(layout, "currentIndex", StatusSectionLayout.CentralPanel)
+            tryCompare(loader, "messengerChatVisible", true, 60000)
+            compare(sectionModuleMock.activeItem.id, "chat-1")
         }
 
         function test_portraitOpensChatRequestedBeforeSectionLoads() {
