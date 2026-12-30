@@ -15,20 +15,15 @@ class ChangesDetectedToastMessage(QObject):
         self.save_button = Button(names.mainWindow_Save_changes_StatusButton)
 
     @allure.step('Save changes')
-    def save_changes(self, max_attempts: int = 4):
-        toast = driver.wait_exists(self.real_name, configs.timeouts.UI_LOAD_TIMEOUT_MSEC)
+    def save_changes(self):
         ready_button = {
             **self.save_button.real_name,
             'interactive': True,
             'loading': False,
-            'loadingWithText': False,
         }
-        for _ in range(max_attempts):
-            driver.wait(ready_button, configs.timeouts.UI_LOAD_TIMEOUT_MSEC)
-            self.save_button.click()
-            if driver.wait_until(lambda: not toast.active, configs.timeouts.UI_LOAD_TIMEOUT_MSEC):
-                return
-        raise TimeoutError(f'Changes were not saved after {max_attempts} attempts')
+        driver.wait(ready_button, configs.timeouts.UI_LOAD_TIMEOUT_MSEC)
+        self.save_button.click()
+        self.wait_until_hidden()
 
 
 class PermissionsChangesDetectedToastMessage(QObject):
