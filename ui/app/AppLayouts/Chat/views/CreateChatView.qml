@@ -14,6 +14,7 @@ import shared.status
 import shared.stores as SharedStores
 import utils
 
+import AppLayouts.stores as AppStores
 import AppLayouts.Chat.controls
 import AppLayouts.Chat.stores as ChatStores
 import AppLayouts.Profile.helpers
@@ -23,6 +24,7 @@ import QtModelsToolkit
 Page {
     id: root
 
+    property AppStores.RootStore appRootStore
     property SharedStores.UtilsStore utilsStore
     property ChatStores.RootStore rootStore
     property ChatStores.CreateChatPropertiesStore createChatPropertiesStore
@@ -43,7 +45,10 @@ Page {
         function createChat() {
             root.createChatPropertiesStore.createChatInitMessage = chatInput.getTextWithPublicKeys()
             root.createChatPropertiesStore.createChatFileUrls = chatInput.fileUrlsAndSources
-            membersSelector.createChat()
+            const chatId = membersSelector.createChat()
+            // Selecting a chat does not switch panels in portrait, even if it is already active.
+            if (chatId && root.rootStore.chatCommunitySectionModule.activeItem?.id === chatId)
+                root.appRootStore?.setNavToMsgDetailsFlag(true)
 
             membersSelector.cleanup()
             chatInput.textInput.clear()
@@ -92,6 +97,7 @@ Page {
                         const member = model.get(0)
                         const ensName = member.displayName.includes(".eth") ? member.displayName : ""
                         root.rootStore.chatCommunitySectionModule.createOneToOneChat("", member.pubKey, ensName)
+                        return member.pubKey
                     } else {
                         var groupName = []
                         var pubKeys = []

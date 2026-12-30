@@ -2837,6 +2837,7 @@ Item {
 
                     url: Qt.resolvedUrl("CreateChatViewInstance.qml")
                     properties: ({
+                        appRootStore: appMain.rootStore,
                         defaultWidth: Qt.binding(() => createChatView.defaultWidth),
                         maxWidth: Qt.binding(() => createChatView.parent.width),
                         utilsStore: appMain.utilsStore,
