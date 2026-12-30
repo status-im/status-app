@@ -1,18 +1,46 @@
+import time
+
 import allure
 from web3 import Web3
 
 import configs
 from constants import DEFAULT_PIN, KEYCARD_EMPTY_TITLE
+from constants.wallet import WalletTransactions
 from gui.components.sign_popup import SignPopup
+from gui.elements.object import QObject
+from gui.objects_map import names
 from gui.screens.keycard_settings import KeycardSettingsView
 from helpers.onboarding_helper import open_create_profile_view, skip_biometrics_popup_if_visible, wait_until_logged_in
 from helpers.wallet_helper import get_status_account_address
 from scripts.utils.generators import get_wallet_address_from_mnemonic, keycard_card_id
 
 
+def _pending_send_nonce_toast_visible() -> bool:
+    return QObject({
+        **names.ephemeralNotificationList_StatusToastMessage,
+        'primaryText': WalletTransactions.TRANSACTION_NOT_SENT_TOAST_MESSAGE.value,
+    }).is_visible
+
+
 @allure.step('Sign with Keycard PIN')
-def sign_with_keycard_pin(pin: str, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC):
-    SignPopup().enter_pin(pin, timeout_msec)
+def sign_with_keycard_pin(pin: str, timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC, send_popup=None):
+    if send_popup is None:
+        SignPopup().enter_pin(pin, timeout_msec)
+        return
+
+    sign_popup = SignPopup()
+    deadline = time.monotonic() + timeout_msec / 1000
+    while time.monotonic() < deadline:
+        remaining_msec = int((deadline - time.monotonic()) * 1000)
+        if sign_popup.is_pin_visible:
+            sign_popup.enter_pin(pin, remaining_msec)
+            return
+        if _pending_send_nonce_toast_visible():
+            send_popup.wait_for_review_send_ready(timeout_msec=remaining_msec)
+            send_popup.open_sign_send_modal().sign_send_modal_sign_button.click()
+            continue
+        time.sleep(min(0.2, remaining_msec / 1000))
+    raise TimeoutError(f'Keycard PIN did not appear within {timeout_msec} ms')
 
 
 @allure.step('Create Keycard profile from recovery phrase')

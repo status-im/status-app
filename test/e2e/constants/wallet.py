@@ -145,6 +145,7 @@ class WalletOrigin(Enum):
 
 class WalletTransactions(Enum):
     TRANSACTION_SENDING_TOAST_MESSAGE = 'Sending'
+    TRANSACTION_NOT_SENT_TOAST_MESSAGE = 'Transaction not sent'
     ENS_TRANSACTION_REGISTERING_TOAST_MESSAGE = 'Registering'
 
 

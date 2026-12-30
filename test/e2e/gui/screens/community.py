@@ -131,11 +131,25 @@ class CommunityScreen(QObject):
         ), f'Channel {name!r} did not appear after create'
 
     @allure.step('Wait until the open channel is {name!r}')
-    def wait_for_channel(self, name: str):
+    def wait_for_channel(
+        self,
+        name: str,
+        timeout_msec: int = configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+    ):
+        last_name = None
+
+        def _channel_matches() -> bool:
+            nonlocal last_name
+            try:
+                last_name = self.tool_bar.channel_name
+                return last_name == name
+            except Exception:
+                return False
+
         assert driver.wait_until(
-            lambda: self.tool_bar.channel_name == name,
-            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
-        ), f'Channel did not become {name!r}'
+            _channel_matches,
+            timeout_msec,
+        ), f'Channel did not become {name!r}; last visible name was {last_name!r}'
 
     @allure.step('Open community channel {name!r}')
     def open_channel(self, name: str):

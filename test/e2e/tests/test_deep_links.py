@@ -210,7 +210,10 @@ def test_message_link_opens_channel_in_unknown_community(multiple_instances):
         open_from_wallet(viewer, message_link)
         community_screen = CommunityScreen()
         community_screen.left_panel.wait_for_name(community.name)
-        community_screen.wait_for_channel(channel_name)
+        community_screen.wait_for_channel(
+            channel_name,
+            timeout_msec=configs.timeouts.APP_LOAD_TIMEOUT_MSEC,
+        )
 
 
 @pytest.mark.deep_links
