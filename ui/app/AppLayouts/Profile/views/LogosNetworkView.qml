@@ -6,6 +6,7 @@ import StatusQ.Components
 import StatusQ.Controls
 import StatusQ.Core
 import StatusQ.Core.Theme
+import StatusQ.Core.Utils as SQUtils
 
 import utils
 import shared.panels
@@ -98,9 +99,13 @@ SettingsContentBase {
                 color: Theme.palette.primaryColor3
 
                 StatusBaseText {
+                    id: peerCountText
+
                     anchors.fill: parent
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
+                    objectName: "logosNetworkPeerCount"
+                    Accessible.name: SQUtils.Utils.formatAccessibleName(peerCountText.text, objectName)
                     text: root.peerCountLoading || root.peerCount < 0 ?
                               "..." :
                               root.peerCount
