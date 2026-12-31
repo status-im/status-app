@@ -331,6 +331,7 @@ if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
     find_library(UserNotifications UserNotifications)
     target_link_libraries(${PROJECT_NAME} PRIVATE ${AppKit} ${Foundation} ${Security} ${LocalAuthentication} ${WebKit} ${QuartzCore} ${UserNotifications})
     qt_import_plugins(${PROJECT_NAME} INCLUDE Qt6::QDarwinCameraPermissionPlugin)
+    target_link_options(${PROJECT_NAME} PRIVATE "-Wl,-u,_QDarwinCameraPermissionRequest")
     target_sources(StatusQ PRIVATE
         src/shareutils_other.cpp
         src/shareintake_other.cpp
