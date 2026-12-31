@@ -16,8 +16,11 @@ from __future__ import annotations
 import time
 from typing import List, Optional
 
+from appium.webdriver.common.appiumby import AppiumBy
+
 from locators.messaging.chat_locators import ChatLocators
 from locators.messaging.group_chat_locators import GroupChatLocators
+from support.exceptions import is_session_fatal
 from support.timeouts import CROSS_DEVICE_DELIVERY_TIMEOUT_SECONDS
 
 from ..base_page import BasePage
@@ -43,6 +46,13 @@ class GroupChatPage(BasePage):
         self._chat_locators = ChatLocators()
         self._chat_page = ChatPage(driver)
         self._create_chat_page = CreateChatPage(driver)
+
+    def _group_context_menu_locators(self) -> List[tuple]:
+        return [
+            self.locators.EDIT_GROUP_NAME_MENU_ITEM,
+            self.locators.DELETE_OR_LEAVE_MENU_ITEM,
+            self.locators.ADD_REMOVE_FROM_GROUP_ACTION,
+        ]
 
     # ------------------------------------------------------------------
     # Group creation
@@ -189,14 +199,7 @@ class GroupChatPage(BasePage):
         ``editNameAndImageMenuItem`` / ``deleteOrLeaveMenuItem`` /
         ``addRemoveFromGroupStatusAction`` becomes visible).
         """
-        from locators.messaging.group_chat_locators import (
-            GroupChatLocators as L,
-        )
-        menu_item_locators = [
-            L.EDIT_GROUP_NAME_MENU_ITEM,
-            L.DELETE_OR_LEAVE_MENU_ITEM,
-            L.ADD_REMOVE_FROM_GROUP_ACTION,
-        ]
+        menu_item_locators = self._group_context_menu_locators()
 
         def _menu_open() -> bool:
             return any(
@@ -259,9 +262,6 @@ class GroupChatPage(BasePage):
         translation intermittently auto-fires the top item or fails to
         register).
         """
-        from locators.messaging.group_chat_locators import (
-            GroupChatLocators as L,
-        )
         if not self.open_group_chat_by_name(
             group_name, timeout=timeout, row_locator=row_locator,
         ):
@@ -276,12 +276,10 @@ class GroupChatPage(BasePage):
                 "open_group_context_menu_via_header: could not tap More button"
             )
             return False
-        menu_item_locators = [
-            L.EDIT_GROUP_NAME_MENU_ITEM,
-            L.DELETE_OR_LEAVE_MENU_ITEM,
-            L.ADD_REMOVE_FROM_GROUP_ACTION,
-        ]
-        if any(self.is_element_visible(loc, timeout=2) for loc in menu_item_locators):
+        if any(
+            self.is_element_visible(loc, timeout=2)
+            for loc in self._group_context_menu_locators()
+        ):
             return True
         self.logger.error(
             "open_group_context_menu_via_header: menu did not open after tap"
@@ -521,7 +519,6 @@ class GroupChatPage(BasePage):
                 "cannot disambiguate the group row"
             )
             return None
-        from appium.webdriver.common.appiumby import AppiumBy
         try:
             elements = self.driver.find_elements(
                 AppiumBy.XPATH,
@@ -614,7 +611,9 @@ class GroupChatPage(BasePage):
                                 stripped = stripped.split(" [tid:", 1)[0].strip()
                             if stripped:
                                 return stripped
-                    except Exception:
+                    except Exception as exc:
+                        if is_session_fatal(exc):
+                            raise
                         continue
                 last_value = "<empty attributes>"
             if last_value is None:

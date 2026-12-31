@@ -71,9 +71,14 @@ def test_one_to_one_chat_link_opens_conversation(peer_chat):
 
     chat_page.dismiss_push_notification_prompt(timeout=4)
     chat_page.dismiss_backup_prompt(timeout=4)
-    assert chat_page.is_on_screen(chat_page.locators.MESSAGE_INPUT, timeout=10), (
-        "The chat link did not bring a conversation with a message input on screen"
-    )
+    if not chat_page.is_on_screen(chat_page.locators.MESSAGE_INPUT, timeout=10):
+        header = header_page.get_group_name_from_header(timeout=1) or ""
+        list_on_screen = chat_page.is_on_screen(chat_page.locators.ADD_MENU_BUTTON, timeout=1)
+        chat_page.dump_page_source("chat_link_no_composer")
+        pytest.fail(
+            "The chat link did not bring a conversation with a message input on screen; "
+            f"header was {header!r}, Messages list on screen={list_on_screen}"
+        )
     assert chat_page.is_on_screen(chat_page.locators.TOOLBAR_BACK_BUTTON, timeout=5), (
         "The conversation did not open in the portrait Messages layout"
     )

@@ -7,7 +7,6 @@ clear error handling throughout the test automation framework.
 
 from typing import Dict, Any, Optional
 
-
 from selenium.common.exceptions import InvalidSessionIdException
 from urllib3.exceptions import MaxRetryError, NewConnectionError
 
@@ -25,6 +24,8 @@ _SESSION_FATAL_MARKERS = (
     "cannot be proxied to uiautomator2 server",
     "could not proxy command to the remote server",
     "socket hang up",
+    "unable to communicate to node",
+    "session not started or terminated",
 )
 
 
@@ -33,6 +34,7 @@ def is_session_fatal(exc: BaseException) -> bool:
         return True
     msg = str(exc).lower()
     return any(marker in msg for marker in _SESSION_FATAL_MARKERS)
+
 
 class ProfileCreationFlowError(Exception):
     """
