@@ -1,13 +1,15 @@
-
 import json
 import os
 import time
 
+from config import get_config
 from constants.support_bot import SUPPORT_BOT_DISPLAY_NAME
 from locators.messaging.chat_locators import ChatLocators
-from support.exceptions import ElementInteractionError
+from locators.messaging.message_context_menu_locators import EmojiPickerLocators
+from support.exceptions import ElementInteractionError, is_session_fatal
 from support.platform import is_ios
 
+from ..app import App
 from ..base_page import BasePage
 
 
@@ -500,8 +502,6 @@ class ChatPage(BasePage):
             "outcome": outcome,
         }
         try:
-            from config import get_config
-
             root = get_config().reports_dir
         except Exception:
             # Instrumentation must never fail a test: fall back rather than raise.
@@ -513,20 +513,21 @@ class ChatPage(BasePage):
         except Exception as exc:
             self.logger.warning("visibility cost line not written: %s", exc)
 
-    def dismiss_backup_prompt(self, timeout: int | None = 2) -> bool:
-        element = self.find_element_safe(self.locators.BACKUP_SKIP_BUTTON, timeout=timeout)
+    def _dismiss_prompt(self, locator: tuple, timeout: int | None) -> bool:
+        element = self.find_element_safe(locator, timeout=timeout)
         if not element:
             return False
         try:
             element.click()
             return True
-        except Exception as e:
-            self.logger.debug(f"dismiss_backup_prompt direct click failed: {e}")
-            try:
-                return self.try_click(self.locators.BACKUP_SKIP_BUTTON, timeout=timeout)
-            except Exception as e2:
-                self.logger.debug(f"dismiss_backup_prompt click also failed: {e2}")
-                return False
+        except Exception as exc:
+            if is_session_fatal(exc):
+                raise
+            self.logger.debug("prompt dismiss direct click failed for %s: %s", locator[1], exc)
+            return self.try_click(locator, timeout=timeout)
+
+    def dismiss_backup_prompt(self, timeout: int | None = 2) -> bool:
+        return self._dismiss_prompt(self.locators.BACKUP_SKIP_BUTTON, timeout)
 
     def dismiss_push_notification_prompt(self, timeout: int | None = 2) -> bool:
         """Tap "Maybe later" on EnablePushNotificationsPopup if it's up.
@@ -535,19 +536,7 @@ class ChatPage(BasePage):
         it sits on top of the nav drawer and silently swallows clicks
         on Settings/Messages until dismissed.
         """
-        element = self.find_element_safe(self.locators.PUSH_NOTIF_LATER_BUTTON, timeout=timeout)
-        if not element:
-            return False
-        try:
-            element.click()
-            return True
-        except Exception as e:
-            self.logger.debug(f"dismiss_push_notification_prompt direct click failed: {e}")
-            try:
-                return self.try_click(self.locators.PUSH_NOTIF_LATER_BUTTON, timeout=timeout)
-            except Exception as e2:
-                self.logger.debug(f"dismiss_push_notification_prompt click also failed: {e2}")
-                return False
+        return self._dismiss_prompt(self.locators.PUSH_NOTIF_LATER_BUTTON, timeout)
 
     def wait_for_new_chat_to_arrive(
         self,
@@ -563,8 +552,6 @@ class ChatPage(BasePage):
         Waku P2P layer may have delivered the message but the Qt list view
         doesn't always update in place.
         """
-        from pages.app import App
-
         _REFRESH_INTERVAL = 30  # seconds between nav-toggle refreshes
 
         self.dismiss_backup_prompt(timeout=2)
@@ -796,8 +783,6 @@ class ChatPage(BasePage):
         Args:
             search_term: Search text for the emoji picker (e.g., 'thumbsup').
         """
-        from locators.messaging.message_context_menu_locators import EmojiPickerLocators
-
         emoji_locators = EmojiPickerLocators()
 
         if not self.try_click(self.locators.EMOJI_BUTTON, timeout=timeout):

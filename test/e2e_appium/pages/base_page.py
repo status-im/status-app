@@ -16,6 +16,7 @@ from selenium.common.exceptions import (
     WebDriverException,
 )
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -23,10 +24,9 @@ from selenium.webdriver.support.ui import WebDriverWait
 from config import get_config, log_element_action
 from urllib3.exceptions import HTTPError as _TransportError
 
-from support.exceptions import is_session_fatal
 from support.app_lifecycle_manager import AppLifecycleManager
 from support.element_state_checker import ElementStateChecker
-from support.exceptions import ElementInteractionError
+from support.exceptions import ElementInteractionError, is_session_fatal
 from support.gestures import Gestures
 from support.keyboard_manager import KeyboardManager
 from support.screenshot import save_page_source, save_screenshot
@@ -88,7 +88,9 @@ class BasePage:
         try:
             wait = self._create_wait(timeout, "element_find")
             return wait.until(EC.invisibility_of_element_located(locator))
-        except Exception:
+        except Exception as exc:
+            if is_session_fatal(exc):
+                raise
             return False
 
     def _create_wait(self, timeout: int | None, config_key: str) -> WebDriverWait:
@@ -149,7 +151,9 @@ class BasePage:
                 wait = self._create_wait(timeout, "element_find")
                 wait.until(EC.visibility_of_element_located(loc))
                 return True
-            except Exception:
+            except Exception as exc:
+                if is_session_fatal(exc):
+                    raise
                 continue
         return False
 
@@ -307,7 +311,9 @@ class BasePage:
                 )
                 return None
             return result
-        except Exception:
+        except Exception as exc:
+            if is_session_fatal(exc):
+                raise
             return None
 
     def hide_keyboard(self) -> bool:
@@ -407,7 +413,7 @@ class BasePage:
                 element.click()
                 self._wait_for_keyboard_ios()
                 if not self._wait_for_element_focused(element):
-                    #TODO: Check add account flow locators to see if this can be blocking
+                    # TODO: Check add account flow locators to see if this can be blocking
                     self.logger.debug(
                         f"Focus attribute not detected on attempt {attempt + 1}, proceeding anyway"
                     )
@@ -529,8 +535,6 @@ class BasePage:
         Returns:
             bool: True if clearing was attempted, False if element not found.
         """
-        from selenium.webdriver.common.keys import Keys
-
         element = self.find_element_safe(locator, timeout=timeout)
         if not element:
             return False
@@ -665,7 +669,9 @@ class BasePage:
         """First ``locator`` match that is visible and inside the window width."""
         try:
             width = self.driver.get_window_size()["width"]
-        except Exception:
+        except Exception as exc:
+            if is_session_fatal(exc):
+                raise
             width = 1080
         for element in self.driver.find_elements(*locator):
             try:
@@ -677,7 +683,9 @@ class BasePage:
                     and 0 <= rect["x"] < width
                 ):
                     return element
-            except Exception:
+            except Exception as exc:
+                if is_session_fatal(exc):
+                    raise
                 continue
         return None
 
@@ -744,8 +752,9 @@ class BasePage:
             try:
                 if condition_func():
                     return True
-            except Exception:
-                pass
+            except Exception as exc:
+                if is_session_fatal(exc):
+                    raise
             time.sleep(poll_interval)
         return False
 
