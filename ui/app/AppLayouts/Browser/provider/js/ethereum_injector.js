@@ -12,7 +12,15 @@ try {
 function initializeWebChannel() {
     if (typeof qt !== 'undefined' && qt.webChannelTransport) {
         try {
-            new QWebChannel(qt.webChannelTransport, setupEthereumProvider);
+            const channel = window.__STATUS_WEB_CHANNEL__;
+            if (channel) {
+                // The scripts run again in this page, with a new transport. The channel goes on with it.
+                const listener = channel.transport.onmessage;
+                channel.transport = qt.webChannelTransport;
+                channel.transport.onmessage = listener;
+            } else {
+                window.__STATUS_WEB_CHANNEL__ = new QWebChannel(qt.webChannelTransport, setupEthereumProvider);
+            }
             return true;
         } catch (error) {
             console.error("[Ethereum Injector] Error initializing WebChannel:", error);
@@ -31,10 +39,13 @@ function setupEthereumProvider(channel) {
         return;
     }
 
-    // Install the EIP-1193 js wrapper with retry (script order not guaranteed)
-    (function install(retries) {
-        const installed = typeof EthereumWrapper !== 'undefined' && EthereumWrapper.install && EthereumWrapper.install();
-        return installed || retries && setTimeout(install, 50, retries - 1);
+    // Connect the EIP-1193 js wrapper with retry (script order not guaranteed)
+    (function attach(retries) {
+        if (typeof EthereumWrapper !== 'undefined') {
+            EthereumWrapper.attach(window.ethereumProvider);
+        } else if (retries) {
+            setTimeout(attach, 50, retries - 1);
+        }
     })(30);
 }
 
