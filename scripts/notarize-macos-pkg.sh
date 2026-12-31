@@ -5,9 +5,7 @@ set -eof pipefail
 [[ $# -ne 1 ]] && { echo 'notarize-macos-pkg.sh <bundle_to_notarize>' >&2; exit 1; }
 
 # Credential necessary for the upload.
-[[ -z "${MACOS_NOTARIZE_TEAM_ID}" ]] && { echo -e "Missing env variable: MACOS_NOTARIZE_TEAM_ID" 1>&2; exit 1; }
-[[ -z "${MACOS_NOTARIZE_USERNAME}" ]] && { echo -e "Missing env variable: MACOS_NOTARIZE_USERNAME" 1>&2; exit 1; }
-[[ -z "${MACOS_NOTARIZE_PASSWORD}" ]] && { echo -e "Missing env variable: MACOS_NOTARIZE_PASSWORD" 1>&2; exit 1; }
+[[ -z "${APP_STORE_CONNECT_API_KEY_PATH}" ]] && { echo -e "Missing env variable: APP_STORE_CONNECT_API_KEY_PATH" 1>&2; exit 1; }
 
 # Path to MacOS bundle created by XCode.
 BUNDLE_PATH="${1}"
@@ -26,12 +24,19 @@ function show_notarization_logs() {
 }
 trap show_notarization_logs ERR
 
+# fastlane keeps the App Store Connect key and its IDs in one JSON file, notarytool takes them apart.
+API_KEY_FILE="$(mktemp)"
+trap 'rm -f "${API_KEY_FILE}"' EXIT
+jq -er '.key' "${APP_STORE_CONNECT_API_KEY_PATH}" > "${API_KEY_FILE}"
+API_KEY_ID="$(jq -er '.key_id' "${APP_STORE_CONNECT_API_KEY_PATH}")"
+API_KEY_ISSUER="$(jq -er '.issuer_id' "${APP_STORE_CONNECT_API_KEY_PATH}")"
+
 function xcrun_notarytool() {
     # STDERR goes to /dev/null so we can capture just the JSON.
     xcrun notarytool "${@}" \
-        --team-id "${MACOS_NOTARIZE_TEAM_ID}" \
-        --apple-id "${MACOS_NOTARIZE_USERNAME}" \
-        --password "${MACOS_NOTARIZE_PASSWORD}" \
+        --key "${API_KEY_FILE}" \
+        --key-id "${API_KEY_ID}" \
+        --issuer "${API_KEY_ISSUER}" \
         --output-format "json" \
          > >(tee -a "${NOTARIZATION_OUT_LOG}") \
         2> >(tee -a "${NOTARIZATION_ERR_LOG}" >/dev/null)

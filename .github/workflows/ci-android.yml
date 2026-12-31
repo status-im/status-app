@@ -6,9 +6,13 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   # Runs on master publish the build images and save the caches that pull requests restore.
+  # A release/* branch or a tag builds the release variant, see ci/README.md.
   push:
     branches:
       - master
+      - release/**
+    tags:
+      - '*'
   workflow_dispatch:
     inputs:
       e2e-android:
@@ -79,6 +83,11 @@ jobs:
       (needs.changes.outputs.code != 'false' || contains(github.event.pull_request.labels.*.name, 'e2e-android')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+      attestations: write
     outputs:
       apk-artifact: ${{ steps.apk.outputs.name }}
       producer-sha: ${{ steps.producer.outputs.sha }}
@@ -101,8 +110,8 @@ jobs:
           env: |
             QMAKE=/opt/qt/${{ env.QT_VERSION }}/android_arm64_v8a/bin/qmake
             QMAKE_EXTRA_CONFIG=ccache
-            BUILD_VARIANT=pr
-            STATUSQ_TESTMODE=true
+            BUILD_VARIANT
+            STATUSQ_TESTMODE=${{ env.BUILD_VARIANT == 'pr' }}
             STATUS_APP_KEYSTORE_PATH=/tmp/pr.keystore
       - uses: ./.github/actions/ci-cache-restore
         with:
@@ -134,7 +143,44 @@ jobs:
           fi
           $IN_IMAGE sh -c 'keytool -list -v -keystore "$STATUS_APP_KEYSTORE_PATH" \
             -storepass:env STATUS_APP_KEYSTORE_PASSWORD -alias "$STATUS_APP_KEY_ALIAS"' | grep SHA256:
+      # A release also builds the bundle the Play Store takes.
       - name: Build
+        env:
+          STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
+          STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
+          STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
+        run: |
+          if [[ "$BUILD_VARIANT" == release ]]; then
+            app=mobile/bin/android/qt6/Status
+            $IN_IMAGE make mobile-build PACKAGE_TYPE=apk-aab
+          else
+            app=mobile/bin/android/qt6/StatusPR
+            $IN_IMAGE make mobile-build PACKAGE_TYPE=apk
+          fi
+          $IN_IMAGE mkdir -p pkg
+          $IN_IMAGE cp "$app.apk" pkg/Status-bundle.apk
+          $IN_IMAGE cp "$app-mapping.txt" pkg/Status-mapping.txt
+          if [[ "$BUILD_VARIANT" == release ]]; then
+            $IN_IMAGE cp "$app.aab" pkg/Status-bundle.aab
+          fi
+          ls -l pkg
+      - uses: ./.github/actions/ci-cache-save
+        if: ${{ !cancelled() }}
+      - uses: ./.github/actions/build-artifact
+        if: ${{ env.BUILD_VARIANT == 'release' }}
+        with:
+          platform: android-arm64
+          file: pkg/Status-bundle.apk
+          suffix: -bundle.apk
+          attest: true
+      - uses: ./.github/actions/build-artifact
+        if: ${{ env.BUILD_VARIANT == 'release' }}
+        with:
+          platform: android-arm64
+          file: pkg/Status-bundle.aab
+          suffix: -bundle.aab
+          attest: true
+      - name: Package
         env:
           STATUS_BUILD_LIFI_API_KEY: ${{ secrets.STATUS_BUILD_LIFI_API_KEY }}
           STATUS_BUILD_RELAY_API_KEY: ${{ secrets.STATUS_BUILD_RELAY_API_KEY }}
@@ -142,21 +188,17 @@ jobs:
           STATUS_APP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_PR_KEYSTORE_PASSWORD || 'throwaway' }}
           STATUS_APP_KEY_ALIAS: ${{ secrets.ANDROID_PR_KEY_ALIAS || 'throwaway' }}
           STATUS_APP_KEY_PASSWORD: ${{ secrets.ANDROID_PR_KEY_PASSWORD || 'throwaway' }}
-        run: |
-          $IN_IMAGE make mobile-build PACKAGE_TYPE=apk
-          ls -l mobile/bin/android/qt6/StatusPR.apk mobile/bin/android/qt6/StatusPR-mapping.txt
-      - uses: ./.github/actions/ci-cache-save
-        if: ${{ !cancelled() }}
+        run: $IN_IMAGE mobile/scripts/android/finalize.sh pkg/Status-bundle.apk pkg/Status.apk
       - uses: ./.github/actions/build-artifact
         id: apk
         with:
           platform: android-arm64
-          file: mobile/bin/android/qt6/StatusPR.apk
+          file: pkg/Status.apk
           suffix: .apk
       - uses: ./.github/actions/build-artifact
         with:
           platform: android-arm64
-          file: mobile/bin/android/qt6/StatusPR-mapping.txt
+          file: pkg/Status-mapping.txt
           suffix: -mapping.txt
 
   # Opt-in: the e2e-android label on a pull request, or a manual run with

@@ -49,6 +49,7 @@
 
     devShells = forAllSystems (system: {
       default = pkgsFor.${system}.callPackage ./nix/devshell.nix {};
+      sign = pkgsFor.${system}.callPackage ./nix/signshell.nix {};
     });
 
     packages = forAllSystems (

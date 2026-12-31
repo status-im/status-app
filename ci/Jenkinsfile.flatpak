@@ -88,7 +88,6 @@ pipeline {
     FLATPAK_REPO_DIR = "${env.WORKSPACE_TMP}/flatpak/repo"
     /* prevent sharing cache dir across different jobs */
     GO_GENERATE_FAST_DIR = "${env.WORKSPACE_TMP}/go-generate-fast"
-    SENTRY_PRODUCTION = "${utils.isReleaseBuild() ? 'true' : 'false'}"
     /* Swap */
     FLAG_SWAP_ENABLED = 1
     FLAG_RELAY_ENABLED = 1

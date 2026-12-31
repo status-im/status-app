@@ -67,7 +67,7 @@ make -f mobile/ContainerBuilds.mk run
 ```
 
 ### What Happens Behind the Scenes
-- The build process uses the same pre-built Docker image as the CI pipeline (`harbor.status.im/status-im/status-desktop-build:20261203-qt6.12.1-android`)
+- The build process uses the same Docker image as CI (`ci/build-image.sh --image android`). It is built locally if it cannot be pulled from `ghcr.io`
 - All required tools and dependencies (Qt 6.12.1, Android SDK/NDK, Go, nimble) are provided by the container; nimble installs the Nim compiler the manifest pins
 - The container runs on linux/amd64 platform for consistency, even on ARM macOS machines
 - The built APK/AAB is available in the `mobile/bin/android/qt6/` directory

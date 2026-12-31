@@ -51,7 +51,7 @@ function Install-Dependencies {
     run scoop install --global git 7zip innounp dos2unix findutils wget rcedit
     # Old versions can cause weird Scoop install errors.
     run scoop update --global 7zip innounp
-    # WARNING: Remember to update PATH in ci/Jenkinsfile.windows.
+    # WARNING: Remember to update PATH in ci/Jenkinsfile.sign.
     Scoop-Install 'status/go'            '1.24.7'
     Scoop-Install 'status/nimble'        '0.26.2'
     Scoop-Install 'status/cmake'         '3.31.6'
