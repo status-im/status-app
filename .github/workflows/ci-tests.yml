@@ -129,7 +129,7 @@ jobs:
       - *container
       - uses: ./.github/actions/ci-cache-restore
         with:
-          caches: go ccache
+          caches: go ccache libstatus
           in-image: true
       - name: Dependencies
         run: $IN_IMAGE make update

@@ -5,7 +5,7 @@ description: >-
   Caches are kept per job (github.job).
 inputs:
   caches:
-    description: The caches the job keeps besides nimble, among go, ccache and openssl.
+    description: The caches the job keeps besides nimble, among go, ccache, openssl and libstatus.
     default: ''
   in-image:
     description: Run the Nim package resolution in the container the container action started.
@@ -18,17 +18,29 @@ runs:
     # CCACHE_KEY_FILES changes its compiler flags; Go's build cache once per
     # status-go revision, OpenSSL once per revision of its submodule and
     # whenever the build scripts change.
+    # libstatus is all status-go builds, the Nim libraries it links included. Its make
+    # builds again what was built from other sources, packages or flags. It does not
+    # see other compilers or changed scripts of its own, so no cache made with them
+    # is taken. A new status-go revision starts from the last cache it may take.
     - name: Cache keys
       id: keys
       shell: bash
       env:
         OPENSSL_SCRIPTS: ${{ hashFiles('Makefile', 'mobile/Makefile', 'mobile/scripts/**', 'mobile/docker/Dockerfile') }}
+        LIBSTATUS_TOOLS: ${{ hashFiles('nimble.lock', 'nim_status_client.nimble', '.github/actions/*-toolchain/action.yml', 'vendor/status-go/scripts/**') }}
+        LIBSTATUS_SCRIPTS: ${{ hashFiles('Makefile', 'makefiles/**', 'mobile/Makefile', 'mobile/scripts/**') }}
       run: |
         config=
         if [ -n "${CCACHE_KEY_FILES:-}" ]; then
           hashes=$(git hash-object -- $CCACHE_KEY_FILES)
           config="-$(echo "$hashes" | git hash-object --stdin | cut -c1-12)"
         fi
+        # The compilers come with the image, with Xcode, or from windows-toolchain.
+        compilers="${IMAGE##*:}"
+        if [ "$RUNNER_OS" = macOS ]; then
+          compilers="xcode-$(xcodebuild -version | awk '/^Build version/ { print $3 }')"
+        fi
+        libstatus="libstatus-$GITHUB_JOB-$compilers-$LIBSTATUS_TOOLS-"
         {
           echo "go-path=.ci-cache/go-build"
           echo "go-key=go-$GITHUB_JOB-$(git rev-parse HEAD:vendor/status-go)"
@@ -41,6 +53,12 @@ runs:
           echo "mobile/build/**/openssl-*/include"
           echo "PATHS"
           echo "openssl-key=openssl-$GITHUB_JOB-$(git rev-parse HEAD:mobile/vendors/openssl)-$OPENSSL_SCRIPTS"
+          echo "libstatus-path<<PATHS"
+          echo ".platform-target"
+          echo "vendor/status-go/build"
+          echo "PATHS"
+          echo "libstatus-key=$libstatus$(git rev-parse HEAD:vendor/status-go)-$LIBSTATUS_SCRIPTS"
+          echo "libstatus-restore-keys=$libstatus"
         } >> "$GITHUB_OUTPUT"
     # A pull request restores what master saved, and saves only when there was
     # nothing to restore, into a cache that no other pull request sees.
@@ -69,6 +87,18 @@ runs:
       if: ${{ contains(inputs.caches, 'openssl') }}
       shell: bash
       run: touch -c mobile/lib/*/*/libssl_3.* mobile/lib/*/*/libcrypto_3.*
+    - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      id: libstatus
+      if: ${{ contains(inputs.caches, 'libstatus') }}
+      with:
+        path: ${{ steps.keys.outputs.libstatus-path }}
+        key: ${{ steps.keys.outputs.libstatus-key }}
+        restore-keys: ${{ steps.keys.outputs.libstatus-restore-keys }}
+    # make deletes a libstatus older than a day. On Linux it is a link, hence -h.
+    - name: libstatus is up to date
+      if: ${{ steps.libstatus.outputs.cache-matched-key }}
+      shell: bash
+      run: touch -c -h vendor/status-go/build/bin/libstatus.*
     # Before the Nim packages: a job whose resolution fails still saves its caches.
     - name: Caches for ci-cache-save
       shell: bash
@@ -85,6 +115,10 @@ runs:
         OPENSSL_PATH: ${{ steps.keys.outputs.openssl-path }}
         OPENSSL_KEY: ${{ steps.keys.outputs.openssl-key }}
         OPENSSL_HIT: ${{ steps.openssl.outputs.cache-hit }}
+        LIBSTATUS_PATH: ${{ steps.keys.outputs.libstatus-path }}
+        LIBSTATUS_KEY: ${{ steps.keys.outputs.libstatus-key }}
+        LIBSTATUS_HIT: ${{ steps.libstatus.outputs.cache-hit }}
+        LIBSTATUS_MATCHED: ${{ steps.libstatus.outputs.cache-matched-key }}
       run: |
         cat >> "$GITHUB_ENV" <<EOF
         CI_CACHES=$CACHES
@@ -100,6 +134,12 @@ runs:
         CI_CACHE_OPENSSL_HIT=$OPENSSL_HIT
         CI_CACHE_OPENSSL_PATH<<PATHS
         $OPENSSL_PATH
+        PATHS
+        CI_CACHE_LIBSTATUS_KEY=$LIBSTATUS_KEY
+        CI_CACHE_LIBSTATUS_HIT=$LIBSTATUS_HIT
+        CI_CACHE_LIBSTATUS_MATCHED=$LIBSTATUS_MATCHED
+        CI_CACHE_LIBSTATUS_PATH<<PATHS
+        $LIBSTATUS_PATH
         PATHS
         EOF
     # The packages nimble.lock pins, kept per lock and image: some build C

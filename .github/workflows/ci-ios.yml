@@ -67,7 +67,7 @@ jobs:
             qtpositioning qtshadertools qtimageformats qtscxml qthttpserver
       - uses: ./.github/actions/ci-cache-restore
         with:
-          caches: go ccache openssl
+          caches: go ccache openssl libstatus
       - name: Dependencies
         run: |
           xcrun --sdk "$IPHONE_SDK" --show-sdk-version
