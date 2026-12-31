@@ -219,7 +219,7 @@ QObject {
                     return root.chatModelForLink(entry.target.communityId || "")
                 }
                 key: "itemId"
-                value: entry.target?.chatId || ""
+                value: entry.fallbackData?.localChatId || entry.target?.chatId || ""
             }
             // Whether the models say the chat can't be read. A member reads
             // what canView allows. Someone who isn't a member of the community
@@ -250,7 +250,8 @@ QObject {
                     target = root.parseLink ? root.parseLink(modelData) : null
                     parsedUrl = modelData
                 }
-                if (changes && target && !changes.chats[target.chatId] && !changes.communities[target.communityId])
+                if (changes && target && !changes.chats[target.chatId]
+                        && !changes.chats[fallbackData?.localChatId] && !changes.communities[target.communityId])
                     return
                 if (preview && !changes && !accessChanged && fallbackData)
                     return

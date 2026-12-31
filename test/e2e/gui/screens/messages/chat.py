@@ -88,6 +88,19 @@ class ChatView(QObject):
             return messages[index:index + 1]
         return messages
 
+    def is_message_in_viewport(self, message_id: str) -> bool:
+        try:
+            log = driver.find(messaging_names.mainWindow_chatLogView_StatusListView)
+            viewport = driver.bounds(log)
+            for item in self._iter_message_objects(index=None, scroll_to_recent=False):
+                if item.messageId == message_id:
+                    # The view keeps some delegates outside its clipped viewport.
+                    row = driver.bounds(item)
+                    return row.height > 0 and viewport.y <= row.center().y < viewport.y + viewport.height
+        except (LookupError, RuntimeError, AttributeError):
+            return False
+        return False
+
     @allure.step('Get messages')
     def messages(self, index: int, scroll_to_recent: bool = True) -> typing.List[Message]:
         return [Message(item) for item in self._iter_message_objects(index, scroll_to_recent)]

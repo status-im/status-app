@@ -144,7 +144,7 @@ chatMessageViewDelegate_messageContextMenuCopyMenuItem = {"container": messageCo
 chatMessageViewDelegate_messageContextMenuCopyLinkMenuItem = {"container": messageContextView, "objectName": "messageContextMenu_copyLink", "type": "StatusMenuItem", "visible": True}
 mainWindow_replyPanel_StatusChatInputReplyPanel = {"container": statusDesktop_mainWindow, "objectName": "statusChatInputReplyArea", "type": "StatusChatInputReplyPanel", "visible": True}
 closeThreadPanelButton = {"container": statusDesktop_mainWindow, "objectName": "closeThreadPanelButton", "type": "StatusToolBarButton", "visible": True}
-layout_recentMessagesButton_AnchorButton = {"checkable": False, "container": mainWindow_ChatMessagesView, "id": "recentMessagesButton", "type": "AnchorButton", "unnamed": 1, "visible": True}
+layout_recentMessagesButton_AnchorButton = {"container": mainWindow_ChatMessagesView, "objectName": "recentMessagesButton", "type": "AnchorButton", "visible": True}
 
 # Message link preview
 mainWindow_optionsComboBox_ComboBox = {"container": statusDesktop_mainWindow, "id": "optionsComboBox", "type": "ComboBox", "unnamed": 1, "visible": True}

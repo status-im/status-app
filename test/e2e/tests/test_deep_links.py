@@ -1,8 +1,11 @@
 """Links that open places in the app, handed to the running app the way the OS does."""
+from urllib.parse import parse_qs, urlsplit
+
 import allure
 import pytest
 
 import configs
+import driver
 from constants.community import RandomCommunity
 from constants.user import RandomUser
 from constants.deep_links import (
@@ -28,7 +31,11 @@ from helpers.deep_link_helper import (
     open_from_wallet,
     open_link,
 )
-from helpers.multiple_instances_helper import authorize_user_in_aut, switch_to_aut
+from helpers.multiple_instances_helper import (
+    add_mutual_contact_via_activity_center,
+    authorize_user_in_aut,
+    switch_to_aut,
+)
 from helpers.thread_helper import (
     ThreadPanel,
     start_thread_with_reply,
@@ -102,6 +109,114 @@ def test_share_links_open_their_destinations(aut, main_screen):
     with allure.step('The chat link opens a chat with that user'):
         open_from_wallet(aut, f'{ONE_TO_ONE_PREFIX}{STRANGER_KEY}')
         MessagesScreen().chat.wait_until_appears()
+
+
+@pytest.mark.deep_links
+@allure.title('Both participants can open links to received 1:1 messages')
+def test_both_participants_open_received_dm_message_links(multiple_instances):
+    main_window = MainWindow()
+    alice, bob = RandomUser(), RandomUser()
+    alice_text, bob_text = random_name_string(), random_name_string()
+    alice_post, bob_post = random_name_string(), random_name_string()
+
+    def open_chat(profile):
+        screen = main_window.left_panel.open_messages_screen()
+        screen.left_panel.click_chat_by_name(profile.name)
+        return screen
+
+    def open_self_chat(profile):
+        screen = open_chat(profile)
+        assert screen.group_chat.group_name == f'{profile.name} (You)'
+        return screen
+
+    def wait_for_target(peer, message_id):
+        wait_for_chat_header(peer.name)
+        assert driver.wait_until(
+            lambda: MessagesScreen().chat.is_message_in_viewport(message_id),
+            configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+        ), f'Link did not bring message {message_id} into the viewport'
+
+    with multiple_instances() as alice_aut, multiple_instances() as bob_aut:
+        authorize_user_in_aut(alice_aut, main_window, alice)
+        authorize_user_in_aut(bob_aut, main_window, bob)
+        switch_to_aut(bob_aut, main_window)
+        add_mutual_contact_via_activity_center(alice_aut, bob_aut, main_window, alice, bob)
+
+        switch_to_aut(alice_aut, main_window)
+        screen = open_chat(bob)
+        screen.group_chat.send_message_to_group_chat(alice_text)
+        main_window.minimize()
+
+        switch_to_aut(bob_aut, main_window)
+        screen = open_chat(alice)
+        alice_message = screen.chat.find_message_by_text(alice_text, 0)
+        alice_message_id = alice_message.message_id
+        alice_link = alice_message.copy_link()
+        screen.group_chat.send_message_to_group_chat(bob_text)
+        screen.group_chat.send_message_to_group_chat(f'{bob_post} {alice_link}')
+        main_window.minimize()
+
+        switch_to_aut(alice_aut, main_window)
+        screen = open_chat(bob)
+        bob_message = screen.chat.find_message_by_text(bob_text, 0)
+        bob_message_id = bob_message.message_id
+        bob_link = bob_message.copy_link()
+        screen.group_chat.send_message_to_group_chat(f'{alice_post} {bob_link}')
+
+        ShareLinks(alice_link, bob_link).assert_status_share()
+        alice_url, bob_url = map(urlsplit, (alice_link, bob_link))
+        assert all(url.path.startswith('/m/0x') for url in (alice_url, bob_url))
+        assert alice_url.path != bob_url.path
+        assert alice_message_id and bob_message_id and alice_message_id != bob_message_id
+        assert parse_qs(alice_url.query)['message-id'] == [alice_message_id]
+        assert parse_qs(bob_url.query)['message-id'] == [bob_message_id]
+        links = ((bob_post, alice_link, alice_message_id), (alice_post, bob_link, bob_message_id))
+
+        # Check the original in-chat rendering scenario before adding history.
+        for aut, peer in ((alice_aut, bob), (bob_aut, alice)):
+            switch_to_aut(aut, main_window)
+            screen = open_chat(peer)
+            for post, _, _ in links:
+                screen.chat.find_message_by_text(post, 0).wait_for_inline_chip_names(peer.name)
+            main_window.minimize()
+
+        switch_to_aut(alice_aut, main_window)
+        screen = open_chat(bob)
+        # Tall newer messages put both targets above the viewport at the newest position.
+        for block in range(4):
+            screen.group_chat.send_message_to_group_chat(
+                '\n\n'.join(f'Newer chat history {block + 1}.{line + 1}' for line in range(20))
+            )
+        latest_text = 'End of newer chat history ' + random_name_string()
+        screen.group_chat.send_message_to_group_chat(latest_text)
+        main_window.minimize()
+
+        def reset_dm_view(peer, target_id):
+            chat = open_chat(peer).chat
+            latest_id = chat.find_message_by_text(latest_text, 0).message_id
+            assert driver.wait_until(
+                lambda: chat.is_message_in_viewport(latest_id),
+                configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+            ), 'The newest message is not in the viewport'
+            assert not chat.is_message_in_viewport(target_id), 'Target is already in the viewport'
+
+        for aut, profile, peer in ((alice_aut, alice, bob), (bob_aut, bob, alice)):
+            switch_to_aut(aut, main_window)
+            notes = open_self_chat(profile)
+            for post, link, _ in links:
+                notes.group_chat.send_message_to_group_chat(f'{post} {link}')
+
+            for post, link, target_id in links:
+                reset_dm_view(peer, target_id)
+                message = open_self_chat(profile).chat.find_message_by_text(post, 0)
+                message.wait_for_inline_chip_names(peer.name)
+                message.activate_inline_link(link)
+                wait_for_target(peer, target_id)
+
+                reset_dm_view(peer, target_id)
+                open_from_wallet(aut, link)
+                wait_for_target(peer, target_id)
+            main_window.minimize()
 
 
 @pytest.mark.deep_links

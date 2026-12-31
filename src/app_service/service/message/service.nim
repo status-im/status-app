@@ -248,7 +248,7 @@ QtObject:
     tokenService: token_service.Service
     walletAccountService: wallet_account_service.Service
     networkService: network_service.Service
-    inlineMessageThreads: OrderedTable[string, tuple[chatId, threadId: string, retryAt: Option[MonoTime], unavailable: bool]]
+    inlineMessageThreads: OrderedTable[string, tuple[chatId, threadId, localChatId: string, retryAt: Option[MonoTime], unavailable: bool]]
     inlineMessageRetryTimer: QTimer
     inlineMessageRetryTarget: ref Service
     inlineMessageRequests: Table[UUID, tuple[key, chatId, messageId: string, superseded: bool]]
@@ -1035,7 +1035,7 @@ QtObject:
     self.inlineMessageRetryTimer.start(delayMs.cint)
 
   proc cacheInlineMessage(self: Service, key, chatId, threadId: string, retryAt: Option[MonoTime] = none(MonoTime),
-      unavailable = false) =
+      unavailable = false, localChatId = "") =
     var retryChanged = retryAt.isSome or self.inlineMessageThreads.getOrDefault(key).retryAt.isSome
     self.inlineMessageThreads.del(key)
     if self.inlineMessageThreads.len >= InlineLinkCacheLimit:
@@ -1045,29 +1045,44 @@ QtObject:
         break
       retryChanged = retryChanged or self.inlineMessageThreads[oldest].retryAt.isSome
       self.inlineMessageThreads.del(oldest)
-    self.inlineMessageThreads[key] = (chatId, threadId, retryAt, unavailable)
+    self.inlineMessageThreads[key] = (chatId, threadId, localChatId, retryAt, unavailable)
     if retryChanged: self.armInlineMessageRetry()
 
   proc updateInlineMessageThreads(self: Service, chatId: string, messages: seq[MessageDto]) =
     if self.inlineMessageThreads.len == 0 and self.inlineMessageRequests.len == 0:
       return
-    var changed = false
-    for message in messages:
-      let key = chatId & ":" & message.id
-      var pending: seq[UUID]
-      for requestId, request in self.inlineMessageRequests:
-        if request.key == key:
-          pending.add(requestId)
-      for requestId in pending:
-        self.inlineMessageRequests[requestId].superseded = true
-      if self.inlineMessageThreads.hasKey(key) or pending.len > 0:
+    var linkChatIds = @[chatId]
+    if not self.chatService.isNil and
+        self.chatService.getChatById(chatId, showWarning = false).chatType == ChatType.OneToOne:
+      let ownChatId = singletonInstance.userProfile.getPubKey()
+      if ownChatId.len > 0 and chatId != ownChatId:
+        linkChatIds.add(ownChatId)
+    for linkChatId in linkChatIds:
+      var changed = false
+      for message in messages:
+        let key = linkChatId & ":" & message.id
         let cached = self.inlineMessageThreads.getOrDefault(key)
-        if not self.inlineMessageThreads.hasKey(key) or cached.retryAt.isSome or cached.threadId != message.threadId or
-            cached.unavailable != (message.deleted or message.deletedForMe):
-          self.cacheInlineMessage(key, chatId, message.threadId, unavailable = message.deleted or message.deletedForMe)
+        let unavailable = message.deleted or message.deletedForMe
+        var pending: seq[UUID]
+        for requestId, request in self.inlineMessageRequests:
+          if request.key == key:
+            pending.add(requestId)
+        for requestId in pending:
+          self.inlineMessageRequests[requestId].superseded = true
+        if (self.inlineMessageThreads.hasKey(key) or pending.len > 0) and
+            (cached.localChatId != chatId or cached.retryAt.isSome or cached.threadId != message.threadId or
+              cached.unavailable != unavailable):
+          self.cacheInlineMessage(key, linkChatId, message.threadId, unavailable = unavailable, localChatId = chatId)
           changed = true
-    if changed:
-      self.events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: chatId))
+      if changed:
+        self.events.emit(SIGNAL_INLINE_MESSAGE_DATA_CHANGED, ChatArgs(chatId: linkChatId))
+
+  proc isLocalDirectMessageChat*(self: Service, chatId: string): bool =
+    let chat = self.chatService.getChatById(chatId, showWarning = false)
+    return chat.id.len > 0 and chat.active and chat.chatType == ChatType.OneToOne
+
+  proc inlineMessageLocalChatId*(self: Service, chatId, messageId: string): string =
+    return self.inlineMessageThreads.getOrDefault(chatId & ":" & messageId).localChatId
 
   proc inlineMessageUnavailable*(self: Service, chatId, messageId: string): bool =
     # An unset cache entry is still pending, not unavailable.
@@ -1839,10 +1854,14 @@ QtObject:
     let target = self.inlineMessageRequests[data.requestId]
     self.inlineMessageRequests.del(data.requestId)
     if not target.superseded:
-      let valid = data.error.len == 0 and data.message.localChatId == target.chatId and data.message.id == target.messageId
+      # A legacy DM link contains the peer key from the copier's perspective.
+      let matchesChat = data.message.localChatId == target.chatId or
+        (not self.chatService.isNil and target.chatId == singletonInstance.userProfile.getPubKey() and
+          self.isLocalDirectMessageChat(data.message.localChatId))
+      let valid = data.error.len == 0 and data.message.id == target.messageId and matchesChat
       if valid:
         self.cacheInlineMessage(target.key, target.chatId, data.message.threadId,
-          unavailable = data.message.deleted or data.message.deletedForMe)
+          unavailable = data.message.deleted or data.message.deletedForMe, localChatId = data.message.localChatId)
       else:
         self.cacheInlineMessage(target.key, target.chatId, "", some(getMonoTime() + InlineLookupRetryDelay))
     if not target.superseded or not self.inlineMessageThreads.hasKey(target.key):
@@ -1897,7 +1916,7 @@ QtObject:
     if self.inlineMessageThreads.hasKey(key):
       let cached = self.inlineMessageThreads[key]
       if cached.retryAt.isNone:
-        self.cacheInlineMessage(key, chatId, cached.threadId, unavailable = cached.unavailable)
+        self.cacheInlineMessage(key, chatId, cached.threadId, unavailable = cached.unavailable, localChatId = cached.localChatId)
         return cached.threadId
       if now < cached.retryAt.get:
         return ""

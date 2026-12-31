@@ -2001,6 +2001,14 @@ method activateMessageDeepLink*[T](self: Module[T], statusDeepLink: string) =
       # Spectating registers the chat section synchronously via SIGNAL_COMMUNITY_SPECTATED.
       discard self.communitiesModule.spectateCommunity(sectionId)
 
+  var chatId = data.chatId
+  let ownKeyLink = data.communityId.len == 0 and chatId == sectionId
+  if ownKeyLink:
+    chatId = self.controller.resolveOwnKeyMessageLinkChatId(data.messageId)
+    if chatId.len == 0:
+      self.view.showToastLinkFailed()
+      return
+
   if sectionId notin self.chatSectionModules:
     self.view.showToastLinkFailed()
     return
@@ -2009,7 +2017,7 @@ method activateMessageDeepLink*[T](self: Module[T], statusDeepLink: string) =
     self.setActiveSectionById(sectionId)
   self.view.emitNavigateToMessageDetailsSignal()
   if not self.chatSectionModules[sectionId].openCommunityChatAndScrollToMessage(
-      data.chatId, data.messageId, fromMessageLink = data.communityId.len > 0):
+      chatId, data.messageId, fromMessageLink = ownKeyLink or data.communityId.len > 0):
     self.view.showToastLinkFailed()
 
 proc isSectionAvailable(item: SectionItem): bool =

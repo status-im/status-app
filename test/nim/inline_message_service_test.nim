@@ -6,12 +6,16 @@ from seaqt/qtimerevent import QTimerEvent, create
 import std/[os, times]
 import ./support/qt_app
 import app/core/eventemitter
+import app/global/[global_singleton, user_profile]
+import app_service/service/chat/dto/chat
 import app_service/service/message/service as messages
 import app_service/service/chat/service as chats
 
 ensureQtCoreApp()
 
 privateAccess(messages.Service)
+privateAccess(chats.Service)
+privateAccess(UserProfile)
 
 proc reserve(service: messages.Service, chatId, messageId: string): UUID =
   result = genUUID()
@@ -57,6 +61,27 @@ suite "shared inline message reads":
       check service.inlineMessageUnavailable("chat", "message")
       # A nil threadpool would expose an accidental immediate retry.
       check service.inlineMessageThreadId("chat", "message") == ""
+
+  test "an own-key link resolves only to a local direct message and follows deletion":
+    singletonInstance.userProfile.setFixedData("", "", "me", false, false)
+    let events = createEventEmitter()
+    let chatService = chats.Service()
+    chatService.chats["peer"] = ChatDto(id: "peer", active: true, chatType: ChatType.OneToOne)
+    chatService.chats["group"] = ChatDto(id: "group", active: true, chatType: ChatType.PrivateGroupChat)
+    let service = messages.newService(events, nil, chatService, nil, nil, nil, nil)
+    defer: service.delete()
+    service.init()
+
+    service.respond(service.reserve("me", "dm"), "peer", "dm", "")
+    check service.inlineMessageLocalChatId("me", "dm") == "peer"
+    check not service.inlineMessageUnavailable("me", "dm")
+
+    service.respond(service.reserve("me", "group-message"), "group", "group-message", "")
+    check service.inlineMessageLocalChatId("me", "group-message") == ""
+    check service.inlineMessageUnavailable("me", "group-message")
+
+    events.emit(SIGNAL_MESSAGE_REMOVED, MessageRemovedArgs(chatId: "peer", messageId: "dm"))
+    check service.inlineMessageUnavailable("me", "dm")
 
   test "a completed read wakes consumers that reached the concurrency limit":
     let events = createEventEmitter()
@@ -131,7 +156,7 @@ suite "shared inline message reads":
   test "completed results remain bounded while history is traversed":
     let service = messages.newService(createEventEmitter(), nil, nil, nil, nil, nil, nil)
     for i in 0 ..< InlineLinkCacheLimit:
-      service.inlineMessageThreads["chat:" & $i] = ("chat", "thread", none(MonoTime), false)
+      service.inlineMessageThreads["chat:" & $i] = ("chat", "thread", "chat", none(MonoTime), false)
     let request = service.reserve("chat", "new-message")
     service.respond(request, "chat", "new-message", "new-thread")
     check service.inlineMessageThreads.len == InlineLinkCacheLimit
