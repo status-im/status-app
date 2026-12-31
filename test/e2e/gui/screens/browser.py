@@ -19,6 +19,8 @@ class BrowserScreen(QObject):
         self.address_field = TextEdit(browser_names.browserAddressField)
         self.new_tab_button = Button(browser_names.browserNewTabButton)
         self.open_failed_text = QObject(browser_names.browserOpenFailedText)
+        self.download_pill = QObject(browser_names.downloadPill)
+
     @property
     def tab_title(self) -> str:
         return str(self.object.currentTitle)

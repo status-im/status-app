@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head><title>E2E Sign After Download</title></head>
+<body>
+<script>
+async function run() {
+  try {
+    const accounts = await window.ethereum.request({method: 'eth_requestAccounts'});
+    document.title = 'connected';
+    const sawUnload = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('no-beforeunload')), 8000);
+      window.addEventListener('beforeunload', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+    location.href = '/download.bin';
+    await sawUnload;
+    const signature = await window.ethereum.request({
+      method: 'personal_sign',
+      params: ['0x68656c6c6f', accounts[0]],
+    });
+    document.title = 'signed:' + signature;
+  } catch (error) {
+    const message = (error && error.message) ? error.message : String(error);
+    document.title = message === 'no-beforeunload' ? 'no-beforeunload' : ('sign-failed:' + message);
+  }
+}
+
+function whenEthereumReady(triesLeft) {
+  if (window.ethereum) {
+    run();
+    return;
+  }
+  if (triesLeft > 0)
+    setTimeout(() => whenEthereumReady(triesLeft - 1), 100);
+  else
+    document.title = 'no-provider';
+}
+
+whenEthereumReady(100);
+</script>
+</body>
+</html>

@@ -32,3 +32,8 @@ browserOpenFailedText = {
     "objectName": "openFailedText",
     "visible": True,
 }
+downloadPill = {
+    "container": browserLayout,
+    "objectName": "downloadPill",
+    "visible": True,
+}
