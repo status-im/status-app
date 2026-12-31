@@ -185,6 +185,28 @@ Item {
             compare(later.error.code, 4900)
         }
 
+        // beforeunload also comes before a download or a mailto link, and then the page stays.
+        function test_walletGoesOnWhenThePageStays() {
+            const page = openPage()
+            page.answerWebChannel()
+            const wallet = page.window.ethereum
+            const chains = []
+            wallet.on("chainChanged", chainId => chains.push(chainId))
+            const signature = outcomeOf(wallet.request({ method: "personal_sign" }))
+
+            page.window.dispatchEvent({ type: "beforeunload" })
+            const accounts = outcomeOf(wallet.request({ method: "eth_accounts" }))
+            tryVerify(() => controller.calls.length === 2)
+
+            controller.answer(0, "0x5160")
+            controller.answer(1, ["0xabc"])
+            bridge.eip1193ProviderAdapter.chainChangedEvent("0xa")
+            tryVerify(() => signature.settled && accounts.settled)
+            compare(signature.value, "0x5160")
+            compare(accounts.value[0], "0xabc")
+            compare(chains.join(), "0xa")
+        }
+
         function test_announcesTheStatusWalletAndNoOther() {
             const other = { isMetaMask: true }
             const page = openPage({ ethereum: other })
