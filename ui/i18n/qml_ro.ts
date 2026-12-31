@@ -12742,10 +12742,6 @@ a eșuat</translation>
         <source>Web</source>
         <translation>Web</translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation>Acest nume afișat este deja folosit într-una dintre comunitățile la care te-ai alăturat</translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14656,6 +14652,10 @@ Folosește linkul meu de profil ca să descarci Status și să te conectezi cu m
     <message>
         <source>Display Name</source>
         <translation>Nume afișat</translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
+        <translation>Acest nume afișat este deja folosit într-una dintre comunitățile la care te-ai alăturat</translation>
     </message>
     <message>
         <source>Bio</source>

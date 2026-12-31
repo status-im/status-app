@@ -12677,10 +12677,6 @@ caricare</translation>
         <source>Web</source>
         <translation>Web</translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation>Questo nome visualizzato è già in uso in una delle community a cui partecipi</translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14584,6 +14580,10 @@ Usa il mio link profilo per scaricare Status e connetterti con me: %1</translati
     <message>
         <source>Display Name</source>
         <translation>Nome visualizzato</translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
+        <translation>Questo nome visualizzato è già in uso in una delle community a cui partecipi</translation>
     </message>
     <message>
         <source>Bio</source>

@@ -17,7 +17,6 @@ import "../controls"
 import "./profile"
 
 import StatusQ.Core
-import StatusQ.Core.Backpressure
 import StatusQ.Core.Theme
 import StatusQ.Core.Utils
 import StatusQ.Components
@@ -72,7 +71,7 @@ SettingsContentBase {
 
     dirty: priv.isIdentityTabDirty ||
            priv.hasAnyProfileShowcaseChanges
-    saveChangesButtonEnabled: descriptionPanel.displayName.valid && (descriptionPanel.bio.valid || descriptionPanel.bio.text === '')
+    saveChangesButtonEnabled: descriptionPanel.displayNameValid && (descriptionPanel.bio.valid || descriptionPanel.bio.text === '')
 
     toast.saveChangesTooltipText: saveChangesButtonEnabled ? "" : qsTr("Invalid changes made to Identity")
     autoscrollWhenDirty: profileTabBar.currentIndex === MyProfileView.Identity
@@ -215,6 +214,10 @@ SettingsContentBase {
         }
 
         function save() {
+            descriptionPanel.displayName.commitAndValidate()
+            if (!root.saveChangesButtonEnabled || descriptionPanel.displayName.composing)
+                return
+
             // IMPORTANT: Save implies 2 calls in backend but 1 result in UI so the order in current save method is relevant
             // First save stage: Review which are the expected responses before calling backend
             priv.expectedBackendResponses = 0
@@ -311,74 +314,16 @@ SettingsContentBase {
                 displayName.input.edit.readOnly: isEnsName
                 displayName.text: profileStore.displayName
                 displayName.placeholderText: profileStore.compressedPubKey
-                // Set to Always even if there are no validators
-                // otherwise valid is false and it blocks the user if they want to change something else
-                displayName.validationMode: StatusInput.ValidationMode.Always
-                displayName.validators: []
+                savedDisplayName: profileStore.displayName
+                displayName.validators: displayNameValidators.validators
+                checkDisplayNameDuplicate: root.communitiesStore
+                    ? name => root.communitiesStore.isDisplayNameDupeOfCommunityMember(name)
+                    : null
                 bio.text: profileStore.bio
-
-                function setDisplayNameValidityAndErrorMessage(isValid, message) {
-                    displayName.valid = isValid
-                    displayName.errorMessage = message
-                    displayName.errorMessageCmp.text = message
-                }
-
-                function runFastDisplayNameValidation() {
-                    const value = descriptionPanel.displayName.text
-
-                    if (isEnsName || (profileStore.displayName === value)) {
-                        descriptionPanel.setDisplayNameValidityAndErrorMessage(true, "")
-                        return true
-                    }
-
-                    for (let idx in displayNameValidators.validators) {
-                        const validator = displayNameValidators.validators[idx]
-                        const result = validator.validate(value)
-                        const isValid = typeof result === "boolean" ? result : result.valid
-
-                        if (!isValid) {
-                            const message = (typeof result === "object" && result.errorMessage) ? result.errorMessage : validator.errorMessage
-                            descriptionPanel.setDisplayNameValidityAndErrorMessage(false, message)
-                            return false
-                        }
-                    }
-
-                    descriptionPanel.setDisplayNameValidityAndErrorMessage(true, "")
-                    return true
-                }
 
                 DisplayNameValidators {
                     id: displayNameValidators
-
                     utilsStore: root.utilsStore
-                    myDisplayName: root.profileStore.name
-                    communitiesStore: root.communitiesStore
-                }
-
-                Connections {
-                    target: descriptionPanel.displayName
-
-                    function onTextChanged() {
-                        if (!descriptionPanel.runFastDisplayNameValidation()) {
-                            return
-                        }
-
-                        Backpressure.debounce(root, 500, () => {
-                            const displayName = descriptionPanel.displayName.text
-
-                            if (!root.communitiesStore || descriptionPanel.isEnsName
-                                    || displayName === root.profileStore.displayName) {
-                                descriptionPanel.setDisplayNameValidityAndErrorMessage(true, "")
-                                return
-                            }
-
-                            if (root.communitiesStore.isDisplayNameDupeOfCommunityMember(displayName)) {
-                                descriptionPanel.setDisplayNameValidityAndErrorMessage(false, qsTr("This Display Name is already in use in one of your joined communities"))
-                            } else {
-                                descriptionPanel.setDisplayNameValidityAndErrorMessage(true, "")
-                            }
-                        })()
-                    }
                 }
             }
         }

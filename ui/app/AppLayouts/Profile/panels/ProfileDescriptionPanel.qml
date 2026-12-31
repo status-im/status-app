@@ -3,6 +3,7 @@ import QtQuick.Layouts
 
 import StatusQ.Core
 import StatusQ.Core.Theme
+import StatusQ.Core.Theme
 import StatusQ.Controls
 import StatusQ.Controls.Validators
 
@@ -15,6 +16,48 @@ Item {
     property alias displayName: displayNameInput
     property alias bio: bioInput
 
+    property string savedDisplayName
+    property var checkDisplayNameDuplicate: null
+    readonly property bool displayNameValid: !d.edited ||
+        (displayNameInput.valid && (!d.needsDuplicateCheck ||
+         (d.checkedName === displayNameInput.text && !d.duplicate)))
+
+    QtObject {
+        id: d
+
+        readonly property bool edited: !displayNameInput.input.edit.readOnly &&
+                                       displayNameInput.text !== root.savedDisplayName
+        readonly property bool needsDuplicateCheck: edited && !!root.checkDisplayNameDuplicate
+        property var checkedName: null
+        property bool duplicate: false
+
+        function scheduleDuplicateCheck() {
+            checkedName = null
+            if (needsDuplicateCheck && displayNameInput.valid)
+                duplicateCheck.restart()
+            else
+                duplicateCheck.stop()
+        }
+
+        onNeedsDuplicateCheckChanged: scheduleDuplicateCheck()
+    }
+
+    onCheckDisplayNameDuplicateChanged: d.scheduleDuplicateCheck()
+
+    Timer {
+        id: duplicateCheck
+
+        interval: 250
+        onTriggered: {
+            if (!d.needsDuplicateCheck || !displayNameInput.valid)
+                return
+
+            const name = displayNameInput.text
+            d.duplicate = root.checkDisplayNameDuplicate(name)
+            d.checkedName = name
+        }
+    }
+
     implicitHeight: layout.implicitHeight
     implicitWidth: layout.implicitWidth
 
@@ -24,20 +67,39 @@ Item {
 
         spacing: 19 // by design
 
-        StatusInput {
-            id: displayNameInput
-            objectName: "displayNameInput"
-
+        ColumnLayout {
             Layout.fillWidth: true
+            spacing: 0
 
-            allowEmpty: true
-            label: qsTr("Display name")
-            placeholderText: qsTr("Display Name")
-            charLimit: Constants.keypair.nameLengthMax
+            StatusInput {
+                id: displayNameInput
+                objectName: "displayNameInput"
 
-            input.tabNavItem: bioInput.input.edit
+                Layout.fillWidth: true
+
+                validationMode: StatusInput.ValidationMode.Always
+                label: qsTr("Display name")
+                placeholderText: qsTr("Display Name")
+                charLimit: Constants.displayName.nameLengthMax
+                errorMessageCmp.visible: d.edited && !valid && !!errorMessageCmp.text
+
+                input.tabNavItem: bioInput.input.edit
+
+                onTextChanged: d.scheduleDuplicateCheck()
+                onValidChanged: d.scheduleDuplicateCheck()
+            }
+
+            StatusBaseText {
+                Layout.fillWidth: true
+                visible: d.needsDuplicateCheck && displayNameInput.valid &&
+                         d.checkedName === displayNameInput.text && d.duplicate
+                text: qsTr("This Display Name is already in use in one of your joined communities")
+                font.pixelSize: Theme.tertiaryTextFontSize
+                color: Theme.palette.dangerColor1
+                wrapMode: Text.WordWrap
+                horizontalAlignment: Text.AlignRight
+            }
         }
-
 
         StatusInput {
             id: bioInput

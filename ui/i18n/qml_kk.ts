@@ -12677,10 +12677,6 @@ to load</source>
         <source>Web</source>
         <translation>Веб</translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation>Бұл көрсетілетін атау қосылған қауымдастықтарыңыздың бірінде бұрыннан қолданылады</translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14584,6 +14580,10 @@ Status-ты жүктеп алып, менімен байланысу үшін п
     <message>
         <source>Display Name</source>
         <translation>Көрсетілетін атау</translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
+        <translation>Бұл көрсетілетін атау қосылған қауымдастықтарыңыздың бірінде бұрыннан қолданылады</translation>
     </message>
     <message>
         <source>Bio</source>

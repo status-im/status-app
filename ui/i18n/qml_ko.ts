@@ -12610,10 +12610,6 @@ to load</source>
         <source>Web</source>
         <translation>웹</translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation>이 표시 이름은 가입한 커뮤니티 중 한 곳에서 이미 사용 중입니다</translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14502,6 +14498,10 @@ Use my profile link to download Status and connect with me: %1</source>
     <message>
         <source>Display Name</source>
         <translation>표시 이름</translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
+        <translation>이 표시 이름은 가입한 커뮤니티 중 한 곳에서 이미 사용 중입니다</translation>
     </message>
     <message>
         <source>Bio</source>

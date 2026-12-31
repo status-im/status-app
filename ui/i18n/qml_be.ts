@@ -12742,10 +12742,6 @@ to load</source>
         <source>Web</source>
         <translation>Вэб</translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation>Гэтае імя для паказу ўжо выкарыстоўваецца ў адной з супольнасцей, да якіх вы далучыліся</translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14656,6 +14652,10 @@ Use my profile link to download Status and connect with me: %1</source>
     <message>
         <source>Display Name</source>
         <translation>Імя для паказу</translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
+        <translation>Гэтае імя для паказу ўжо выкарыстоўваецца ў адной з супольнасцей, да якіх вы далучыліся</translation>
     </message>
     <message>
         <source>Bio</source>

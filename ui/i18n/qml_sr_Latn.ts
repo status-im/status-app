@@ -12742,10 +12742,6 @@ nije uspelo</translation>
         <source>Web</source>
         <translation>Veb</translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation>Ovo prikazano ime se već koristi u jednoj od zajednica kojima ste se pridružili</translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14656,6 +14652,10 @@ Koristite moj link profila da preuzmete Status i povežete se sa mnom: %1</trans
     <message>
         <source>Display Name</source>
         <translation>Prikazano ime</translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
+        <translation>Ovo prikazano ime se već koristi u jednoj od zajednica kojima ste se pridružili</translation>
     </message>
     <message>
         <source>Bio</source>

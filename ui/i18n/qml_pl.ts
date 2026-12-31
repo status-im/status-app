@@ -12742,10 +12742,6 @@ załadować</translation>
         <source>Web</source>
         <translation>Web</translation>
     </message>
-    <message>
-        <source>This Display Name is already in use in one of your joined communities</source>
-        <translation>Ta nazwa wyświetlana jest już używana w jednej z Twoich społeczności</translation>
-    </message>
 </context>
 <context>
     <name>NameInput</name>
@@ -14656,6 +14652,10 @@ Użyj mojego linku do profilu, aby pobrać Status i nawiązać ze mną kontakt: 
     <message>
         <source>Display Name</source>
         <translation>Nazwa wyświetlana</translation>
+    </message>
+    <message>
+        <source>This Display Name is already in use in one of your joined communities</source>
+        <translation>Ta nazwa wyświetlana jest już używana w jednej z Twoich społeczności</translation>
     </message>
     <message>
         <source>Bio</source>
