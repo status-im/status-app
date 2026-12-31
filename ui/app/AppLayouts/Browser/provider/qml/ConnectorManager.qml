@@ -155,17 +155,28 @@ QtObject {
     }
 
     function updateDAppUrl(url, name, iconUrl) {
-        if (!url) return
+        const urlStr = url ? url.toString() : ""
+        const origin = Utils.normalizeOrigin(urlStr)
+        if (origin !== dappOrigin)
+            _forgetSite()
 
-        const urlStr = url.toString()
         dappUrl = urlStr
-        dappOrigin = Utils.normalizeOrigin(urlStr)
+        dappOrigin = origin
         dappName = name || Utils.extractDomainName(urlStr)
         dappIconUrl = Utils.normalizeFaviconUrl(iconUrl ? iconUrl.toString() : "")
         dappChainId = 1
     }
 
     // HELPER FUNCTIONS
+    // All of this belongs to one site
+    function _forgetSite() {
+        accounts = []
+        connected = false
+        _initialConnectionDone = false
+        _ownRequestIds = ({})
+        _gatedRequests = 0
+    }
+
     // The connector asks the user about one of our in-flight requests: the
     // oldest one of those methods from this origin (and client, when given).
     function _markGated(dappJson, methods) {

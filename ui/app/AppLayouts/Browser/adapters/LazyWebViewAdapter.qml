@@ -227,6 +227,7 @@ AbstractWebView {
             loader.item.terminateRenderer()
     }
 
+    function pageUrl() { return loader.item ? loader.item.pageUrl() : root.url }
     function loadUrl(u) {
         root.fileReadAccessUrl = ""
         d.fileUrlText = ""
@@ -396,6 +397,7 @@ AbstractWebView {
             root._handleRenderProcessTerminated(willRevive)
             root.renderProcessTerminated(status, exitCode, willRevive)
         }
+        function onPageCommitted()                     { root.pageCommitted() }
         function onTitleChanged()                      { root.syncFromAdapterItem() }
         function onIconChanged()                       { root.syncFromAdapterItem() }
         function onHtmlPageLoadedChanged()             { root.syncFromAdapterItem() }

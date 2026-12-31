@@ -51,6 +51,15 @@ Item {
     signal findTextFinished(var result)
     signal devToolsToggled(bool enabled)
     signal renderProcessTerminated(int status, int exitCode, bool willRevive)
+    signal pageCommitted()
+
+    // A Backend moves url when it is asked to load, and this when the page is there.
+    property url shownUrl: ""
+    function pageUrl() { return root.shownUrl }
+    function commitPage() {
+        root.shownUrl = root.url
+        root.pageCommitted()
+    }
 
     property int reloadCalls: 0
     property var loadedUrls: []
