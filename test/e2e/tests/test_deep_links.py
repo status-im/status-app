@@ -3,6 +3,7 @@ import allure
 import pytest
 
 import configs
+import driver
 from constants.community import RandomCommunity
 from constants.user import RandomUser
 from constants.deep_links import (
@@ -28,7 +29,11 @@ from helpers.deep_link_helper import (
     open_from_wallet,
     open_link,
 )
-from helpers.multiple_instances_helper import authorize_user_in_aut, switch_to_aut
+from helpers.multiple_instances_helper import (
+    add_mutual_contact_via_activity_center,
+    authorize_user_in_aut,
+    switch_to_aut,
+)
 from helpers.thread_helper import (
     ThreadPanel,
     start_thread_with_reply,
@@ -102,6 +107,50 @@ def test_share_links_open_their_destinations(aut, main_screen):
     with allure.step('The chat link opens a chat with that user'):
         open_from_wallet(aut, f'{ONE_TO_ONE_PREFIX}{STRANGER_KEY}')
         MessagesScreen().chat.wait_until_appears()
+
+
+@pytest.mark.deep_links
+@allure.title('A mutual contact’s profile link opens their profile in their 1:1 chat')
+def test_profile_link_opens_profile_in_existing_one_to_one_chat(multiple_instances):
+    main_window = MainWindow()
+    sender = RandomUser()
+    recipient = RandomUser()
+    message_text = random_name_string()
+
+    with multiple_instances(user_data=None) as sender_aut, multiple_instances(user_data=None) as recipient_aut:
+        authorize_user_in_aut(sender_aut, main_window, sender)
+        authorize_user_in_aut(recipient_aut, main_window, recipient)
+        add_mutual_contact_via_activity_center(sender_aut, recipient_aut, main_window, sender, recipient)
+
+        with allure.step('Send the copied profile link to the mutual contact'):
+            switch_to_aut(sender_aut, main_window)
+            profile_link = main_window.left_panel.open_online_identifier().copy_link_to_profile(main_window)
+            ShareLinks(profile_link).assert_status_share()
+            messages = main_window.left_panel.open_messages_screen()
+            assert driver.wait_until(
+                lambda: recipient.name in messages.left_panel.get_chats_names,
+                configs.timeouts.UI_LOAD_TIMEOUT_MSEC,
+            )
+            messages.left_panel.click_chat_by_name(recipient.name)
+            messages.group_chat.send_message_to_group_chat(f'{message_text} {profile_link}')
+            main_window.minimize()
+
+        with allure.step('Open the sender’s profile from the received message'):
+            switch_to_aut(recipient_aut, main_window)
+            messages = main_window.left_panel.open_messages_screen()
+            chat = messages.left_panel.click_chat_by_name(sender.name)
+            message = chat.find_message_by_text(message_text, 0)
+            message.activate_inline_link(profile_link)
+            profile = ProfilePopup().wait_until_appears()
+            assert profile.user_name == sender.name
+            profile.close()
+            wait_for_chat_header(sender.name)
+            chat.find_message_by_text(message_text, 0)
+
+        with allure.step('Open the same link from the wallet and return to the 1:1 chat'):
+            open_from_wallet(recipient_aut, profile_link)
+            wait_for_chat_header(sender.name)
+            assert not ProfilePopup().is_visible
 
 
 @pytest.mark.deep_links

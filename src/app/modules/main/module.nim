@@ -1913,7 +1913,10 @@ proc activateOneToOneChatDeepLink[T](self: Module[T], chatId: string) =
 
 proc switchToContactOrDisplayUserProfile[T](self: Module[T], publicKey: string) =
   let contact = self.controller.getContact(publicKey)
-  if contact.isContact:
+  let alreadyViewingChat = self.view.isMessengerChatVisible() and
+    self.getActiveSectionId() == singletonInstance.userProfile.getPubKey() and
+    self.getChatSectionModule().getActiveChatId() == publicKey
+  if contact.isContact and not alreadyViewingChat:
     self.activateOneToOneChatDeepLink(publicKey)
   else:
     self.view.emitDisplayUserProfileSignal(publicKey)
