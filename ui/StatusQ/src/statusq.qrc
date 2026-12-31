@@ -257,6 +257,7 @@
         <file>StatusQ/Platform/qmldir</file>
         <file>StatusQ/Popups/Dialog/StatusDialog.qml</file>
         <file>StatusQ/Popups/Dialog/StatusAdaptiveDialog.qml</file>
+        <file>StatusQ/Popups/Dialog/StatusAdaptiveWizardDialog.qml</file>
         <file>StatusQ/Popups/Dialog/StatusAdaptiveDialogContentHost.qml</file>
         <file>StatusQ/Popups/Dialog/StatusAdaptiveDialogFooter.qml</file>
         <file>StatusQ/Popups/Dialog/StatusAdaptiveDialogHeader.qml</file>

@@ -1,6 +1,6 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
+import QtQml.Models
 
 import utils
 
@@ -9,38 +9,21 @@ import StatusQ.Core.Theme
 import StatusQ.Controls
 import StatusQ.Controls.Validators
 import StatusQ.Components
-import StatusQ.Popups
+import StatusQ.Popups.Dialog
 
 import AppLayouts.Profile.controls
 
-StatusStackModal {
+StatusAdaptiveWizardDialog {
     id: root
 
     property var containsSocialLink: function (text, url) {return false}
     signal addLinkRequested(string linkText, string linkUrl, int linkType, string linkIcon)
 
-    implicitWidth: 480 // design
-    implicitHeight: 512 // design
-    padding: currentIndex === 0 ? 0 : Theme.padding
-    fillHeightOnBottomSheet: true
-
-    headerSettings.title: currentIndex === 0 ? qsTr("Add a link") :
-                                               qsTr("Add %1 link").arg(ProfileUtils.linkTypeToText(d.selectedLinkType) || qsTr("custom"))
-    rightButtons: [finishButton]
-    finishButton: StatusButton {
-        text: qsTr("Add")
-        objectName: "addButton"
-        enabled: linkTarget.valid && (!customTitle.visible || customTitle.valid)
-        onClicked: {
-            root.addLinkRequested(d.selectedLinkTypeText || customTitle.text, // text for custom link, otherwise the link typeId
-                                  ProfileUtils.addSocialLinkPrefix(linkTarget.text, d.selectedLinkType),
-                                  d.selectedLinkType, d.selectedIcon)
-            root.close()
-        }
-    }
-    showFooter: currentIndex > 0
-
-    onClosed: destroy()
+    title: currentIndex === 0 ? qsTr("Add a link")
+                              : qsTr("Add %1 link").arg(ProfileUtils.linkTypeToText(d.selectedLinkType) || qsTr("custom"))
+    destroyOnClose: true
+    escapeKeyCloses: true
+    footerRightButtons: currentIndex === 1 ? addButtons : null
 
     QtObject {
         id: d
@@ -64,23 +47,31 @@ StatusStackModal {
         }
     }
 
-    onCurrentIndexChanged: {
-        //StatusAnimatedStack doesn't handle well items' visibility,
-        //keeping this solution for now until #8024 is fixed
-        if (currentIndex === 1) {
-            customTitle.input.edit.clear()
-            linkTarget.input.edit.clear()
-            if (d.selectedLinkType === Constants.socialLinkType.custom)
-                customTitle.input.edit.forceActiveFocus()
-            else
-                linkTarget.input.edit.forceActiveFocus()
+    ObjectModel {
+        id: addButtons
+
+        StatusButton {
+            objectName: "addButton"
+            text: qsTr("Add")
+            enabled: linkTarget.valid && (!customTitle.visible || customTitle.valid)
+            onClicked: {
+                root.addLinkRequested(d.selectedLinkTypeText || customTitle.text,
+                                      ProfileUtils.addSocialLinkPrefix(linkTarget.text, d.selectedLinkType),
+                                      d.selectedLinkType, d.selectedIcon)
+                root.close()
+            }
         }
     }
 
-    stackItems: [
+    onCurrentIndexChanged: {
+        if (currentIndex === 1) {
+            const field = d.selectedLinkType === Constants.socialLinkType.custom ? customTitle : linkTarget
+            Qt.callLater(field.input.edit.forceActiveFocus)
+        }
+    }
+
+    steps: [
         StatusListView {
-            width: root.availableWidth
-            height: contentHeight
             model: d.staticLinkTypesModel
             delegate: StatusListItem {
                 width: ListView.view.width
@@ -92,7 +83,7 @@ StatusStackModal {
                     customTitle.reset()
                     linkTarget.reset()
                     d.selectedLinkIndex = index
-                    root.currentIndex++
+                    root.nextStep()
                 }
                 components: [
                     StatusIcon {
@@ -104,11 +95,11 @@ StatusStackModal {
             }
         },
         ColumnLayout {
-            width: root.availableWidth
             spacing: Theme.halfPadding
 
             StaticSocialLinkInput {
                 id: customTitle
+                objectName: "customTitle"
                 Layout.fillWidth: true
                 visible: d.selectedLinkType === Constants.socialLinkType.custom
                 placeholderText: ""
@@ -141,6 +132,7 @@ StatusStackModal {
 
             StaticSocialLinkInput {
                 id: linkTarget
+                objectName: "linkTarget"
                 Layout.fillWidth: true
                 Layout.topMargin: customTitle.visible ? Theme.padding : 0
                 placeholderText: ""
