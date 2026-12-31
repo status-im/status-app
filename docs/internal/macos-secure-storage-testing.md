@@ -98,6 +98,28 @@ shows the profiles of an installed Status, the binary was built without an effec
 `-d:development` (stale incremental build) — `touch src/env_cli_vars.nim` and
 rebuild; verify with `--help`, which prints the compiled-in data-dir default.
 
+### An iOS build from CI (development only)
+
+The `CI ios` workflow uploads an **unsigned** `.ipa` (`app.status.mobile.pr`), which no
+device installs. `scripts/sign-ios-dev.sh` signs it with your Apple Development
+certificate:
+
+```bash
+make sign-ios-dev IPA="$HOME/Downloads/Status-pr12345-ios-arm64-unsigned.ipa"
+make run-ios-signed IPA="$HOME/Downloads/Status-pr12345-ios-arm64-unsigned-signed.ipa"
+```
+
+- `run-ios-signed` asks which device to use (or pass `DEVICE_ID=<id>`), installs and
+  launches the app, and stays attached to its output.
+- The macOS profile from the setup above is not used. Xcode must be signed in to the
+  Status team (Settings → Accounts); it fetches or creates the iOS profiles.
+- The device must be registered in the team and have Developer Mode on. Keep it
+  connected and unlocked during the install.
+- The signed file is written next to the original; pass `OUT=<signed.ipa>` to change
+  that. An existing file is not overwritten.
+- The signed `.ipa` also installs on teammates' registered devices.
+- The app installs as **StatusPR**, next to the release app and with its own data.
+
 ## Verifying
 
 - Storybook → **SecureStorage** page: `available: ✅`, `Set → Success`,
@@ -117,6 +139,9 @@ rebuild; verify with `--help`, which prints the compiled-in data-dir default.
 | `-34018` (`errSecMissingEntitlement`) in logs, `available: false` | Unsigned build, or a rebuild erased the signature — re-run the signing script |
 | App killed at launch (exit 137, AMFI message in Console) | Entitlements without an embedded profile, or bundle/app id not covered by the profile |
 | Worked before, stopped on this Mac | Profile expired (re-mint via Xcode), or testing on a different Mac (profiles are device-bound) |
+| iOS signing: `Unable to log in with account` followed by `No profiles for ...` | The Apple account session in Xcode expired — sign in again in Settings → Accounts |
+| iOS install: `The developer disk image could not be mounted`, `The device is locked` | Unlock the device and run `make run-ios-signed` again |
+| iOS install: error `0xe8008012` | The device was registered after the cached profile was created — delete the `app.status.mobile.pr` profiles in `~/Library/Developer/Xcode/UserData/Provisioning Profiles` and sign again |
 | Items visible but `Get` returns NotFound | Bundle id (access group) changed between runs |
 
 ## Note for release builds

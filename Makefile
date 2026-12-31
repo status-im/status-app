@@ -69,6 +69,8 @@ BUILD_MSG := "\\x1B[92mBuilding:\\x1B[39m"
 	update \
 	mobile-run \
 	mobile-build \
+	sign-ios-dev \
+	run-ios-signed \
 	mobile-clean \
 	mobile-profile \
 	flatpak \
@@ -1218,6 +1220,16 @@ else ifeq ($(PACKAGE_TYPE),apk-aab)
 else
 	$(MAKE) -C mobile all
 endif
+
+sign-ios-dev:
+	@[ -n "$(IPA)" ] || { echo "Usage: make sign-ios-dev IPA=<unsigned.ipa> [OUT=<signed.ipa>]"; exit 1; }
+	@scripts/sign-ios-dev.sh "$(IPA)" $(if $(OUT),"$(OUT)")
+
+run-ios-signed:
+	@[ -n "$(IPA)" ] || { echo "Usage: make run-ios-signed IPA=<signed.ipa> [DEVICE_ID=<id>]"; exit 1; }
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+		unzip -q "$(IPA)" -d "$$tmp" && \
+		IPHONE_SDK=iphoneos DEVICE_ID="$(DEVICE_ID)" APP="$$(echo "$$tmp"/Payload/*.app)" mobile/scripts/ios/run.sh
 
 mobile-clean:
 	echo -e "\033[92mCleaning:\033[39m mobile app"

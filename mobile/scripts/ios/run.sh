@@ -27,7 +27,10 @@ create_default_simulator() {
 # Present the list of available devices and let the user pick one
 select_device() {
   local device_lines
-  device_lines=$(xcrun devicectl list devices --hide-headers)
+  local id_pattern='[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}'
+  device_lines=$(xcrun devicectl list devices --hide-headers \
+    --filter "hardwareProperties.reality == 'physical' AND NOT State BEGINSWITH 'unavailable'" \
+    | grep -E "$id_pattern" || true)
 
   if [[ -z "$device_lines" ]]; then
     echo "No available devices found. Exiting."; exit 1;
@@ -44,7 +47,7 @@ select_device() {
     echo "Invalid selection. Exiting."; exit 1;
   fi
 
-  DEVICE_ID=$(echo "$selected_line" | grep -oE '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}')
+  DEVICE_ID=$(echo "$selected_line" | grep -oE "$id_pattern" | head -n 1)
   DEVICE_NAME=$(echo "$selected_line" | awk -F '  +' '{print $1}' | xargs)
 }
 
