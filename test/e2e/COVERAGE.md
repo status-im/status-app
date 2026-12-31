@@ -82,6 +82,7 @@ Not covered by desktop e2e (lower layers instead): new thread from the main chat
 ## Browser, links, and settings
 
 - **In-app browser signature.** A local test page asks for a signature. Reject is shown as rejected. Approve with the password is shown as signed. *Critical.*
+- **Wallet after a download.** A local test page connects, starts a download that leaves the page in place, and a signature asked after that still comes back. *Nightly.*
 - **WalletConnect personal sign.** A small test app connects, the user approves, and the signature matches the Status account.
 - **No browser extension port.** After login the app does not listen on the port the removed browser extension used.
 - **Open a file in the in-app browser.** On macOS this is “Open With.” On Windows and Linux a second launch hands the file to the app that is already open.
