@@ -66,6 +66,17 @@ public:
     // Bumped by every fontsChanged.
     quint64 fontRevision() const { return m_fontRevision; }
 
+    // One line of the detail font, as the header lays it out: its height,
+    // ascent and cap height. Icons are centred on the cap height. Measured
+    // once per font revision.
+    struct DetailMetrics
+    {
+        qreal height = 0;
+        qreal ascent = 0;
+        qreal capHeight = 0;
+    };
+    const DetailMetrics& detailMetrics() const;
+
 #define MHA_ACCESSORS(Type, name, Setter, group) \
     Type name() const { return m_##name; } \
     void Setter(const Type& value) \
@@ -144,4 +155,6 @@ private:
     // even when a new appearance reuses a destroyed one's address.
     quint64 m_timeFormatRevision;
     quint64 m_fontRevision;
+    mutable DetailMetrics m_detailMetrics;
+    mutable quint64 m_detailMetricsRevision = 0;
 };
